@@ -1,4 +1,4 @@
-import { BIOMAS, CATEGORIAS, CONSTRUCCIONES, EXPANSION, EXPERIENCIA, HALLAZGOS, habilidadesTipo, HEROE, MASCOTA, MEJORAS, MISIONES, MUTACIONES, PODERES, RITMO } from '../datos.js';
+import { BIOMAS, CATEGORIAS, CONSTRUCCIONES, EXPANSION, EXPERIENCIA, HALLAZGOS, habilidadesTipo, HEROE, MASCOTA, MEJORAS, MISIONES, nombreTorre, PIEDRA, PODERES, RITMO } from '../datos.js';
 import { atributos, habilidadesDe } from '../reglas/atributos.js';
 import { furia } from '../reglas/enemigos.js';
 import { atributosHeroe, comoSeAprende, evolucion, evolucionTrabada, paraSubirHeroe, poderesDe } from '../reglas/heroe.js';
@@ -6,10 +6,11 @@ import { construccionEn, dentro, meteoritoEn, porId, tope, yacimientoEn } from '
 import { iluminada } from '../reglas/luz.js';
 import { cruzoPortal } from '../reglas/final.js';
 import { TACTIL } from './tactil.js';
-import { objetivo } from '../reglas/misiones.js';
+import { objetivo, venganza } from '../reglas/misiones.js';
+import { alasSueltas } from '../reglas/vuelo.js';
 import { estadoNodo, nodosDe } from '../reglas/arbol.js';
 import { paraSubir } from '../reglas/experiencia.js';
-import { aceptaMejora, aceptaMutacion, alcanza, costoConstruir, costoMejora, costoEn, costoReparar, reemplaza } from '../reglas/ordenes.js';
+import { aceptaMejora, alcanza, costoConstruir, costoMejora, costoEn, costoReparar, reemplaza } from '../reglas/ordenes.js';
 import { perfil } from './perfil.js';
 import { Personaje } from './personaje.js';
 import { PantallaArbol } from './arbol.js';
@@ -75,6 +76,7 @@ export class Interfaz {
     $('heroe-poderes').onclick = (e) => {
       const poder = e.target.closest('[data-poder]');
       if (poder) partida.ordenar({ tipo: 'poder', id: poder.dataset.poder });
+      else if (e.target.closest('[data-volar]')) partida.ordenar({ tipo: 'volar' });
     };
     $('mision').onclick = () => {
       const meta = objetivo(partida.estado);
@@ -166,10 +168,10 @@ export class Interfaz {
 
   clicPanel(boton) {
     if (!boton) return;
-    const { orden, atributo, nivel, habilidad, mutacion } = boton.dataset;
+    const { orden, atributo, nivel, habilidad } = boton.dataset;
     if (orden === 'solapa') this.solapa = boton.dataset.solapa;
     else if (orden === 'cerrar') this.partida.soltar();
-    else this.partida.ordenar({ tipo: orden, id: this.partida.elegida, atributo, nivel: Number(nivel), habilidad, mutacion });
+    else this.partida.ordenar({ tipo: orden, id: this.partida.elegida, atributo, nivel: Number(nivel), habilidad });
   }
 
   avisar(texto, bueno = false) {
@@ -217,12 +219,12 @@ export class Interfaz {
     }
     for (const e of eventos) {
       if (e.tipo === 'hallazgo') this.noticia(`Encontraste: ${HALLAZGOS[e.que].nombre}`, `${HALLAZGOS[e.que].texto} Te dio: ${e.texto}.`, { relato: e.relato });
-      else if (e.tipo === 'hoguera') this.noticia('Hoguera encendida', `Vuelve la luz a la región: ${BIOMAS[e.bioma].nombre}. Ganaste ${EXPANSION.hogueras.fragmentos} fragmento para mutar.`);
+      else if (e.tipo === 'hoguera') this.noticia('Hoguera encendida', `Vuelve la luz a la región: ${BIOMAS[e.bioma].nombre}.`);
       else if (e.tipo === 'heroeLibre') this.noticia('Liberaste al héroe', 'Movelo con WASD: la cámara lo sigue. Su ki es su fuerza y su luz; en la oscuridad lo va perdiendo. Pega solo con la espada y tira poderes con Q. Con la I ves su equipo, y con la G decide solo cuándo usar los poderes.');
       else if (e.tipo === 'pideMascota') this.hablar('El héroe', `Gracias por soltarme. Pero no estoy completo: me falta ${MASCOTA.nombre}, mi guardiana, un zorro de fuego. Nos separaron cuando me atraparon. Puedo sentir dónde está: te la marqué en el mapa. Llevame hasta ella.`);
       else if (e.tipo === 'mascotaLibre') this.hablar('El héroe', `¡${MASCOTA.nombre}! Sabía que seguías viva. Ahora viene con nosotros: cuando me veas perdiendo una pelea, ella me va a dar fuerza. Llevemos la luz hasta una hoguera.`);
-      else if (e.tipo === 'mision' && e.numero === 4) this.hablar('El héroe', 'Con esa hoguera la oscuridad se asustó: puso una piedra negra para sostenerse. Te la marqué. Solo yo puedo romperla, pero cuando se rompa van a venir de todos lados, a la piedra y a la base. Preparate antes de llevarme.');
-      else if (e.tipo === 'mision' && e.numero === 5) this.hablar('El héroe', 'Se rompió. Ya nada la sostiene. Encendamos todas las hogueras.');
+      else if (e.tipo === 'mision' && e.numero === 4) this.hablar('El héroe', 'Con esa hoguera la oscuridad se asustó: puso una piedra negra para sostenerse. Te la marqué. Solo yo puedo romperla, pero cuando se rompa va a caernos encima todo lo que hay ahí afuera, por todos lados y durante minutos. Reforzá la base entera antes de llevarme.');
+      else if (e.tipo === 'mision' && e.numero === 5) this.hablar('El héroe', `Se rompió… y la oscuridad lo sintió. Tenemos ${PIEDRA.venganza.demora} segundos antes de que lleguen, por todos lados. ¡Volvamos a la base! Repará todo y poné torres donde falten.`);
       else if (e.tipo === 'portal') this.hablar('El héroe', 'Todas arden… y se abrió algo al lado de la última. Un portal. No se cierra. Creo que me está esperando a mí: llevame.');
       else if (e.tipo === 'portalCruzado') this.hablar('El héroe', 'Es el mismo mundo, pero ahora lo veo con mis ojos. Puedo viajar entre tus luces con la M. Siento tres lágrimas de sol escondidas, y cofres que desde arriba no se veían. Con la B volvés a ver desde el cielo.');
       else if (e.tipo === 'guardia') this.noticia('La lágrima tiene guardia', 'Salieron de la oscuridad. ¡Cubrite!', { mal: true });
@@ -231,7 +233,10 @@ export class Interfaz {
       else if (e.tipo === 'ellaEspera') this.hablar('El héroe', 'Ella ya sabe que vamos. Los disparos se frenan con el escudo o con un muro. Pero cuando su ojo se ponga rojo, el escudo no alcanza: hay que estar detrás de algo. Y llevemos faroles, que su lugar es pura oscuridad.');
       else if (e.tipo === 'ellaDespierta') this.noticia('Ella abrió los ojos', 'Si te alejás mucho, se cura.', { mal: true });
       else if (e.tipo === 'ellaLlama') this.noticia('Ella llamó a los suyos', 'Vienen a defenderla.', { mal: true });
-      else if (e.tipo === 'oleadaPiedra') this.hablar('El héroe', `¡La piedra se vengó! ${e.cantidad} criaturas vienen de todos lados, a la vez. ¡Aguantemos!`);
+      else if (e.tipo === 'oleadaPiedra') this.hablar('El héroe', '¡Ahí vienen! Por todos lados. Y esto recién empieza: cada tanda va a ser peor. ¡Aguantemos!');
+      else if (e.tipo === 'tandaPiedra' && e.ultima) this.hablar('El héroe', '¡Es la última tanda, y trae otro guardián! ¡No aflojemos ahora!');
+      else if (e.tipo === 'tandaPiedra' && PIEDRA.venganza.guardianes[e.tanda - 1]) this.noticia('Viene un guardián', 'Es lento y durísimo. Juntá al héroe con tus torres.', { mal: true });
+      else if (e.tipo === 'oleadaVencida') { this.noticia('Resististe la venganza', `Te dio: ${e.texto}.`); this.hablar('El héroe', 'Se fueron… Aguantamos todo lo que tenía. Ya nada sostiene a la oscuridad: encendamos todas las hogueras.'); }
       else if (e.tipo === 'piedraAviso') this.noticia('La piedra tiembla', 'Los que estaban cerca vienen a defenderla.', { mal: true });
       else if (e.tipo === 'piedraRota') this.noticia('Rompiste la piedra oscura', `Te dio: ${e.texto}.`);
       else if (e.tipo === 'heroeCae') this.noticia('Tu héroe cayó', `${e.bolsa ? 'Su equipo quedó donde cayó: vas a tener que ir a buscarlo. ' : ''}Conserva su nivel y vuelve al Núcleo en ${HEROE.revive} segundos.`, { mal: true });
@@ -243,6 +248,12 @@ export class Interfaz {
         this.noticia(`La brasa le enseñó: ${p.nombre}`, `Poder nuevo con la tecla ${p.tecla.toUpperCase()}. ${p.texto}`);
         this.hablar('El héroe', `Esta brasa me enseñó algo: ${p.nombre}. Usalo con la tecla ${p.tecla.toUpperCase()}. ${p.texto}`);
       }
+      else if (e.tipo === 'alas') {
+        this.noticia('Alas de ceniza', 'Cayeron en la oscuridad: están marcadas en dorado en el mapa. Hay unas solas, y se apagan si encendés la tercera hoguera antes de tomarlas.');
+        this.hablar('El héroe', 'Algo con alas cayó allá afuera… Con eso podría volar. Llevame antes de encender la próxima hoguera, o se van a apagar.');
+      }
+      else if (e.tipo === 'alasTomadas') this.noticia('Ahora tu héroe vuela', `Con la Z despega y baja. Pasa por encima de todo y nadie de a pie lo alcanza, pero gasta ki y arriba no usa la espada. Al bajar, golpea alrededor.`);
+      else if (e.tipo === 'alasPerdidas') this.noticia('Las alas se apagaron', 'La tercera hoguera ardió antes de que las tomaras. En esta partida ya no hay otras.', { mal: true });
       else if (e.tipo === 'agotada') this.noticia('Veta agotada', 'Esa mina dorada ya dio todo.');
       else if (e.tipo === 'meteorito') this.noticia('Cayó un meteorito', e.cerca ? 'Dentro de tu luz: tocalo para recogerlo.' : 'Lejos, en la oscuridad. Va a quedar ahí hasta que llegues con tu luz.');
       else if (e.tipo === 'regreso') this.noticia('La oscuridad recuperó una zona', `${e.cantidad} criaturas volvieron a su lugar.`, { mal: true });
@@ -328,7 +339,7 @@ export class Interfaz {
       const lleno = estado.recursos[r] >= lugar;
       const { ritmo, cantidad } = this.minas[r];
       const detalle = lleno ? `lleno: entran ${lugar}` : cantidad ? `+${Math.round(ritmo * 60)}/min, ${cantidad} ${cantidad === 1 ? 'mina' : 'minas'}` : 'sin minas';
-      return `<span class="recurso${lleno ? ' lleno' : cantidad ? '' : ' parado'}" data-tip="${nombre}|${lugar < Infinity ? `Entran ${lugar}. Los depósitos y las hogueras suman lugar. Si se llena, las minas esperan.` : 'Sale de las minas.'}"><i class="punto ${r}"></i><b>${Math.floor(estado.recursos[r])}</b><span>${nombre}</span><small>${detalle}</small></span>`;
+      return `<span class="recurso${lleno ? ' lleno' : cantidad ? '' : ' parado'}" data-tip="${nombre}|${lugar < Infinity ? `Los yacimientos no se agotan nunca. Podés tener guardado hasta ${lugar}; cada hoguera que encendés suma ${EXPANSION.almacen.porHoguera}. Al llenarse, las minas esperan: no se pierde nada.` : 'Sale de las minas.'}"><i class="punto ${r}"></i><b>${Math.floor(estado.recursos[r])}</b><span>${nombre}</span><small>${detalle}</small></span>`;
     }).join('');
     this.html('recursos', recursos);
     const dia = estado.fase === 'dia';
@@ -336,9 +347,11 @@ export class Interfaz {
       const { hogueras } = estado;
       const enemigos = estado.enemigos.filter((e) => !e.dormida);
       const arden = hogueras.filter((h) => h.encendida).length;
-      this.html('fase', `Hogueras ${arden} de ${hogueras.length}`);
+      const v = venganza(estado);
+      document.body.classList.toggle('venganza', Boolean(v));
+      this.html('fase', !v ? `Hogueras ${arden} de ${hogueras.length}` : v.tanda ? `Tanda ${v.tanda} de ${v.de}` : `Llegan en ${v.faltan} s`);
       this.html('llamas', hogueras.map((_, i) => `<i class="${i < arden ? 'arde' : ''}"></i>`).join(''));
-      this.html('detalle', enemigos.length ? `${enemigos.length} enemigos afuera` : estado.acechan ? `Acechan ${estado.acechan} cerca de tu luz` : 'La oscuridad espera');
+      this.html('detalle', v && !v.tanda ? 'Prepará la base: atacan por todos lados' : enemigos.length ? `${enemigos.length} enemigos afuera` : estado.acechan ? `Acechan ${estado.acechan} cerca de tu luz` : 'La oscuridad espera');
     } else {
       this.html('llamas', '');
       const quedan = estado.enemigos.length + estado.porAparecer.length;
@@ -351,8 +364,7 @@ export class Interfaz {
     $('nucleo-vida').style.strokeDasharray = `${sano * 100} 100`;
     $('nucleo').classList.toggle('peligro', sano < 0.35);
     this.html('nucleo-num', `${redondo(nucleo.vida)}`);
-    this.html('extras', `<span data-tip="Brasas|Se ganan jugando y se gastan en la tienda del menú."><i class="punto brasas"></i><b>${perfil.brasas}</b> brasas</span>${
-      estado.fragmentos ? `<span data-tip="Fragmentos|Tocá una construcción para mutarla."><i class="punto fragmento"></i><b>${estado.fragmentos}</b> ${estado.fragmentos === 1 ? 'fragmento' : 'fragmentos'}</span>` : ''}`);
+    this.html('extras', `<span data-tip="Brasas|Se ganan jugando y se gastan en la tienda del menú."><i class="punto brasas"></i><b>${perfil.brasas}</b> brasas</span>`);
   }
 
   menu(estado) {
@@ -384,7 +396,7 @@ export class Interfaz {
     const clases = ['obra', CONSTRUCCIONES[t].familia === 'muro' && 'ladrillo', !alcanza(estado, costo) && 'caro', this.partida.obra === t && 'activo'].filter(Boolean).join(' ');
     const precio = Object.entries(costo).filter(([, n]) => n > 0).map(([r, n]) => `${r}:${n}`).join();
     return `<button class="${clases}" data-obra="${t}" aria-label="${nombre}" data-tip="${nombre}|${texto}" data-precio="${precio}"><i class="dibujo ${
-      this.partida.iconos.construccion(t, { nivel })}"></i>${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ''}</button>`;
+      this.partida.iconos.construccion(t, { nivel, mut: estado.mutaciones?.[t] })}"></i>${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ''}</button>`;
   }
 
   /** Tecla que construye algo, para nombrarla en los consejos. */
@@ -431,9 +443,10 @@ export class Interfaz {
     const conLuz = iluminada(estado, x, y);
     if (estado.bolsas.some(aca)) return 'El equipo de tu héroe: llevalo hasta acá para recuperarlo.';
     if (estado.heroe?.cautivo && aca(estado.heroe)) return 'Alguien está atado ahí. Llevá la luz de tu base hasta él y vencé a sus guardias para liberarlo.';
+    if (alasSueltas(estado) && aca(estado.alas)) return 'Alas de ceniza: llevá al héroe hasta acá para que pueda volar. Se apagan si encendés la tercera hoguera.';
     if (meteoritoEn(estado, x, y)) return conLuz ? 'Meteorito: tocalo para recoger lo que trajo.' : 'Meteorito: acercá la luz con un farol para poder recogerlo.';
     const piedra = estado.piedra;
-    if (piedra && !piedra.rota && aca(piedra)) return piedra.golpeada ? 'La piedra oscura: acercá al héroe para seguir pegándole.' : 'La piedra oscura: si el héroe se acerca, le pega. Cuando se rompa va a venir una gran oleada.';
+    if (piedra && !piedra.rota && aca(piedra)) return piedra.golpeada ? 'La piedra oscura: acercá al héroe para seguir pegándole.' : 'La piedra oscura: si el héroe se acerca, le pega. Cuando se rompa viene la oleada más grande de todas: prepará la base antes.';
     const m = estado.mascota;
     if (m?.anunciada && !m.libre && aca(m)) return `${MASCOTA.nombre}, la guardiana del héroe: acercalo hasta ella.`;
     const hoguera = estado.hogueras?.find(aca);
@@ -489,7 +502,7 @@ export class Interfaz {
       const espera = Math.ceil((h.listo[poder] ?? 0) - estado.tiempo);
       const listo = espera <= 0 && h.ki >= p.ki && !caido;
       return `<button data-poder="${poder}" class="${listo ? 'listo' : 'espera'}" style="--falta: ${Math.max(0, espera / p.espera).toFixed(2)}" data-tip="${p.nombre} (${tecla})|${p.texto}" data-costo="Gasta ${p.ki} de ki"><b>${tecla}</b>${espera > 0 ? `<small>${espera}</small>` : ''}</button>`;
-    }).join(''));
+    }).join('') + (h.alas ? `<button data-volar class="${h.volando ? 'listo volando' : h.ki >= HEROE.alas.kiMinimo && !caido ? 'listo' : 'espera'}" data-tip="${h.volando ? 'Bajar' : 'Volar'} (Z)|Pasa por encima de montes, agua y muros, y nadie de a pie lo alcanza. Arriba no usa la espada; al bajar golpea a los que estén cerca." data-costo="Gasta ${HEROE.alas.ki} de ki por segundo"><b>${TACTIL ? (h.volando ? 'Bajar' : 'Volar') : 'Z'}</b></button>` : ''));
     const m = estado.mascota;
     const espera = Math.ceil(m.listaEn - estado.tiempo);
     const dice = !m.anunciada || !m.libre ? `Le falta su guardiana, ${MASCOTA.nombre}.` : h.animo ? `${MASCOTA.nombre} lo anima: +${Math.round(MASCOTA.fuerza * 100)} % de daño` : espera > 0 ? `${MASCOTA.nombre} descansa ${espera} s` : `${MASCOTA.nombre} lo acompaña.`;
@@ -533,14 +546,14 @@ export class Interfaz {
     const datos = [
       a.danio && [a.danio.toFixed(1), 'daño'],
       a.cadencia && [a.cadencia.toFixed(1), 'tiros por s'],
-      a.alcance && [a.alcance, 'alcance'],
+      a.alcance && [+a.alcance.toFixed(1), 'alcance'],
       a.produccion && [Math.round(a.produccion * 60), 'por minuto'],
       a.defensa && [a.defensa, 'defensa'],
     ].filter(Boolean).map(([n, que]) => `<span><b>${n}</b>${que}</span>`).join('');
     const opcion = (orden, datos, { nombre: titulo, texto: detalle }, traba = '') => `<button class="opcion" data-orden="${orden}" ${datos} ${traba}>${titulo}<small>${detalle}</small></button>`;
     const elegir = p.pendientes.map((n) => `<h3>Elegí una, por llegar al nivel ${n}</h3><div class="opciones-panel">${lista[n].map((h) => opcion('elegir', `data-nivel="${n}" data-habilidad="${h.id}"`, h)).join('')}</div>`).join('');
-    const sabidas = [...habilidadesDe(c.tipo, p).map((h) => ['', h]), ...(c.mutacion ? [[' mutada', MUTACIONES[c.mutacion]]] : [])]
-      .map(([clase, h]) => `<div class="sabida${clase}">${h.nombre}<small>${h.texto}</small></div>`).join('');
+    const sabidas = habilidadesDe(c.tipo, p)
+      .map((h) => `<div class="sabida">${h.nombre}<small>${h.texto}</small></div>`).join('');
     const mejoras = Object.entries(ATRIBUTOS).filter(([k]) => aceptaMejora(c, k)).map(([k, [rotulo, detalle]]) => {
       const rango = p.mejoras[k];
       const lleno = rango >= MEJORAS.rangoMax;
@@ -548,22 +561,20 @@ export class Interfaz {
       return `<button class="mejora" data-orden="mejorar" data-atributo="${k}" ${lleno || !alcanza(estado, precio) ? 'disabled' : ''}>
         <span>${rotulo}</span>${lleno ? 'Máx.' : htmlCosto(estado, precio)}<small>${detalle(c)}</small><i class="rango">${Array.from({ length: MEJORAS.rangoMax }, (_, k2) => `<i class="${k2 < rango ? 'si' : ''}"></i>`).join('')}</i></button>`;
     }).join('');
-    const mutaciones = c.mutacion ? [] : Object.keys(MUTACIONES).filter((m) => aceptaMutacion(c, m));
+    const mut = estado.mutaciones?.[c.tipo] ?? 0;
     // Cada tema en su solapa: así la ventana entra entera, sin tener que bajar.
     const solapas = {
       ...(elegir && { elegir: ['Elegir', elegir] }),
       datos: ['Datos', `${datos ? `<div class="datos">${datos}</div>` : ''}${a.escudoMax ? fila('p-escudo', 'Escudo', 'escudo') : ''}${
         !lista ? '' : p.nivel >= EXPERIENCIA.nivelMax ? '<p>Llegó al nivel máximo.</p>' : fila('p-puntos', 'Exp.', 'puntos')}${sabidas}`],
       mejorar: ['Mejorar', `<p>Se paga con cristal${p.compartido ? ' y vale para todas las de este tipo' : ''}.</p><div class="mejoras">${mejoras}</div>`],
-      ...(mutaciones.length && { mutar: ['Mutar', `<p>Cambia solo esta. ${estado.fragmentos ? `Tenés ${estado.fragmentos} ${estado.fragmentos === 1 ? 'fragmento' : 'fragmentos'}.` : 'Te falta un fragmento de meteorito.'}</p><div class="opciones-panel">${
-        mutaciones.map((m) => opcion('mutar', `data-mutacion="${m}"`, MUTACIONES[m], estado.fragmentos ? '' : 'disabled')).join('')}</div>`] }),
     };
     const activa = solapas[this.solapa] ? this.solapa : Object.keys(solapas)[0];
     return `<button class="cerrar" data-orden="cerrar" aria-label="Cerrar">x</button>
-      <header><i class="dibujo ${this.partida.iconos.construccion(c.tipo, { recurso: c.recurso, nivel: p.nivel, mut: c.mutacion })}"></i><div><h2>${nombre}</h2>${lista ? `<em>Nivel ${p.nivel}</em>` : ''}<p>${texto}</p></div></header>
+      <header><i class="dibujo ${this.partida.iconos.construccion(c.tipo, { recurso: c.recurso, nivel: p.nivel, mut })}"></i><div><h2>${mut ? nombreTorre(c.tipo, mut) : nombre}</h2>${lista ? `<em>Nivel ${p.nivel}${mut ? ` · Mutación ${mut} de 5` : ''}</em>` : ''}<p>${texto}</p></div></header>
       ${fila('p-vida', 'Vida')}
       <nav>${Object.entries(solapas).map(([id, [rotulo]]) => `<button data-orden="solapa" data-solapa="${id}" class="${id === activa ? 'activo' : ''}${id === 'elegir' ? ' nuevo' : ''}">${rotulo}</button>`).join('')}</nav>
       <section>${solapas[activa][1]}</section>
-      <div class="pie"><button data-orden="reparar" id="p-reparar"></button>${costo ? `<button data-orden="demoler" title="Devuelve la mitad del costo${c.mutacion ? ' y el fragmento de la mutación' : ''}">Vender</button>` : ''}</div>`;
+      <div class="pie"><button data-orden="reparar" id="p-reparar"></button>${costo ? `<button data-orden="demoler" title="Devuelve la mitad del costo">Vender</button>` : ''}</div>`;
   }
 }

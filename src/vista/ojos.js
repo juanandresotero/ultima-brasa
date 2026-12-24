@@ -4,6 +4,7 @@ import { CONSTRUCCIONES, HEROE, PASO } from '../datos.js';
 import { construccionEn, dentro } from '../reglas/estado.js';
 import { ella } from '../reglas/final.js';
 import { iluminada } from '../reglas/luz.js';
+import { alasSueltas } from '../reglas/vuelo.js';
 import { objetivo } from '../reglas/misiones.js';
 import { biomaEn } from '../reglas/mundo.js';
 import { BIOMA_COLOR, fijo } from './base.js';
@@ -161,17 +162,20 @@ export class Ojos extends Phaser.Scene {
     const poner = (id, clave, receta, { x, y }, mas = {}) => quiero.set(id, { clave, receta, x, y, ...mas });
     for (const c of estado.construcciones) {
       const { nivel } = c.progreso;
+      const mut = estado.mutaciones?.[c.tipo] ?? 0;
       const { luz } = CONSTRUCCIONES[c.tipo];
-      poner(`c${c.id}`, `${c.tipo}-${forma(nivel)}-${nivel >= 7}-${c.recurso ?? ''}`, RECETAS_3D[c.tipo], c, {
-        d: { nivel, recurso: c.recurso }, tam: c.mutacion === 'gigante' ? 1.2 : 1, torre: c.id, luz: luz && [LUZ_DE[c.tipo] ?? 0xff9a48, luz * 1.35, 1.5, 1.7],
+      poner(`c${c.id}`, `${c.tipo}-${forma(nivel)}-${nivel >= 7}-${c.recurso ?? ''}-${mut}`, RECETAS_3D[c.tipo], c, {
+        d: { nivel, recurso: c.recurso, mut }, torre: c.id, luz: luz && [LUZ_DE[c.tipo] ?? 0xff9a48, luz * 1.35, 1.5, 1.7],
       });
     }
     const suelto = (que, lugar, luz, id = que) => poner(`${id}-${lugar.x}-${lugar.y}`, que, HALLADO_3D[que], lugar, { luz, giro: id === 'meteorito' || id === 'cofre' ? 0 : fijo(lugar.x, lugar.y) * 6 });
     for (const v of estado.yacimientos) if (!construccionEn(estado, v.x, v.y)) suelto(v.tipo, v, v.tipo === 'cristal' && [0x6fe3e1, 3, 0.8, 0.7]);
     for (const h of estado.hallazgos) if (h.visto && !construccionEn(estado, h.x, h.y)) suelto(h.que === 'altar' ? 'altar' : 'ruina', h);
     for (const h of estado.hogueras) if (!h.encendida) suelto('apagada', h);
+    for (const s of estado.suelo ?? []) suelto(s.que === 'mina' ? 'minaPuesta' : 'charco', s);
     for (const m of estado.meteoritos) suelto('meteorito', m, [0xc58bff, 4, 1.2, 0.6]);
     for (const b of estado.bolsas) suelto('bolsa', b, [0xe8b64a, 3, 1, 0.6]);
+    if (alasSueltas(estado)) suelto('alas', estado.alas, [0xff9d3c, 7, 1.8, 1]);
     for (const c of estado.cofres ?? []) suelto(c.abierto ? 'cofreAbierto' : 'cofre', c, !c.abierto && [0xffb445, 3.5, 1, 0.6], 'cofre');
     for (const l of estado.lagrimas ?? []) if (!l.tomada) suelto('lagrima', l, [0xffe27a, 7, 1.8, 1.2]);
     if (estado.piedra && !estado.piedra.rota) suelto('piedraOscura', estado.piedra, [0xff5a45, 6, 1.2, 1]);
@@ -256,7 +260,8 @@ export class Ojos extends Phaser.Scene {
     const s = this.sacude ** 2 * 0.09;
     const caido = Boolean(h.muertoHasta);
     this.altura = (this.altura ?? ALTURA) + ((caido ? 0.25 : ALTURA) - (this.altura ?? ALTURA)) * Math.min(1, segundos * 5);
-    const y = this.altura + salto + Math.sin(this.pasos) * 0.022;
+    this.vuelo = (this.vuelo ?? 0) + ((h.volando ? 2.6 + Math.sin(reloj * 3) * 0.12 : 0) - (this.vuelo ?? 0)) * Math.min(1, segundos * 3.5);
+    const y = this.altura + this.vuelo + salto + Math.sin(this.pasos) * 0.022;
     w.camera.setPosition(x + Math.sin(reloj * 91) * s, y + Math.sin(reloj * 77) * s, z + Math.cos(reloj * 83) * s).setRotation(mira.alto, -mira.giro - Math.PI / 2, caido ? 0.5 : 0);
     this.aca = { x, y: z, alto: y };
     this.giro = mira.giro;
@@ -450,12 +455,18 @@ export class Ojos extends Phaser.Scene {
 }
 
 const DE_PODER = { destello: 0xffe2a1, embestida: 0xffb658, desafio: 0xff6b57, paso: 0xc58bff, amanecer: 0xff9d3c };
+// Grosor, color y duración de los disparos que en primera persona son una línea.
+const RAYOS = { prisma: [0.09, 0xddd8f2, 0.2], haz: [0.06, 0xf7e94e, 0.12], arpon: [0.05, 0xdbe8f5, 0.3], filo: [0.12, 0xffffff, 0.15], cuervo: [0.05, 0x553680, 0.25], drena: [0.05, 0xff5a7d, 0.25], marca: [0.03, 0xc353e6, 0.3], pocion: [0.06, 0xa8df3a, 0.2] };
 const EFECTOS = {
   disparo(o, e, polvos) {
     const alto = o.piezas.get(`c${e.id}`)?.alto ?? 1;
     const [a, b] = [[e.x, alto, e.y], [e.ax, 0.5, e.ay]];
     if (e.que === 'canon') { polvos.fuego.explode(14, e.ax, 0.4, e.ay); o.onda(e.ax, e.ay, e.radio, 0xff9d3c, 0.35); } else if (e.que === 'hielo') o.linea(a, b, 0.07, 0x9fe4ff, 0.2);
     else if (e.que === 'rayo') { let previo = a; for (const p of e.puntos) { const q = [p.x, 0.6, p.y]; const medio = previo.map((k, i) => (k + q[i]) / 2 + (Math.random() - 0.5) * 0.5); o.linea(previo, medio, 0.05, 0xd8c8ff, 0.18); o.linea(medio, q, 0.05, 0xd8c8ff, 0.18); previo = q; } } else if (e.que === 'fuego') polvos.fuego.explode(3, e.x, alto, e.y);
+    else if (e.que === 'tajo' || e.que === 'viento' || e.que === 'campana') o.onda(e.x, e.y, e.radio, { tajo: 0xdbe8f5, viento: 0x7fe3bb, campana: 0xf3d49a }[e.que], 0.5);
+    else if (e.que === 'rebote' || e.que === 'cohetes') for (const p of e.puntos) { polvos.fuego.explode(8, p.x, 0.4, p.y); o.onda(p.x, p.y, e.radio, 0xff9d3c, 0.35); o.linea(a, [p.x, 0.4, p.y], 0.04, 0xffd0a0, 0.15); }
+    else if (RAYOS[e.que]) o.linea(a, b, ...RAYOS[e.que]);
+    else if (e.que === 'brea' || e.que === 'siembra') o.linea(a, [e.ax, 0.1, e.ay], 0.05, 0x8b7560, 0.2);
     else if (e.que === 'esporas') polvos.verde.explode(8, e.ax, 0.5, e.ay);
     else o.linea(a, b, 0.035, 0xfff1cf, 0.12);
   },

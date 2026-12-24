@@ -7,8 +7,10 @@ import { fuentesDeLuz, iluminada, radioLuz } from './luz.js';
 import { nivelEn, sortearEnemigo } from './mundo.js';
 import { crearEnemigo } from './oleadas.js';
 import { rutas } from './rutas.js';
+import { pasoAlas } from './vuelo.js';
 
 const RUMBOS = 8;
+const V = P.venganza;
 
 // Cuándo se cumple cada misión, en orden. La última, vencer a Ella, termina la partida: la cierra final.js.
 const CUMPLIDA = [
@@ -30,7 +32,8 @@ export function agregarMisiones(estado) {
 
 export function pasoMisiones(estado, eventos) {
   if (!estado.heroe) return;
-  granOleada(estado, eventos);
+  vengarse(estado, eventos);
+  pasoAlas(estado, eventos);
   while (CUMPLIDA[estado.mision - 1]?.(estado)) {
     estado.mision++;
     AL_EMPEZAR[estado.mision]?.(estado, eventos);
@@ -53,8 +56,8 @@ export function objetivo(estado) {
 
 const cercana = (lugares, a) => (lugares.length ? lugares.reduce((p, q) => (distancia(q, a) < distancia(p, a) ? q : p)) : null);
 
-/** La piedra aparece al azar en un lugar a oscuras, según hasta dónde llegó tu luz en ese momento. */
-function ponerPiedra(estado) {
+/** Un lugar al azar a oscuras, a entre `min` y `max` casillas de hasta donde llega tu luz en este momento. */
+export function lugarOscuro(estado, min, max) {
   const luces = fuentesDeLuz(estado);
   const camino = rutas(estado);
   const buenos = [];
@@ -63,12 +66,17 @@ function ponerPiedra(estado) {
     for (let x = 0; x < estado.lado; x++) {
       if (bloqueada(estado, x, y) || camino[indice(estado, x, y)] < 0 || ocupado(estado, x, y)) continue;
       const aLaLuz = Math.min(...luces.map((c) => distancia(c, { x, y }) - radioLuz(estado, c.tipo)));
-      if (aLaLuz >= P.min && aLaLuz <= P.max && !iluminada(estado, x, y)) buenos.push({ x, y });
+      if (aLaLuz >= min && aLaLuz <= max && !iluminada(estado, x, y)) buenos.push({ x, y });
       if (!masOscuro || aLaLuz > masOscuro.aLaLuz) masOscuro = { x, y, aLaLuz };
     }
   }
   // Si ya iluminaste casi todo, va al rincón que quede más lejos de tus luces.
   const { x, y } = buenos.length ? buenos[entero(estado, 0, buenos.length - 1)] : masOscuro;
+  return { x, y };
+}
+
+function ponerPiedra(estado) {
+  const { x, y } = lugarOscuro(estado, P.min, P.max);
   estado.piedra = { x, y, vida: P.vida, vidaMax: P.vida, golpeada: false, rota: false };
 }
 
@@ -77,7 +85,7 @@ const ocupado = (estado, x, y) =>
   || estado.hallazgos.some((s) => s.x === x && s.y === y)
   || estado.hogueras.some((h) => distancia(h, { x, y }) < P.lejosDeHogueras);
 
-/** El héroe le pega. El primer golpe trae a los que estaban cerca; al romperse viene la gran oleada. */
+/** El héroe le pega. El primer golpe trae a los que estaban cerca; al romperse empieza la venganza. */
 export function golpearPiedra(estado, danio, eventos) {
   const p = estado.piedra;
   if (!p.golpeada) {
@@ -87,42 +95,76 @@ export function golpearPiedra(estado, danio, eventos) {
   p.vida = Math.max(0, p.vida - danio);
   if (p.vida) return;
   p.rota = true;
-  estado.fragmentos += P.fragmentos;
-  eventos.push({ tipo: 'piedraRota', x: p.x, y: p.y, texto: `+${P.fragmentos} fragmentos y ${darPieza(estado, p)}` });
+  eventos.push({ tipo: 'piedraRota', x: p.x, y: p.y, texto: `Brasas y ${darPieza(estado, p)}` });
 }
 
-// Una sola vez, unos segundos después de romperse. También alcanza a quien la rompió antes de que existiera.
-function granOleada(estado, eventos) {
+// Una sola vez: un rato para prepararse, las tandas, y el premio cuando cae el último.
+// También alcanza a quien rompió la piedra antes de que existiera.
+function vengarse(estado, eventos) {
   const p = estado.piedra;
   if (!p?.rota || p.vengada) return;
-  p.oleadaEn ??= estado.tiempo + P.demora;
-  if (estado.tiempo < p.oleadaEn) return;
-  p.vengada = true;
-  const cantidad = rodear(estado, p, P.oleadaPiedra) + rodear(estado, estado.nucleo, P.oleadaBase, true);
-  eventos.push({ tipo: 'oleadaPiedra', x: p.x, y: p.y, cantidad });
+  p.oleadaEn ??= estado.tiempo + V.demora;
+  p.tanda ??= 0;
+  if (p.tanda < V.tandas.length) {
+    if (estado.tiempo < p.oleadaEn) return;
+    const cantidad = rodearBase(estado, V.tandas[p.tanda], V.guardianes[p.tanda]);
+    p.tanda++;
+    p.oleadaEn += V.cada;
+    const { x, y } = estado.nucleo;
+    eventos.push({ tipo: p.tanda === 1 ? 'oleadaPiedra' : 'tandaPiedra', x, y, cantidad, tanda: p.tanda, ultima: p.tanda === V.tandas.length });
+  } else if (!estado.enemigos.some((e) => e.venganza)) {
+    p.vengada = true;
+    eventos.push({ tipo: 'oleadaVencida', x: estado.nucleo.x, y: estado.nucleo.y, texto: `Brasas y ${darPieza(estado, p, { minimo: 2 })}` });
+  }
 }
 
-/** Un grupo por cada rumbo. `base`: salen de donde termina la luz; si no, de un círculo alrededor del centro. */
-function rodear(estado, centro, porRumbo, base = false) {
+/** Cómo va la venganza de la piedra: { faltan } segundos para que empiece, o { tanda, de, quedan }. Si no hay, null. */
+export function venganza(estado) {
+  const p = estado.piedra;
+  if (!p?.rota || p.vengada) return null;
+  if (!p.tanda) return { faltan: Math.max(0, Math.ceil((p.oleadaEn ?? estado.tiempo + V.demora) - estado.tiempo)) };
+  return { tanda: p.tanda, de: V.tandas.length, quedan: estado.enemigos.filter((e) => e.venganza).length };
+}
+
+/** Los primeros golpes a la piedra traen a los que estaban cerca, en círculo. */
+function rodear(estado, centro, porRumbo) {
+  return porCadaRumbo(estado, centro, (en, sirve) => {
+    for (let d = P.radioAviso; d >= 4; d--) if (sirve(en(d))) return en(d);
+    return null;
+  }, porRumbo).map((e) => { e.caza = true; return e; }).length; // van hacia la piedra mientras siga en pie; después, hacia tu luz
+}
+
+/** Salen de donde termina tu luz, por todos lados. Los guardianes, por rumbos al azar. */
+function rodearBase(estado, porRumbo, guardianes) {
+  const tope = estado.lado / 2 - 4;
+  const nuevos = porCadaRumbo(estado, estado.nucleo, (en, sirve) => {
+    let borde = 0;
+    for (let d = 0; d < tope; d++) { const { x, y } = en(d); if (estado.luzBase[indice(estado, x, y)]) borde = d; }
+    for (let d = borde + 3; d < tope; d++) if (sirve(en(d))) return en(d);
+    return null;
+  }, porRumbo);
+  for (let i = 0; i < guardianes && nuevos.length; i++) {
+    const { x, y, nivel } = nuevos[entero(estado, 0, nuevos.length - 1)];
+    nuevos.push(crearEnemigo(estado, 'jefe', x, y, nivel));
+  }
+  for (const e of nuevos) e.venganza = true;
+  return nuevos.length;
+}
+
+/** Crea `porRumbo` enemigos en cada uno de los 8 rumbos, en el lugar que diga `buscar(en, sirve)`. Salen de a uno. */
+function porCadaRumbo(estado, centro, buscar, porRumbo) {
   const camino = rutas(estado);
-  const sirve = (x, y) => !bloqueada(estado, x, y) && !construccionEn(estado, x, y) && camino[indice(estado, x, y)] >= 0;
-  let cantidad = 0;
+  const sirve = ({ x, y }) => !bloqueada(estado, x, y) && !construccionEn(estado, x, y) && camino[indice(estado, x, y)] >= 0;
+  const nuevos = [];
   for (let r = 0; r < RUMBOS; r++) {
     const a = (r / RUMBOS) * Math.PI * 2;
-    const en = (d) => ({ x: Math.round(centro.x + Math.cos(a) * d), y: Math.round(centro.y + Math.sin(a) * d) });
-    let lugar = null;
-    if (base) {
-      let borde = 0;
-      for (let d = 0; d < estado.lado / 2 - 4; d++) { const { x, y } = en(d); if (estado.luzBase[indice(estado, x, y)]) borde = d; }
-      for (let d = borde + 3; d < estado.lado / 2 - 4 && !lugar; d++) { const l = en(d); if (sirve(l.x, l.y)) lugar = l; }
-    } else for (let d = P.radioOleada; d >= 4 && !lugar; d--) { const l = en(d); if (sirve(l.x, l.y)) lugar = l; }
+    const lugar = buscar((d) => ({ x: Math.round(centro.x + Math.cos(a) * d), y: Math.round(centro.y + Math.sin(a) * d) }), sirve);
     if (!lugar) continue;
     for (let i = 0; i < porRumbo; i++) {
       const e = crearEnemigo(estado, sortearEnemigo(estado, lugar.x, lugar.y), lugar.x, lugar.y, nivelEn(estado, lugar.x, lugar.y));
-      e.caza = !base; // van hacia la piedra mientras siga en pie; después, hacia tu luz
-      e.quietoHasta = estado.tiempo + i * 0.6;
-      cantidad++;
+      e.quietoHasta = estado.tiempo + i * 1.5;
+      nuevos.push(e);
     }
   }
-  return cantidad;
+  return nuevos;
 }

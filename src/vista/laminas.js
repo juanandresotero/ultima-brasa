@@ -36,6 +36,10 @@ const PIEZAS = {
   rodilleras: ([c, m, o, d], g) => `
     <path d="M14 4h36l-3 16 5 10-6 12 1 18H17l1-18-6-12 5-10z" fill="${o}"/><path d="M18 7h14v11H20zM21 44h11v13H21z" fill="${c}"/><path d="M32 7h14l-2 11H32zM32 44h11v13H32z" fill="${m}"/>
     <path d="M32 17 17 22l-2 8 6 10 11 4z" fill="${c}"/><path d="M32 17l15 5 2 8-6 10-11 4z" fill="${m}"/><path d="m32 23 6 7-6 8-6-8z" fill="${d}"/>${g > 3 ? `<path d="M32 14 28 2h8z" fill="${d}"/>` : ''}`,
+  botas: ([c, m, o, d], g) => `
+    ${g > 3 ? `<path d="M40 20 62 6 56 22 62 26 42 34z" fill="${c}"/>` : ''}<path d="M12 4h30v30l16 10c4 3 4 8 3 14H10l2-24z" fill="${o}"/>
+    <path d="M16 8h11v28l-3 15H14l2-17z" fill="${c}"/><path d="M27 8h11v28l16 10c3 2 3 4 3 6H24l3-16z" fill="${m}"/><path d="M13 8h28v7H13z" fill="${d}"/>
+    <path d="M10 53h51v7H10z" fill="#2b1c12"/><path d="M27 26h11M27 33h11" stroke="${o}" stroke-width="3"/>${g > 2 ? `<circle cx="46" cy="46" r="3" fill="${d}"/>` : ''}`,
   escudo: ([c, m, o, d], g) => `
     <path d="M32 2 57 11c2 24-7 41-25 51C14 52 5 35 7 11z" fill="${o}"/><path d="M32 7 11 14c-1 19 6 32 21 42z" fill="${c}"/><path d="M32 7l21 7c1 19-6 32-21 42z" fill="${m}"/>
     <path d="m32 17 9 13-9 15-9-15z" fill="${o}"/><path d="m32 21 6 9-6 10-6-10z" fill="${d}"/>${g > 2 ? `<circle cx="17" cy="20" r="2.5" fill="${o}"/><circle cx="47" cy="20" r="2.5" fill="${o}"/>` : ''}`,
@@ -51,13 +55,14 @@ const TRAJES = [
 ];
 
 /** El héroe de frente y de cuerpo entero, con su evolución y lo que lleva puesto. */
-export function laminaHeroe({ nivel, piezas, traje }) {
+export function laminaHeroe({ nivel, piezas, traje, alas }) {
   const e = EVOLUCIONES.indexOf(evolucion({ nivel }));
   const t = ROPERO[traje];
   const [,,,, ojos, aura] = TRAJES[e];
   const [capa, capaO, ropa, ropaO] = t ? [C[t.capa][1], C[t.capa][2], C[t.ropa][1], C[t.ropa][2]] : TRAJES[e];
   const metal = piezas.armadura && TONOS[piezas.armadura.grado - 1];
   const hoja = piezas.arma ? TONOS[piezas.arma.grado - 1] : TONOS[1];
+  const bota = piezas.botas && TONOS[piezas.botas.grado - 1];
   const joya = piezas.amuleto && TONOS[piezas.amuleto.grado - 1];
   const [pc, pm, po] = metal ?? [ropa, ropa, ropaO];
   return `<svg viewBox="0 0 220 300" aria-hidden="true">
@@ -65,10 +70,11 @@ export function laminaHeroe({ nivel, piezas, traje }) {
     <ellipse cx="110" cy="150" rx="${84 + e * 6}" ry="${120 + e * 7}" fill="url(#lam-a)" opacity="${0.35 + e * 0.15}"/>
     <ellipse cx="110" cy="284" rx="62" ry="10" fill="#000" opacity=".55"/>
     ${e === 4 ? [[40, 90], [180, 70], [30, 170], [192, 160], [60, 40], [160, 34]].map(([x, y]) => `<path d="m${x} ${y - 7} 4 7-4 7-4-7z" fill="#ffe9bd"/>`).join('') : ''}
+    ${alas ? [1, -1].map((l) => `<g transform="translate(110 0) scale(${l} 1)"><path d="M22 118C40 60 74 30 106 18 104 44 100 58 94 70c6 0 8 0 12-2-4 22-12 34-22 44 6 2 8 2 12 1-10 22-36 38-66 36z" fill="#241c1a"/><path d="M24 118C42 72 70 44 98 28 88 60 70 92 26 134z" fill="#ff9d3c" opacity=".85"/><path d="M24 118C42 80 62 58 84 44 72 74 54 98 26 124z" fill="#ffe2a1"/></g>`).join('') : ''}
     <path d="M78 96 44 ${e ? 262 : 226} 66 ${e ? 272 : 232} 88 ${e ? 262 : 226} 110 ${e ? 274 : 236} 132 ${e ? 262 : 226} 154 ${e ? 272 : 232} 176 ${e ? 262 : 226} 142 96z" fill="${capaO}"/>
     <path d="M78 96 44 ${e ? 262 : 226} 66 ${e ? 272 : 232} 90 120z" fill="${capa}"/>
     <path d="M86 184h20l-2 78H82z" fill="${ropaO}"/><path d="M114 184h20l4 78h-22z" fill="${ropaO}"/><path d="M86 184h9l-3 78H82z" fill="${ropa}"/><path d="M114 184h8l2 78h-8z" fill="${ropa}"/>
-    <path d="M78 246h27v32H70c0-8 6-10 8-14z" fill="#2b1c12"/><path d="M115 246h27v18c2 4 8 6 8 14h-35z" fill="#2b1c12"/>${e > 1 || metal ? `<path d="M80 226h24v22H80zM116 226h24v22h-24z" fill="${pm}"/><path d="M80 226h9v22h-9zM116 226h9v22h-9z" fill="${pc}"/>` : ''}
+    <path d="M78 246h27v32H70c0-8 6-10 8-14z" fill="#2b1c12"/><path d="M115 246h27v18c2 4 8 6 8 14h-35z" fill="#2b1c12"/>${bota ? `<path d="M78 246h27v24H72c2-6 4-10 6-14zM115 246h27v12c2 4 5 7 7 12h-34z" fill="${bota[1]}"/><path d="M78 246h9v24H72c2-6 4-10 6-14zM115 246h9v24h-9z" fill="${bota[0]}"/><path d="M77 244h29v7H77zM114 244h29v7h-29z" fill="${bota[3]}"/>` : ''}${e > 1 || metal ? `<path d="M80 226h24v22H80zM116 226h24v22h-24z" fill="${pm}"/><path d="M80 226h9v22h-9zM116 226h9v22h-9z" fill="${pc}"/>` : ''}
     <path d="M74 100c10-8 62-8 72 0l-6 52 6 48c-24 10-48 10-72 0l6-48z" fill="${ropaO}"/><path d="M74 100c8-6 20-7 36-7v112c-14 0-26-2-36-5l6-48z" fill="${ropa}"/>
     ${metal ? `<path d="M80 98c18-7 42-7 60 0l-5 50c-16 9-34 9-50 0z" fill="${po}"/><path d="M80 98c10-4 20-5 30-5v62c-9 0-17-2-25-7z" fill="${pm}"/><path d="M84 101c6-3 12-4 18-4l-10 44-5-3z" fill="${pc}" opacity=".85"/><path d="M85 148c16 9 34 9 50 0l3 24c-18 8-38 8-56 0z" fill="${po}"/><path d="M82 160c18 8 38 8 56 0" stroke="${pc}" stroke-width="2" fill="none"/>` : `<path d="M96 95l14 26 14-26" fill="none" stroke="#e9c9a0" stroke-width="5"/>`}
     <path d="M78 166h64v11H78z" fill="#3b2616"/><path d="M103 164h14v15h-14z" fill="#e8b64a"/><path d="M107 168h6v7h-6z" fill="#3b2616"/>

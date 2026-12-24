@@ -35,7 +35,7 @@ export class Menu {
     menu.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      sonar('obra');
+      sonar('tocar');
       const d = b.dataset;
       if (d.continuar) this.alElegir({ guardada: this.guardada(d.continuar).estado });
       else if (d.borrar) this.borrar(d.borrar);

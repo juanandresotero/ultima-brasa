@@ -1,11 +1,12 @@
-import { CONSTRUCCIONES, DEVOLUCION_DEMOLER, DISTANCIA_ENEMIGO, ENCARECE_TORRE, EXPANSION, habilidadesTipo, MAPA, MEJORAS, MUTACIONES, REPARAR } from '../datos.js';
+import { CONSTRUCCIONES, DEVOLUCION_DEMOLER, DISTANCIA_ENEMIGO, ENCARECE_TORRE, EXPANSION, habilidadesTipo, MAPA, MEJORAS, REPARAR } from '../datos.js';
 import { bono, subirNodo } from './arbol.js';
-import { atributos, cambiarProgreso, cambiarVarias } from './atributos.js';
+import { atributos, cambiarProgreso } from './atributos.js';
 import { agregarConstruccion, bloqueada, construccionEn, dentro, distancia, meteoritoEn, porId, quitarConstruccion, yacimientoEn } from './estado.js';
 import { recogerMeteorito } from './expansion.js';
 import { cambiarCamara, viajar } from './final.js';
-import { desarmar, equipar, pedirPoder, saltar } from './heroe.js';
+import { desarmar, desarmarPeores, equipar, pedirPoder, saltar } from './heroe.js';
 import { iluminada } from './luz.js';
+import { volar } from './vuelo.js';
 
 const bien = { ok: true };
 const mal = (motivo) => ({ ok: false, motivo });
@@ -105,10 +106,6 @@ export function costoMejora(c, atributo) {
 export const aceptaMejora = (c, atributo) =>
   atributo in c.progreso.mejoras && !(atributo === 'fuerza' && !(CONSTRUCCIONES[c.tipo].danio || CONSTRUCCIONES[c.tipo].produccion));
 
-/** Una mutación sirve si la construcción se puede construir y tiene algo de lo que la mutación mejora. */
-export const aceptaMutacion = (c, mutacion) =>
-  Boolean(CONSTRUCCIONES[c.tipo].costo) && MUTACIONES[mutacion].sirve.some((k) => CONSTRUCCIONES[c.tipo][k]);
-
 function reparar(estado, c) {
   if (c.vida >= atributos(c).vidaMax) return mal('No necesita reparación');
   if (estado.tiempo - c.ultimoGolpe < REPARAR.esperaTrasGolpe) return mal('La están atacando');
@@ -127,9 +124,7 @@ const ORDENES = {
     const viejo = reemplaza(estado, que, x, y);
     if (viejo) quitarConstruccion(estado, viejo);
     agregarConstruccion(estado, que, x, y);
-    if (!viejo?.mutacion) return bien;
-    estado.fragmentos++;
-    return { ok: true, texto: 'Recuperaste el fragmento de la mutación anterior' };
+    return bien;
   },
 
   demoler(estado, orden, c) {
@@ -137,9 +132,7 @@ const ORDENES = {
     if (!vuelve) return mal('Eso no se puede vender');
     for (const [r, n] of Object.entries(vuelve)) estado.recursos[r] += n;
     quitarConstruccion(estado, c);
-    if (!c.mutacion) return bien;
-    estado.fragmentos++; // la mutación no se pierde: vuelve el fragmento para usarlo en otra
-    return { ok: true, texto: 'Recuperaste el fragmento de su mutación' };
+    return bien;
   },
 
   reparar: (estado, orden, c) => reparar(estado, c),
@@ -177,17 +170,6 @@ const ORDENES = {
     return motivo ? mal(motivo) : bien;
   },
 
-  /** Muta una sola construcción, a cambio de un fragmento de meteorito. */
-  mutar(estado, { mutacion }, c) {
-    if (!Object.hasOwn(MUTACIONES, mutacion)) return mal('Esa mutación no existe');
-    if (c.mutacion) return mal('Ya está mutada');
-    if (!aceptaMutacion(c, mutacion)) return mal('Esa mutación no le sirve');
-    if (estado.fragmentos < 1) return mal('Te falta un fragmento: salen de meteoritos y hogueras');
-    estado.fragmentos--;
-    cambiarVarias([c], () => { c.mutacion = mutacion; });
-    return bien;
-  },
-
   recoger: (estado, { x, y }) => recogerMeteorito(estado, x, y),
 
   /** Hacia dónde camina el héroe: dx y dy entre -1 y 1. Con sus ojos puede ir en cualquier dirección. */
@@ -206,6 +188,7 @@ const ORDENES = {
   },
 
   saltar,
+  volar,
   camara: (estado, { primera }) => cambiarCamara(estado, primera),
   viajar: (estado, { x, y }) => viajar(estado, x, y),
 
@@ -220,6 +203,7 @@ const ORDENES = {
 
   equipar: (estado, { indice }) => equipar(estado, indice),
   desarmar: (estado, { indice }) => desarmar(estado, indice),
+  desarmarPeores,
 
   adelantar(estado) {
     if (estado.fase !== 'dia') return mal('No es de día');
@@ -231,7 +215,7 @@ const ORDENES = {
   },
 };
 
-const SIN_CONSTRUCCION = ['construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'automatico', 'mirar', 'saltar', 'camara', 'viajar', 'equipar', 'desarmar'];
+const SIN_CONSTRUCCION = ['construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'automatico', 'mirar', 'saltar', 'camara', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'volar'];
 
 export function ejecutar(estado, orden) {
   if (estado.fase === 'victoria' || estado.fase === 'derrota') return mal('La partida terminó');

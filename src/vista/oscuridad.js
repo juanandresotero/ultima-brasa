@@ -2,6 +2,7 @@ import { CONSTRUCCIONES } from '../datos.js';
 import { iluminada, radioLuz } from '../reglas/luz.js';
 import { biomaEn, lejania } from '../reglas/mundo.js';
 import { CASILLA as T, COLOR, fijo, medio } from './base.js';
+import { crearTiniebla } from './tiniebla.js';
 
 const PX = 4; // puntos por casilla
 const OJOS = { pradera: 0xf2d16b, bosque: 0xffb03a, montania: 0xff6a4a, pantano: 0xa8f06a };
@@ -25,7 +26,7 @@ export class Oscuridad {
     const { textures, add } = this.escena;
     if (textures.exists('manto')) textures.remove('manto');
     this.lienzo = textures.createCanvas('manto', estado.lado * PX, estado.lado * PX);
-    this.imagen = add.image(0, 0, 'manto').setOrigin(0).setScale(T / PX).setDepth(5);
+    this.imagen = (crearTiniebla(this.escena, estado.lado, estado.lado * T) ?? add.image(0, 0, 'manto').setOrigin(0).setScale(T / PX)).setDepth(5);
     for (const nido of estado.nidos) {
       nido.miembros.forEach((m, i) => {
         if (i === 0 && m.tipo === 'jefe') this.ojos.push({ x: m.x, y: m.y, tam: 3, color: 0xff3a2a, fase: 0, nido });

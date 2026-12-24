@@ -1,8 +1,9 @@
 // Lo que se mueve encima de los modelos: fuego, chispas, humo y paños.
 import { COLOR, figura, fijo, hacia, medio, poligono } from './base.js';
 import { forma, TORRES } from './torres.js';
+import { RADIO_SIERRA } from './torres-tienda.js';
 
-const SE_VE_DE_LEJOS = ['nucleo', 'hoguera', 'brasero', 'estandarte', 'santuario'];
+const SE_VE_DE_LEJOS = ['nucleo', 'hoguera', 'brasero', 'sierra', 'estandarte', 'santuario'];
 
 export function animarConstruccion(g, c, { reloj, lejos }) {
   const [x, y] = [medio(c.x), medio(c.y)];
@@ -154,6 +155,37 @@ const VIDA = {
       const f = (reloj * 0.35 + i / 6) % 1;
       g.fillStyle(0xd3ff8a, 0.8 * (1 - f)).fillCircle(x + Math.sin(i * 2.7 + reloj * 0.8) * (6 + f * 13), y - 8 - f * 26, 1.9 * (1 - f * 0.5));
     }
+  },
+  sierra(g, x, y, { reloj, nivel }) {
+    const r = RADIO_SIERRA[forma(nivel)];
+    for (const [k, color] of [[1, 0x151f33], [0.9, 0x8098b5]]) for (const a of [0, 0.262, 0.524, 0.785, 1.047, 1.309]) poligono(g, color, x, y - 9, r * k, 4, reloj * 9 + a);
+    g.fillStyle(0xdbe8f5, 0.5).fillCircle(x - r * 0.25, y - 9 - r * 0.25, r * 0.3);
+    g.fillStyle(0x0c0f13).fillCircle(x, y - 9, r * 0.38).fillStyle(0x454f5b).fillCircle(x, y - 9, r * 0.26);
+  },
+  brea(g, x, y, { reloj }) {
+    for (let i = 0; i < 4; i++) { const f = (reloj * 0.6 + i / 4) % 1; g.fillStyle(0xffd27a, 0.9 * (1 - f)).fillCircle(x + Math.sin(i * 2.3) * 9, y - 9 - f * 5, 1 + f * 2.4); }
+  },
+  zarza(g, x, y, { reloj }) {
+    const f = (reloj * 0.9 + x) % 1;
+    g.lineStyle(2, 0xff5a7d, 0.6 * (1 - f)).strokeCircle(x, y - 8, 12 + f * 14);
+  },
+  fuelle(g, x, y, { reloj }) {
+    for (let i = 0; i < 3; i++) { const f = (reloj * 0.8 + i / 3) % 1; g.lineStyle(1.8, 0xe0fff0, 0.6 * (1 - f)).strokeEllipse(x, y - 30 - f * 16, 8 + f * 16, 4 + f * 6); }
+  },
+  cuervos(g, x, y, { reloj }) {
+    for (let i = 0; i < 2; i++) {
+      const a = reloj * 1.3 + i * 3.14;
+      const [px, py, ala] = [x + Math.cos(a) * 25, y - 34 + Math.sin(a) * 9, Math.sin(reloj * 13 + i) * 4];
+      figura(g, 0x120822, [px - 8, py - ala], [px, py + 2], [px + 8, py - ala], [px, py - 1.5]);
+    }
+  },
+  minera(g, x, y, { reloj }) { if (Math.sin(reloj * 5 + x) > 0.3) g.fillStyle(0xff4a3a, 0.35).fillCircle(x, y - 10, 9).fillStyle(0xffb0a0).fillCircle(x, y - 10, 2.4); },
+  espejo: (g, x, y, { reloj }) => destello(g, x - 4, y - 21, 12, 0.35 + Math.max(0, Math.sin(reloj * 1.6 + x)) * 0.6, 0xfffce0),
+  campana(g, x, y, { reloj }) { const f = (reloj * 0.5) % 1; g.lineStyle(1.6, 0xf3d49a, 0.4 * (1 - f)).strokeEllipse(x, y - 8, 30 + f * 22, 14 + f * 10); },
+  ojo(g, x, y, { reloj }) { g.lineStyle(1.8, 0xf7c4ff, 0.35 + Math.sin(reloj * 2.4 + x) * 0.3).strokeCircle(x, y - 17, 21 + Math.sin(reloj * 2.4 + x) * 2); },
+  prisma: (g, x, y, { reloj }) => destello(g, x, y - 34, 10, Math.max(0, Math.sin(reloj * 2 + x)) * 0.95),
+  alambique(g, x, y, { reloj }) {
+    for (let i = 0; i < 5; i++) { const f = (reloj * 0.55 + i / 5) % 1; g.fillStyle(0xefffa8, 0.85 * (1 - f)).fillCircle(x + Math.sin(i * 2.2 + f * 5) * (f < 0.6 ? 6 : 3), y + 8 - f * 42, 1.8); }
   },
   mortero: (g, x, y, { reloj, nivel }) => { if (nivel >= 9) { humo(g, x, y - 28, reloj, 1.3); llama(g, x, y - 22, 14, reloj); } },
   estandarte(g, x, y, { reloj }) {

@@ -5,14 +5,14 @@ import { construccionEn, crearEstado, dentro, meteoritoEn, porId, ritmoExpansion
 import { actualizarEquipo, actualizarPoderes, vivo } from '../reglas/heroe.js';
 import { agregarMascota } from '../reglas/mascota.js';
 import { iluminada } from '../reglas/luz.js';
-import { agregarMisiones } from '../reglas/misiones.js';
+import { agregarMisiones, venganza } from '../reglas/misiones.js';
 import { devolucion, ejecutar, impedimento, reemplaza } from '../reglas/ordenes.js';
 import { avanzar, terminada } from '../reglas/simulacion.js';
 import { CASILLA, medio } from './base.js';
 import { Ambiente } from './ambiente.js';
 import { Efectos } from './efectos.js';
 import { borrar, cargarTodas, guardar } from './guardado.js';
-import { aplicarComienzo, ponerReliquias } from '../reglas/dones.js';
+import { aplicarComienzo, ponerMutaciones, ponerReliquias } from '../reglas/dones.js';
 import { Iconos } from './iconos.js';
 import { Interfaz } from './interfaz.js';
 import { crearLuz, dibujar } from './mapa.js';
@@ -25,7 +25,7 @@ import { nivelMusica, tensar } from './musica.js';
 import { Oscuridad } from './oscuridad.js';
 import { brasasDe, equipoOrdenado, ganar, guardarPerfil, llevados, perfil } from './perfil.js';
 import { Rotulos } from './rotulos.js';
-import { sonar, sonarEventos } from './sonido.js';
+import { ambientar, sonar, sonarEventos } from './sonido.js';
 import { Suelo } from './suelo.js';
 import { TACTIL, Tactil } from './tactil.js';
 import { Viaje } from './viaje.js';
@@ -47,7 +47,6 @@ function actualizarHabilidades(estado) {
  */
 function cambiarSobrante(estado) {
   if (estado.modo !== 'expansion' || estado.reglas >= 3) return 0;
-  if (!estado.equipo.includes('deposito')) estado.equipo.push('deposito');
   const lugar = tope(estado);
   let sobra = 0;
   for (const [r, n] of Object.entries(estado.recursos)) {
@@ -63,7 +62,25 @@ function actualizarRitmo(estado) {
   for (const [tipo, p] of Object.entries(estado.progresos)) Object.assign(p, ritmoExpansion(tipo));
 }
 
+/** Las mutaciones pasaron de la partida a la tienda: las que había y los fragmentos se cambian por brasas. */
+function cambiarFragmentos(estado) {
+  if (estado.fragmentos === undefined) return 0;
+  const mutadas = estado.construcciones.filter((c) => c.mutacion);
+  const brasas = (estado.fragmentos + mutadas.length) * BRASAS_POR_FRAGMENTO;
+  delete estado.fragmentos;
+  for (const c of estado.construcciones) {
+    delete c.mutacion;
+    const a = atributos(c);
+    c.vida = Math.min(c.vida, a.vidaMax);
+    c.escudo = Math.min(c.escudo, a.escudoMax);
+  }
+  for (const m of estado.meteoritos) if (m.premio === 'fragmento') m.premio = 'brasas';
+  return brasas;
+}
+
 const SOBRANTE_POR_BRASA = 1000;
+const BRASAS_POR_FRAGMENTO = 20;
+const SUENA = { arbol: 'mejorar', elegir: 'mejorar', mejorar: 'mejorar', demoler: 'vender', reparar: 'reparar', repararTodo: 'reparar', equipar: 'equipar', desarmar: 'vender' }; // qué se oye con cada orden
 const AUTOGUARDADO = 20; // segundos
 const CADA_CUANTO_MINAN = 3; // segundos entre los "+N" que flotan sobre las minas
 const VELOCIDAD_CAMARA = 700;
@@ -80,6 +97,7 @@ class Partida extends Phaser.Scene {
     this.capas = {
       modelos: new Modelos(this),
       criaturas: new Modelos(this, 4.1),
+      bajo: this.add.graphics().setDepth(2.9),
       obras: this.add.graphics().setDepth(3.4),
       bichos: this.add.graphics().setDepth(4),
       sombra: this.add.rectangle(-4000, -4000, 16000, 16000, 0x0a1330).setOrigin(0).setAlpha(0).setDepth(3.5),
@@ -160,6 +178,7 @@ class Partida extends Phaser.Scene {
     this.usar(estado);
     if (!guardada) aplicarComienzo(estado, llevados('comienzo')[0]);
     ponerReliquias(estado, llevados('reliquia'));
+    ponerMutaciones(estado, perfil.mutaciones);
     if (estado.heroe) estado.heroe.traje = llevados('traje')[0];
     if (estado.mascota) estado.mascota.pelaje = llevados('pelaje')[0];
     this.velocidad = 1;
@@ -193,6 +212,8 @@ class Partida extends Phaser.Scene {
   usar(estado) {
     actualizarHabilidades(estado);
     const canje = cambiarSobrante(estado);
+    const porFragmentos = cambiarFragmentos(estado);
+    estado.suelo ??= [];
     actualizarRitmo(estado);
     const cristal = migrarArbol(estado);
     estado.reglas = 4;
@@ -220,12 +241,13 @@ class Partida extends Phaser.Scene {
     this.interfaz.personaje.alternar(false);
     this.interfaz.callar();
     this.interfaz.ocultar(false);
-    if (canje) {
-      perfil.brasas += canje;
+    if (canje + porFragmentos) {
+      perfil.brasas += canje + porFragmentos;
       guardarPerfil();
     }
     document.getElementById('noticias').replaceChildren();
-    if (canje) this.interfaz.noticia('Se llenaron tus depósitos', `Ahora hay un límite de almacenamiento. Lo que no entraba se cambió por ${canje} brasas para la tienda.`);
+    if (canje) this.interfaz.noticia('Tenías recursos de más', `Ahora hay un límite de almacenamiento. Lo que no entraba se cambió por ${canje} brasas para la tienda.`);
+    if (porFragmentos) this.interfaz.noticia('Las torres ahora se mutan en la tienda', `Cada torre tiene cinco mutaciones que quedan para siempre. Tus fragmentos y lo que ya habías mutado se cambiaron por ${porFragmentos} brasas.`);
     if (cristal) this.interfaz.noticia('Árbol de mejoras nuevo', `Ahora tiene tres ramas y se arma a tu gusto. Te devolvimos ${cristal} de cristal de las mejoras anteriores: abrilo con la T y volvé a elegir.`);
     this.efectos.limpiar();
     this.obra = null;
@@ -243,16 +265,21 @@ class Partida extends Phaser.Scene {
 
   ordenar(orden) {
     const r = ejecutar(this.estado, orden);
-    if (!r.ok) this.interfaz.avisar(r.motivo);
-    else if (r.texto) this.interfaz.avisar(r.texto, true);
-    else if (orden.tipo === 'construir') sonar(CONSTRUCCIONES[orden.que].luz ? 'farol' : 'obra');
-    else if (['arbol', 'mutar', 'elegir', 'mejorar'].includes(orden.tipo)) sonar('nivel');
+    if (r.texto) this.interfaz.avisar(r.texto, true);
+    if (!r.ok) {
+      this.interfaz.avisar(r.motivo);
+      sonar('error');
+    } else if (orden.tipo === 'construir') sonar(CONSTRUCCIONES[orden.que].luz ? 'farol' : 'obra');
+    else sonar(SUENA[orden.tipo]);
     return r.ok;
   }
 
   recoger(x, y) {
     const r = ejecutar(this.estado, { tipo: 'recoger', x, y });
-    if (!r.ok) return this.interfaz.avisar(r.motivo);
+    if (!r.ok) {
+      sonar('error');
+      return this.interfaz.avisar(r.motivo);
+    }
     sonar('hallazgo');
     this.efectos.agregar('recogido', { x, y });
     this.rotulos.decir(medio(x), medio(y) - 12, r.texto, { color: TINTA.meteorito, dura: 3.5, tam: 16 });
@@ -261,6 +288,7 @@ class Partida extends Phaser.Scene {
   }
 
   elegirObra(que) {
+    sonar('elegir');
     this.obra = this.obra === que ? null : que;
     this.vendiendo = false;
     this.elegida = null;
@@ -271,15 +299,14 @@ class Partida extends Phaser.Scene {
     const vender = !this.vendiendo;
     this.soltar();
     this.vendiendo = vender;
+    sonar('elegir');
   }
 
   venderEn({ x, y }, avisar) {
     const c = construccionEn(this.estado, x, y);
     if (!c || (!avisar && !devolucion(this.estado, c))) return;
     const vuelve = Object.entries(devolucion(this.estado, c) ?? {}).filter(([, n]) => n).map(([r, n]) => `+${n} ${r}`);
-    if (c.mutacion) vuelve.push('+1 fragmento');
     if (!this.ordenar({ tipo: 'demoler', id: c.id })) return;
-    sonar('obra');
     this.rotulos.decir(medio(x), medio(y) - 10, vuelve.join(', '), { dura: 1.6, tam: 13 });
   }
 
@@ -417,6 +444,7 @@ class Partida extends Phaser.Scene {
       else if (tecla === 't') this.interfaz.alternarArbol();
       else if (tecla === 'b') this.cambiarCamara();
       else if (tecla === 'm') this.viaje.alternar();
+      else if (tecla === 'z') this.ordenar({ tipo: 'volar' });
       else if (tecla === 'tab' && this.enPrimera) this.tomarMouse();
       else {
         const poder = Object.keys(PODERES).find((id) => PODERES[id].tecla === tecla);
@@ -465,12 +493,14 @@ class Partida extends Phaser.Scene {
       this.ojos.recibir(eventos);
       this.mando.recibir(eventos);
     }
-    sonarEventos(eventos);
+    sonarEventos(eventos, estado, this.oido());
+    ambientar(segundos, estado);
     this.interfaz.contar(eventos, estado);
     this.premiar(eventos);
     for (const e of eventos) {
       if (e.tipo === 'piedraRota') this.rotulos.decir(medio(e.x), medio(e.y) - 14, e.texto, { color: TINTA.meteorito, dura: 5, tam: 16 });
       else if (e.tipo === 'hallazgo') this.rotulos.decir(medio(e.x), medio(e.y) - 14, e.texto, { color: TINTA.hallazgo, dura: 4, tam: 16 });
+      else if (e.tipo === 'botin') this.mostrarBotin(e);
       else if (e.tipo === 'bolsa') this.efectos.agregar('recogido', e);
       else if (e.tipo === 'nivel' && e.nivel % 3 === 0) this.rotulos.decir(medio(e.x), medio(e.y) - 22, `Nivel ${e.nivel}`, { color: TINTA.brasas });
     }
@@ -480,7 +510,7 @@ class Partida extends Phaser.Scene {
     const subidas = eventos.filter((e) => e.tipo === 'nivelHeroe');
     const subida = subidas.findLast((e) => e.evolucion) ?? subidas.at(-1);
     if (subida) this.rotulos.decir(medio(subida.x), medio(subida.y) - 34, subida.evolucion ?? `Nivel ${subida.nivel}`, { color: TINTA.brasas, dura: subida.evolucion ? 3 : 1.5, tam: subida.evolucion ? 20 : 15 });
-    if (eventos.some((e) => e.tipo === 'despertar' || e.tipo === 'meteorito' || e.tipo === 'heroeCae' || e.tipo === 'oleadaPiedra' || e.tipo === 'piedraRota')) this.cameras.main.shake(500, 0.004);
+    if (eventos.some((e) => e.tipo === 'despertar' || e.tipo === 'meteorito' || e.tipo === 'heroeCae' || e.tipo === 'oleadaPiedra' || e.tipo === 'tandaPiedra' || e.tipo === 'piedraRota')) this.cameras.main.shake(500, 0.004);
     if (eventos.some((e) => ['heroeCae', 'heroeVuelve', 'heroeLibre'].includes(e.tipo))) {
       this.rumbo = ''; // se vuelve a leer el teclado
       this.camaraLibre = eventos.some((e) => e.tipo === 'heroeCae');
@@ -492,6 +522,22 @@ class Partida extends Phaser.Scene {
       this.interfaz.fin(estado);
       this.guardarAhora();
     } else if (this.sinGuardar > AUTOGUARDADO) this.guardarAhora();
+  }
+
+  /** Desde dónde se escucha: el centro de lo que se ve, o los ojos del héroe. */
+  oido() {
+    if (this.enPrimera) return { x: this.estado.heroe.x, y: this.estado.heroe.y, alcance: 14 };
+    const { worldView: w } = this.cameras.main;
+    return { x: w.centerX / CASILLA, y: w.centerY / CASILLA, alcance: w.width / CASILLA / 2 };
+  }
+
+  /** Lo que soltó un enemigo flota donde cayó. */
+  mostrarBotin({ que, x, y, texto, orden = 0 }) {
+    const pieza = que === 'pieza';
+    if (pieza) this.efectos.agregar('recogido', { x, y });
+    const color = pieza ? TINTA.hallazgo : que === 'esencia' ? '#a6e58f' : TINTA.cristal;
+    this.rotulos.decir(medio(x), medio(y) - 16 - orden * 18, texto, { color, dura: pieza ? 3.2 : 1.4, tam: pieza ? 15 : 12 });
+    if (pieza && this.enPrimera) this.interfaz.avisar(texto, true);
   }
 
   // Las brasas no son de la partida: van al perfil, que queda entre partidas.
@@ -525,7 +571,7 @@ class Partida extends Phaser.Scene {
     // A oscuras el héroe cambia el clima: música más tensa, colores fríos y bordes que se cierran.
     const perdido = !this.menu.abierto && Boolean(vivo(this.estado)?.enSombra);
     document.body.classList.toggle('en-sombra', perdido);
-    tensar(this.menu.abierto ? 0 : Math.max(perdido ? 0.6 : 0, Math.min(1, this.estado.enemigos.length / 12)));
+    tensar(this.menu.abierto ? 0 : Math.max(perdido ? 0.6 : 0, venganza(this.estado) ? 0.8 : 0, Math.min(1, this.estado.enemigos.length / 12)));
     if (this.menu.abierto) return; // la portada tapa todo: no hace falta dibujar
     const segundos = Math.min(delta / 1000, 0.1);
     if (this.enPrimera) return this.verConSusOjos(segundos, tiempo / 1000);

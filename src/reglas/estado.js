@@ -48,7 +48,8 @@ export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'norma
     recursos: { ...(expansion ? EXPANSION.recursos : RECURSOS_INICIALES) },
     bonos: crearBonos(),
     arbol: {}, // nodo -> rango
-    fragmentos: 0,
+    mutaciones: {}, // tipo de torre -> cuántas mutaciones tiene (se compran en la tienda)
+    suelo: [], // charcos de brea y minas enterradas
     yacimientos: [],
     meteoritos: [],
     construcciones: [],
@@ -143,7 +144,6 @@ export function agregarConstruccion(estado, tipo, x, y) {
     ultimoGolpe: -Infinity,
     recarga: 0,
     extraido: 0,
-    mutacion: null,
     recurso: CONSTRUCCIONES[tipo].familia === 'mina' ? yacimientoEn(estado, x, y).tipo : null,
     progreso: progresoPara(estado, tipo),
   };

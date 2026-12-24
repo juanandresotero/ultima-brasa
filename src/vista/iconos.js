@@ -13,9 +13,8 @@ export class Iconos {
   }
 
   /** Clase de CSS que muestra una construcción tal como se ve en ese nivel. */
-  construccion(tipo, { recurso = null, nivel = 1, mut = null } = {}) {
-    const deQue = tipo.startsWith('mina') ? recurso ?? 'madera' : null;
-    const clase = `dib-${tipo}-${deQue ?? 'x'}-${nivel}-${mut ?? 'n'}`;
+  construccion(tipo, { recurso = null, nivel = 1, mut = 0 } = {}) {
+    const clase = `dib-${tipo}-${recurso ?? 'x'}-${nivel}-${mut}`;
     if (this.listos.has(clase)) return clase;
     const lado = ALTAS.includes(tipo) || nivel >= 6 ? 88 : 76;
     const lienzo = document.createElement('canvas');
@@ -23,7 +22,7 @@ export class Iconos {
     const c = lienzo.getContext('2d');
     c.scale(DETALLE, DETALLE);
     c.translate(lado / 2, lado - 24);
-    this.modelos.retrato(c, tipo, { nivel, recurso: deQue, mut });
+    this.modelos.retrato(c, tipo, { nivel, recurso, mut });
     return this.publicar(clase, lienzo.toDataURL());
   }
 

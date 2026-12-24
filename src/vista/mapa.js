@@ -1,4 +1,4 @@
-import { CONSTRUCCIONES, MAPA } from '../datos.js';
+import { CONSTRUCCIONES, HEROE, MAPA } from '../datos.js';
 import { atributos } from '../reglas/atributos.js';
 import { construccionEn } from '../reglas/estado.js';
 import { radioLuz } from '../reglas/luz.js';
@@ -6,7 +6,8 @@ import { objetivo } from '../reglas/misiones.js';
 import { barra, COLOR, figura, hacia, medio, poligono, T } from './base.js';
 import { CRIATURAS } from './criaturas.js';
 import { animarConstruccion, animarYacimiento } from './dibujos.js';
-import { dibujarBolsa, dibujarHeroe, dibujarMascota } from './heroe.js';
+import { alasSueltas } from '../reglas/vuelo.js';
+import { dibujarAlas, dibujarBolsa, dibujarHeroe, dibujarMascota } from './heroe.js';
 import { dibujarOjos } from './oscuridad.js';
 
 /** Mancha de luz con borde suave, para teñirla y repetirla. */
@@ -25,7 +26,8 @@ export function crearLuz(escena) {
 
 /** `v.ver(x, y)` dice si una casilla entra en pantalla: lo que no se ve no se dibuja. */
 export function dibujar(capas, estado, v) {
-  const { obras, bichos, luces, frente, oscuridad, ambiente, modelos, criaturas } = capas;
+  const { bajo, obras, bichos, luces, frente, oscuridad, ambiente, modelos, criaturas } = capas;
+  bajo.clear();
   obras.clear();
   bichos.clear();
   frente.clear();
@@ -40,6 +42,7 @@ export function dibujar(capas, estado, v) {
   for (const h of estado.hogueras ?? []) if (!h.encendida && ver(h.x, h.y)) modelos.hallado('apagada', h.x, h.y);
   const visibles = estado.construcciones.filter((c) => ver(c.x, c.y)).sort((a, b) => a.y - b.y);
   ambiente.dibujar(estado, visibles, v);
+  for (const s of estado.suelo ?? []) if (ver(s.x, s.y)) dibujarSuelo(bajo, s, estado, reloj);
   for (const c of visibles) {
     modelos.construccion(estado, c, v.efectos.apuntado.get(c.id) ?? -Math.PI / 2);
     animarConstruccion(obras, c, v);
@@ -54,6 +57,8 @@ export function dibujar(capas, estado, v) {
   if (estado.portal) dibujarPortal(frente, estado.portal, reloj);
   for (const l of estado.lagrimas ?? []) if (!l.tomada && ver(l.x, l.y)) dibujarLagrima(frente, l, reloj);
   for (const b of estado.balas ?? []) frente.fillStyle(COLOR.mal, 0.35).fillCircle(medio(b.x), medio(b.y), 13).fillStyle(COLOR.claro).fillCircle(medio(b.x), medio(b.y), 6);
+  const alas = alasSueltas(estado);
+  if (alas && ver(alas.x, alas.y)) dibujarAlas(capas, alas, reloj);
   dibujarMascota(capas, estado, v);
   dibujarHeroe(capas, estado, v);
   criaturas.terminar();
@@ -112,8 +117,29 @@ function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos }
     frente.fillCircle(x, alto - 3 + salto, 2);
   }
   if (e.frenadoHasta > estado.tiempo) frente.lineStyle(2, COLOR.hielo, 0.8).strokeEllipse(x, y + 11, r * 2.2, r * 0.9);
+  if (e.marcaHasta > estado.tiempo) {
+    frente.fillStyle(0x2c0a3c, 0.85).fillEllipse(x, alto - 11, 17, 9).fillStyle(0xf7c4ff).fillEllipse(x, alto - 11, 13, 6);
+    frente.fillStyle(0x7b2b9c).fillCircle(x, alto - 11, 2.6);
+  }
   if (e.veneno) frente.fillStyle(0xe2579f).fillCircle(x + r, y - r, 3);
   if (e.vida < e.vidaMax) barra(frente, x, alto - 4, r * 1.6 + 6, e.vida / e.vidaMax, COLOR.mal);
+}
+
+/** Charcos de brea y minas enterradas. */
+function dibujarSuelo(g, s, estado, reloj) {
+  const [x, y] = [medio(s.x), medio(s.y)];
+  if (s.que === 'mina') {
+    g.fillStyle(0x0c0f13, 0.55).fillEllipse(x, y + 3, 24, 12);
+    g.fillStyle(0x20262a).fillEllipse(x, y, 19, 12).fillStyle(0x616b72).fillEllipse(x - 1, y - 1.500, 14, 7);
+    g.fillStyle(0xff4a3a, Math.sin(reloj * 5 + s.x * 3) > 0.2 ? 1 : 0.25).fillCircle(x, y - 2, 2.4);
+    return;
+  }
+  const alfa = Math.min(1, (s.hasta - estado.tiempo) / 1.2);
+  const r = s.radio * T;
+  g.fillStyle(0x0f0a07, 0.8 * alfa);
+  for (let i = 0; i < 6; i++) { const [px, py] = hacia(x, y, i * 1.05 + s.x, r * 0.5); g.fillEllipse(px, py, r * 1.05, r * 0.8); }
+  g.fillStyle(0xe58a1f, 0.75 * alfa);
+  for (let i = 0; i < 5; i++) { const f = (reloj * 0.7 + i / 5) % 1; const [px, py] = hacia(x, y, i * 2.4 + s.y, r * 0.6); g.fillCircle(px, py - f * 7, 3 * (1 - f)); }
 }
 
 function dibujarMedidores(g, c) {
@@ -128,7 +154,54 @@ const anillo = (color, radio) => (g, d, t) => {
   g.lineStyle(2, color, (1 - t) * 0.5).strokeCircle(medio(d.x), medio(d.y), radio * T * Math.sqrt(t) * 0.75);
 };
 
+/** Algo que viaja del disparo al blanco. */
+const va = (d, t, arco = 0) => [medio(d.x + (d.ax - d.x) * t), medio(d.y + (d.ay - d.y) * t) - 10 * (1 - t) - Math.sin(t * Math.PI) * arco];
+/** Un tramo con el borde encendido. */
+const tramo = (g, a, b, ancho, color, claro, alfa) => { g.lineStyle(ancho * 2.6, color, 0.3 * alfa).lineBetween(...a, ...b); g.lineStyle(ancho, claro, alfa).lineBetween(...a, ...b); };
+const desde = (d, alto = 12) => [medio(d.x), medio(d.y) - alto];
+const hasta = (d) => [medio(d.ax), medio(d.ay)];
+/** Una explosión en cada punto, una detrás de otra. */
+function enCadena(g, d, t, pintarViaje) {
+  const n = d.puntos.length;
+  d.puntos.forEach((p, i) => {
+    const mio = t * (n + 1) - i * 0.8;
+    const antes = d.puntos[i - 1] ?? d;
+    if (mio > 0 && mio < 1) pintarViaje(antes, p, mio);
+    else if (mio >= 1 && mio < 2.4) EFECTOS.explosion(g, { ...p, radio: d.radio }, (mio - 1) / 1.4);
+  });
+}
+
 const EFECTOS = {
+  bala(g, d, t) { const [x, y] = va(d, t); g.lineStyle(2.2, 0xffe9a0).lineBetween(x, y, ...hacia(x, y, Math.atan2(d.ay - d.y, d.ax - d.x), 8)); },
+  tajo(g, d, t) { for (const k of [0, 2.1, 4.2]) g.lineStyle(4 * (1 - t) + 1, 0xdbe8f5, 0.8 * (1 - t)).beginPath().arc(medio(d.x), medio(d.y), d.radio * T * (0.75 + t * 0.2), k + t * 3, k + t * 3 + 1.1).strokePath(); },
+  viento(g, d, t) {
+    for (let i = 0; i < 9; i++) for (const k of [0, 0.25]) {
+      const [a, r] = [i * 0.698 + d.x, d.radio * T * Math.max(0, t - k) * 1.15];
+      if (r > 4) g.lineStyle(3 * (1 - t) + 0.6, k ? 0x7fe3bb : 0xe0fff0, 0.75 * (1 - t)).beginPath().arc(medio(d.x), medio(d.y), r, a, a + 0.42).strokePath();
+    }
+  },
+  campana(g, d, t) { for (const k of [0, 0.18, 0.36]) { const f = (t - k) / (1 - k); if (f > 0) g.lineStyle(5 * (1 - f) + 0.6, 0xf3d49a, 0.8 * (1 - f)).strokeCircle(medio(d.x), medio(d.y), d.radio * T * f); } },
+  rebote: (g, d, t) => enCadena(g, d, t, (a, b, f) => { const [x, y] = va({ x: a.x, y: a.y, ax: b.x, ay: b.y }, f, 26); g.fillStyle(0x20262a).fillCircle(x, y, 7).fillStyle(0x9ca6ab).fillCircle(x - 1, y - 1, 5); }),
+  cohetes(g, d, t) {
+    d.puntos.forEach((p, i) => {
+      const mio = t * 1.9 - i * 0.12;
+      if (mio <= 0) return;
+      if (mio >= 1) { if (mio < 1.5) EFECTOS.explosion(g, { ...p, radio: d.radio }, (mio - 1) * 2); return; }
+      const [x, y] = va({ x: d.x, y: d.y, ax: p.x, ay: p.y }, mio, 40 + (i % 3) * 18);
+      const [ux, uy] = va({ x: d.x, y: d.y, ax: p.x, ay: p.y }, Math.max(0, mio - 0.14), 40 + (i % 3) * 18);
+      tramo(g, [ux, uy], [x, y], 2.6, 0xff7a78, 0xffe0c0, 1);
+    });
+  },
+  prisma(g, d, t) { ['0xff6b5e', '0xffd24a', '0x5fe08a', '0x5aa8ff'].forEach((color, i) => { const a = Math.atan2(d.ay - d.y, d.ax - d.x) + 1.57; const s = (i - 1.5) * 2.6; const [ox, oy] = [Math.cos(a) * s, Math.sin(a) * s]; g.lineStyle(2.6, Number(color), 1 - t).lineBetween(medio(d.x) + ox, medio(d.y) - 14 + oy, medio(d.ax) + ox, medio(d.ay) + oy); }); },
+  haz: (g, d, t) => tramo(g, desde(d, 16), hasta(d), 3.2, 0xf7e94e, 0xfffde0, 1 - t * 0.6),
+  arpon(g, d, t) { const f = t < 0.4 ? t / 0.4 : 1 - (t - 0.4) / 0.6; const p = va(d, f); g.lineStyle(2, 0xb09c78).lineBetween(...desde(d), ...p); const a = Math.atan2(d.ay - d.y, d.ax - d.x); figura(g, 0xdbe8f5, hacia(...p, a, 10), hacia(...p, a + 2.4, 8), hacia(...p, a - 2.4, 8)); },
+  filo(g, d, t) { const [x, y] = hasta(d); const k = Math.min(1, t * 2.4); tramo(g, [x - 16, y - 20], [x - 16 + 32 * k, y - 20 + 34 * k], 3.4 * (1 - t) + 0.6, 0xdb4230, 0xffffff, 1 - t); },
+  cuervo(g, d, t) { const [x, y] = va(d, t, 22); const ala = Math.sin(t * 26) * 5; figura(g, 0x120822, [x - 9, y - ala], [x, y + 3], [x + 9, y - ala], [x, y - 2]); g.fillStyle(0xffd76a).fillCircle(x + 1, y, 1.2); },
+  drena(g, d, t) { tramo(g, desde(d), hasta(d), 2, 0xb3214a, 0xff8fa3, 0.6 * (1 - t)); for (let i = 0; i < 4; i++) { const f = 1 - Math.min(1, t * 1.3 + i * 0.12); g.fillStyle(0xff5a7d, 0.9).fillCircle(...va(d, f), 2.8); } },
+  marca(g, d, t) { const [x, y] = hasta(d); g.lineStyle(2.4, 0xf7c4ff, 1 - t).strokeCircle(x, y, 26 * (1 - t) + 8); tramo(g, desde(d, 17), [x, y], 1.4, 0xc353e6, 0xf7c4ff, 0.6 * (1 - t)); },
+  pocion(g, d, t) { const [x, y] = va(d, t, 12); g.fillStyle(0x263a06).fillCircle(x, y, 6).fillStyle(0xa8df3a).fillCircle(x, y, 4.4).fillStyle(0xefffa8).fillCircle(x - 1.4, y - 1.4, 1.5); },
+  brea(g, d, t) { const [x, y] = va(d, t, 24); g.fillStyle(0x0f0a07).fillCircle(x, y, 8).fillStyle(0xe58a1f).fillCircle(x - 1, y - 1, 3.6); },
+  siembra(g, d, t) { const [x, y] = va(d, t, 16); g.fillStyle(0x20262a).fillCircle(x, y, 5.500).fillStyle(0xff4a3a).fillCircle(x, y, 2); },
   flechas(g, d, t) {
     const x = d.x + (d.ax - d.x) * t;
     const y = d.y + (d.ay - d.y) * t;
@@ -235,11 +308,17 @@ const EFECTOS = {
   pideMascota: anillo(COLOR.brasa, 6),
   mascotaLibre: anillo(COLOR.brasa, 3),
   animo: anillo(COLOR.brasa, 2.2),
-  oleadaPiedra: anillo(COLOR.mal, 10),
+  oleadaPiedra: anillo(COLOR.mal, 16),
+  tandaPiedra: anillo(COLOR.mal, 11),
+  oleadaVencida: anillo(COLOR.brasa, 14),
   piedraAviso: anillo(COLOR.mal, 5),
   piedraRota: anillo(COLOR.claro, 7),
   regreso: anillo(0x8f4b9e, 3.5),
   recogido: anillo(0xc58bff, 1.6),
+  volar: anillo(COLOR.brasa, 1.8),
+  aterrizar: anillo(COLOR.brasa, HEROE.alas.golpe.radio),
+  alas: anillo(COLOR.brasa, 6),
+  alasTomadas: anillo(COLOR.brasa, 4),
   nivel: anillo(COLOR.brasa, 0.95),
   despertar: anillo(COLOR.mal, 4),
   hallazgo: anillo(COLOR.oro, 2.5),

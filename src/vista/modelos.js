@@ -5,7 +5,7 @@ import { construccionEn } from '../reglas/estado.js';
 import { fijo, medio } from './base.js';
 import { apoyo, aro, brillo, caja, cara, esfera, fuego, gema, hiladas, lineal, linea, M, ovalo, penasco, radial, remache, tambor, viga } from './pincel.js';
 import { C, cap, cil, piso, pol } from './plano.js';
-import { arcoGiro, forma, OFICIOS, TORRES } from './torres.js';
+import { arcoGiro, forma, GENERICAS, OFICIOS, TORRES } from './torres.js';
 
 const NITIDEZ = 3; // puntos por pixel
 const HOJA = { ancho: 108, alto: 124, x: 54, y: 86 }; // tamaño y dónde cae el centro de la casilla
@@ -160,7 +160,7 @@ const HALLADO = {
 function rasgos(estado, c) {
   const { familia } = CONSTRUCCIONES[c.tipo];
   const { nivel, mejoras } = c.progreso;
-  const d = { nivel, recurso: c.recurso ?? 'madera', union: 0, rango: 0, mut: c.mutacion };
+  const d = { nivel, recurso: c.recurso ?? 'madera', union: 0, rango: 0, mut: estado.mutaciones?.[c.tipo] ?? 0 };
   if (familia === 'muro') LADOS.forEach(([dx, dy], i) => { if (construccionEn(estado, c.x + dx, c.y + dy)?.tipo === c.tipo) d.union |= 1 << i; });
   if (familia === 'farol') { const r = mejoras.vida + mejoras.defensa + mejoras.escudo; d.rango = [10, 6, 2, 0].find((t) => r >= t); }
   return d;
@@ -216,12 +216,11 @@ export class Modelos {
   construccion(estado, c, angulo) {
     const receta = RECETAS[c.tipo];
     const d = rasgos(estado, c);
-    const clave = `m-${c.tipo}-${d.nivel}-${CONSTRUCCIONES[c.tipo].familia === 'mina' ? d.recurso : ''}-${d.union}-${d.rango}-${d.mut ?? ''}`;
+    const clave = `m-${c.tipo}-${d.nivel}-${CONSTRUCCIONES[c.tipo].familia === 'mina' ? d.recurso : ''}-${d.union}-${d.rango}-${d.mut}`;
     const giro = receta.giro?.(d);
-    const tam = d.mut === 'gigante' ? 1.22 : 1;
     const capa = c.y; // lo de más abajo tapa a lo de atrás
-    this.poner(this.textura(clave, (x) => receta.cuerpo(x, d)), medio(c.x), medio(c.y), capa, null, tam);
-    if (giro) this.poner(this.textura(`${clave}-g`, (x) => giro.pintar(x), true), medio(c.x) + (giro.x ?? 0) * tam, medio(c.y) - giro.alto * tam, capa + 0.1, angulo, tam);
+    this.poner(this.textura(clave, (x) => receta.cuerpo(x, d)), medio(c.x), medio(c.y), capa);
+    if (giro) this.poner(this.textura(`${clave}-g`, (x) => giro.pintar(x), true), medio(c.x) + (giro.x ?? 0), medio(c.y) - giro.alto, capa + 0.1, angulo);
   }
 
   /** Yacimientos, ruinas y demás. \`que\`: una clave de HALLADO. */
@@ -231,7 +230,8 @@ export class Modelos {
   }
 
   /** Retrato quieto para botones y paneles. */
-  retrato(c, tipo, { nivel, recurso, mut = null }) {
+  retrato(c, tipo, { nivel, recurso, mut = 0 }) {
+    if (GENERICAS[tipo] && !recurso) return GENERICAS[tipo](c); // en la tienda y los botones todavía no se sabe qué va a sacar
     const receta = RECETAS[tipo];
     const d = { nivel, recurso: recurso ?? 'madera', union: 0, rango: 0, mut };
     receta.cuerpo(c, d);

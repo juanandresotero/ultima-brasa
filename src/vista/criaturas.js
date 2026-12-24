@@ -54,7 +54,7 @@ const TRAJE = [[null, C.marron], [C.rojo, C.marron], [C.azul, C.acero], [C.noche
 /** d: { etapa, arma, armadura } con los grados de lo que lleva (0 = nada). `pose`: 'paso', 'golpe' o 'atado'. */
 export function pintarHeroe(c, d, f, pose = 'paso') {
   const p = pose === 'paso' ? PASO[f] : 0; const t = TRAJES[d.traje]; const [capa, ropa] = t ? [C[t.capa], C[t.ropa]] : TRAJE[d.etapa]; const cuerpo = d.armadura ? GRADO[d.armadura - 1] : ropa; const hoja = d.arma ? GRADO[d.arma - 1] : C.gris;
-  piso(c, 13, 5.5, 14); if (d.etapa === 4) luz(c, 0, -10, 32, '255,170,60', 0.35);
+  if (pose !== 'vuelo') piso(c, 13, 5.5, 14); if (d.etapa === 4) luz(c, 0, -10, 32, '255,170,60', 0.35);
   if (pose === 'atado') barra(c, C.marron, [-1, 14], [-1, -30], 6);
   if (capa) pol(c, capa, [[-6, -12], [-15 - Math.abs(p) * 2, 11], [-8, 13], [1, 9], [5, -12]]);
   pata(c, C.carbon, -4, 5, -p * 4.5, 8, 5.5); pata(c, C.carbon, 4, 5, p * 4.5, 8, 5.5); c.translate(0, pose === 'paso' ? REBOTE[f] : 0);
@@ -69,6 +69,18 @@ export function pintarHeroe(c, d, f, pose = 'paso') {
   for (const x of [3, 7.500]) ojo(c, x, -18, 1.500, d.etapa >= 3 ? '#ffffff' : '#20120a');
   const E = d.etapa >= 4 ? C.oro : d.etapa >= 2 ? C.gris : C.marron; pol(c, E, [[-15, -8], [-8, -10], [-1, -8], [-2, 3], [-8, 9], [-14, 3]]); cris(c, d.etapa >= 3 ? C.violeta : C.fuego, -8, 4, 6, 10);
   if (pose === 'golpe') espada();
+}
+
+/** Alas de ceniza y brasa. `f`: -1 plegadas; de 0 a 3, el aleteo. */
+export function pintarAlas(c, f) {
+  const abre = f < 0 ? 0 : [1, 0.55, 0.1, 0.55][f];
+  for (const l of [-1, 1]) {
+    const pluma = (T, largo, sube, grosor) => punta(c, T, l * 5, -10, l * largo, sube, grosor, l * -0.25);
+    if (f < 0) { pluma(C.carbon, 11, 16, 5); pluma(C.fuego, 8, 11, 3); continue; }
+    const alza = -26 * abre + 9 * (1 - abre);
+    pluma(C.carbon, 24, alza + 24, 5); pluma(C.carbon, 31, alza + 14, 5.5); pluma(C.carbon, 36, alza, 6.5);
+    pluma(C.fuego, 25, alza * 0.8 + 11, 3.5); pluma(C.fuego, 28, alza * 0.85, 4);
+  }
 }
 
 /** El zorro de fuego. `pose`: 'paso' o 'sentado'. */

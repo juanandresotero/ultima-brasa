@@ -3,7 +3,7 @@ import { bono } from './arbol.js';
 import { atributos } from './atributos.js';
 import { auras } from './auras.js';
 import { azar } from './azar.js';
-import { quitarConstruccion } from './estado.js';
+import { bloqueada, construccionEn, dentro, distancia, porId, quitarConstruccion, yacimientoEn } from './estado.js';
 import { ganarExperiencia } from './experiencia.js';
 import { iluminada } from './luz.js';
 
@@ -12,7 +12,17 @@ const DURA_VENENO = 3;
 const RADIO_RENACER = 8;
 const RADIO_PERFORAR = 1.5;
 const RADIO_SALTO = 2.6;
-const PIERDE_POR_SALTO = 0.75;
+const PIERDE_POR_SALTO = 0.75; // y por rebote
+const FRENO_MAX = 0.85;
+const FIRME = 1.6; // segundos sin que lo vuelvan a empujar o arrastrar
+const CORTA_RACHA = 1.5; // segundos sin tirar para que el molinete o el espejo empiecen de cero
+const TOPE_ENFOQUE = 2; // el espejo llega a triple de daño
+const TOPE_ACELERA = 3; // el molinete, a cuatro veces la cadencia
+const ANCHO_PRISMA = 0.5;
+const REPARTO_COHETES = 2.2;
+const RADIO_ZARZA = 3;
+const PISA_MINA = 0.6;
+const DURA_MINA = 90;
 
 export function daniarConstruccion(estado, c, cantidad, eventos, { atacante, explosion } = {}) {
   if (c.vida <= 0) return;
@@ -44,7 +54,7 @@ function renacer(estado, nucleo, { vidaMax, escudoMax }, eventos) {
   eventos.push({ tipo: 'renace', x: nucleo.x, y: nucleo.y });
 }
 
-export function daniarEnemigo(estado, e, cantidad, eventos, { fuente, ignoraBlindaje } = {}) {
+export function daniarEnemigo(estado, e, cantidad, eventos, { fuente, ignoraBlindaje, remata = 0, botin = 0 } = {}) {
   const { jefe, propia, desdeTorres } = ENEMIGOS[e.tipo];
   if (e.vida <= 0 || e.dormida) return;
   if (propia && fuente) cantidad *= desdeTorres; // a Ella la vence el héroe: las torres apenas ayudan
@@ -53,13 +63,16 @@ export function daniarEnemigo(estado, e, cantidad, eventos, { fuente, ignoraBlin
   const blindaje = ignoraBlindaje ? 0 : ENEMIGOS[e.tipo].blindaje ?? 0;
   let danio = Math.max(Math.min(1, cantidad), cantidad - blindaje);
   if (e.fragil && e.frenadoHasta > estado.tiempo) danio *= 1 + e.fragil;
+  if (e.marcaHasta > estado.tiempo && !propia) danio *= 1 + e.marca;
   const real = Math.min(danio, e.vida);
   e.vida -= real;
-  if (!jefe && e.vida < e.vidaMax * bono(estado, 'remate')) e.vida = 0;
+  if (!jefe && e.vida < e.vidaMax * Math.max(remata, bono(estado, 'remate'))) e.vida = 0;
   if (fuente) ganarExperiencia(estado, fuente, real, eventos);
   if (e.vida <= 0) {
     estado.bajas++;
     if (bono(estado, 'cosecha') && azar(estado) < bono(estado, 'cosecha')) estado.recursos.cristal++;
+    estado.recursos.madera += botin;
+    estado.recursos.piedra += botin;
     eventos.push({ tipo: 'muerte', que: e.tipo, x: e.x, y: e.y });
   }
 }
@@ -74,12 +87,17 @@ export function pasoTorres(estado, dt, eventos) {
     if (c.recarga > 1e-9) continue;
     const propios = atributos(c);
     const b = refuerzos.get(c.id);
-    const a = b ? { ...propios, danio: propios.danio * (1 + b.danio), cadencia: propios.cadencia * (1 + b.cadencia) } : propios;
+    const a = { ...propios, danio: propios.danio * (1 + (b?.danio ?? 0)), cadencia: propios.cadencia * (1 + (b?.cadencia ?? 0)) };
+    if (tipo.reserva) {
+      sembrar(estado, c, a, eventos);
+      continue;
+    }
     const blancos = elegirBlancos(estado, c, a, tipo);
     if (!blancos.length) {
       c.recarga = 0;
       continue;
     }
+    if (a.acelera || a.enfoque) seguirRacha(estado, c, a, blancos[0]);
     c.recarga += 1 / a.cadencia;
     const modo = tipo.disparo ?? c.tipo;
     for (const e of blancos) {
@@ -90,12 +108,30 @@ export function pasoTorres(estado, dt, eventos) {
   }
 }
 
+// A quién le apunta primero: gana el número más chico.
+const PREFIERE = {
+  fuerte: () => (e) => -e.vida,
+  debil: () => (e) => e.vida / e.vidaMax,
+  lejano: (estado, c) => (e) => -((e.x - c.x) ** 2 + (e.y - c.y) ** 2),
+  mismo: (estado, c) => (e) => (e.id === c.racha?.id ? 0 : 1),
+  sinMarca: (estado) => (e) => (e.marcaHasta > estado.tiempo ? 1e9 : 0) - e.vida,
+};
+
+/** Tirar seguido suma: al molinete le acelera la cadencia; al espejo, que además pide el mismo blanco, le sube el daño. */
+function seguirRacha(estado, c, a, blanco) {
+  const sigue = c.racha && estado.tiempo - c.racha.en < CORTA_RACHA && (!a.enfoque || c.racha.id === blanco.id);
+  c.racha = { id: blanco.id, n: sigue ? c.racha.n + 1 : 0, en: estado.tiempo };
+  if (a.acelera) a.cadencia *= 1 + Math.min(TOPE_ACELERA, c.racha.n * a.acelera);
+  if (a.enfoque) a.danio *= 1 + Math.min(TOPE_ENFOQUE, c.racha.n * a.enfoque);
+}
+
 function elegirBlancos(estado, c, a, tipo) {
   // En Oleadas urge lo más cercano al Núcleo; en Expansión, lo más cercano a la torre.
   const n = estado.modo === 'expansion' ? c : estado.nucleo;
   const alcance = a.alcance * (iluminada(estado, c.x, c.y) ? 1 : EXPANSION.oscuridad.alcance);
+  const preferido = PREFIERE[tipo.prefiere]?.(estado, c);
   const lejania = (e) => (e.x - n.x) ** 2 + (e.y - n.y) ** 2;
-  const orden = tipo.prefiere === 'fuerte' ? (p, q) => q.vida - p.vida : (p, q) => lejania(p) - lejania(q);
+  const orden = preferido ? (p, q) => preferido(p) - preferido(q) || lejania(p) - lejania(q) : (p, q) => lejania(p) - lejania(q);
   return estado.enemigos
     .filter((e) => e.vida > 0 && !e.dormida && cerca(e, c, alcance) && !(a.alcanceMin && cerca(e, c, a.alcanceMin)))
     .sort(orden)
@@ -106,74 +142,170 @@ function envenenar(estado, e, a, c) {
   e.veneno = { danio: a.veneno, hasta: estado.tiempo + DURA_VENENO, fuente: c };
 }
 
+/** Un golpe de torre con todo lo que trae: frío, marca, veneno, aturdir, empujar, chupar vida. */
+function alcanzar(estado, c, a, x, danio, eventos) {
+  if (a.freno) {
+    const vigente = x.frenadoHasta > estado.tiempo;
+    x.frenado = Math.min(FRENO_MAX, Math.max(vigente ? x.frenado : 0, a.freno));
+    x.fragil = Math.max(vigente ? x.fragil : 0, a.fragil ?? 0);
+    x.frenadoHasta = Math.max(x.frenadoHasta, estado.tiempo + (a.frenoDura || 1.5));
+  }
+  if (a.congela && azar(estado) < a.congela) aturdir(estado, x, 1);
+  if (a.aturde && !(x.sordoHasta > estado.tiempo)) {
+    aturdir(estado, x, a.aturde);
+    if (a.sordera) x.sordoHasta = estado.tiempo + a.sordera;
+  }
+  const opciones = { fuente: c, ignoraBlindaje: a.rompe, remata: a.remata, botin: a.botin };
+  const critico = a.critico && azar(estado) < a.critico;
+  const antes = x.vida;
+  daniarEnemigo(estado, x, danio * (critico ? 3 : 1), eventos, opciones);
+  if (a.metralla) daniarEnemigo(estado, x, danio * a.metralla, eventos, opciones);
+  if (a.drena) alimentar(estado, c, (antes - Math.max(0, x.vida)) * a.drena);
+  if (a.veneno) envenenar(estado, x, a, c);
+  if (a.marca) {
+    x.marca = Math.max(x.marcaHasta > estado.tiempo ? x.marca : 0, a.marca);
+    x.marcaHasta = estado.tiempo + (a.marcaDura || 2);
+  }
+  if (a.empuje) desplazar(estado, x, c, a.empuje);
+  if (a.atrae) desplazar(estado, x, c, -Math.min(a.atrae, distancia(x, c) - 1));
+}
+
+/** Corre a un enemigo en línea recta desde `c` (negativo: lo acerca) hasta donde haya lugar. Los jefes no se mueven. */
+function desplazar(estado, e, c, cuanto) {
+  if (ENEMIGOS[e.tipo].jefe || e.vida <= 0 || e.firmeHasta > estado.tiempo) return;
+  e.firmeHasta = estado.tiempo + FIRME;
+  const largo = distancia(e, c) || 1;
+  const paso = Math.sign(cuanto) * 0.2;
+  const [dx, dy] = [((e.x - c.x) / largo) * paso, ((e.y - c.y) / largo) * paso];
+  for (let falta = Math.abs(cuanto); falta > 0; falta -= 0.2) {
+    const [x, y] = [Math.round(e.x + dx), Math.round(e.y + dy)];
+    if (bloqueada(estado, x, y) || construccionEn(estado, x, y)) return;
+    e.x += dx;
+    e.y += dy;
+  }
+}
+
+/** La zarza se cura; lo que le sobra va a la vecina más lastimada. */
+function alimentar(estado, c, cuanto) {
+  const faltaA = (o) => atributos(o).vidaMax - o.vida;
+  const propia = Math.min(cuanto, faltaA(c));
+  c.vida += propia;
+  if (cuanto - propia < 0.01) return;
+  const vecina = estado.construcciones.filter((o) => cerca(o, c, RADIO_ZARZA)).sort((p, q) => faltaA(q) - faltaA(p))[0];
+  vecina.vida += Math.min(cuanto - propia, faltaA(vecina));
+}
+
+function estallar(estado, c, a, centro, danio, eventos) {
+  for (const x of estado.enemigos) if (cerca(x, centro, a.radio)) alcanzar(estado, c, a, x, danio, eventos);
+}
+
+const punto = ({ x, y }) => ({ x, y });
+const enUno = (estado, c, a, e, eventos) => alcanzar(estado, c, a, e, a.danio, eventos);
+const enGrupo = (estado, c, a, e, eventos) => estallar(estado, c, a, punto(e), a.danio, eventos);
+/** A todos los que tenga alrededor. */
+function enRonda(estado, c, a, e, eventos) {
+  for (const x of estado.enemigos) if (cerca(x, c, a.alcance)) alcanzar(estado, c, a, x, a.danio, eventos);
+  return { radio: a.alcance };
+}
+
+// Lo que devuelven se suma al evento del disparo, para dibujarlo.
 const DISPAROS = {
   flechas(estado, c, a, e, eventos) {
-    const alcanzados = [e];
-    if (a.perfora) {
-      const otro = estado.enemigos.find((o) => o !== e && o.vida > 0 && cerca(o, e, RADIO_PERFORAR));
-      if (otro) alcanzados.push(otro);
-    }
-    for (const x of alcanzados) {
-      const critico = a.critico && azar(estado) < a.critico;
-      daniarEnemigo(estado, x, a.danio * (critico ? 3 : 1), eventos, { fuente: c });
-      if (a.veneno) envenenar(estado, x, a, c);
-    }
+    const otros = a.perfora ? estado.enemigos.filter((o) => o !== e && o.vida > 0 && cerca(o, e, RADIO_PERFORAR)).slice(0, a.perfora) : [];
+    for (const x of [e, ...otros]) alcanzar(estado, c, a, x, a.danio, eventos);
   },
-
-  canon(estado, c, a, e, eventos) {
-    const centro = { x: e.x, y: e.y };
-    for (const x of estado.enemigos) {
-      if (!cerca(x, centro, a.radio)) continue;
-      const opciones = { fuente: c, ignoraBlindaje: a.rompe };
-      daniarEnemigo(estado, x, a.danio, eventos, opciones);
-      if (a.metralla) daniarEnemigo(estado, x, a.danio * a.metralla, eventos, opciones);
-      if (a.aturde) aturdir(estado, x, a.aturde);
-    }
-  },
-
-  hielo(estado, c, a, e, eventos) {
-    const centro = { x: e.x, y: e.y };
-    const alcanzados = a.radio ? estado.enemigos.filter((x) => cerca(x, centro, a.radio)) : [e];
-    for (const x of alcanzados) {
-      const vigente = x.frenadoHasta > estado.tiempo;
-      x.frenado = Math.max(vigente ? x.frenado : 0, a.freno);
-      x.fragil = Math.max(vigente ? x.fragil : 0, a.fragil ?? 0);
-      x.frenadoHasta = Math.max(x.frenadoHasta, estado.tiempo + a.frenoDura);
-      if (a.congela && azar(estado) < a.congela) aturdir(estado, x, 1);
-      daniarEnemigo(estado, x, a.danio, eventos, { fuente: c });
-    }
-  },
+  bala: enUno, cuervo: enUno, arpon: enUno, filo: enUno, haz: enUno, drena: enUno, marca: enUno, pocion: enUno,
+  canon: enGrupo, esporas: enGrupo,
+  hielo: (...todo) => (todo[2].radio ? enGrupo : enUno)(...todo),
+  fuego: enRonda, tajo: enRonda, viento: enRonda, campana: enRonda,
 
   // El rayo salta al enemigo más a mano, perdiendo fuerza en cada salto.
   rayo(estado, c, a, e, eventos) {
     const tocados = [e];
     let danio = a.danio;
-    daniarEnemigo(estado, e, danio, eventos, { fuente: c });
+    alcanzar(estado, c, a, e, danio, eventos);
     for (let i = 0; i < a.saltos; i++) {
       const otro = estado.enemigos.find((o) => o.vida > 0 && !tocados.includes(o) && cerca(o, tocados.at(-1), RADIO_SALTO));
       if (!otro) break;
       danio *= PIERDE_POR_SALTO;
-      daniarEnemigo(estado, otro, danio, eventos, { fuente: c });
+      alcanzar(estado, c, a, otro, danio, eventos);
       tocados.push(otro);
     }
-    return { puntos: tocados.map(({ x, y }) => ({ x, y })) };
+    return { puntos: tocados.map(punto) };
   },
 
-  // Quema a todos los que estén en su alcance.
-  fuego(estado, c, a, e, eventos) {
-    for (const x of estado.enemigos) if (cerca(x, c, a.alcance)) daniarEnemigo(estado, x, a.danio, eventos, { fuente: c });
-    return { radio: a.alcance };
+  // La piedra pica y sigue de largo en la misma dirección.
+  rebote(estado, c, a, e, eventos) {
+    const largo = distancia(e, c) || 1;
+    const salto = a.radio * 1.4;
+    const puntos = Array.from({ length: a.rebotes + 1 }, (_, i) => ({ x: e.x + ((e.x - c.x) / largo) * salto * i, y: e.y + ((e.y - c.y) / largo) * salto * i }));
+    puntos.forEach((p, i) => estallar(estado, c, a, p, a.danio * PIERDE_POR_SALTO ** i, eventos));
+    return { puntos };
   },
 
-  esporas(estado, c, a, e, eventos) {
-    const centro = { x: e.x, y: e.y };
+  cohetes(estado, c, a, e, eventos) {
+    const centro = punto(e);
+    const cercanos = estado.enemigos.filter((x) => cerca(x, centro, REPARTO_COHETES)).map(punto);
+    const puntos = Array.from({ length: a.cohetes }, (_, i) => cercanos[i % cercanos.length]);
+    for (const p of puntos) estallar(estado, c, a, p, a.danio, eventos);
+    return { puntos };
+  },
+
+  // A todos los que estén sobre la línea, hasta el final del alcance.
+  prisma(estado, c, a, e, eventos) {
+    const largo = distancia(e, c) || 1;
+    const [ux, uy] = [(e.x - c.x) / largo, (e.y - c.y) / largo];
     for (const x of estado.enemigos) {
-      if (!cerca(x, centro, a.radio)) continue;
-      daniarEnemigo(estado, x, a.danio, eventos, { fuente: c });
-      envenenar(estado, x, a, c);
+      const [dx, dy] = [x.x - c.x, x.y - c.y];
+      const avance = dx * ux + dy * uy;
+      if (avance > 0 && avance <= a.alcance && Math.abs(dx * uy - dy * ux) <= ANCHO_PRISMA) alcanzar(estado, c, a, x, a.danio, eventos);
     }
+    return { ax: c.x + ux * a.alcance, ay: c.y + uy * a.alcance };
+  },
+
+  brea(estado, c, a, e) {
+    estado.suelo.push({ que: 'brea', x: e.x, y: e.y, de: c.id, radio: a.radio, danio: a.danio, freno: a.freno, hasta: estado.tiempo + a.dura });
   },
 };
+
+/** Entierra una mina en una casilla libre de su alcance, mientras le queden. No hace falta que haya enemigos. */
+function sembrar(estado, c, a, eventos) {
+  c.recarga = 0;
+  if (estado.suelo.filter((s) => s.que === 'mina' && s.de === c.id).length >= a.reserva) return;
+  c.recarga = 1 / a.cadencia;
+  const [angulo, r] = [azar(estado) * Math.PI * 2, 1 + azar(estado) * (a.alcance - 1)];
+  const [x, y] = [Math.round(c.x + Math.cos(angulo) * r), Math.round(c.y + Math.sin(angulo) * r)];
+  const ocupada = !dentro(estado, x, y) || bloqueada(estado, x, y) || construccionEn(estado, x, y) || yacimientoEn(estado, x, y) || estado.suelo.some((s) => s.que === 'mina' && s.x === x && s.y === y);
+  if (ocupada) {
+    c.recarga = 0.3; // prueba en otro lado enseguida
+    return;
+  }
+  estado.suelo.push({ que: 'mina', x, y, de: c.id, hasta: estado.tiempo + DURA_MINA });
+  eventos.push({ tipo: 'disparo', que: 'siembra', id: c.id, x: c.x, y: c.y, ax: x, ay: y });
+}
+
+/** Charcos que queman y minas que esperan una pisada. */
+export function pasoSuelo(estado, dt, eventos) {
+  if (!estado.suelo.length) return;
+  for (const s of estado.suelo) {
+    const c = porId(estado, s.de);
+    if (!c) s.hasta = 0; // sin su torre, no queda nada
+    else if (s.que === 'brea') {
+      for (const e of estado.enemigos) {
+        if (!cerca(e, s, s.radio)) continue;
+        e.frenado = Math.min(FRENO_MAX, Math.max(e.frenadoHasta > estado.tiempo ? e.frenado : 0, s.freno));
+        e.frenadoHasta = Math.max(e.frenadoHasta, estado.tiempo + 0.3);
+        daniarEnemigo(estado, e, s.danio * dt, eventos, { fuente: c });
+      }
+    } else if (estado.enemigos.some((e) => e.vida > 0 && cerca(e, s, PISA_MINA))) {
+      const a = atributos(c);
+      s.hasta = 0;
+      eventos.push({ tipo: 'explosion', x: s.x, y: s.y, radio: a.radio });
+      estallar(estado, c, a, s, a.danio, eventos);
+    }
+  }
+  estado.suelo = estado.suelo.filter((s) => s.hasta > estado.tiempo);
+}
 
 function aturdir(estado, e, segundos) {
   if (!ENEMIGOS[e.tipo].jefe) e.quietoHasta = Math.max(e.quietoHasta, estado.tiempo + segundos);

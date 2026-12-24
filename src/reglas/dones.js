@@ -1,7 +1,8 @@
-// Lo comprado en la tienda que no se construye: reliquias que ayudan toda la partida y un comienzo para arrancar.
-import { COMIENZOS, HEROE, RASGOS, RELIQUIAS } from '../datos.js';
+// Lo comprado en la tienda que no se construye: reliquias, mutaciones de las torres y un comienzo para arrancar.
+import { COMIENZOS, HEROE, MUTACIONES, RASGOS, RELIQUIAS } from '../datos.js';
 import { recalcular } from './arbol.js';
 import { cambiarVarias } from './atributos.js';
+import { sembrarMeteoritos } from './expansion.js';
 import { iluminar } from './luz.js';
 
 export const sirveEn = (cosa, modo) => (cosa.solo ?? modo) === modo;
@@ -10,14 +11,23 @@ export const sirveEn = (cosa, modo) => (cosa.solo ?? modo) === modo;
 export function ponerReliquias(estado, ids) {
   const lista = ids.filter((id) => RELIQUIAS[id] && sirveEn(RELIQUIAS[id], estado.modo));
   if (`${lista}` === `${estado.reliquias ?? []}`) return;
-  cambiarVarias(estado.construcciones, () => {
-    estado.reliquias = lista;
-    recalcular(estado);
-  });
-  // Al sacarse una que daba vida, nada queda destruido por eso.
-  for (const c of estado.construcciones) c.vida = Math.max(1, c.vida);
+  cambiarBonos(estado, () => { estado.reliquias = lista; });
   estado.versionMapa++;
   iluminar(estado);
+}
+
+/** Cuántas mutaciones tiene cada torre: { tipo: 1 a 5 }. Valen para las que ya están y las que se construyan. */
+export function ponerMutaciones(estado, niveles) {
+  cambiarBonos(estado, () => { estado.mutaciones = Object.fromEntries(Object.entries(niveles).filter(([t]) => MUTACIONES[t])); });
+}
+
+function cambiarBonos(estado, cambio) {
+  cambiarVarias(estado.construcciones, () => {
+    cambio();
+    recalcular(estado);
+  });
+  // Al sacarse algo que daba vida, nada queda destruido por eso.
+  for (const c of estado.construcciones) c.vida = Math.max(1, c.vida);
 }
 
 /** Solo para una partida recién creada. */
@@ -25,7 +35,7 @@ export function aplicarComienzo(estado, id) {
   const c = COMIENZOS[id];
   if (!c || !sirveEn(c, estado.modo)) return;
   for (const [r, n] of Object.entries(c.recursos ?? {})) estado.recursos[r] += n;
-  estado.fragmentos += c.fragmentos ?? 0;
+  if (c.meteoritos) sembrarMeteoritos(estado, c.meteoritos);
   for (const ranura of c.piezas ?? []) estado.heroe.piezas[ranura] = { ranura, grado: c.grado, rasgo: Object.keys(RASGOS[ranura])[0] };
   if (c.piezas) estado.heroe.vida = HEROE.vida;
 }

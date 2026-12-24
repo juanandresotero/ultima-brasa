@@ -67,9 +67,9 @@ export function pasoEnemigos(estado, dt, eventos) {
 /** Si ve al héroe, deja su camino y va por él. Así el héroe puede provocar y traer enemigos hacia las torres. */
 function perseguir(estado, e, tipo, avance, eventos) {
   const h = vivo(estado);
-  if (!h) return false;
+  if (!h || h.volando) return false;
   const d = distancia(e, h);
-  if (d > (h.desafioHasta > estado.tiempo ? PODERES.desafio.radio : HEROE.vista)) return false;
+  if (d > (h.desafioHasta > estado.tiempo ? PODERES.desafio.radio : h.vista ?? HEROE.vista)) return false;
   if (d > CUERPO_A_CUERPO) {
     const f = Math.min(1, avance / d);
     const [x, y] = [Math.round(e.x + (h.x - e.x) * f), Math.round(e.y + (h.y - e.y) * f)];
@@ -109,5 +109,5 @@ function explotar(estado, e, tipo, eventos) {
     if (distancia(c, e) <= tipo.radio) daniarConstruccion(estado, c, danio, eventos, { explosion: true });
   }
   const h = vivo(estado);
-  if (h && distancia(h, e) <= tipo.radio) daniarHeroe(estado, danio, eventos);
+  if (h && !h.volando && distancia(h, e) <= tipo.radio) daniarHeroe(estado, danio, eventos);
 }

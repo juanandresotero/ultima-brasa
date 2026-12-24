@@ -2,7 +2,7 @@
 import { EVOLUCIONES, HEROE } from '../datos.js';
 import { atributosHeroe, evolucion } from '../reglas/heroe.js';
 import { barra, COLOR, medio } from './base.js';
-import { pintarHeroe, pintarZorro } from './criaturas.js';
+import { pintarAlas, pintarHeroe, pintarZorro } from './criaturas.js';
 
 const KI = 0x7fd4ff;
 /** Color de cada grado de equipo, del común al de brasa. */
@@ -34,12 +34,33 @@ export function dibujarHeroe({ bichos, criaturas, frente }, estado, { mezcla, re
   if (brillo > 0.02) bichos.fillStyle(AURA[d.etapa], 0.2 * brillo).fillCircle(x, y - 4, 16 + 22 * brillo);
   const pega = efectos.lista.some((e) => e.clase === 'espada');
   const camina = h.dx || h.dy;
-  criaturas.criatura(...modelo(pega ? 'golpe' : 'paso', !pega && camina ? Math.floor(reloj * 9) % 4 : 0), x, y, efectos.mirarA('heroe', Math.cos(h.mirando)), 1 + d.etapa * 0.05);
+  // Volando va más alto que su sombra y las alas baten; en tierra las lleva plegadas.
+  const alto = h.volando ? 24 + Math.sin(reloj * 7) * 3 : 0;
+  const lado = efectos.mirarA('heroe', Math.cos(h.mirando));
+  if (h.volando) bichos.fillStyle(0x000000, 0.35).fillEllipse(x, y + 14, 26, 11);
+  if (h.alas) {
+    const batir = h.volando ? Math.floor(reloj * 10) % 4 : -1;
+    criaturas.criatura(`c-alas-${batir}`, (c) => pintarAlas(c, batir), x, y - alto - 0.1, lado, 1 + d.etapa * 0.05);
+  }
+  criaturas.criatura(...modelo(h.volando ? 'vuelo' : pega ? 'golpe' : 'paso', !h.volando && !pega && camina ? Math.floor(reloj * 9) % 4 : 0), x, y - alto, lado, 1 + d.etapa * 0.05);
   if (h.desafioHasta > estado.tiempo) frente.lineStyle(2.5, COLOR.mal, 0.85).strokeCircle(x, y - 6, 26 + Math.sin(reloj * 8) * 2);
   if (h.pasoHasta > estado.tiempo) frente.lineStyle(2.5, 0xc58bff, 0.85).strokeCircle(x, y - 6, 26);
-  const alto = d.etapa === 4 ? 50 : 40;
-  barra(frente, x, y - alto, 30, h.vida / vidaMax, COLOR.vida);
-  barra(frente, x, y - alto + 6, 30, h.ki / kiMax, KI);
+  const arriba = y - alto - (d.etapa === 4 ? 50 : 40);
+  barra(frente, x, arriba, 30, h.vida / vidaMax, COLOR.vida);
+  barra(frente, x, arriba + 6, 30, h.ki / kiMax, KI);
+}
+
+/** Las alas de ceniza esperando en el mundo: laten para que se las vea desde la oscuridad. */
+export function dibujarAlas({ criaturas, frente }, { x, y }, reloj) {
+  const [cx, cy] = [medio(x), medio(y)];
+  const late = (reloj * 0.5) % 1;
+  frente.lineStyle(2.5, 0xffb658, 0.8 * (1 - late)).strokeCircle(cx, cy, 14 + late * 44);
+  frente.fillStyle(0xff9d3c, 0.16 + Math.sin(reloj * 3) * 0.06).fillCircle(cx, cy - 6, 26);
+  criaturas.criatura('c-alas-0', (c) => pintarAlas(c, 0), cx, cy - 4 + Math.sin(reloj * 2) * 3, 1, 1.1);
+  for (let k = 0; k < 5; k++) {
+    const vida = (reloj * 0.6 + k / 5) % 1;
+    frente.fillStyle(0xffd98f, 1 - vida).fillCircle(cx + Math.sin(k * 7 + reloj) * 20, cy + 10 - vida * 46, 2.4 * (1 - vida));
+  }
 }
 
 /** El equipo que quedó donde cayó el héroe. Brilla para poder encontrarlo. */

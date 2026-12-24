@@ -13,6 +13,6 @@
   "icons": [
     { "src": "iconos/192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "iconos/512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "iconos/512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "iconos/recortable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

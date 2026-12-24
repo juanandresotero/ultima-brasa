@@ -1,10 +1,12 @@
 const DURACION = {
   flechas: 0.12, canon: 0.16, hielo: 0.22, rayo: 0.2, fuego: 0.3, esporas: 0.55,
+  bala: 0.09, tajo: 0.25, viento: 0.45, campana: 0.9, rebote: 0.6, cohetes: 0.55, prisma: 0.22, haz: 0.1, arpon: 0.35, filo: 0.25, cuervo: 0.35, drena: 0.35, marca: 0.4, pocion: 0.25, brea: 0.35, siembra: 0.4,
   explosion: 0.35, muerte: 0.4, golpe: 0.18, nivel: 1.2, destruida: 0.6,
   despertar: 1.4, hallazgo: 1.6, hoguera: 2.5, agotada: 1, meteorito: 1.1, regreso: 1.6, recogido: 0.9,
   espada: 0.16, poder: 0.6, heroeCae: 1.3, heroeLibre: 1.8, heroeVuelve: 1.2,
   poderNuevo: 1.6, portal: 2.5, portalCruzado: 2, viaje: 1, lagrima: 1.5, cofre: 1, guardia: 1.2, ellaDespierta: 1.8, ellaLlama: 1, ellaMira: 0.6,
-  pideMascota: 2.5, mascotaLibre: 1.8, animo: 1, oleadaPiedra: 2, piedraAviso: 1.2, piedraRota: 2,
+  pideMascota: 2.5, mascotaLibre: 1.8, animo: 1, oleadaPiedra: 2, tandaPiedra: 1.4, oleadaVencida: 2.5, piedraAviso: 1.2, piedraRota: 2,
+  volar: 0.6, aterrizar: 0.5, alas: 2.5, alasTomadas: 1.8,
 };
 const MAXIMO = 250;
 

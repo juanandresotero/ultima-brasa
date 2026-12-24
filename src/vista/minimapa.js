@@ -1,5 +1,6 @@
 import { CONSTRUCCIONES } from '../datos.js';
 import { objetivo } from '../reglas/misiones.js';
+import { alasSueltas } from '../reglas/vuelo.js';
 import { biomaEn } from '../reglas/mundo.js';
 import { BIOMA_COLOR, CASILLA } from './base.js';
 
@@ -53,6 +54,8 @@ export class Minimapa {
     for (const m of estado.meteoritos) punto(m.x, m.y, 2.2, '#c58bff');
     for (const b of estado.bolsas) punto(b.x, b.y, 2.4, '#e8b64a');
     if (estado.portal) punto(estado.portal.x, estado.portal.y, 3, '#c58bff');
+    const alas = alasSueltas(estado);
+    if (alas) punto(alas.x, alas.y, 3 + Math.sin(performance.now() / 200) * 1.2, '#ffe27a');
     const meta = objetivo(estado);
     if (meta) {
       const { x, y } = meta;

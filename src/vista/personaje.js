@@ -5,7 +5,7 @@ import { laminaHeroe, laminaPieza } from './laminas.js';
 
 const $ = (id) => document.getElementById(id);
 const RANURAS = Object.keys(HEROE.piezas);
-const QUE_SUBE = { arma: 'daño', armadura: 'vida', amuleto: 'ki', casco: 'vida', guantes: 'daño', rodilleras: 'velocidad', escudo: 'bloqueo' };
+const QUE_SUBE = { arma: 'daño', armadura: 'vida', amuleto: 'ki', casco: 'vida', guantes: 'daño', rodilleras: 'velocidad', botas: 'velocidad', escudo: 'bloqueo' };
 const color = ({ grado }) => `#${GRADO_COLOR[grado - 1].toString(16).padStart(6, '0')}`;
 const cuanto = ({ ranura, grado }) => Math.round(HEROE.piezas[ranura][1] * grado * 100);
 
@@ -19,6 +19,7 @@ export class Personaje {
       const b = e.target.closest('button');
       if (!b) return;
       const { ver, equipar, desarmar } = b.dataset;
+      if (b.id === 'per-romper') { if (partida.ordenar({ tipo: 'desarmarPeores' })) this.mirando = null; return; }
       if (b.classList.contains('cerrar')) this.alternar(false);
       else if (ver) this.mirando = RANURAS.includes(ver) ? ver : Number(ver);
       else if (equipar) this.poner(Number(equipar));
@@ -64,7 +65,7 @@ export class Personaje {
     if (!this.abierto) return;
     this.quien(estado, h);
     this.html('per-puesto', RANURAS.map((r) => this.ranura(r, h.piezas[r])).join(''));
-    this.html('per-mochila-titulo', `Mochila<small>${h.mochila.length} de ${HEROE.mochila}</small>`);
+    this.html('per-mochila-titulo', `Mochila<small>${h.mochila.length} de ${HEROE.mochila}</small>${h.mochila.length ? '<button id="per-romper" data-tip="Romper lo que sobra|Cambia por cristal todo lo que no sea de mejor grado que lo que lleva puesto.">Romper lo que sobra</button>' : ''}`);
     this.html('per-mochila', Array.from({ length: HEROE.mochila }, (_, i) => this.casillero(h.mochila[i], i, h)).join(''));
     this.html('per-detalle', this.detalle(h));
     this.html('per-poderes', Object.entries(PODERES).map(([poder, p], i) => {
@@ -107,7 +108,7 @@ export class Personaje {
   detalle(h) {
     const deMochila = typeof this.mirando === 'number';
     const p = deMochila ? h.mochila[this.mirando] : h.piezas[this.mirando];
-    if (!p) return `<p class="ayuda">${h.mochila.length ? 'Tocá una pieza para verla. Con doble clic se la pone.' : 'Todavía no hay nada guardado. Las piezas aparecen en ruinas, meteoritos y hogueras: mejores cuanto más lejos.'} Si el héroe cae, todo queda en el lugar hasta que vayas a buscarlo.</p>`;
+    if (!p) return `<p class="ayuda">${h.mochila.length ? 'Tocá una pieza para verla. Con doble clic se la pone.' : 'Todavía no hay nada guardado. Las piezas las sueltan los enemigos que vence él, y también aparecen en ruinas y hogueras: mejores cuanto más lejos.'} Si el héroe cae, todo queda en el lugar hasta que vayas a buscarlo.</p>`;
     const puesta = h.piezas[p.ranura];
     const rasgo = rasgoDe(p);
     const dif = deMochila ? cuanto(p) - (puesta ? cuanto(puesta) : 0) : 0;

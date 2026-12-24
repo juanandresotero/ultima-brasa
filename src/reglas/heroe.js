@@ -1,9 +1,10 @@
 import { AUTOMATICO as A, CONSTRUCCIONES, ENEMIGOS, EVOLUCIONES, HEROE as H, PODERES, RASGOS } from '../datos.js';
-import { entero } from './azar.js';
+import { azar, entero } from './azar.js';
 import { daniarEnemigo } from './combate.js';
-import { bloqueada, construccionEn, distancia } from './estado.js';
+import { bloqueada, construccionEn, dentro, distancia } from './estado.js';
 import { iluminar } from './luz.js';
 import { golpearPiedra } from './misiones.js';
+import { pasoVuelo } from './vuelo.js';
 
 const RANURAS = Object.keys(H.piezas);
 const sinPiezas = () => Object.fromEntries(RANURAS.map((r) => [r, null]));
@@ -86,13 +87,14 @@ export function atributosHeroe(h) {
     fuerza: (1 + H.porNivel.danio * n) * con('arma') * con('guantes') * (1 + rasgo('danio')) * (1 + (H.fuerzaPorKi * h.ki) / kiMax) * (1 + h.animo) * enSombra('fuerza'),
     cadencia: H.espada.cadencia * (1 + rasgo('cadencia')),
     alcance: H.espada.alcance + rasgo('largo'),
-    velocidad: H.velocidad * con('rodilleras') * (1 + rasgo('velocidad')) * enSombra('velocidad'),
+    velocidad: H.velocidad * con('rodilleras') * con('botas') * (h.volando ? H.alas.velocidad : 1) * (1 + rasgo('velocidad')) * enSombra('velocidad'),
     curaEnLuz: H.curaEnLuz * (1 + rasgo('cura')),
     kiEnLuz: H.kiEnLuz * (1 + rasgo('recargaKi')),
     kiEnSombra: H.kiEnSombra * (1 + rasgo('gastoKi')) * (1 - don('heroeKi')),
     dolor: enSombra('dolor'),
     espera: 1 + rasgo('espera'),
     bloqueo: Math.min(0.95, H.bloqueo + con('escudo') - 1 + rasgo('bloqueo')),
+    vista: H.vista * (1 - rasgo('sigilo')), // desde dónde lo descubren
     robo: rasgo('robo'),
     espinas: rasgo('espinas'),
   };
@@ -108,8 +110,9 @@ export function pasoHeroe(estado, dt, eventos) {
     if (estado.tiempo >= h.muertoHasta) revivir(estado, h, eventos);
     return;
   }
-  h.enSombra = !enLuzDeBase(estado, h) && estado.tiempo >= h.pasoHasta;
+  h.enSombra = !h.volando && !enLuzDeBase(estado, h) && estado.tiempo >= h.pasoHasta;
   const a = atributosHeroe(h);
+  h.vista = a.vista;
   caminar(estado, h, a.velocidad * dt);
   const enCasa = enLuzDeBase(estado, h);
   if (enCasa) {
@@ -120,6 +123,7 @@ export function pasoHeroe(estado, dt, eventos) {
     if (!h.ki) herir(estado, h, H.vidaSinKi * dt, eventos); // sin ki, la oscuridad lo consume
   }
   if (h.muertoHasta) return;
+  pasoVuelo(estado, h, dt, (radio, danio) => { for (const e of alrededor(estado, h, radio)) pegar(estado, h, e, danio * a.fuerza, eventos); }, eventos);
   const encendidas = estado.hogueras.filter((o) => o.encendida).length;
   if (encendidas > (h.logros ?? 0)) h.logros = encendidas;
   if (h.puntos >= paraSubirHeroe(h)) ganarPuntos(estado, h, 0, eventos); // cumplió el logro que le faltaba
@@ -145,7 +149,7 @@ function caminar(estado, h, avance) {
   if (!largo) return;
   if (!h.primera) h.mirando = Math.atan2(h.dy, h.dx); // con sus ojos, camina para un lado y mira para otro
   const paso = (avance / largo) * (h.primera ? H.primera.velocidad * (h.cubre ? H.primera.cubierto : 1) : 1);
-  const libre = h.primera ? (x, y) => cabe(estado, h, x, y) : (x, y) => !bloqueada(estado, Math.round(x), Math.round(y));
+  const libre = h.volando ? (x, y) => dentro(estado, Math.round(x), Math.round(y)) : h.primera ? (x, y) => cabe(estado, h, x, y) : (x, y) => !bloqueada(estado, Math.round(x), Math.round(y));
   const [nx, ny] = [h.x + h.dx * paso, h.y + h.dy * paso];
   // Si choca de frente con un monte, resbala por el costado.
   if (libre(nx, ny)) [h.x, h.y] = [nx, ny];
@@ -192,6 +196,29 @@ function pegar(estado, h, e, cantidad, eventos) {
   if (robo) h.vida = Math.min(vidaMax, h.vida + hecho * robo);
   const vale = H.experiencia[e.tipo] * (1 + H.experienciaPorNivel * (e.nivel - 1));
   ganarPuntos(estado, h, (hecho / e.vidaMax) * vale, eventos);
+  if (antes > 0 && e.vida <= 0) soltar(estado, h, e, eventos);
+}
+
+/** Lo que deja un enemigo vencido por él: equipo, cristal o esencia, que lo cura y le devuelve ki. */
+function soltar(estado, h, { tipo, x, y }, eventos) {
+  const B = H.botin;
+  const lugar = { x: Math.round(x), y: Math.round(y) };
+  const { jefe } = ENEMIGOS[tipo];
+  if (azar(estado) < B.pieza[tipo]) {
+    for (let i = 0; i < (jefe ? B.piezasDeJefe : 1); i++) {
+      const minimo = 1 + (jefe ? 1 : 0) + (azar(estado) < B.mejor ? 1 : 0);
+      const ranura = RANURAS[entero(estado, 0, RANURAS.length - 1)];
+      eventos.push({ tipo: 'botin', que: 'pieza', ...lugar, orden: i, texto: darPieza(estado, lugar, { ranura, minimo }) });
+    }
+  } else if (azar(estado) < B.esencia) {
+    const { vidaMax, kiMax } = atributosHeroe(h);
+    h.vida = Math.min(vidaMax, h.vida + vidaMax * B.cura);
+    h.ki = Math.min(kiMax, h.ki + kiMax * B.ki);
+    eventos.push({ tipo: 'botin', que: 'esencia', ...lugar, texto: '+vida y ki' });
+  } else if (azar(estado) < B.cristal) {
+    estado.recursos.cristal += B.cuantoCristal;
+    eventos.push({ tipo: 'botin', que: 'cristal', ...lugar, texto: `+${B.cuantoCristal} cristal` });
+  }
 }
 
 /** La evolución que tiene trabada por falta de un logro, o null. */
@@ -229,7 +256,7 @@ const alrededor = (estado, h, radio) => estado.enemigos.filter((e) => e.vida > 0
 const desvio = (h, p) => Math.abs(Math.atan2(Math.sin(Math.atan2(p.y - h.y, p.x - h.x) - h.mirando), Math.cos(Math.atan2(p.y - h.y, p.x - h.x) - h.mirando)));
 
 function golpear(estado, h, eventos) {
-  if (estado.tiempo < h.golpeEn || (h.primera && (!h.ataca || h.cubre))) return;
+  if (h.volando || estado.tiempo < h.golpeEn || (h.primera && (!h.ataca || h.cubre))) return;
   const { danio, blancos } = H.espada;
   const { cadencia, fuerza, ...a } = atributosHeroe(h);
   const alcance = a.alcance + (h.primera ? H.primera.alcance : 0);
@@ -345,7 +372,7 @@ function herir(estado, h, cantidad, eventos) {
   const cosas = [...RANURAS.map((r) => h.piezas[r]).filter(Boolean), ...h.mochila];
   const llevaba = cosas.length > 0;
   if (llevaba) estado.bolsas.push({ ...lugar, piezas: cosas });
-  Object.assign(h, { vida: 0, ki: 0, enSombra: false, luz: 0, luzPuesta: '', dx: 0, dy: 0, pedido: null, ataca: false, cubre: false, piezas: sinPiezas(), mochila: [], muertoHasta: estado.tiempo + H.revive });
+  Object.assign(h, { vida: 0, ki: 0, enSombra: false, volando: false, pideVuelo: false, luz: 0, luzPuesta: '', dx: 0, dy: 0, pedido: null, ataca: false, cubre: false, piezas: sinPiezas(), mochila: [], muertoHasta: estado.tiempo + H.revive });
   iluminar(estado);
   eventos.push({ tipo: 'heroeCae', ...lugar, bolsa: llevaba });
 }
@@ -377,7 +404,7 @@ export function darPieza(estado, lugar, { ranura = H.piezasDelMundo[entero(estad
   return { puesta: `${nombre}, ya puesta`, guardada: `${nombre}, en la mochila`, llena: `${nombre}, sin lugar` }[guardarPieza(estado, estado.heroe, pieza)];
 }
 
-/** Se la pone si no llevaba nada ahí; si no, va a la mochila; si está llena, se vuelve cristal. */
+/** Se la pone si no llevaba nada ahí; si no, va a la mochila. Si está llena, la peor de todas se vuelve cristal. */
 function guardarPieza(estado, h, pieza) {
   if (!h.piezas[pieza.ranura]) {
     cambiarEquipo(h, () => { h.piezas[pieza.ranura] = pieza; });
@@ -385,6 +412,12 @@ function guardarPieza(estado, h, pieza) {
   }
   if (h.mochila.length < H.mochila) {
     h.mochila.push(pieza);
+    return 'guardada';
+  }
+  const peor = h.mochila.reduce((a, b) => (b.grado < a.grado ? b : a));
+  if (peor.grado < pieza.grado) {
+    desarmada(estado, peor);
+    h.mochila[h.mochila.indexOf(peor)] = pieza;
     return 'guardada';
   }
   desarmada(estado, pieza);
@@ -418,6 +451,17 @@ export function equipar(estado, indice) {
     h.mochila.splice(indice, 1, ...(vieja ? [vieja] : []));
   });
   return { ok: true };
+}
+
+/** Rompe de una vez todo lo que no mejora el grado de lo que lleva puesto. */
+export function desarmarPeores(estado) {
+  const h = estado.heroe;
+  const sobra = (p) => p.grado <= (h.piezas[p.ranura]?.grado ?? 0);
+  const peores = h?.mochila.filter(sobra) ?? [];
+  if (!peores.length) return { ok: false, motivo: 'Todo lo de la mochila es mejor que lo puesto' };
+  h.mochila = h.mochila.filter((p) => !sobra(p));
+  for (const p of peores) desarmada(estado, p);
+  return { ok: true, texto: `+${peores.reduce((t, p) => t + cristalDe(p), 0)} cristal` };
 }
 
 /** Rompe una pieza de la mochila a cambio de cristal. */

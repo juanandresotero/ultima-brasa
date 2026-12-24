@@ -2,12 +2,13 @@
 // Cada receta: cuerpo(m, d), y si hace falta brillo(m, d), lo que alumbra solo, y giro(m, d), lo que apunta hacia +x.
 import { C } from './plano.js';
 import { Malla, tono } from './malla.js';
-import { forma } from './torres.js';
+import { forma, TORRES } from './torres.js';
 
 const [, VERDE] = C.verde; const [, ROJO] = C.rojo; const [, CELESTE] = C.celeste; const [, NARANJA] = C.naranja; const [, VIOLETA] = C.violeta;
 const [, ARENA] = C.arena; const [, ROSA] = C.rosa; const [, AZUL] = C.azul; const [, CARBON] = C.carbon; const [, CREMA] = C.crema; const [, ORO] = C.oro;
 const [, MARRON] = C.marron; const [, GRIS] = C.gris; const [, OXIDO] = C.oxido; const [, TURQUESA] = C.turquesa; const [, ACERO] = C.acero; const [, FUEGO] = C.fuego;
 const LLAMA = '#ffb445';
+const tintes = (nombre) => C[nombre][1];
 const banda = (nivel) => (nivel >= 7 ? ORO : CARBON);
 const llama = (m, x, y, z, r, alto) => { m.cristal(x, y, z, r, alto, FUEGO); m.cristal(x + r * 0.5, y, z + r * 0.4, r * 0.55, alto * 0.6, LLAMA, r * 0.3, 0); m.cristal(x - r * 0.5, y, z - r * 0.4, r * 0.55, alto * 0.65, LLAMA, -r * 0.3, 0); };
 const enRonda = (n, r, f, giro = 0) => { for (let i = 0; i < n; i++) { const a = giro + (i / n) * Math.PI * 2; f(Math.cos(a) * r, Math.sin(a) * r, i, a); } };
@@ -58,6 +59,23 @@ export const RECETAS_3D = {
   ballesta: { alto: 1.02, cuerpo(m, d) { m.tronco(0, 0, 0, 0.6, 0.3, 0.8, ARENA, 4); m.tronco(0, 0.8, 0, 0.26, 0.26, 0.12, banda(d.nivel)); }, giro: (m, d) => { arco(m, 0.6, d.nivel >= 9 ? ORO : ARENA); m.viga([-0.4, -0.05, 0], [0.4, -0.05, 0], 0.12, tono(ARENA, 0.7)); } },
   mortero: { alto: 0.6, cuerpo(m, d) { m.tronco(0, 0, 0, 0.48, 0.44, 0.26, CARBON, 10); m.tronco(0, 0.26, 0, 0.38, 0.34, 0.12, d.nivel >= 7 ? ORO : AZUL, 10); }, giro(m, d) { m.bola(0, 0, 0, 0.27, AZUL, 8); m.viga([0, 0, 0], [0.32, 0.5, 0], 0.4, AZUL); m.viga([0.29, 0.45, 0], [0.36, 0.56, 0], 0.5, banda(d.nivel)); } },
 
+  fuelle: { alto: 1.4, cuerpo(m, d) { const n = 2 + Math.min(2, forma(d.nivel)); m.tronco(0, 0, 0, 0.45, 0.42, 0.12, CARBON); for (let i = 0; i < n; i++) { m.tronco(0, 0.12 + i * 0.26, 0, 0.3, 0.3, 0.12, CREMA); m.tronco(0, 0.24 + i * 0.26, 0, 0.4, 0.4, 0.14, tintes('menta')); } m.tronco(0, 0.12 + n * 0.26, 0, 0.16, 0.28, 0.24, banda(d.nivel)); } },
+  sierra: { alto: 0.7, cuerpo(m, d) { m.tronco(0, 0, 0, 0.46, 0.4, 0.2, CARBON); m.tronco(0, 0.2, 0, 0.12, 0.12, 0.5, banda(d.nivel), 6); m.tronco(0, 0.66, 0, 0.42, 0.42, 0.05, ACERO, 16); enRonda(12, 0.42, (x, z) => m.viga([x, 0.685, z], [x * 1.25 - z * 0.15, 0.685, z * 1.25 + x * 0.15], 0.1, ACERO, 0.01)); m.tronco(0, 0.7, 0, 0.12, 0.08, 0.1, CARBON, 6); } },
+  catapulta: { alto: 0.75, cuerpo(m, d) { m.caja(0, 0.12, 0, 0.8, 0.2, 0.6, tintes('ocre')); for (const [x, z] of [[-0.3, -0.36], [0.3, -0.36], [-0.3, 0.36], [0.3, 0.36]]) m.tronco(x, 0, z, 0.15, 0.15, 0.1, MARRON); for (const z of [-0.24, 0.24]) { m.viga([-0.3, 0.3, z], [0, 0.8, z], 0.08, tintes('ocre')); m.viga([0.3, 0.3, z], [0, 0.8, z], 0.08, tintes('ocre')); } m.viga([0, 0.78, -0.3], [0, 0.78, 0.3], 0.09, banda(d.nivel)); }, giro(m) { m.viga([-0.6, 0.25, 0], [0.35, -0.12, 0], 0.09, MARRON); m.bola(-0.62, 0.33, 0, 0.17, GRIS, 7); m.caja(0.35, -0.3, 0, 0.18, 0.2, 0.2, CARBON); } },
+  brea: { alto: 0.9, cuerpo(m, d) { enRonda(3, 0.34, (x, z) => m.viga([x, 0.3, z], [x * 1.25, 0, z * 1.25], 0.1, CARBON)); m.bola(0, 0.48, 0, 0.42, tintes('brea'), 10, 0.8); m.tronco(0, 0.66, 0, 0.4, 0.42, 0.1, banda(d.nivel), 10); }, brillo: (m) => m.tronco(0, 0.77, 0, 0.32, 0.32, 0.02, '#e58a1f', 10) },
+  zarza: { alto: 0.9, cuerpo(m, d) { const T = tintes('vino'); enRonda(3 + forma(d.nivel), 0.2, (x, z) => m.viga([x, 0, z], [x * 2.1, 0.75, z * 2.1], 0.09, d.nivel >= 9 ? ORO : tintes('musgo'), 0.01)); m.cristal(0, 0.95, 0, 0.36, -0.85, T); for (const z of [-0.17, 0.17]) m.bola(0, 0.85, z, 0.24, T, 8); enRonda(3, 0.16, (x, z) => m.viga([x, 1, z], [x * 2, 1.35, z * 2], 0.06, CREMA, 0.01)); } },
+  arpon: { alto: 0.95, cuerpo(m, d) { m.tronco(0, 0, 0, 0.44, 0.4, 0.14, CARBON); m.tronco(0, 0.14, 0, 0.32, 0.2, 0.6, tintes('turquesa')); m.tronco(0, 0.74, 0, 0.24, 0.24, 0.08, banda(d.nivel)); }, giro(m) { m.viga([-0.25, 0, 0], [0.35, 0, 0], 0.22, tintes('turquesa')); m.viga([0.3, 0, 0], [0.75, 0, 0], 0.05, CREMA); m.viga([0.72, 0, 0], [0.95, 0, 0], 0.2, ACERO, 0.01); m.bola(-0.3, 0, 0, 0.17, MARRON, 7); } },
+  guillotina: { alto: 1.4, cuerpo(m, d) { m.caja(0, 0, 0, 0.5, 0.14, 0.9, MARRON); for (const z of [-0.34, 0.34]) m.caja(0, 0.14, z, 0.12, 1.55, 0.12, CREMA); m.caja(0, 1.62, 0, 0.16, 0.14, 0.92, d.nivel >= 7 ? ORO : ROJO); m.prisma([[-0.03, 0.9, -0.28], [0.03, 0.9, -0.28], [0.03, 1.15, 0.28], [-0.03, 1.15, 0.28]], [[-0.03, 1.5, -0.28], [0.03, 1.5, -0.28], [0.03, 1.5, 0.28], [-0.03, 1.5, 0.28]], ACERO); } },
+  cuervos: { alto: 1.3, cuerpo(m, d) { m.tronco(0, 0, 0, 0.1, 0.09, 0.75, MARRON, 6); m.caja(0, 0.72, 0, 0.6, 0.55, 0.6, tintes('noche')); m.tronco(0, 1.27, 0, 0.56, 0.03, 0.42, d.nivel >= 9 ? ORO : CARBON, 4); m.bola(0, 1.78, 0, 0.1, '#1b1f26', 6, 0.8); m.viga([-0.2, 1.76, 0], [0.2, 1.82, 0], 0.08, '#1b1f26', 0.01); }, brillo(m) { for (const [x, z] of [[0.31, 0], [-0.31, 0], [0, 0.31], [0, -0.31]]) m.bola(x, 1, z, 0.05, '#ffd76a', 5); } },
+  molinete: { alto: 0.85, cuerpo(m, d) { enRonda(3, 0.12, (x, z) => m.viga([x, 0.6, z], [x * 3.5, 0, z * 3.5], 0.09, CARBON)); m.tronco(0, 0.35, 0, 0.2, 0.24, 0.35, tintes('musgo')); if (d.nivel >= 6) m.tronco(0, 0.62, 0, 0.28, 0.28, 0.08, banda(d.nivel)); }, giro(m, d) { m.viga([-0.25, 0, 0], [0.2, 0, 0], 0.32, tintes('musgo')); for (const [y, z] of [[0.08, 0], [-0.04, 0.08], [-0.04, -0.08]]) m.viga([0.15, y, z], [0.7, y, z], 0.06, CARBON); m.viga([0.56, 0, 0], [0.63, 0, 0], 0.26, banda(d.nivel)); } },
+  minera: { alto: 0.7, cuerpo(m, d) { m.tronco(0, 0, 0, 0.6, 0.48, 0.42, OXIDO, 4); m.tronco(0, 0.42, 0, 0.32, 0.32, 0.05, banda(d.nivel)); m.bola(0, 0.66, 0, 0.24, CARBON, 8); enRonda(6, 0.2, (x, z) => m.viga([x, 0.72, z], [x * 1.8, 0.86, z * 1.8], 0.06, ACERO, 0.01)); }, brillo: (m) => m.bola(0, 0.9, 0, 0.06, '#ff4a3a', 6) },
+  espejo: { alto: 1.3, cuerpo(m, d) { enRonda(3, 0.08, (x, z) => m.viga([x, 0.95, z], [x * 5, 0, z * 5], 0.07, MARRON)); enRonda(12, 0.42, (y, z) => m.viga([0, 1.3 + y, z], [0, 1.3 + y * 1.12, z * 1.12], 0.2, banda(d.nivel))); }, brillo: (m) => m.cristal(0, 0.92, 0, 0.36, 0.76, '#f7e94e') },
+  campana: { alto: 1.1, cuerpo(m, d) { for (const z of [-0.42, 0.42]) m.viga([0, 0, z], [0, 1.6, z * 0.8], 0.12, MARRON); m.viga([0, 1.58, -0.45], [0, 1.58, 0.45], 0.14, d.nivel >= 7 ? ORO : MARRON); const T = tintes('bronce'); m.tronco(0, 0.55, 0, 0.36, 0.24, 0.3, T, 10); m.tronco(0, 0.85, 0, 0.24, 0.2, 0.45, T, 10); m.tronco(0, 1.3, 0, 0.2, 0.06, 0.18, T, 10); m.bola(0, 0.5, 0, 0.1, CARBON, 6); } },
+  ojo: { alto: 1.25, cuerpo(m, d) { const T = tintes('malva'); m.tronco(0, 0, 0, 0.36, 0.16, 0.95, T, 6); m.bola(0, 1.25, 0, 0.34, CREMA, 9); if (d.nivel >= 3) for (const z of [-1, 1]) m.viga([0, 1.45, z * 0.2], [0, 1.95, z * 0.45], 0.13, d.nivel >= 9 ? ORO : T, 0.01); }, brillo: (m) => { for (const x of [0.29, -0.29]) m.bola(x, 1.25, 0, 0.13, '#c353e6', 7); } },
+  prisma: { alto: 1.1, cuerpo(m, d) { m.tronco(0, 0, 0, 0.42, 0.36, 0.16, CARBON); m.tronco(0, 0.16, 0, 0.2, 0.16, 0.12, banda(d.nivel)); }, brillo(m, d) { m.tronco(0, 0.35, 0, 0.44, 0.01, 0.95 + forma(d.nivel) * 0.1, '#ddd8f2', 3); ['#ff6b5e', '#ffd24a', '#5fe08a', '#5aa8ff'].forEach((t, i) => m.aro(0, 0.42 + i * 0.12, 0, 0.42 - i * 0.05, 0.035, t, 3)); } },
+  alambique: { alto: 1.2, cuerpo(m, d) { m.tronco(0, 0, 0, 0.36, 0.34, 0.14, CARBON); m.tronco(0, 0.8, 0, 0.11, 0.11, 0.35, tintes('perla'), 8); m.tronco(0, 1.12, 0, 0.17, 0.17, 0.09, banda(d.nivel), 8); m.viga([0.1, 1.08, 0], [0.45, 0.9, 0], 0.07, tintes('bronce')); m.viga([0.45, 0.9, 0], [0.45, 0.1, 0], 0.07, tintes('bronce')); }, brillo: (m) => m.bola(0, 0.5, 0, 0.36, tintes('lima'), 10) },
+  cohetes: { alto: 0.95, cuerpo(m, d) { const n = 2 + (forma(d.nivel) > 1 ? 1 : 0); for (const z of [-0.25, 0.25]) m.viga([0, 0.45, z], [0, 0, z * 1.5], 0.1, CARBON); m.caja(0, 0.4, 0, 0.55, n * 0.24, 0.85, tintes('coral'), banda(d.nivel)); for (let f = 0; f < n; f++) for (const z of [-0.26, 0, 0.26]) m.viga([0.2, 0.52 + f * 0.23, z], [0.45, 0.52 + f * 0.23, z], 0.15, CREMA, 0.02); } },
+
   estandarte: { cuerpo(m) { m.tronco(0, 0, 0, 0.3, 0.26, 0.16, GRIS, 6); m.viga([0, 0.1, 0], [0, 2.1, 0], 0.08, MARRON); m.viga([0, 1.95, -0.04], [0, 1.95, 0.55], 0.06, MARRON); m.caja(0, 1.05, 0.3, 0.03, 0.88, 0.44, CREMA); m.caja(0, 1.4, 0.3, 0.05, 0.2, 0.2, ORO); m.bola(0, 2.14, 0, 0.08, ORO, 6); } },
   taller: { cuerpo(m) { m.caja(0, 0, 0, 0.84, 0.7, 0.76, CREMA); m.caja(0.43, 0, -0.14, 0.04, 0.48, 0.24, MARRON); m.prisma([[-0.52, 0.7, -0.48], [0.52, 0.7, -0.48], [0.52, 0.7, 0.48], [-0.52, 0.7, 0.48]], [[-0.3, 1.15, -0.04], [0.3, 1.15, -0.04], [0.3, 1.15, 0.04], [-0.3, 1.15, 0.04]], TURQUESA); m.caja(-0.25, 0.8, 0.22, 0.16, 0.5, 0.16, CARBON); }, brillo: (m) => m.caja(0.43, 0.2, 0.2, 0.03, 0.22, 0.2, LLAMA) },
   farol: farol('#ffb347'), farolVigia: farol('#ffe066', 0.55), farolSanador: farol('#a5ec7c'), farolHelado: farol('#a8e8ff'), farolGuerra: farol('#ff7a55'),
@@ -75,6 +93,9 @@ export const HALLADO_3D = {
   altar: { cuerpo(m) { m.tronco(0, 0, 0, 0.5, 0.46, 0.14, GRIS); m.tronco(0, 0.14, 0, 0.2, 0.28, 0.5, CREMA, 7); }, brillo: (m) => m.cristal(0, 0.7, 0, 0.14, 0.5, '#b89cff') },
   apagada: { cuerpo(m) { enRonda(9, 0.5, (x, z) => m.bola(x, 0.1, z, 0.17, '#59636a', 5)); enRonda(4, 0.36, (x, z) => m.viga([x, 0.05, z], [-x * 0.2, 0.7, -z * 0.2], 0.12, '#2b272a')); } },
   piedraOscura: { cuerpo(m) { m.cristal(0, 0, 0, 0.42, 2.3, '#17121d'); m.cristal(0.3, 0, 0.2, 0.2, 1.1, '#221a2a', 0.2, 0.1); m.cristal(-0.3, 0, -0.1, 0.2, 1.3, '#221a2a', -0.2, 0); }, brillo(m) { for (const [y, a] of [[0.5, 0], [0.95, 2], [1.4, 4]]) m.viga([Math.cos(a) * 0.4, y, Math.sin(a) * 0.4], [Math.cos(a + 0.6) * 0.42, y + 0.4, Math.sin(a + 0.6) * 0.42], 0.05, '#ff6b57'); } },
+  alas: { cuerpo(m) { m.tronco(0, 0, 0, 0.36, 0.3, 0.14, GRIS, 6); }, brillo(m) { for (const l of [-1, 1]) for (let i = 0; i < 4; i++) m.viga([0, 0.7, l * 0.06], [0, 1.5 - i * 0.32, l * (0.75 - i * 0.12)], 0.12, i % 2 ? '#ffd98f' : '#ff8a2c', 0.01); } },
+  minaPuesta: { cuerpo: (m) => { m.tronco(0, 0, 0, 0.24, 0.16, 0.1, CARBON); }, brillo: (m) => m.bola(0, 0.12, 0, 0.05, '#ff4a3a', 5) },
+  charco: { cuerpo: (m) => { m.tronco(0, 0.01, 0, 1.3, 1.25, 0.02, '#17100b', 12); enRonda(5, 0.7, (x, z) => m.bola(x, 0.03, z, 0.1, '#e58a1f', 6, 0.4)); } },
   meteorito: { cuerpo: (m) => m.bola(0, 0.18, 0, 0.32, '#3b3150', 6, 0.8), brillo: (m) => m.cristal(0, 0.3, 0, 0.13, 0.45, '#c58bff') },
   bolsa: { cuerpo(m) { m.bola(0, 0.18, 0, 0.24, MARRON, 7, 0.85); m.tronco(0, 0.34, 0, 0.08, 0.15, 0.14, ORO, 6); } },
   cofre: { cuerpo(m) { m.caja(0, 0, 0, 0.5, 0.3, 0.72, MARRON); m.prisma([[-0.25, 0.3, -0.36], [0.25, 0.3, -0.36], [0.25, 0.3, 0.36], [-0.25, 0.3, 0.36]], [[-0.14, 0.48, -0.36], [0.14, 0.48, -0.36], [0.14, 0.48, 0.36], [-0.14, 0.48, 0.36]], tono(MARRON, 0.85)); for (const z of [-0.26, 0.26]) m.caja(0, 0, z, 0.53, 0.32, 0.06, ORO); }, brillo: (m) => { m.caja(0.26, 0.2, 0, 0.05, 0.16, 0.14, LLAMA); m.caja(-0.26, 0.2, 0, 0.05, 0.16, 0.14, LLAMA); } },
@@ -106,6 +127,18 @@ export const ELLA_3D = {
 
 export const ESPADA_3D = (m, hoja) => { m.viga([0, 0, 0], [0, 0.2, 0], 0.045, MARRON); m.bola(0, -0.02, 0, 0.045, ORO, 6); m.viga([0, 0.2, -0.15], [0, 0.2, 0.15], 0.05, ORO); m.prisma([[-0.012, 0.22, -0.05], [0.012, 0.22, -0.05], [0.012, 0.22, 0.05], [-0.012, 0.22, 0.05]], [[-0.008, 0.9, -0.035], [0.008, 0.9, -0.035], [0.008, 0.9, 0.035], [-0.008, 0.9, 0.035]], hoja); m.prisma([[-0.008, 0.9, -0.035], [0.008, 0.9, -0.035], [0.008, 0.9, 0.035], [-0.008, 0.9, 0.035]], [[0, 1.04, -0.002], [0.001, 1.04, -0.002], [0.001, 1.04, 0.002], [0, 1.04, 0.002]], tono(hoja, 1.15)); };
 export const ESCUDO_3D = (m, tinte) => { const f = (k, x) => [[0.3, -0.24], [0.34, 0], [0.3, 0.24], [0, 0.22], [-0.34, 0], [0, -0.22]].map(([y, z]) => [x, y * k, z * k]); m.prisma(f(1, 0), f(0.96, 0.05), tono(tinte, 0.6)); m.prisma(f(0.86, 0.05), f(0.8, 0.075), tinte); m.cristal(0.08, -0.1, 0, 0.05, 0.2, FUEGO); };
+
+// La base de las torres mutadas, igual que desde arriba: una gema por mutación y, con la quinta, alas de oro.
+for (const [tipo, { color }] of Object.entries(TORRES)) {
+  const { cuerpo } = RECETAS_3D[tipo];
+  RECETAS_3D[tipo].cuerpo = (m, d) => {
+    cuerpo(m, d);
+    if (!d.mut) return;
+    m.tronco(0, 0, 0, 0.62, 0.52, 0.1, d.mut >= 5 ? ORO : d.mut >= 3 ? ACERO : CARBON, 10);
+    enRonda(d.mut, 0.55, (x, z) => m.cristal(x, 0.06, z, 0.07, 0.24, tintes(color)));
+    if (d.mut >= 3) enRonda(4, 0.5, (x, z) => m.viga([x, 0.05, z], [x * 1.2, d.mut >= 5 ? 1.15 : 0.7, z * 1.2], 0.12, d.mut >= 5 ? ORO : tintes(color), 0.01), Math.PI / 4);
+  };
+}
 
 /** Registra cuerpo, brillo y giro de una receta. Devuelve { cuerpo, brillo, giro } con sus claves. */
 export function registrar(mundo, clave, receta, d = {}) {

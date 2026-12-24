@@ -1,0 +1,79 @@
+// Las 24 torres y sus mutaciones. Los campos comunes a toda construcción se explican en datos.js.
+// disparo: qué mecánica usa (combate.js). prefiere: a quién le apunta primero (por defecto, al más urgente).
+export const TORRES = {
+  flechas: { nombre: 'Torre de flechas', texto: 'Rápida. Floja contra blindados.', costo: { madera: 30, piedra: 10 }, vida: 100, danio: 8, cadencia: 2, alcance: 5 },
+  canon: { nombre: 'Cañón', texto: 'Lento, con daño en área.', costo: { madera: 30, piedra: 50 }, vida: 120, danio: 30, cadencia: 0.5, alcance: 6, radio: 1.5 },
+  hielo: { nombre: 'Torre de hielo', texto: 'Frena a los enemigos.', costo: { madera: 30, piedra: 30 }, vida: 100, danio: 3, cadencia: 1, alcance: 4, freno: 0.4, frenoDura: 2 },
+  brasero: { precio: 50, nombre: 'Brasero', texto: 'Quema sin parar a todo lo que tiene cerca.', costo: { madera: 60, piedra: 40 }, vida: 160, danio: 5, cadencia: 4, alcance: 2.4, disparo: 'fuego' },
+  esporas: { precio: 60, nombre: 'Nido de esporas', texto: 'Envenena a un grupo. El veneno ignora el blindaje.', costo: { madera: 45, piedra: 25 }, vida: 90, danio: 2, cadencia: 0.6, alcance: 5, radio: 1.6, veneno: 9 },
+  tesla: { precio: 60, nombre: 'Torre de rayos', texto: 'El rayo salta entre 4 enemigos.', costo: { madera: 40, piedra: 30, hierro: 20 }, vida: 110, danio: 14, cadencia: 0.9, alcance: 4.5, saltos: 3, disparo: 'rayo' },
+  fuelle: { precio: 60, nombre: 'Fuelle', texto: 'Una ráfaga que empuja hacia atrás a todo lo que se arrima.', costo: { madera: 60, piedra: 20 }, vida: 130, danio: 5, cadencia: 0.5, alcance: 3.5, empuje: 1.3, disparo: 'viento' },
+  sierra: { precio: 70, nombre: 'Sierra', texto: 'Corta fuerte a todo lo que la toca. Muy corta de alcance.', costo: { madera: 40, piedra: 30, hierro: 20 }, vida: 220, danio: 26, cadencia: 1, alcance: 1.9, disparo: 'tajo' },
+  catapulta: { precio: 70, nombre: 'Catapulta', texto: 'La piedra rebota: golpea en tres lugares seguidos.', costo: { madera: 80, piedra: 40 }, vida: 110, danio: 26, cadencia: 0.4, alcance: 7, radio: 1.1, rebotes: 2, disparo: 'rebote' },
+  brea: { precio: 70, nombre: 'Caldero de brea', texto: 'Deja charcos que frenan y queman a quien los pisa.', costo: { madera: 50, piedra: 40 }, vida: 120, danio: 7, cadencia: 0.25, alcance: 5, radio: 1.4, freno: 0.35, dura: 5, disparo: 'brea' },
+  zarza: { precio: 70, nombre: 'Corazón de zarza', texto: 'Chupa vida: se cura, y lo que le sobra cura a una vecina.', costo: { madera: 50, piedra: 30 }, vida: 140, danio: 16, cadencia: 1, alcance: 4, drena: 0.5, disparo: 'drena' },
+  ballesta: { precio: 80, nombre: 'Ballesta pesada', texto: 'Un tiro lento y brutal al enemigo más fuerte.', costo: { madera: 70, piedra: 20, hierro: 25 }, vida: 90, danio: 160, cadencia: 0.3, alcance: 8, disparo: 'flechas', prefiere: 'fuerte' },
+  arpon: { precio: 80, nombre: 'Arpón', texto: 'Engancha al que está más lejos y lo arrastra hacia tus torres.', costo: { madera: 50, hierro: 20 }, vida: 110, danio: 45, cadencia: 0.4, alcance: 7, atrae: 2.5, disparo: 'arpon', prefiere: 'lejano' },
+  guillotina: { precio: 80, nombre: 'Guillotina', texto: 'Busca al más débil. Al que le queda un cuarto de vida, lo termina.', costo: { madera: 40, hierro: 30 }, vida: 130, danio: 40, cadencia: 0.5, alcance: 3.2, remata: 0.25, disparo: 'filo', prefiere: 'debil' },
+  mortero: { precio: 90, nombre: 'Mortero', texto: 'Alcance enorme y gran explosión. No dispara de cerca.', costo: { madera: 50, piedra: 80, hierro: 30 }, vida: 120, danio: 70, cadencia: 0.25, alcance: 10, alcanceMin: 3.5, radio: 2.2, disparo: 'canon' },
+  cuervos: { precio: 90, nombre: 'Torre de cuervos', texto: 'Suelta tres cuervos por vez, y llegan lejísimos.', costo: { madera: 70, piedra: 20 }, vida: 80, danio: 9, cadencia: 0.8, alcance: 9, blancos: 3, disparo: 'cuervo' },
+  molinete: { precio: 90, nombre: 'Molinete', texto: 'Arranca lento y se acelera mientras no pare de tirar.', costo: { madera: 40, hierro: 25 }, vida: 100, danio: 5, cadencia: 2, alcance: 5, acelera: 0.08, disparo: 'bala' },
+  minera: { precio: 90, nombre: 'Siembraminas', texto: 'Entierra hasta 5 minas alrededor. Explotan al pisarlas.', costo: { madera: 30, piedra: 40, hierro: 20 }, vida: 110, danio: 80, cadencia: 0.2, alcance: 3.5, radio: 1.3, reserva: 5, disparo: 'siembra' },
+  espejo: { precio: 100, nombre: 'Espejo solar', texto: 'Un rayo fijo que quema más cuanto más tiempo toca al mismo.', costo: { madera: 10, piedra: 50, hierro: 25 }, vida: 90, danio: 5, cadencia: 4, alcance: 5, enfoque: 0.12, disparo: 'haz', prefiere: 'mismo' },
+  campana: { precio: 100, nombre: 'Campana', texto: 'Cada campanada deja quietos a todos los que la oyen.', costo: { piedra: 40, hierro: 30 }, vida: 170, danio: 6, cadencia: 0.2, alcance: 4, aturde: 1, sordera: 4, disparo: 'campana' },
+  ojo: { precio: 100, nombre: 'Ojo maldito', texto: 'Marca al más fuerte: todos le hacen 30 % más de daño.', costo: { madera: 40, piedra: 40, hierro: 10 }, vida: 90, danio: 4, cadencia: 0.7, alcance: 6.5, marca: 0.3, marcaDura: 4, disparo: 'marca', prefiere: 'sinMarca' },
+  prisma: { precio: 110, nombre: 'Prisma', texto: 'Su luz atraviesa a todos los que estén en la misma línea.', costo: { piedra: 60, hierro: 25 }, vida: 80, danio: 24, cadencia: 0.6, alcance: 7, disparo: 'prisma' },
+  alambique: { precio: 110, nombre: 'Alambique', texto: 'Cada enemigo que vence deja 3 de madera y 3 de piedra.', costo: { madera: 60, piedra: 60 }, vida: 90, danio: 14, cadencia: 1, alcance: 5, botin: 3, disparo: 'pocion' },
+  cohetes: { precio: 120, nombre: 'Lanzacohetes', texto: 'Una andanada de 5 cohetes que caen repartidos.', costo: { madera: 60, piedra: 40, hierro: 35 }, vida: 100, danio: 24, cadencia: 0.2, alcance: 8, radio: 1.1, cohetes: 5, disparo: 'cohetes' },
+};
+for (const t of Object.values(TORRES)) Object.assign(t, { familia: 'torre', torre: true });
+
+// Mutaciones: se compran en la tienda, una por una, y quedan para siempre. [nombre, mult, suma], como en ARBOL.
+// Se acumulan. Con la quinta, la torre pasa a llamarse como ella.
+export const PRECIO_MUTACION = [30, 60, 100, 150, 220];
+export const MUTACIONES = {
+  flechas: [['Cuerda trenzada', { cadencia: 0.1 }], ['Astil largo', {}, { alcance: 0.5 }], ['Punta de acero', { danio: 0.15 }], ['Ojo de cazador', {}, { critico: 0.1 }], ['Nido del halcón', { danio: 0.15 }, { perfora: 1 }]],
+  canon: [['Pólvora seca', { danio: 0.1 }], ['Bala hueca', { radio: 0.15 }], ['Cureña firme', { cadencia: 0.15 }], ['Bala de plomo', { danio: 0.15 }, { rompe: 1 }], ['Trueno de hierro', { radio: 0.15 }, { aturde: 0.3 }]],
+  hielo: [['Frío seco', {}, { frenoDura: 0.5 }], ['Aliento largo', {}, { alcance: 0.5 }], ['Hielo duro', { danio: 0.5 }, { freno: 0.05 }], ['Nevada', {}, { radio: 0.7 }], ['Corazón del invierno', { cadencia: 0.2 }, { congela: 0.1 }]],
+  brasero: [['Leña dura', { danio: 0.1 }], ['Boca ancha', {}, { alcance: 0.25 }], ['Hierro al rojo', { danio: 0.15, vida: 0.2 }], ['Aceite hirviendo', {}, { veneno: 4 }], ['Boca del volcán', { danio: 0.2 }, { alcance: 0.35 }]],
+  esporas: [['Moho fino', { veneno: 0.1 }], ['Nube densa', { radio: 0.15 }], ['Tallo alto', {}, { alcance: 0.7 }], ['Raíz pegajosa', {}, { freno: 0.2 }], ['Reina de la plaga', { veneno: 0.3, cadencia: 0.2 }]],
+  tesla: [['Cobre limpio', { danio: 0.1 }], ['Punta fina', {}, { alcance: 0.4 }], ['Doble bobina', { cadencia: 0.15 }], ['Rama de rayo', {}, { saltos: 1 }], ['Madre tormenta', { danio: 0.15 }, { saltos: 1, aturde: 0.15 }]],
+  fuelle: [['Cuero nuevo', { empuje: 0.15 }], ['Pulmón grande', {}, { alcance: 0.4 }], ['Viento con arena', { danio: 1 }], ['Viento helado', {}, { freno: 0.25 }], ['Boca del huracán', { empuje: 0.3, cadencia: 0.25 }]],
+  sierra: [['Dientes afilados', { danio: 0.1 }], ['Eje de hierro', { vida: 0.3 }], ['Disco grande', {}, { alcance: 0.3 }], ['Corte profundo', {}, { veneno: 6 }], ['Devoradora', { danio: 0.2, cadencia: 0.15 }, { rompe: 1 }]],
+  catapulta: [['Contrapeso', { danio: 0.1 }], ['Brazo largo', {}, { alcance: 0.7 }], ['Piedra redonda', { radio: 0.15 }], ['Soga tensa', { cadencia: 0.2 }], ['Brazo del gigante', { danio: 0.15 }, { rebotes: 1 }]],
+  brea: [['Brea espesa', {}, { freno: 0.06 }], ['Cucharón grande', { radio: 0.15 }], ['Fuego lento', { dura: 0.3 }], ['Brea ardiente', { danio: 0.4 }], ['Pozo sin fondo', { radio: 0.15, cadencia: 0.3 }]],
+  zarza: [['Espina fina', { danio: 0.1 }], ['Savia espesa', { vida: 0.3 }], ['Raíces hondas', {}, { drena: 0.2 }], ['Rama larga', {}, { alcance: 0.7 }], ['Corazón hambriento', { danio: 0.2 }, { blancos: 1 }]],
+  ballesta: [['Cuerda doble', { cadencia: 0.1 }], ['Virote pesado', { danio: 0.1 }], ['Mira de bronce', {}, { alcance: 0.6 }], ['Punta rompeblindaje', {}, { rompe: 1 }], ['Matagigantes', { danio: 0.2 }, { critico: 0.12 }]],
+  arpon: [['Garfio afilado', { danio: 0.15 }], ['Cadena larga', {}, { alcance: 0.7 }], ['Malacate', { atrae: 0.2 }], ['Punta con veneno', {}, { veneno: 8 }], ['Cazador de abismos', { cadencia: 0.2 }, { blancos: 1 }]],
+  guillotina: [['Hoja asentada', { danio: 0.1 }], ['Rieles con grasa', { cadencia: 0.15 }], ['Marco reforzado', { vida: 0.3 }, { alcance: 0.3 }], ['Sentencia', {}, { remata: 0.08 }], ['Última palabra', { danio: 0.2 }, { blancos: 1 }]],
+  mortero: [['Mecha corta', { cadencia: 0.1 }], ['Carga doble', { danio: 0.1 }], ['Casco fino', { radio: 0.12 }], ['Base móvil', { cadencia: 0.1 }, { alcance: 0.7 }], ['Lluvia de estrellas', { radio: 0.1 }, { metralla: 0.3 }]],
+  cuervos: [['Pico afilado', { danio: 0.1 }], ['Buena comida', { cadencia: 0.15 }], ['Alas largas', {}, { alcance: 0.8 }], ['Al ojo', {}, { critico: 0.1 }], ['Parlamento de cuervos', { danio: 0.1 }, { blancos: 1 }]],
+  molinete: [['Engranaje fino', { acelera: 0.25 }], ['Caño frío', { danio: 0.1 }], ['Trípode', {}, { alcance: 0.5 }], ['Bala dura', { danio: 0.15 }], ['Avispero', { cadencia: 0.2 }, { rompe: 1 }]],
+  minera: [['Tapa fina', { danio: 0.1 }], ['Bolsa grande', {}, { reserva: 1 }], ['Pala rápida', { cadencia: 0.25 }], ['Clavos', { radio: 0.2 }], ['Campo sembrado', { danio: 0.15 }, { reserva: 2, aturde: 0.5 }]],
+  espejo: [['Vidrio pulido', { danio: 0.1 }], ['Marco de plata', {}, { alcance: 0.5 }], ['Lente curva', { enfoque: 0.25 }], ['Luz blanca', {}, { rompe: 1 }], ['Ojo del mediodía', { danio: 0.15 }, { blancos: 1 }]],
+  campana: [['Badajo pesado', { danio: 1 }], ['Bronce viejo', {}, { alcance: 0.4 }], ['Eco', {}, { aturde: 0.3 }], ['Nota grave', {}, { freno: 0.25 }], ['Campana del fin', { cadencia: 0.25 }, { alcance: 0.5, marca: 0.15 }]],
+  ojo: [['Mirada fija', { marcaDura: 0.25 }], ['Pupila ancha', {}, { alcance: 0.6 }], ['Parpadeo', { cadencia: 0.3 }], ['Mal de ojo', {}, { marca: 0.08 }], ['El que todo lo ve', {}, { marca: 0.05, blancos: 1 }]],
+  prisma: [['Cara limpia', { danio: 0.1 }], ['Vidrio frío', { cadencia: 0.1 }], ['Haz largo', {}, { alcance: 0.8 }], ['Luz que quema', {}, { veneno: 6 }], ['Arcoíris roto', { danio: 0.2, cadencia: 0.15 }]],
+  alambique: [['Cobre nuevo', { danio: 0.1 }], ['Doble filtro', {}, { botin: 1 }], ['Vidrio grueso', { cadencia: 0.15 }], ['Ácido', {}, { rompe: 1, veneno: 3 }], ['Piedra filosofal', { danio: 0.15 }, { botin: 2 }]],
+  cohetes: [['Mecha pareja', { cadencia: 0.1 }], ['Carga prensada', { danio: 0.1 }], ['Aletas', {}, { alcance: 0.6 }], ['Casco grande', { radio: 0.15 }], ['Fin de fiesta', { danio: 0.1 }, { cohetes: 2 }]],
+};
+
+const EN_PORCENTAJE = { danio: 'daño', cadencia: 'cadencia', vida: 'vida', radio: 'radio', veneno: 'veneno', empuje: 'empuje', atrae: 'arrastre', dura: 'duración de los charcos', acelera: 'aceleración', enfoque: 'concentración', marcaDura: 'duración de la marca' };
+const coma = (n) => String(+n.toFixed(2)).replace('.', ',');
+const cien = (n) => Math.round(n * 100);
+const SUMADO = {
+  alcance: (n) => `+${coma(n)} de alcance`, blancos: (n) => `apunta a ${n} más a la vez`, perfora: (n) => `atraviesa a ${n} más`, saltos: (n) => `salta a ${n} más`,
+  critico: (n) => `${cien(n)} % de probabilidad de golpe triple`, congela: (n) => `${cien(n)} % de probabilidad de congelar`, rompe: () => 'ignora el blindaje',
+  aturde: (n) => `aturde ${coma(n)} s más`, freno: (n) => `frena ${cien(n)} % más`, frenoDura: (n) => `el frío dura ${coma(n)} s más`, veneno: (n) => `deja una herida de ${n} por segundo`,
+  radio: (n) => `alcanza a los que están a ${coma(n)} casillas del blanco`, metralla: (n) => `un segundo golpe de ${cien(n)} % del daño`, remata: (n) => `termina al que le queda ${cien(n)} % más de vida`,
+  drena: (n) => `recupera ${cien(n)} % más de lo que golpea`, marca: (n) => `los marcados reciben ${cien(n)} % más de daño`, rebotes: (n) => `${n} rebote más`,
+  reserva: (n) => `${n} ${n === 1 ? 'mina' : 'minas'} más`, botin: (n) => `+${n} de madera y piedra por enemigo`, cohetes: (n) => `${n} cohetes más`,
+};
+/** Qué hace una mutación, en palabras. */
+export function textoMutacion([, mult = {}, suma = {}]) {
+  const partes = [...Object.entries(mult).map(([k, n]) => `+${cien(n)} % de ${EN_PORCENTAJE[k]}`), ...Object.entries(suma).map(([k, n]) => SUMADO[k](n))];
+  const texto = partes.join(' y ');
+  return `${texto[0].toUpperCase()}${texto.slice(1)}.`;
+}
+/** Cómo se llama una torre según cuántas mutaciones tiene. */
+export const nombreTorre = (tipo, nivel = 0) => (nivel >= PRECIO_MUTACION.length ? MUTACIONES[tipo][nivel - 1][0] : TORRES[tipo].nombre);

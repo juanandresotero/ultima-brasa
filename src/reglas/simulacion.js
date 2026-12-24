@@ -3,7 +3,7 @@ import { bono } from './arbol.js';
 import { atributos } from './atributos.js';
 import { auras, enZona } from './auras.js';
 import { azar } from './azar.js';
-import { pasoTorres, pasoVeneno } from './combate.js';
+import { pasoSuelo, pasoTorres, pasoVeneno } from './combate.js';
 import { pasoEnemigos } from './enemigos.js';
 import { construccionEn, quitarConstruccion, tope, yacimientoEn } from './estado.js';
 import { pasoExpansion } from './expansion.js';
@@ -53,6 +53,7 @@ function paso(estado, dt, eventos) {
     return;
   }
   pasoTorres(estado, dt, eventos);
+  pasoSuelo(estado, dt, eventos);
   pasoVeneno(estado, dt, eventos);
   estado.enemigos = estado.enemigos.filter((e) => e.vida > 0);
   if (estado.fase === 'noche' && !estado.enemigos.length && !estado.porAparecer.length) terminarNoche(estado, eventos);

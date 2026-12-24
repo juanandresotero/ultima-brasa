@@ -136,7 +136,6 @@ function encenderHogueras(estado, eventos) {
     h.encendida = true;
     const nueva = h.encendidaEn === undefined; // si se la apagan y la vuelve a encender, no enseña otra vez
     h.encendidaEn = estado.tiempo;
-    estado.fragmentos += X.hogueras.fragmentos;
     eventos.push({ tipo: 'hoguera', x: h.x, y: h.y, bioma: h.bioma, pieza: darPieza(estado, h) });
     if (nueva) aprenderPoder(estado, h, eventos);
   }
@@ -170,10 +169,9 @@ function filtrar(estado, eventos) {
 }
 
 // La mitad cae dentro de tu luz y la otra mitad afuera, para tentarte a ir a buscarlos.
-function caerMeteorito(estado, eventos) {
+function caerMeteorito(estado, eventos, cerca = azar(estado) < M.cerca) {
   if (estado.meteoritos.length >= M.maximo) return;
   const luces = fuentesDeLuz(estado);
-  const cerca = azar(estado) < M.cerca;
   for (let intento = 0; intento < 60; intento++) {
     const c = luces[entero(estado, 0, luces.length - 1)];
     const radio = radioLuz(estado, c.tipo);
@@ -186,6 +184,11 @@ function caerMeteorito(estado, eventos) {
     eventos.push({ tipo: 'meteorito', x, y, cerca });
     return;
   }
+}
+
+/** Los que trae un comienzo: caen dentro de la luz. */
+export function sembrarMeteoritos(estado, cantidad) {
+  for (let i = 0; i < cantidad; i++) caerMeteorito(estado, [], true);
 }
 
 const ocupada = (estado, x, y) =>
@@ -217,10 +220,6 @@ const CARGAS = {
     const n = botin(estado, m, 25);
     estado.recursos.cristal += n;
     return { texto: `+${n} cristal` };
-  },
-  fragmento(estado) {
-    estado.fragmentos++;
-    return { texto: '+1 fragmento: sirve para mutar una construcción' };
   },
   pieza: (estado, m) => ({ texto: darPieza(estado, m) }),
   brasas(estado, m) {

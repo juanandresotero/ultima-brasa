@@ -1,17 +1,18 @@
-import { CONSTRUCCIONES, EXPERIENCIA, habilidadesTipo, MEJORAS, MUTACIONES, RENDIMIENTO } from '../datos.js';
+import { CONSTRUCCIONES, EXPERIENCIA, habilidadesTipo, MEJORAS, RENDIMIENTO } from '../datos.js';
 
 const guardados = new WeakMap(); // progreso -> { variante: atributos ya calculados }
-const BASICOS = ['cadencia', 'alcance', 'alcanceMin', 'radio', 'freno', 'frenoDura', 'espinas', 'veneno', 'saltos'];
+const BASICOS = ['cadencia', 'alcance', 'alcanceMin', 'radio', 'freno', 'frenoDura', 'espinas', 'veneno', 'saltos',
+  'empuje', 'atrae', 'rebotes', 'dura', 'drena', 'remata', 'acelera', 'reserva', 'enfoque', 'aturde', 'sordera', 'marca', 'marcaDura', 'botin', 'cohetes'];
 const PARA_TODOS = ['escudo', 'regenera']; // sumas del árbol que valen aunque la construcción no las traiga
 
-/** Valores finales de una construcción: base + nivel + habilidades + mejoras + árbol general + mutación. */
+/** Valores finales de una construcción: base + nivel + habilidades + mejoras + bonos de toda la partida (árbol, reliquias y mutaciones). */
 export function atributos(c) {
   let variantes = guardados.get(c.progreso);
   if (variantes?.version !== c.progreso.bonos.version) guardados.set(c.progreso, variantes = { version: c.progreso.bonos.version });
-  return (variantes[`${c.tipo} ${c.recurso} ${c.mutacion}`] ??= calcular(c));
+  return (variantes[`${c.tipo} ${c.recurso}`] ??= calcular(c));
 }
 
-function calcular({ tipo, recurso, progreso, mutacion }) {
+function calcular({ tipo, recurso, progreso }) {
   const base = CONSTRUCCIONES[tipo];
   const { nivel, mejoras, bonos } = progreso;
   const mult = {};
@@ -21,7 +22,7 @@ function calcular({ tipo, recurso, progreso, mutacion }) {
     for (const [k, v] of Object.entries(m)) mult[k] = (mult[k] ?? 0) + v * rango;
     for (const [k, v] of Object.entries(s)) if (en || base[k] || PARA_TODOS.includes(k)) suma[k] = (suma[k] ?? 0) + v * rango;
   }
-  for (const h of [...habilidadesDe(tipo, progreso), MUTACIONES[mutacion] ?? {}]) {
+  for (const h of habilidadesDe(tipo, progreso)) {
     for (const [k, v] of Object.entries(h.mult ?? {})) mult[k] = (mult[k] ?? 0) + v;
     for (const [k, v] of Object.entries(h.suma ?? {})) suma[k] = (suma[k] ?? 0) + v;
   }
@@ -36,7 +37,7 @@ function calcular({ tipo, recurso, progreso, mutacion }) {
     defensa: valor('defensa') + mejoras.defensa * MEJORAS.defensa,
     danio: valor('danio', fuerza),
     produccion: valor('produccion', fuerza) * (RENDIMIENTO[recurso] ?? 1),
-    blancos: 1 + (suma.blancos ?? 0),
+    blancos: (base.blancos ?? 1) + (suma.blancos ?? 0),
   });
 }
 

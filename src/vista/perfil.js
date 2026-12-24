@@ -1,11 +1,11 @@
 // Lo que queda entre partidas: brasas, lo comprado en la tienda, lo que se lleva puesto y las opciones.
-import { BRASAS, COMIENZOS, CONSTRUCCIONES, CUPOS, DIFICULTADES, EQUIPO_BASE, PELAJES, RELIQUIAS, TRAJES } from '../datos.js';
+import { BRASAS, COMIENZOS, CONSTRUCCIONES, CUPOS, DIFICULTADES, EQUIPO_BASE, MUTACIONES, PELAJES, PRECIO_MUTACION, RELIQUIAS, TRAJES } from '../datos.js';
 
 const CLAVE = 'perfil';
-const FIJOS = ['mina', 'deposito', 'muro', 'farol']; // sin esto no se puede jugar: van siempre
+const FIJOS = ['mina', 'muro', 'farol']; // sin esto no se puede jugar: van siempre
 /** Lo que no se construye, por clase. Sus cupos están en CUPOS, igual que los de las familias. */
 export const EXTRAS = { reliquia: RELIQUIAS, comienzo: COMIENZOS, traje: TRAJES, pelaje: PELAJES };
-const nuevo = () => ({ brasas: BRASAS.inicial, comprados: [], equipo: [...EQUIPO_BASE], puesto: [], dificultad: 'normal', tamanio: 'chico', record: 0 });
+const nuevo = () => ({ brasas: BRASAS.inicial, comprados: [], equipo: [...EQUIPO_BASE], puesto: [], mutaciones: {}, dificultad: 'normal', tamanio: 'chico', record: 0 });
 
 const claseDe = (id) => CONSTRUCCIONES[id]?.familia ?? Object.keys(EXTRAS).find((k) => EXTRAS[k][id]);
 export const articulo = (id) => { const clase = claseDe(id); return { id, clase, ...(CONSTRUCCIONES[id] ?? EXTRAS[clase]?.[id]) }; };
@@ -15,7 +15,7 @@ export const perfil = leer();
 function leer() {
   try {
     const p = { ...nuevo(), ...JSON.parse(localStorage.getItem(CLAVE)) };
-    p.equipo = p.equipo.filter((t) => CONSTRUCCIONES[t]); // por si cambió el catálogo
+    p.equipo = p.equipo.filter((t) => CONSTRUCCIONES[t] && !CONSTRUCCIONES[t].retirado); // por si cambió el catálogo
     p.puesto = p.puesto.filter((id) => claseDe(id));
     for (const t of FIJOS) if (!p.equipo.includes(t)) p.equipo.push(t);
     return p;
@@ -50,6 +50,21 @@ export function comprar(id) {
   return null;
 }
 
+/** Lo que cuesta la próxima mutación de una torre, o null si ya tiene todas. */
+export const precioMutacion = (id) => PRECIO_MUTACION[perfil.mutaciones[id] ?? 0] ?? null;
+
+/** Compra la próxima mutación de una torre. Devuelve el motivo si no se pudo, o null. */
+export function mutar(id) {
+  const precio = precioMutacion(id);
+  if (!MUTACIONES[id] || precio === null) return 'Ya tiene todas sus mutaciones';
+  if (!tiene(id)) return 'Primero comprá la torre';
+  if (perfil.brasas < precio) return `Te faltan ${precio - perfil.brasas} brasas. Se ganan jugando.`;
+  perfil.brasas -= precio;
+  perfil.mutaciones[id] = (perfil.mutaciones[id] ?? 0) + 1;
+  guardarPerfil();
+  return null;
+}
+
 /** Pone o saca algo. Donde entra uno solo, el nuevo reemplaza al anterior. Devuelve el motivo si no se pudo, o null. */
 export function alternar(id) {
   const { clase } = articulo(id);
@@ -79,6 +94,8 @@ export function brasasDe(eventos, estado) {
   let n = 0;
   for (const e of eventos) {
     if (e.tipo === 'hoguera') n += BRASAS.hoguera;
+    else if (e.tipo === 'piedraRota') n += BRASAS.piedra;
+    else if (e.tipo === 'oleadaVencida') n += BRASAS.venganza;
     else if (e.tipo === 'hallazgo') n += BRASAS.hallazgo;
     else if (e.tipo === 'muerte' && e.que === 'jefe') n += BRASAS.jefe;
     else if (e.tipo === 'muerte' && e.que === 'ella') n += BRASAS.ella;
