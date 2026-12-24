@@ -92,3 +92,9 @@ body.en-menu > :not(#menu-inicio, #juego) { visibility: hidden; }
 .puesto .borrar { position: absolute; right: 10px; bottom: 7px; padding: 2px 6px; font-size: 13px; color: var(--suave); background: none; border: 0; } .puesto .borrar:hover { color: #ff9c8c; background: none; } .puesto .borrar.seguro { color: #fff; background: #a8321f; }
 [data-seccion=partidas] .volver { margin-left: 0; } @media (max-width: 860px) { #partidas { grid-template-columns: 1fr; } }
 @media (max-height: 500px) and (min-width: 700px) { #tienda-estante.chico { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Celular acostado: sin la frase, los ajustes entran sin desplazarse. */
+@media (max-height: 420px) {
+  #lema, [data-seccion="principal"] .modo small { display: none; }
+  #ajustes { margin-top: 10px; }
+}

@@ -26,4 +26,25 @@ async function guardarCopia() {
   const copia = await caches.open('ultima-brasa');
   await copia.addAll([...new Set([location.origin + location.pathname, ...bajados])]);
 }
+/** Vuelve a bajar todos los archivos y reabre el juego. No toca partidas ni brasas, que se guardan aparte. */
+async function actualizar() {
+  if (!navigator.onLine) throw new Error('sin internet'); // la copia guardada respondería igual y parecería actualizado
+  const registro = await navigator.serviceWorker?.getRegistration();
+  await registro?.update();
+  const bajados = performance.getEntriesByType('resource').map((r) => r.name).filter((u) => u.startsWith(location.origin));
+  const respuestas = await Promise.all([...new Set([location.origin + location.pathname, ...bajados])].map((u) => fetch(u, { cache: 'reload' })));
+  if (respuestas.some((r) => !r.ok)) throw new Error('faltan archivos');
+  await Promise.all(respuestas.map((r) => r.arrayBuffer()));
+  location.reload();
+}
+const botonActualizar = document.getElementById('actualizar');
+botonActualizar.addEventListener('click', async () => {
+  botonActualizar.disabled = true;
+  botonActualizar.textContent = 'Actualizando…';
+  try { await actualizar(); } catch {
+    botonActualizar.disabled = false;
+    botonActualizar.textContent = 'No se pudo. Revisá internet y tocá de nuevo';
+  }
+});
+
 if ('serviceWorker' in navigator) addEventListener('load', () => guardarCopia().catch(() => { /* sin copia: el juego anda igual, con internet */ }));
