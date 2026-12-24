@@ -1,0 +1,182 @@
+// Los controles de la primera persona y lo que se ve encima: mira, brújula y la vida de Ella.
+import { CONSTRUCCIONES } from '../datos.js';
+import { ella } from '../reglas/final.js';
+import { objetivo } from '../reglas/misiones.js';
+import { impedimento } from '../reglas/ordenes.js';
+import { TACTIL } from './tactil.js';
+
+const $ = (id) => document.getElementById(id);
+const SENSIBLE = 0.0022; // giro por punto de mouse
+const SENSIBLE_DEDO = 0.0045;
+const TOPE_ALTO = 1.25;
+const VUELTA = Math.PI * 2;
+const CAMPO = 1.9; // ángulo que abarca la brújula
+const RUMBOS = [['E', 0], ['S', Math.PI / 2], ['O', Math.PI], ['N', -Math.PI / 2]];
+const alFrente = (a) => ((((a + Math.PI) % VUELTA) + VUELTA) % VUELTA) - Math.PI;
+
+export class Mando {
+  constructor(partida) {
+    this.partida = partida;
+    this.activo = false;
+    this.mira = { giro: 0, alto: 0 };
+    this.sinCandado = false; // el navegador no deja atrapar el mouse: se juega igual, moviéndolo
+    const lienzo = $('juego');
+    if (TACTIL) this.prepararDedo(lienzo);
+    lienzo.addEventListener('mousedown', (e) => {
+      if (TACTIL || !this.activo || partida.ocupada) return;
+      if (!this.jugando) return this.agarrar();
+      if (e.button === 2) this.cubre = !partida.obra;
+      if (e.button === 2 && partida.obra) partida.soltar();
+      if (e.button === 0) this.actuar();
+    });
+    addEventListener('mouseup', (e) => { if (e.button === 0) this.ataca = false; if (e.button === 2) this.cubre = false; });
+    addEventListener('mousemove', (e) => {
+      if (this.jugando && !TACTIL) this.girar(e.movementX * SENSIBLE, e.movementY * SENSIBLE);
+    });
+    addEventListener('wheel', (e) => { if (this.jugando) this.rueda(Math.sign(e.deltaY)); }, { passive: true });
+    document.addEventListener('pointerlockchange', () => {
+      if (!this.atrapado) this.frenar();
+      else if (!this.activo || partida.ocupada) document.exitPointerLock(); // llegó tarde: ya había salido
+    });
+    addEventListener('blur', () => { if (this.activo) this.soltar(); });
+    $('suelta').onclick = () => this.agarrar();
+  }
+
+  girar(lado, abajo) {
+    this.mira.giro = alFrente(this.mira.giro + lado);
+    this.mira.alto = Math.max(-TOPE_ALTO, Math.min(TOPE_ALTO, this.mira.alto - abajo));
+  }
+
+  /** Vende, construye o pega, según lo que tenga en la mano. */
+  actuar() {
+    const { partida } = this;
+    if (!partida.vendiendo && !partida.obra) { this.ataca = true; return; }
+    const p = this.apuntada();
+    if (!p) return;
+    if (partida.vendiendo) partida.venderEn(p, true);
+    else partida.construirEn(p, true);
+  }
+
+  /** Sin mouse, se mira arrastrando un dedo por la pantalla. */
+  prepararDedo(lienzo) {
+    let dedo = null;
+    lienzo.addEventListener('pointerdown', (e) => { if (this.jugando) dedo ??= { id: e.pointerId, x: e.clientX, y: e.clientY }; });
+    addEventListener('pointermove', (e) => {
+      if (dedo?.id !== e.pointerId) return;
+      if (this.jugando) this.girar((e.clientX - dedo.x) * SENSIBLE_DEDO, (e.clientY - dedo.y) * SENSIBLE_DEDO);
+      dedo = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    });
+    for (const fin of ['pointerup', 'pointercancel']) addEventListener(fin, (e) => { if (dedo?.id === e.pointerId) dedo = null; });
+  }
+
+  get atrapado() {
+    return document.pointerLockElement === $('juego');
+  }
+
+  /** ¿El mouse mueve la mirada? Si no, la partida espera. */
+  get jugando() {
+    return this.activo && !this.partida.ocupada && (this.atrapado || this.sinCandado);
+  }
+
+  abrir(giro) {
+    if (!this.activo) this.mira = { giro, alto: 0 };
+    this.activo = true;
+    document.body.classList.add('con-ojos');
+    this.agarrar();
+  }
+
+  cerrar() {
+    this.activo = false;
+    document.body.classList.remove('con-ojos');
+    this.soltar();
+  }
+
+  async agarrar() {
+    this.partida.interfaz.cerrarPaneles();
+    if (TACTIL) { this.sinCandado = this.activo; return; }
+    try {
+      await $('juego').requestPointerLock();
+    } catch { /* hace falta un clic: queda el cartel que lo pide */ }
+  }
+
+  /** Devuelve el mouse para usar los botones. La partida queda en pausa. */
+  soltar() {
+    this.sinCandado = false;
+    if (this.atrapado) document.exitPointerLock();
+    this.frenar();
+  }
+
+  frenar() {
+    this.ataca = false;
+    this.cubre = false;
+  }
+
+  /** La rueda recorre lo que se puede construir; pasando el último vuelve a la espada. */
+  rueda(paso) {
+    const { partida } = this;
+    const lista = [null, ...partida.obras];
+    const i = (lista.indexOf(partida.obra) + paso + lista.length) % lista.length;
+    if (lista[i]) partida.elegirObra(lista[i]);
+    else partida.soltar();
+  }
+
+  apuntada() {
+    return this.partida.ojos.apuntada(this.mira);
+  }
+
+  /** Pasa a las reglas hacia dónde mira y camina. `letras`: [derecha - izquierda, abajo - arriba]. */
+  mandar(ordenar, letras) {
+    const { giro } = this.mira;
+    const [lado, frente] = this.jugando ? [letras[0], -letras[1]] : [0, 0];
+    const [c, s] = [Math.cos(giro), Math.sin(giro)];
+    ordenar({ tipo: 'mirar', angulo: giro, ataca: this.ataca, cubre: this.cubre });
+    ordenar({ tipo: 'mover', dx: c * frente - s * lado, dy: s * frente + c * lado });
+  }
+
+  /** Lo que se está por construir, para dibujarlo en el lugar. */
+  obra(estado) {
+    const { obra, vendiendo } = this.partida;
+    if (!obra && !vendiendo) return null;
+    const p = this.apuntada();
+    return p && { ...p, valida: Boolean(obra) && !impedimento(estado, obra, p.x, p.y) };
+  }
+
+  mostrar(estado) {
+    const { interfaz, obra, vendiendo } = this.partida;
+    $('ojos').classList.toggle('construye', Boolean(obra || vendiendo));
+    $('suelta').hidden = this.jugando || this.partida.ocupada || interfaz.hayPanel;
+    const h = estado.heroe;
+    const { giro } = this.mira;
+    const marca = (clase, texto, a) => {
+      const d = alFrente(a - giro);
+      const borde = Math.abs(d) > CAMPO / 2;
+      if (borde && clase !== 'meta') return '';
+      return `<i class="${clase}${borde ? ' borde' : ''}" style="left:${(50 + (Math.max(-CAMPO / 2, Math.min(CAMPO / 2, d)) / CAMPO) * 88).toFixed(1)}%">${texto}</i>`;
+    };
+    const meta = objetivo(estado);
+    interfaz.html('brujula', RUMBOS.map(([n, a]) => marca('rumbo', n, a)).join('')
+      + (meta ? marca('meta', `${Math.round(Math.hypot(meta.x - h.x, meta.y - h.y))}`, Math.atan2(meta.y - h.y, meta.x - h.x)) : ''));
+    const e = ella(estado);
+    $('ella').hidden = !e || e.dormida;
+    if (e && !e.dormida) {
+      $('ella-vida').style.width = `${(e.vida / e.vidaMax) * 100}%`;
+      interfaz.html('ella-aviso', e.cargaHasta ? 'Te va a mirar: ¡poné algo entre los dos!' : '');
+    }
+    $('ojos').classList.toggle('peligro', Boolean(e?.cargaHasta));
+    const falta = Math.ceil((h.listo.viaje ?? 0) - estado.tiempo);
+    interfaz.html('ojos-teclas', vendiendo ? '<b>Vendiendo</b> Clic para vender lo que apuntás. X para terminar.'
+      : obra ? `<b>${CONSTRUCCIONES[obra].nombre}</b> Clic para ponerlo, clic derecho para volver a la espada.`
+        : `<kbd>Clic</kbd> pegar <kbd>Clic der.</kbd> cubrirse <kbd>Espacio</kbd> saltar <kbd>M</kbd> viajar${falta > 0 ? ` (${falta} s)` : ''} <kbd>Tab</kbd> usar el mouse <kbd>B</kbd> ver desde arriba`);
+  }
+
+  recibir(eventos) {
+    const golpe = eventos.find((e) => e.tipo === 'golpeHeroe' || (e.tipo === 'ellaMira' && !e.cubierto));
+    const brillo = eventos.some((e) => ['viaje', 'portalCruzado'].includes(e.tipo));
+    if (!golpe && !brillo) return;
+    const clase = brillo ? 'destello' : golpe.cubierto ? 'freno' : 'dolor';
+    const o = $('ojos-golpe');
+    o.className = '';
+    void o.offsetWidth; // reinicia la animación
+    o.className = clase;
+  }
+}

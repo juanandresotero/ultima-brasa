@@ -1,0 +1,53 @@
+// Guarda las partidas en el navegador (IndexedDB copia el estado tal cual): tres lugares por modo.
+const VERSION = 3; // subir cuando cambie la forma del estado: las partidas viejas se descartan
+export const LUGARES = 3;
+export const MODOS_GUARDADOS = ['expansion', 'oleadas', 'asedio'];
+const clave = ({ modo, lugar }) => `${modo}-${lugar}`;
+
+function abrir() {
+  return new Promise((bien, mal) => {
+    const pedido = indexedDB.open('ultima-brasa', 1);
+    pedido.onupgradeneeded = () => pedido.result.createObjectStore('partidas');
+    pedido.onsuccess = () => bien(pedido.result);
+    pedido.onerror = () => mal(pedido.error);
+  });
+}
+
+async function usar(modo, accion) {
+  const base = await abrir();
+  try {
+    return await new Promise((bien, mal) => {
+      const t = base.transaction('partidas', modo);
+      const pedidos = accion(t.objectStore('partidas'));
+      t.oncomplete = () => bien(pedidos);
+      t.onerror = t.onabort = () => mal(t.error);
+    });
+  } finally {
+    base.close();
+  }
+}
+
+export const guardar = (estado) => usar('readwrite', (a) => a.put({ version: VERSION, fecha: Date.now(), estado }, clave(estado)));
+export const borrar = (estado) => usar('readwrite', (a) => a.delete(clave(estado)));
+
+/** Todas las partidas guardadas, la más reciente primero. */
+export async function cargarTodas() {
+  await mudarViejas();
+  const claves = MODOS_GUARDADOS.flatMap((modo) => Array.from({ length: LUGARES }, (_, lugar) => clave({ modo, lugar })));
+  const pedidos = await usar('readonly', (a) => claves.map((k) => a.get(k)));
+  return pedidos.map((p) => p.result).filter((g) => g?.version === VERSION).sort((a, b) => b.fecha - a.fecha);
+}
+
+/** Antes había una sola partida por modo: pasa al primer lugar libre. La vieja se borra recién cuando la copia quedó hecha. */
+async function mudarViejas() {
+  for (const modo of MODOS_GUARDADOS) {
+    const [vieja, ...lugares] = await usar('readonly', (a) => [a.get(modo), ...Array.from({ length: LUGARES }, (_, lugar) => a.get(clave({ modo, lugar })))]);
+    const libre = lugares.findIndex((p) => !p.result);
+    if (!vieja.result || libre < 0) continue;
+    vieja.result.estado.lugar = libre;
+    await usar('readwrite', (a) => {
+      a.put(vieja.result, clave({ modo, lugar: libre }));
+      a.delete(modo);
+    });
+  }
+}

@@ -1,0 +1,230 @@
+import { CONSTRUCCIONES, EXPANSION as X, HEROE, RELATOS } from '../datos.js';
+import { bono } from './arbol.js';
+import { azar, entero } from './azar.js';
+import { agregarConstruccion, bloqueada, construccionEn, distancia, meteoritoEn, yacimientoEn } from './estado.js';
+import { ganarExperiencia } from './experiencia.js';
+import { aprenderPoder, darPieza, vivo } from './heroe.js';
+import { fuentesDeLuz, iluminada, radioLuz } from './luz.js';
+import { lejania, nivelEn, sortear } from './mundo.js';
+import { crearEnemigo } from './oleadas.js';
+
+const F = X.filtraciones;
+const M = X.meteoritos;
+const REVISION = 5; // segundos entre revisiones de qué zonas volvieron a la oscuridad
+
+export function pasoExpansion(estado, eventos) {
+  // Encender algo (un hallazgo, una hoguera) puede iluminar más: se revisa recién en el paso siguiente.
+  if (estado.luzRevisada !== estado.versionLuz) {
+    estado.luzRevisada = estado.versionLuz;
+    despertarNidos(estado, eventos);
+    descubrir(estado, eventos);
+    estado.acechan = cuantos(acechando(estado));
+  }
+  encenderHogueras(estado, eventos);
+  if (estado.tiempo >= estado.proximoSuelto) {
+    estado.proximoSuelto = estado.tiempo + filtrar(estado, eventos) * (0.5 + azar(estado));
+  }
+  if (estado.tiempo >= estado.proximoMeteorito) {
+    estado.proximoMeteorito = estado.tiempo + (M.min + azar(estado) * (M.max - M.min)) * (1 - bono(estado, 'cielo'));
+    caerMeteorito(estado, eventos);
+  }
+  if (estado.tiempo >= estado.proximaRevision) {
+    estado.proximaRevision = estado.tiempo + REVISION;
+    volverNidos(estado, eventos);
+  }
+}
+
+/** ¿Alguna luz llega hasta ese punto, con `extra` casillas de margen? */
+const alcanzado = (estado, luces, punto, extra) => luces.some((c) => distancia(c, punto) <= radioLuz(estado, c.tipo) + extra);
+/** Lo mismo, contando también la luz que lleva el héroe. */
+function visto(estado, luces, punto, extra) {
+  const h = vivo(estado);
+  return alcanzado(estado, luces, punto, extra) || Boolean(h && distancia(h, punto) <= h.luz + extra);
+}
+
+function despertarNidos(estado, eventos) {
+  const luces = fuentesDeLuz(estado);
+  for (const nido of estado.nidos) {
+    if (nido.despierto || !visto(estado, luces, nido, X.nidos.avisa)) continue;
+    nido.despierto = true;
+    nido.oscuroDesde = null;
+    for (const m of nido.miembros) {
+      const e = crearEnemigo(estado, m.tipo, m.x, m.y, nivelEn(estado, m.x, m.y));
+      e.nido = nido.id;
+      e.quietoHasta = estado.tiempo + X.nidos.espera;
+    }
+    eventos.push({ tipo: 'despertar', x: nido.x, y: nido.y, cantidad: nido.miembros.length, jefe: nido.miembros[0].tipo === 'jefe' });
+  }
+}
+
+// Un nido vencido que queda a oscuras un rato vuelve a llenarse: lo que no defendés, lo perdés.
+function volverNidos(estado, eventos) {
+  if (bono(estado, 'paz')) return;
+  const luces = fuentesDeLuz(estado);
+  const peleando = new Set(estado.enemigos.map((e) => e.nido));
+  let volvio = false;
+  for (const nido of estado.nidos) {
+    if (!nido.despierto) continue;
+    if (peleando.has(nido.id) || visto(estado, luces, nido, X.nidos.avisa)) {
+      nido.oscuroDesde = null;
+      continue;
+    }
+    nido.oscuroDesde ??= estado.tiempo;
+    if (estado.tiempo - nido.oscuroDesde < X.nidos.regreso * (1 + bono(estado, 'suenio'))) continue;
+    nido.despierto = false;
+    nido.oscuroDesde = null;
+    volvio = true;
+    eventos.push({ tipo: 'regreso', x: nido.x, y: nido.y, cantidad: nido.miembros.length });
+  }
+  if (volvio) estado.versionLuz++; // así se vuelve a contar lo que acecha y la pantalla prende los ojos
+}
+
+function descubrir(estado, eventos) {
+  for (const h of estado.hallazgos) {
+    if (h.visto || !iluminada(estado, h.x, h.y)) continue;
+    h.visto = true;
+    h.texto = PREMIOS[h.que](estado, h, eventos);
+    eventos.push({ tipo: 'hallazgo', que: h.que, x: h.x, y: h.y, texto: h.texto, relato: h.relato });
+  }
+}
+
+/** Cuánto rinde un botín: más lejos da más, y el árbol puede sumarle. */
+const botin = (estado, lugar, base) => Math.round(base * (1 + lejania(estado, lugar.x, lugar.y) / 30) * (1 + bono(estado, 'botin')));
+
+const PREMIOS = {
+  ruina(estado, h) {
+    const n = botin(estado, h, 40);
+    const cristal = Math.round(n / 8);
+    estado.recursos.madera += n;
+    estado.recursos.piedra += n;
+    estado.recursos.cristal += cristal;
+    if (estado.relatos < RELATOS.length) h.relato = RELATOS[estado.relatos++];
+    const pieza = azar(estado) < HEROE.piezaEnRuina ? ` y ${darPieza(estado, h)}` : '';
+    return `+${n} madera, +${n} piedra, +${cristal} cristal${pieza}`;
+  },
+  torre(estado, h) {
+    const tipo = ['flechas', 'canon', 'hielo'][entero(estado, 0, 2)];
+    agregarConstruccion(estado, tipo, h.x, h.y);
+    return `${CONSTRUCCIONES[tipo].nombre}: ahora es tuya`;
+  },
+  altar(estado, h, eventos) {
+    const conocidas = estado.construcciones.filter((c) => CONSTRUCCIONES[c.tipo].torre);
+    if (!conocidas.length) {
+      estado.recursos.cristal += 25;
+      return '+25 cristal';
+    }
+    const c = conocidas[entero(estado, 0, conocidas.length - 1)];
+    const puntos = botin(estado, h, 300);
+    ganarExperiencia(estado, c, puntos, eventos);
+    return `+${puntos} de experiencia para: ${CONSTRUCCIONES[c.tipo].nombre}`;
+  },
+  santuario(estado, h) {
+    agregarConstruccion(estado, 'santuario', h.x, h.y);
+    return 'Las torres a 4 casillas hacen 30 % más de daño';
+  },
+};
+
+function encenderHogueras(estado, eventos) {
+  for (const h of estado.hogueras) {
+    const arde = construccionEn(estado, h.x, h.y)?.tipo === 'hoguera';
+    if (h.encendida && !arde) h.desde = estado.tiempo + X.hogueras.reencender; // la apagaron: hay que esperar y despejar
+    h.encendida = arde;
+    if (arde || estado.tiempo < h.desde || !iluminada(estado, h.x, h.y)) continue;
+    if (!estado.nidos[h.nido - 1].despierto || estado.enemigos.some((e) => e.nido === h.nido)) continue;
+    if (estado.enemigos.some((e) => distancia(e, h) < X.hogueras.despeje)) continue;
+    agregarConstruccion(estado, 'hoguera', h.x, h.y);
+    h.encendida = true;
+    const nueva = h.encendidaEn === undefined; // si se la apagan y la vuelve a encender, no enseña otra vez
+    h.encendidaEn = estado.tiempo;
+    estado.fragmentos += X.hogueras.fragmentos;
+    eventos.push({ tipo: 'hoguera', x: h.x, y: h.y, bioma: h.bioma, pieza: darPieza(estado, h) });
+    if (nueva) aprenderPoder(estado, h, eventos);
+  }
+  // Con héroe, la historia sigue: se abre el portal (misiones.js).
+  if (!estado.heroe && estado.hogueras.every((h) => h.encendida)) {
+    estado.fase = 'victoria';
+    eventos.push({ tipo: 'fin', fase: 'victoria' });
+  }
+}
+
+/** Nidos dormidos lo bastante cerca de alguna luz como para mandar bichos. */
+function acechando(estado) {
+  const luces = fuentesDeLuz(estado);
+  return estado.nidos.filter((n) => !n.despierto && alcanzado(estado, luces, n, F.alcance));
+}
+
+const cuantos = (nidos) => nidos.reduce((s, n) => s + n.miembros.length, 0);
+
+/** Se cuela uno de los que acechan, desde cualquier lado. Devuelve cuánto falta para el próximo. Los nidos no se vacían. */
+function filtrar(estado, eventos) {
+  const nidos = acechando(estado);
+  const total = cuantos(nidos);
+  estado.acechan = total;
+  if (!total) return F.sinNadie;
+  let n = azar(estado) * total;
+  const nido = nidos.find((o) => (n -= o.miembros.length) <= 0) ?? nidos[0];
+  const { x, y } = nido.miembros[entero(estado, 0, nido.miembros.length - 1)];
+  crearEnemigo(estado, sortear(estado, F.tipos), x, y, nivelEn(estado, x, y));
+  eventos.push({ tipo: 'suelto', x, y });
+  return Math.max(F.minimo, F.ritmo / total) * (1 + bono(estado, 'vigilia'));
+}
+
+// La mitad cae dentro de tu luz y la otra mitad afuera, para tentarte a ir a buscarlos.
+function caerMeteorito(estado, eventos) {
+  if (estado.meteoritos.length >= M.maximo) return;
+  const luces = fuentesDeLuz(estado);
+  const cerca = azar(estado) < M.cerca;
+  for (let intento = 0; intento < 60; intento++) {
+    const c = luces[entero(estado, 0, luces.length - 1)];
+    const radio = radioLuz(estado, c.tipo);
+    const a = azar(estado) * Math.PI * 2;
+    const r = cerca ? azar(estado) * radio : radio + 3 + azar(estado) * M.lejos;
+    const x = Math.round(c.x + Math.cos(a) * r);
+    const y = Math.round(c.y + Math.sin(a) * r);
+    if (bloqueada(estado, x, y) || iluminada(estado, x, y) !== cerca || ocupada(estado, x, y)) continue;
+    estado.meteoritos.push({ x, y, premio: sortear(estado, M.premios) });
+    eventos.push({ tipo: 'meteorito', x, y, cerca });
+    return;
+  }
+}
+
+const ocupada = (estado, x, y) =>
+  construccionEn(estado, x, y) || yacimientoEn(estado, x, y) || meteoritoEn(estado, x, y)
+  || [...estado.hallazgos, ...estado.hogueras].some((s) => s.x === x && s.y === y);
+
+/** Devuelve { ok, texto, brasas } o { ok: false, motivo }. Las brasas las guarda quien llama: no son de la partida. */
+export function recogerMeteorito(estado, x, y) {
+  const m = estado.modo === 'expansion' && meteoritoEn(estado, x, y);
+  if (!m) return { ok: false, motivo: 'Ahí no hay nada para recoger' };
+  if (!iluminada(estado, x, y)) return { ok: false, motivo: 'Está a oscuras: acercá la luz para recogerlo' };
+  estado.meteoritos = estado.meteoritos.filter((o) => o !== m);
+  return { ok: true, x, y, ...CARGAS[m.premio](estado, m) };
+}
+
+const CARGAS = {
+  materiales(estado, m) {
+    const n = botin(estado, m, 120);
+    estado.recursos.madera += n;
+    estado.recursos.piedra += n;
+    return { texto: `+${n} madera, +${n} piedra` };
+  },
+  hierro(estado, m) {
+    const n = botin(estado, m, 50);
+    estado.recursos.hierro += n;
+    return { texto: `+${n} hierro` };
+  },
+  cristal(estado, m) {
+    const n = botin(estado, m, 25);
+    estado.recursos.cristal += n;
+    return { texto: `+${n} cristal` };
+  },
+  fragmento(estado) {
+    estado.fragmentos++;
+    return { texto: '+1 fragmento: sirve para mutar una construcción' };
+  },
+  pieza: (estado, m) => ({ texto: darPieza(estado, m) }),
+  brasas(estado, m) {
+    const brasas = botin(estado, m, 12);
+    return { texto: `+${brasas} brasas para la tienda`, brasas };
+  },
+};

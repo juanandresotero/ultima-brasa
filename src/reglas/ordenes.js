@@ -1,0 +1,242 @@
+import { CONSTRUCCIONES, DEVOLUCION_DEMOLER, DISTANCIA_ENEMIGO, ENCARECE_TORRE, EXPANSION, habilidadesTipo, MAPA, MEJORAS, MUTACIONES, REPARAR } from '../datos.js';
+import { bono, subirNodo } from './arbol.js';
+import { atributos, cambiarProgreso, cambiarVarias } from './atributos.js';
+import { agregarConstruccion, bloqueada, construccionEn, dentro, distancia, meteoritoEn, porId, quitarConstruccion, yacimientoEn } from './estado.js';
+import { recogerMeteorito } from './expansion.js';
+import { cambiarCamara, viajar } from './final.js';
+import { desarmar, equipar, pedirPoder, saltar } from './heroe.js';
+import { iluminada } from './luz.js';
+
+const bien = { ok: true };
+const mal = (motivo) => ({ ok: false, motivo });
+const SE_ENCARECEN = ['torre', 'apoyo', 'farol']; // en Oleadas, cada una del mismo tipo sube el precio de la siguiente
+
+/** Cuántas veces más cuesta la próxima, si ya hay `n` de ese tipo. */
+function encarecimiento(estado, familia, n) {
+  if (estado.modo !== 'expansion') return SE_ENCARECEN.includes(familia) ? 1 + ENCARECE_TORRE * n : 1;
+  if (familia === 'muro') return 1 + EXPANSION.encareceMuro * n;
+  const { suave, dureza } = EXPANSION.encarece;
+  return 1 + suave * n + (n / dureza) ** 3;
+}
+
+export const alcanza = (estado, costo) => Object.entries(costo).every(([r, n]) => estado.recursos[r] >= n);
+
+function pagar(estado, costo) {
+  for (const [r, n] of Object.entries(costo)) estado.recursos[r] -= n;
+}
+
+/** Parte del precio que queda después de lo que ahorra el árbol. */
+const rebaja = (estado, familia) => 1 - bono(estado, 'ahorro') - bono(estado, `ahorro.${familia}`);
+
+/** Costo actual de una construcción nueva. */
+export function costoConstruir(estado, que) {
+  const { costo, familia } = CONSTRUCCIONES[que];
+  const repetir = encarecimiento(estado, familia, estado.construcciones.filter((c) => c.tipo === que).length) - 1;
+  const factor = (1 + repetir * (1 - bono(estado, 'obra'))) * rebaja(estado, familia);
+  if (factor === 1) return costo;
+  return Object.fromEntries(Object.entries(costo).map(([r, n]) => [r, Math.round(n * factor)]));
+}
+
+const GRUPO = { apoyo: 'torre' }; // torres y apoyos se pueden cambiar entre sí
+const grupo = (tipo) => GRUPO[CONSTRUCCIONES[tipo].familia] ?? CONSTRUCCIONES[tipo].familia;
+
+/** Lo que ya hay en esa casilla, si `que` puede ocupar su lugar: minas por minas, torres por torres, muros por muros. */
+export function reemplaza(estado, que, x, y) {
+  const c = construccionEn(estado, x, y);
+  return c && c.tipo !== que && grupo(c.tipo) && grupo(c.tipo) === grupo(que) ? c : null;
+}
+
+/** Costo en ese lugar. Al reemplazar se descuenta lo que vale vender lo viejo: puede quedar a favor (negativo). */
+export function costoEn(estado, que, x, y) {
+  const costo = { ...costoConstruir(estado, que) };
+  const viejo = reemplaza(estado, que, x, y);
+  if (viejo) for (const [r, n] of Object.entries(devolucion(estado, viejo))) costo[r] = (costo[r] ?? 0) - n;
+  return costo;
+}
+
+/** Devuelve el motivo por el que no se puede construir ahí, o null si se puede. */
+export function impedimento(estado, que, x, y) {
+  const tipo = CONSTRUCCIONES[que];
+  if (!tipo?.costo || (tipo.soloEn && tipo.soloEn !== estado.modo)) return 'Eso no se puede construir';
+  if (!estado.equipo.includes(que)) return 'Eso no está en tu equipo';
+  if (!dentro(estado, x, y)) return 'Está fuera del mapa';
+  if (!iluminada(estado, x, y)) return 'Está a oscuras: acercá la luz con un farol';
+  if (bloqueada(estado, x, y)) return 'El terreno no deja construir ahí';
+  if (estado.hogueras?.some((h) => h.x === x && h.y === y)) return 'Ahí hay una hoguera apagada';
+  if (estado.piedra && !estado.piedra.rota && estado.piedra.x === x && estado.piedra.y === y) return 'Ahí está la piedra oscura';
+  if ([estado.portal, ...(estado.lagrimas ?? []).filter((l) => !l.tomada), ...(estado.cofres ?? []).filter((c) => !c.abierto)].some((s) => s?.x === x && s.y === y)) return 'Ahí hay algo más importante';
+  if (meteoritoEn(estado, x, y)) return 'Hay un meteorito: tocalo para recogerlo';
+  if (construccionEn(estado, x, y)?.tipo === que) return 'Ahí ya hay una igual';
+  if (construccionEn(estado, x, y) && !reemplaza(estado, que, x, y)) return 'La casilla está ocupada';
+  const yacimiento = yacimientoEn(estado, x, y);
+  const esMina = tipo.familia === 'mina';
+  if (esMina && !yacimiento) return 'La mina va sobre un yacimiento';
+  if (!esMina && yacimiento) return 'Ahí solo puede ir una mina';
+  const cerca = (c) => CONSTRUCCIONES[c.tipo].familia !== 'muro' && distancia(c, { x, y }) <= MAPA.alcanceConstruir;
+  if (estado.modo !== 'expansion' && !estado.construcciones.some(cerca)) return 'Está muy lejos de tu fuerte';
+  if (estado.enemigos.some((e) => distancia(e, { x, y }) < DISTANCIA_ENEMIGO)) return 'Hay un enemigo muy cerca';
+  if (!alcanza(estado, costoEn(estado, que, x, y))) return 'No te alcanzan los recursos';
+  return null;
+}
+
+/** Lo que se recupera al vender una construcción, o null si no se puede vender. */
+export function devolucion(estado, c) {
+  const { costo, familia } = CONSTRUCCIONES[c.tipo];
+  // Se cuenta sobre el precio ya rebajado: si no, construir y vender daría ganancia.
+  const parte = (DEVOLUCION_DEMOLER + bono(estado, 'venta')) * rebaja(estado, familia);
+  return costo ? Object.fromEntries(Object.entries(costo).map(([r, n]) => [r, Math.floor(n * parte + 1e-9)])) : null;
+}
+
+export function costoReparar(estado, c) {
+  const { costo, costoReparar: propio } = CONSTRUCCIONES[c.tipo];
+  const faltante = 1 - c.vida / atributos(c).vidaMax;
+  const total = propio ?? costo;
+  return Object.fromEntries(
+    Object.entries(total).map(([r, n]) => [r, Math.ceil(n * REPARAR.fraccionCosto * (1 - bono(estado, 'reparar')) * faltante - 1e-9)]),
+  );
+}
+
+export function costoMejora(c, atributo) {
+  const rango = c.progreso.mejoras[atributo] + 1;
+  // Las compartidas mejoran a todas a la vez: cada rango cuesta bastante más que el anterior.
+  return { cristal: (c.progreso.compartido && c.progreso.costoMejora >= EXPANSION.costoMejora ? rango ** 2 : rango) * c.progreso.costoMejora };
+}
+
+export const aceptaMejora = (c, atributo) =>
+  atributo in c.progreso.mejoras && !(atributo === 'fuerza' && !(CONSTRUCCIONES[c.tipo].danio || CONSTRUCCIONES[c.tipo].produccion));
+
+/** Una mutación sirve si la construcción se puede construir y tiene algo de lo que la mutación mejora. */
+export const aceptaMutacion = (c, mutacion) =>
+  Boolean(CONSTRUCCIONES[c.tipo].costo) && MUTACIONES[mutacion].sirve.some((k) => CONSTRUCCIONES[c.tipo][k]);
+
+function reparar(estado, c) {
+  if (c.vida >= atributos(c).vidaMax) return mal('No necesita reparación');
+  if (estado.tiempo - c.ultimoGolpe < REPARAR.esperaTrasGolpe) return mal('La están atacando');
+  const costo = costoReparar(estado, c);
+  if (!alcanza(estado, costo)) return mal('No te alcanzan los recursos');
+  pagar(estado, costo);
+  c.vida = atributos(c).vidaMax;
+  return bien;
+}
+
+const ORDENES = {
+  construir(estado, { que, x, y }) {
+    const motivo = impedimento(estado, que, x, y);
+    if (motivo) return mal(motivo);
+    pagar(estado, costoEn(estado, que, x, y));
+    const viejo = reemplaza(estado, que, x, y);
+    if (viejo) quitarConstruccion(estado, viejo);
+    agregarConstruccion(estado, que, x, y);
+    if (!viejo?.mutacion) return bien;
+    estado.fragmentos++;
+    return { ok: true, texto: 'Recuperaste el fragmento de la mutación anterior' };
+  },
+
+  demoler(estado, orden, c) {
+    const vuelve = devolucion(estado, c);
+    if (!vuelve) return mal('Eso no se puede vender');
+    for (const [r, n] of Object.entries(vuelve)) estado.recursos[r] += n;
+    quitarConstruccion(estado, c);
+    if (!c.mutacion) return bien;
+    estado.fragmentos++; // la mutación no se pierde: vuelve el fragmento para usarlo en otra
+    return { ok: true, texto: 'Recuperaste el fragmento de su mutación' };
+  },
+
+  reparar: (estado, orden, c) => reparar(estado, c),
+
+  repararTodo(estado) {
+    const resultados = estado.construcciones.map((c) => reparar(estado, c));
+    if (resultados.some((r) => r.ok)) return bien;
+    return resultados.find((r) => r.motivo !== 'No necesita reparación') ?? mal('No hay nada para reparar');
+  },
+
+  mejorar(estado, { atributo }, c) {
+    if (!aceptaMejora(c, atributo)) return mal('No admite esa mejora');
+    if (c.progreso.mejoras[atributo] >= MEJORAS.rangoMax) return mal('Ya está al máximo');
+    const costo = costoMejora(c, atributo);
+    if (!alcanza(estado, costo)) return mal('No te alcanza el cristal');
+    pagar(estado, costo);
+    cambiarProgreso(estado, c, (p) => p.mejoras[atributo]++);
+    return bien;
+  },
+
+  elegir(estado, { nivel, habilidad }, c) {
+    if (!c.progreso.pendientes.includes(nivel)) return mal('No hay habilidad para elegir');
+    if (!habilidadesTipo(c.tipo)[nivel].some((h) => h.id === habilidad)) return mal('Esa habilidad no existe');
+    cambiarProgreso(estado, c, (p) => {
+      p.pendientes = p.pendientes.filter((n) => n !== nivel);
+      p.habilidades.push(habilidad);
+    });
+    estado.versionMapa++; // alguna habilidad cambia por dónde pasan los monstruos
+    return bien;
+  },
+
+  /** Sube un rango de un nodo del árbol. */
+  arbol(estado, { nodo }) {
+    const motivo = subirNodo(estado, nodo);
+    return motivo ? mal(motivo) : bien;
+  },
+
+  /** Muta una sola construcción, a cambio de un fragmento de meteorito. */
+  mutar(estado, { mutacion }, c) {
+    if (!Object.hasOwn(MUTACIONES, mutacion)) return mal('Esa mutación no existe');
+    if (c.mutacion) return mal('Ya está mutada');
+    if (!aceptaMutacion(c, mutacion)) return mal('Esa mutación no le sirve');
+    if (estado.fragmentos < 1) return mal('Te falta un fragmento: salen de meteoritos y hogueras');
+    estado.fragmentos--;
+    cambiarVarias([c], () => { c.mutacion = mutacion; });
+    return bien;
+  },
+
+  recoger: (estado, { x, y }) => recogerMeteorito(estado, x, y),
+
+  /** Hacia dónde camina el héroe: dx y dy entre -1 y 1. Con sus ojos puede ir en cualquier dirección. */
+  mover(estado, { dx, dy }) {
+    if (!estado.heroe) return mal('En este modo no hay héroe');
+    const paso = (n) => Math.max(-1, Math.min(1, n));
+    Object.assign(estado.heroe, { dx: paso(dx), dy: paso(dy) });
+    return bien;
+  },
+
+  /** En primera persona: hacia dónde mira y si está atacando o cubriéndose. */
+  mirar(estado, { angulo, ataca = false, cubre = false }) {
+    if (!estado.heroe?.primera) return mal('Solo en primera persona');
+    Object.assign(estado.heroe, { mirando: angulo, ataca, cubre });
+    return bien;
+  },
+
+  saltar,
+  camara: (estado, { primera }) => cambiarCamara(estado, primera),
+  viajar: (estado, { x, y }) => viajar(estado, x, y),
+
+  poder: (estado, { id }) => pedirPoder(estado, id),
+  /** Prende o apaga que el héroe use los poderes por su cuenta. */
+  automatico(estado) {
+    if (!estado.heroe) return mal('En este modo no hay héroe');
+    if (estado.heroe.primera) return mal('Con sus ojos, los poderes los tirás vos');
+    estado.heroe.auto = !estado.heroe.auto;
+    return bien;
+  },
+
+  equipar: (estado, { indice }) => equipar(estado, indice),
+  desarmar: (estado, { indice }) => desarmar(estado, indice),
+
+  adelantar(estado) {
+    if (estado.fase !== 'dia') return mal('No es de día');
+    const premio = Math.ceil(estado.restante - 1e-6);
+    estado.recursos.madera += premio;
+    estado.recursos.piedra += premio;
+    estado.restante = 0;
+    return bien;
+  },
+};
+
+const SIN_CONSTRUCCION = ['construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'automatico', 'mirar', 'saltar', 'camara', 'viajar', 'equipar', 'desarmar'];
+
+export function ejecutar(estado, orden) {
+  if (estado.fase === 'victoria' || estado.fase === 'derrota') return mal('La partida terminó');
+  if (!Object.hasOwn(ORDENES, orden.tipo)) return mal('Orden desconocida');
+  const c = porId(estado, orden.id);
+  if (!c && !SIN_CONSTRUCCION.includes(orden.tipo)) return mal('Esa construcción ya no existe');
+  return ORDENES[orden.tipo](estado, orden, c);
+}

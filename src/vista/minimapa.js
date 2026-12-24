@@ -1,0 +1,90 @@
+import { CONSTRUCCIONES } from '../datos.js';
+import { objetivo } from '../reglas/misiones.js';
+import { biomaEn } from '../reglas/mundo.js';
+import { BIOMA_COLOR, CASILLA } from './base.js';
+
+const REFRESCO = 0.3; // segundos
+const ESCALA = 1.5;
+
+/** Mapita de Expansión: lo iluminado, las hogueras, los enemigos y dónde está la cámara. */
+export class Minimapa {
+  constructor(lienzo, alTocar) {
+    this.lienzo = lienzo;
+    this.espera = 0;
+    const mover = (ev) => {
+      if (!this.estado || !(ev.buttons & 1)) return;
+      const r = lienzo.getBoundingClientRect();
+      alTocar(((ev.clientX - r.left) / r.width) * this.estado.lado, ((ev.clientY - r.top) / r.height) * this.estado.lado);
+    };
+    lienzo.onpointerdown = mover;
+    lienzo.onpointermove = mover;
+  }
+
+  armar(estado) {
+    this.estado = estado.modo === 'expansion' ? estado : null;
+    this.lienzo.hidden = !this.estado;
+    if (!this.estado) return;
+    this.lienzo.width = this.lienzo.height = estado.lado * ESCALA;
+    this.fondo = new OffscreenCanvas(estado.lado, estado.lado);
+    this.version = -1;
+    this.colores = Array.from({ length: estado.lado ** 2 }, (_, i) => {
+      if (estado.terreno[i] === 2) return [43, 100, 112];
+      if (estado.terreno[i] === 1) return [120, 128, 134];
+      return BIOMA_COLOR[biomaEn(estado, i % estado.lado, Math.floor(i / estado.lado))].map((c) => c * 1.25);
+    });
+  }
+
+  avanzar(segundos, vista) {
+    if (!this.estado || (this.espera -= segundos) > 0) return;
+    this.espera = REFRESCO;
+    const { estado } = this;
+    if (this.version !== estado.versionLuz) this.pintarFondo();
+    const c = this.lienzo.getContext('2d');
+    c.setTransform(ESCALA, 0, 0, ESCALA, 0, 0);
+    c.clearRect(0, 0, estado.lado, estado.lado);
+    c.imageSmoothingEnabled = false;
+    c.drawImage(this.fondo, 0, 0);
+    const punto = (x, y, r, color) => { c.fillStyle = color; c.beginPath(); c.arc(x + 0.5, y + 0.5, r, 0, 7); c.fill(); };
+    for (const o of estado.construcciones) if (CONSTRUCCIONES[o.tipo].luz) punto(o.x, o.y, o.tipo === 'nucleo' ? 2.8 : 1.3, '#ff9d3c');
+    for (const h of estado.hogueras) {
+      punto(h.x, h.y, 3.6, h.encendida ? '#ff9d3c' : '#7fa8ff');
+      punto(h.x, h.y, 2, h.encendida ? '#ffe2a1' : '#0a0d14');
+    }
+    for (const m of estado.meteoritos) punto(m.x, m.y, 2.2, '#c58bff');
+    for (const b of estado.bolsas) punto(b.x, b.y, 2.4, '#e8b64a');
+    if (estado.portal) punto(estado.portal.x, estado.portal.y, 3, '#c58bff');
+    const meta = objetivo(estado);
+    if (meta) {
+      const { x, y } = meta;
+      punto(x, y, 4 + Math.sin(performance.now() / 250) * 1.5, '#ff9d3c');
+      punto(x, y, 2, '#ffffff');
+    }
+    const h = estado.heroe;
+    if (h && !h.cautivo && !h.muertoHasta) {
+      punto(h.x, h.y, 3, '#0b0f0d');
+      punto(h.x, h.y, 2, '#ffffff');
+    }
+    for (const e of estado.enemigos) punto(e.x, e.y, e.tipo === 'ella' ? 4 : e.tipo === 'jefe' ? 2.6 : 1.5, '#ff5a45');
+    c.strokeStyle = 'rgba(255,226,161,.8)';
+    c.lineWidth = 0.8;
+    c.strokeRect(vista.x / CASILLA, vista.y / CASILLA, vista.width / CASILLA, vista.height / CASILLA);
+  }
+
+  /** Copia el mapa iluminado en otro lienzo, para el mapa de viaje. */
+  copiar(lienzo) {
+    lienzo.width = lienzo.height = this.estado.lado;
+    lienzo.getContext('2d').drawImage(this.fondo, 0, 0);
+  }
+
+  pintarFondo() {
+    const { estado, colores } = this;
+    this.version = estado.versionLuz;
+    const ctx = this.fondo.getContext('2d');
+    const datos = ctx.createImageData(estado.lado, estado.lado);
+    for (let i = 0; i < colores.length; i++) {
+      const brillo = estado.luz[i] ? 1 : 0;
+      datos.data.set([colores[i][0] * brillo, colores[i][1] * brillo, colores[i][2] * brillo, brillo ? 255 : 0], i * 4);
+    }
+    ctx.putImageData(datos, 0, 0);
+  }
+}

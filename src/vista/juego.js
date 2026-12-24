@@ -1,0 +1,618 @@
+import { CATEGORIAS, CONSTRUCCIONES, EXPANSION, PASO, PODERES } from '../datos.js';
+import { migrarArbol } from '../reglas/arbol.js';
+import { atributos } from '../reglas/atributos.js';
+import { construccionEn, crearEstado, dentro, meteoritoEn, porId, ritmoExpansion, tope, yacimientoEn } from '../reglas/estado.js';
+import { actualizarEquipo, actualizarPoderes, vivo } from '../reglas/heroe.js';
+import { agregarMascota } from '../reglas/mascota.js';
+import { iluminada } from '../reglas/luz.js';
+import { agregarMisiones } from '../reglas/misiones.js';
+import { devolucion, ejecutar, impedimento, reemplaza } from '../reglas/ordenes.js';
+import { avanzar, terminada } from '../reglas/simulacion.js';
+import { CASILLA, medio } from './base.js';
+import { Ambiente } from './ambiente.js';
+import { Efectos } from './efectos.js';
+import { borrar, cargarTodas, guardar } from './guardado.js';
+import { aplicarComienzo, ponerReliquias } from '../reglas/dones.js';
+import { Iconos } from './iconos.js';
+import { Interfaz } from './interfaz.js';
+import { crearLuz, dibujar } from './mapa.js';
+import { Mando } from './mando.js';
+import { Menu } from './menu.js';
+import { Modelos } from './modelos.js';
+import { Minimapa } from './minimapa.js';
+import { Ojos } from './ojos.js';
+import { nivelMusica, tensar } from './musica.js';
+import { Oscuridad } from './oscuridad.js';
+import { brasasDe, equipoOrdenado, ganar, guardarPerfil, llevados, perfil } from './perfil.js';
+import { Rotulos } from './rotulos.js';
+import { sonar, sonarEventos } from './sonido.js';
+import { Suelo } from './suelo.js';
+import { TACTIL, Tactil } from './tactil.js';
+import { Viaje } from './viaje.js';
+
+/** Al brasero se le sumó una habilidad en el nivel 3: en partidas de antes se puede volver a elegir. */
+function actualizarHabilidades(estado) {
+  if (estado.reglas >= 2) return;
+  for (const p of new Set(estado.construcciones.filter((c) => c.tipo === 'brasero').map((c) => c.progreso))) {
+    const quedan = p.habilidades.filter((h) => !['t-carga', 't-aceite'].includes(h));
+    if (quedan.length === p.habilidades.length) continue;
+    p.habilidades = quedan;
+    p.pendientes.push(3);
+  }
+}
+
+/**
+ * Antes no había límite de almacenamiento y en las partidas viejas sobran recursos de a miles.
+ * Lo que no entra se cambia por brasas para la tienda. Devuelve cuántas.
+ */
+function cambiarSobrante(estado) {
+  if (estado.modo !== 'expansion' || estado.reglas >= 3) return 0;
+  if (!estado.equipo.includes('deposito')) estado.equipo.push('deposito');
+  const lugar = tope(estado);
+  let sobra = 0;
+  for (const [r, n] of Object.entries(estado.recursos)) {
+    sobra += Math.max(0, n - lugar);
+    estado.recursos[r] = Math.min(n, lugar);
+  }
+  return Math.floor(sobra / SOBRANTE_POR_BRASA);
+}
+
+/** Las partidas de antes pasan al ritmo de aprendizaje actual. Nadie pierde niveles. */
+function actualizarRitmo(estado) {
+  if (estado.modo !== 'expansion' || estado.reglas >= 4) return;
+  for (const [tipo, p] of Object.entries(estado.progresos)) Object.assign(p, ritmoExpansion(tipo));
+}
+
+const SOBRANTE_POR_BRASA = 1000;
+const AUTOGUARDADO = 20; // segundos
+const CADA_CUANTO_MINAN = 3; // segundos entre los "+N" que flotan sobre las minas
+const VELOCIDAD_CAMARA = 700;
+const TINTA = { madera: '#e0a468', piedra: '#d5dde0', cristal: '#8ff0ee', hierro: '#f09a68', brasas: '#ffb658', hallazgo: '#ffe2a1', meteorito: '#dcb8ff' };
+
+class Partida extends Phaser.Scene {
+  constructor() {
+    super('Partida');
+  }
+
+  create() {
+    this.efectos = new Efectos();
+    crearLuz(this);
+    this.capas = {
+      modelos: new Modelos(this),
+      criaturas: new Modelos(this, 4.1),
+      obras: this.add.graphics().setDepth(3.4),
+      bichos: this.add.graphics().setDepth(4),
+      sombra: this.add.rectangle(-4000, -4000, 16000, 16000, 0x0a1330).setOrigin(0).setAlpha(0).setDepth(3.5),
+      luces: this.add.group(),
+      frente: this.add.graphics().setDepth(7),
+      oscuridad: new Oscuridad(this),
+    };
+    this.capas.ambiente = new Ambiente(this);
+    this.suelo = new Suelo(this);
+    this.rotulos = new Rotulos(this);
+    this.oscuridad = 0;
+    this.iconos = new Iconos(this.capas.modelos);
+    this.interfaz = new Interfaz(this);
+    this.minimapa = new Minimapa(document.getElementById('minimapa'), (x, y) => this.cameras.main.centerOn(x * CASILLA, y * CASILLA));
+    this.ojos = this.scene.get('Ojos');
+    this.viaje = new Viaje(this, this.minimapa);
+    this.mando = new Mando(this);
+    this.tactil = new Tactil((que, apretado) => this.accionTactil(que, apretado));
+    this.menu = new Menu((eleccion) => this.empezar(eleccion), borrar, this.iconos);
+    this.usar(crearEstado(1));
+    this.irAlMenu();
+    addEventListener('pagehide', () => this.guardarAhora());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.guardarAhora(); }); // en el celular se cambia de aplicación sin cerrar
+    this.prepararMouse();
+    this.prepararTeclado();
+  }
+
+  get ocupada() {
+    return this.menu.abierto || this.interfaz.cartelAbierto;
+  }
+
+  get enPrimera() {
+    return Boolean(this.estado.heroe?.primera);
+  }
+
+  /** Pasa de ver el mapa desde arriba a ver con los ojos del héroe, y al revés. */
+  cambiarCamara(primera = !this.enPrimera) {
+    if (primera && !this.ojos.puede) return this.interfaz.avisar('Este navegador no puede mostrar la vista en primera persona');
+    if (this.ordenar({ tipo: 'camara', primera })) this.ponerCamara();
+  }
+
+  ponerCamara() {
+    const { heroe } = this.estado;
+    if (this.enPrimera && !this.ojos.puede) heroe.primera = false; // partida guardada en otro equipo
+    this.cameras.main.setVisible(!this.enPrimera);
+    this.rumbo = '';
+    if (this.enPrimera) {
+      this.soltar();
+      this.ojos.abrir(this.estado, (clave, pintar) => this.capas.criaturas.textura(clave, pintar));
+      this.mando.abrir(heroe.mirando);
+    } else {
+      this.ojos.cerrar();
+      this.mando.cerrar();
+      this.camaraLibre = false;
+    }
+  }
+
+  viajar(x, y) {
+    if (!this.ordenar({ tipo: 'viajar', x, y })) return;
+    const { heroe } = this.estado;
+    const evento = { tipo: 'viaje', x: heroe.x, y: heroe.y };
+    this.efectos.recibir([evento]);
+    this.ojos.recibir([evento]);
+    this.mando.recibir([evento]);
+    sonar('viaje');
+    this.viaje.alternar(false);
+    this.camaraLibre = false;
+    if (this.enPrimera) this.mando.agarrar();
+  }
+
+  /** `guardada` es una partida a continuar; si falta, arranca una nueva en ese modo con lo elegido en el menú. */
+  empezar({ modo, guardada, semilla, lugar = this.estado.lugar }) {
+    const opciones = { dificultad: perfil.dificultad, tamanio: perfil.tamanio, equipo: equipoOrdenado() };
+    // Al continuar vale el equipo de ahora: lo comprado en la tienda ya se puede construir.
+    const nuevas = guardada ? opciones.equipo.filter((t) => !guardada.equipo.includes(t) && (CONSTRUCCIONES[t].soloEn ?? guardada.modo) === guardada.modo) : [];
+    if (guardada) guardada.equipo = opciones.equipo;
+    const estado = guardada ?? Object.assign(crearEstado(semilla ?? Date.now() % 1e9, modo, opciones), { lugar });
+    this.usar(estado);
+    if (!guardada) aplicarComienzo(estado, llevados('comienzo')[0]);
+    ponerReliquias(estado, llevados('reliquia'));
+    if (estado.heroe) estado.heroe.traje = llevados('traje')[0];
+    if (estado.mascota) estado.mascota.pelaje = llevados('pelaje')[0];
+    this.velocidad = 1;
+    this.menu.ocultar();
+    sonar('farol');
+    if (nuevas.length) this.interfaz.noticia('Nuevo en tu equipo', `Ya podés construir: ${nuevas.map((t) => CONSTRUCCIONES[t].nombre).join(', ')}.`);
+    if (!guardada && modo === 'expansion') {
+      this.interfaz.noticia('Última Brasa', `Las ${this.estado.hogueras.length} hogueras mantenían vivo al mundo. Encontralas y volvé a encenderlas. Dicen que alguien sigue vivo, atado en la oscuridad, camino a una de ellas. Semilla de este mundo: ${this.estado.semilla}.`);
+    }
+  }
+
+  async irAlMenu() {
+    this.velocidad = 0;
+    this.mando.soltar();
+    await this.guardarAhora();
+    this.menu.mostrar(await cargarTodas().catch(() => []));
+  }
+
+  /** Guarda la partida en curso; si ya terminó, borra la guardada. `avisar`: lo pidió la persona. */
+  async guardarAhora(avisar = false) {
+    if (!this.estado.tiempo) return; // todavía no se jugó nada
+    this.sinGuardar = 0;
+    try {
+      await (terminada(this.estado) ? borrar(this.estado) : guardar(this.estado));
+      if (avisar) this.interfaz.avisar('Partida guardada. La encontrás en "Mis partidas".', true);
+    } catch {
+      this.interfaz.avisar('No se pudo guardar la partida en este navegador');
+    }
+  }
+
+  usar(estado) {
+    actualizarHabilidades(estado);
+    const canje = cambiarSobrante(estado);
+    actualizarRitmo(estado);
+    const cristal = migrarArbol(estado);
+    estado.reglas = 4;
+    if (estado.heroe) {
+      actualizarEquipo(estado);
+      actualizarPoderes(estado);
+    }
+    if (estado.heroe && !estado.mascota) agregarMascota(estado); // partidas guardadas antes de que existiera
+    if (estado.heroe && !estado.mision) agregarMisiones(estado);
+    this.estado = estado;
+    this.sinGuardar = 0;
+    this.ganadas = 0;
+    this.minan = 0;
+    const orden = Object.values(CATEGORIAS).flatMap((c) => c.familias);
+    this.obras = estado.equipo
+      .filter((t) => (CONSTRUCCIONES[t].soloEn ?? estado.modo) === estado.modo)
+      .sort((a, b) => orden.indexOf(CONSTRUCCIONES[a].familia) - orden.indexOf(CONSTRUCCIONES[b].familia));
+    const LADO = estado.lado * CASILLA;
+    this.suelo.armar(estado);
+    this.capas.ambiente.armar(estado);
+    this.capas.oscuridad.armar(estado);
+    this.minimapa.armar(estado);
+    this.rotulos.limpiar();
+    this.interfaz.alternarArbol(false);
+    this.interfaz.personaje.alternar(false);
+    this.interfaz.callar();
+    this.interfaz.ocultar(false);
+    if (canje) {
+      perfil.brasas += canje;
+      guardarPerfil();
+    }
+    document.getElementById('noticias').replaceChildren();
+    if (canje) this.interfaz.noticia('Se llenaron tus depósitos', `Ahora hay un límite de almacenamiento. Lo que no entraba se cambió por ${canje} brasas para la tienda.`);
+    if (cristal) this.interfaz.noticia('Árbol de mejoras nuevo', `Ahora tiene tres ramas y se arma a tu gusto. Te devolvimos ${cristal} de cristal de las mejoras anteriores: abrilo con la T y volvé a elegir.`);
+    this.efectos.limpiar();
+    this.obra = null;
+    this.vendiendo = false;
+    this.elegida = null;
+    this.camaraLibre = false; // true cuando la persona movió la cámara por su cuenta: deja de seguir al héroe
+    this.rumbo = '';
+    const cam = this.cameras.main;
+    cam.setBounds(-300, -300, LADO + 600, LADO + 600);
+    cam.setZoom(1).centerOn(medio(estado.nucleo.x), medio(estado.nucleo.y));
+    this.viaje.alternar(false);
+    this.ojos.soltar();
+    this.ponerCamara();
+  }
+
+  ordenar(orden) {
+    const r = ejecutar(this.estado, orden);
+    if (!r.ok) this.interfaz.avisar(r.motivo);
+    else if (r.texto) this.interfaz.avisar(r.texto, true);
+    else if (orden.tipo === 'construir') sonar(CONSTRUCCIONES[orden.que].luz ? 'farol' : 'obra');
+    else if (['arbol', 'mutar', 'elegir', 'mejorar'].includes(orden.tipo)) sonar('nivel');
+    return r.ok;
+  }
+
+  recoger(x, y) {
+    const r = ejecutar(this.estado, { tipo: 'recoger', x, y });
+    if (!r.ok) return this.interfaz.avisar(r.motivo);
+    sonar('hallazgo');
+    this.efectos.agregar('recogido', { x, y });
+    this.rotulos.decir(medio(x), medio(y) - 12, r.texto, { color: TINTA.meteorito, dura: 3.5, tam: 16 });
+    if (this.enPrimera) this.interfaz.avisar(r.texto, true);
+    if (r.brasas) this.ganadas += ganar(r.brasas, this.estado.dificultad);
+  }
+
+  elegirObra(que) {
+    this.obra = this.obra === que ? null : que;
+    this.vendiendo = false;
+    this.elegida = null;
+  }
+
+  /** Modo vender: cada clic, o arrastrar por encima, vende. */
+  alternarVenta() {
+    const vender = !this.vendiendo;
+    this.soltar();
+    this.vendiendo = vender;
+  }
+
+  venderEn({ x, y }, avisar) {
+    const c = construccionEn(this.estado, x, y);
+    if (!c || (!avisar && !devolucion(this.estado, c))) return;
+    const vuelve = Object.entries(devolucion(this.estado, c) ?? {}).filter(([, n]) => n).map(([r, n]) => `+${n} ${r}`);
+    if (c.mutacion) vuelve.push('+1 fragmento');
+    if (!this.ordenar({ tipo: 'demoler', id: c.id })) return;
+    sonar('obra');
+    this.rotulos.decir(medio(x), medio(y) - 10, vuelve.join(', '), { dura: 1.6, tam: 13 });
+  }
+
+  cambiarVelocidad(v) {
+    if (v) this.ultimaVelocidad = v;
+    this.velocidad = v;
+  }
+
+  /** Muestra un punto del mapa; la cámara vuelve con el héroe cuando camina. */
+  mirar({ x, y }) {
+    this.camaraLibre = true;
+    this.cameras.main.pan(medio(x), medio(y), 500, 'Sine.easeInOut', true);
+  }
+
+  /** Lleva la cámara a la próxima construcción que tiene una habilidad por elegir. */
+  irAPendiente() {
+    const c = this.estado.construcciones.find((o) => o.progreso.pendientes.length);
+    if (!c) return;
+    this.obra = null;
+    this.elegida = c.id;
+    this.cameras.main.pan(medio(c.x), medio(c.y), 300, 'Sine.easeInOut', true);
+  }
+
+  casillaBajo(puntero) {
+    const p = this.cameras.main.getWorldPoint(puntero.x, puntero.y);
+    return { x: Math.floor(p.x / CASILLA), y: Math.floor(p.y / CASILLA) };
+  }
+
+  prepararMouse() {
+    this.input.mouse.disableContextMenu();
+    this.input.addPointer(1); // el segundo dedo
+    this.input.on('pointerdown', (p) => {
+      if (this.ocupada || this.enPrimera) return;
+      this.arrastre = { x: p.x, y: p.y, movio: false, mueve: !(this.obra || this.vendiendo) || !p.leftButtonDown() };
+      if (this.vendiendo && p.leftButtonDown()) this.venderEn(this.casillaBajo(p), true);
+      if (this.obra && p.leftButtonDown()) this.construirEn(this.casillaBajo(p), true);
+    });
+    this.input.on('pointermove', (p) => {
+      if (this.enPrimera || this.pellizcar()) return;
+      this.cursor = this.casillaBajo(p);
+      if (!p.isDown || !this.arrastre) return;
+      if (!this.arrastre.mueve) {
+        if (this.vendiendo) this.venderEn(this.cursor, false);
+        else if (this.obra) this.construirEn(this.cursor, false);
+        return;
+      }
+      if (!this.arrastre.movio && Math.hypot(p.x - this.arrastre.x, p.y - this.arrastre.y) < 6) return;
+      this.arrastre.movio = true;
+      this.camaraLibre = true;
+      const cam = this.cameras.main;
+      cam.scrollX -= (p.x - p.prevPosition.x) / cam.zoom;
+      cam.scrollY -= (p.y - p.prevPosition.y) / cam.zoom;
+    });
+    this.input.on('pointerup', (p) => {
+      const a = this.arrastre;
+      this.arrastre = null;
+      if (!a || a.movio || !a.mueve) return;
+      if (p.rightButtonReleased()) return this.soltar();
+      const { x, y } = this.casillaBajo(p);
+      if (meteoritoEn(this.estado, x, y)) this.recoger(x, y);
+      else this.elegida = construccionEn(this.estado, x, y)?.id ?? null;
+    });
+    this.input.on('wheel', (p, sobre, dx, dy) => {
+      if (!this.enPrimera) this.acercar(dy > 0 ? 0.88 : 1.14);
+    });
+  }
+
+  acercar(factor) {
+    const cam = this.cameras.main;
+    cam.setZoom(Phaser.Math.Clamp(cam.zoom * factor, 0.3, 2));
+  }
+
+  /** Dos dedos acercan o alejan. Devuelve si lo está haciendo. */
+  pellizcar() {
+    const { pointer1: a, pointer2: b } = this.input;
+    if (!a.isDown || !b.isDown) { this.separados = 0; return false; }
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (this.separados) this.acercar(d / this.separados);
+    this.separados = d;
+    this.arrastre = null;
+    this.camaraLibre = true;
+    return true;
+  }
+
+  accionTactil(que, apretado) {
+    const { mando } = this;
+    if (!mando.jugando) return;
+    if (que === 'cubrir') mando.cubre = apretado;
+    else if (que === 'saltar') { if (apretado) ejecutar(this.estado, { tipo: 'saltar' }); }
+    else if (apretado) mando.actuar();
+    else mando.ataca = false;
+  }
+
+  /** Hacia dónde camina, con las letras o con la palanca: [derecha, abajo]. */
+  get paso() {
+    const { teclas: t, tactil } = this;
+    if (tactil.rumbo[0] || tactil.rumbo[1]) return tactil.rumbo;
+    return [t.D.isDown - t.A.isDown, t.S.isDown - t.W.isDown];
+  }
+
+  // Al arrastrar se construye en fila y sin avisar por cada casilla inválida.
+  construirEn({ x, y }, avisar) {
+    // Arrastrando solo se reemplazan muros: así no se cambian torres sin querer.
+    if (!avisar && reemplaza(this.estado, this.obra, x, y) && CONSTRUCCIONES[this.obra].familia !== 'muro') return;
+    if (!avisar && impedimento(this.estado, this.obra, x, y)) return;
+    this.ordenar({ tipo: 'construir', que: this.obra, x, y });
+  }
+
+  soltar() {
+    this.obra = null;
+    this.vendiendo = false;
+    this.elegida = null;
+  }
+
+  prepararTeclado() {
+    this.teclas = this.input.keyboard.addKeys('W,A,S,D,UP,LEFT,DOWN,RIGHT');
+    this.input.keyboard.addCapture('SPACE,TAB');
+    this.input.keyboard.on('keydown', (ev) => {
+      if (this.ocupada || ev.repeat) return;
+      const tecla = ev.key.toLowerCase();
+      const obra = /^\d$/.test(tecla) && this.obras[(Number(tecla) + 9) % 10]; // 1 a 9 y después el 0
+      if (obra) this.elegirObra(obra);
+      else if (tecla === 'escape') {
+        this.soltar();
+        this.interfaz.alternarArbol(false);
+        this.interfaz.personaje.alternar(false);
+      } else if (tecla === ' ' && this.enPrimera) ejecutar(this.estado, { tipo: 'saltar' });
+      else if (tecla === ' ') this.cambiarVelocidad(this.velocidad ? 0 : this.ultimaVelocidad ?? 1);
+      else if (tecla === 'n' && this.estado.modo !== 'expansion') this.ordenar({ tipo: 'adelantar' });
+      else if (tecla === 'r') this.ordenar({ tipo: 'repararTodo' });
+      else if (tecla === 'h') this.interfaz.ocultar();
+      else if (tecla === 'i') this.interfaz.personaje.alternar();
+      else if (tecla === 'g' && vivo(this.estado)) this.ordenar({ tipo: 'automatico' });
+      else if (tecla === 'x') this.alternarVenta();
+      else if (tecla === 't') this.interfaz.alternarArbol();
+      else if (tecla === 'b') this.cambiarCamara();
+      else if (tecla === 'm') this.viaje.alternar();
+      else if (tecla === 'tab' && this.enPrimera) this.tomarMouse();
+      else {
+        const poder = Object.keys(PODERES).find((id) => PODERES[id].tecla === tecla);
+        if (poder && vivo(this.estado)) this.ordenar({ tipo: 'poder', id: poder });
+      }
+    });
+  }
+
+  /** Tab en primera persona: suelta el mouse para usar los botones, y abre la construcción a la que apunta. */
+  tomarMouse() {
+    if (!this.mando.jugando) return this.mando.agarrar();
+    const p = this.mando.apuntada();
+    this.mando.soltar();
+    this.elegida = (p && construccionEn(this.estado, p.x, p.y)?.id) ?? null;
+  }
+
+  moverCamara(segundos) {
+    if (this.ocupada) return;
+    const t = this.teclas;
+    const cam = this.cameras.main;
+    const v = (VELOCIDAD_CAMARA * segundos) / cam.zoom;
+    const h = vivo(this.estado);
+    const letras = this.paso;
+    const flechas = [t.RIGHT.isDown - t.LEFT.isDown, t.DOWN.isDown - t.UP.isDown];
+    // Con héroe, WASD lo mueve a él y la cámara lo sigue. Sin héroe, WASD mueve la cámara como las flechas.
+    const [cx, cy] = h ? flechas : [Math.sign(flechas[0] + letras[0]), Math.sign(flechas[1] + letras[1])];
+    if (cx || cy) this.camaraLibre = true;
+    cam.scrollX += v * cx;
+    cam.scrollY += v * cy;
+    if (!h) return;
+    if (`${letras}` !== this.rumbo) {
+      this.rumbo = `${letras}`;
+      ejecutar(this.estado, { tipo: 'mover', dx: letras[0], dy: letras[1] });
+    }
+    if (letras[0] || letras[1]) this.camaraLibre = false;
+    if (this.camaraLibre) return;
+    const f = Math.min(1, segundos * 6);
+    cam.centerOn(cam.midPoint.x + (medio(h.x) - cam.midPoint.x) * f, cam.midPoint.y + (medio(h.y) - cam.midPoint.y) * f);
+  }
+
+  simular(segundos) {
+    const { estado } = this;
+    const eventos = avanzar(estado, segundos);
+    this.efectos.recibir(eventos);
+    if (this.enPrimera) {
+      this.ojos.recibir(eventos);
+      this.mando.recibir(eventos);
+    }
+    sonarEventos(eventos);
+    this.interfaz.contar(eventos, estado);
+    this.premiar(eventos);
+    for (const e of eventos) {
+      if (e.tipo === 'piedraRota') this.rotulos.decir(medio(e.x), medio(e.y) - 14, e.texto, { color: TINTA.meteorito, dura: 5, tam: 16 });
+      else if (e.tipo === 'hallazgo') this.rotulos.decir(medio(e.x), medio(e.y) - 14, e.texto, { color: TINTA.hallazgo, dura: 4, tam: 16 });
+      else if (e.tipo === 'bolsa') this.efectos.agregar('recogido', e);
+      else if (e.tipo === 'nivel' && e.nivel % 3 === 0) this.rotulos.decir(medio(e.x), medio(e.y) - 22, `Nivel ${e.nivel}`, { color: TINTA.brasas });
+    }
+    if (eventos.some((e) => e.tipo === 'portalCruzado') && this.ojos.puede) this.cambiarCamara(true);
+    for (const e of eventos) if (e.tipo === 'animo') this.rotulos.decir(medio(e.x), medio(e.y) - 46, '¡Más fuerza!', { color: TINTA.brasas, dura: 2.2, tam: 18 });
+    // Si subió varios niveles de golpe, se anuncia uno solo: la evolución, o el último nivel.
+    const subidas = eventos.filter((e) => e.tipo === 'nivelHeroe');
+    const subida = subidas.findLast((e) => e.evolucion) ?? subidas.at(-1);
+    if (subida) this.rotulos.decir(medio(subida.x), medio(subida.y) - 34, subida.evolucion ?? `Nivel ${subida.nivel}`, { color: TINTA.brasas, dura: subida.evolucion ? 3 : 1.5, tam: subida.evolucion ? 20 : 15 });
+    if (eventos.some((e) => e.tipo === 'despertar' || e.tipo === 'meteorito' || e.tipo === 'heroeCae' || e.tipo === 'oleadaPiedra' || e.tipo === 'piedraRota')) this.cameras.main.shake(500, 0.004);
+    if (eventos.some((e) => ['heroeCae', 'heroeVuelve', 'heroeLibre'].includes(e.tipo))) {
+      this.rumbo = ''; // se vuelve a leer el teclado
+      this.camaraLibre = eventos.some((e) => e.tipo === 'heroeCae');
+    }
+    if (eventos.some((e) => e.tipo === 'golpe' && e.x === estado.nucleo.x && e.y === estado.nucleo.y)) this.cameras.main.shake(120, 0.003);
+    this.sinGuardar += segundos;
+    if (eventos.some((e) => e.tipo === 'fin')) {
+      this.mando.soltar();
+      this.interfaz.fin(estado);
+      this.guardarAhora();
+    } else if (this.sinGuardar > AUTOGUARDADO) this.guardarAhora();
+  }
+
+  // Las brasas no son de la partida: van al perfil, que queda entre partidas.
+  premiar(eventos) {
+    const { estado } = this;
+    if (estado.modo === 'asedio' && eventos.some((e) => e.tipo === 'dia') && estado.noche - 1 > perfil.record) {
+      perfil.record = estado.noche - 1;
+      guardarPerfil();
+    }
+    const base = brasasDe(eventos, estado);
+    if (!base) return;
+    const n = ganar(base, estado.dificultad);
+    this.ganadas += n;
+    this.rotulos.decir(medio(estado.nucleo.x), medio(estado.nucleo.y) - 34, `+${n} brasas`, { color: TINTA.brasas, dura: 3, tam: 18 });
+  }
+
+  /** Cada tanto, sobre cada mina a la vista flota lo que sacó: así se ve cuánto rinde cada una. */
+  mostrarMinado(segundos, ver) {
+    if ((this.minan += segundos) < CADA_CUANTO_MINAN) return;
+    this.minan = 0;
+    const { estado } = this;
+    for (const c of estado.construcciones) {
+      if (!c.recurso || !ver(c.x, c.y) || !iluminada(estado, c.x, c.y)) continue;
+      const rica = yacimientoEn(estado, c.x, c.y)?.queda > 0;
+      const cantidad = atributos(c).produccion * (rica ? EXPANSION.vetaRica.factor : 1) * CADA_CUANTO_MINAN;
+      this.rotulos.decir(medio(c.x), medio(c.y) - 18, `+${+cantidad.toFixed(1)}`, { color: TINTA[c.recurso], dura: 1.3, tam: 13 });
+    }
+  }
+
+  update(tiempo, delta) {
+    // A oscuras el héroe cambia el clima: música más tensa, colores fríos y bordes que se cierran.
+    const perdido = !this.menu.abierto && Boolean(vivo(this.estado)?.enSombra);
+    document.body.classList.toggle('en-sombra', perdido);
+    tensar(this.menu.abierto ? 0 : Math.max(perdido ? 0.6 : 0, Math.min(1, this.estado.enemigos.length / 12)));
+    if (this.menu.abierto) return; // la portada tapa todo: no hace falta dibujar
+    const segundos = Math.min(delta / 1000, 0.1);
+    if (this.enPrimera) return this.verConSusOjos(segundos, tiempo / 1000);
+    this.moverCamara(segundos);
+    // La cámara se mueve con el héroe: lo que está bajo el mouse cambia aunque el mouse esté quieto.
+    if (this.cursor) this.cursor = this.casillaBajo(this.input.activePointer);
+    const { worldView: w } = this.cameras.main;
+    const [x0, y0, x1, y1] = [w.x / CASILLA - 2, w.y / CASILLA - 2, w.right / CASILLA + 1, w.bottom / CASILLA + 1];
+    const ver = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+    if (this.velocidad) {
+      this.simular(segundos * this.velocidad);
+      this.mostrarMinado(segundos * this.velocidad, ver);
+    }
+    this.efectos.avanzar(segundos * Math.max(1, this.velocidad));
+    this.rotulos.avanzar(segundos);
+    if (!porId(this.estado, this.elegida)) this.elegida = null;
+
+    this.oscuridad += ((this.estado.fase === 'noche' ? 1 : 0) - this.oscuridad) * Math.min(1, segundos * 1.5);
+    this.capas.sombra.setAlpha(this.oscuridad * 0.55);
+    this.capas.oscuridad.avanzar(this.estado, segundos);
+    this.suelo.mostrar({ x0, y0, x1, y1 });
+    this.suelo.brillar(tiempo / 1000, ver);
+    this.capas.ambiente.avanzar(this.estado, segundos, ver);
+    this.minimapa.avanzar(segundos, w);
+    dibujar(this.capas, this.estado, {
+      reloj: tiempo / 1000,
+      ver,
+      vista: w,
+      lejos: this.cameras.main.zoom < 0.62, // lo chiquito no se alcanza a ver: no se anima
+      mezcla: terminada(this.estado) ? 1 : this.estado.sobrante / PASO,
+      oscuridad: this.oscuridad,
+      elegida: porId(this.estado, this.elegida),
+      vistaPrevia: this.vistaPrevia(),
+      venta: this.vendiendo && this.cursor ? construccionEn(this.estado, this.cursor.x, this.cursor.y) : null,
+      efectos: this.efectos,
+    });
+    this.interfaz.actualizar();
+  }
+
+  /** Con sus ojos siempre va a velocidad normal, y espera mientras el mouse está suelto. */
+  verConSusOjos(segundos, reloj) {
+    const { estado, mando } = this;
+    mando.mandar((orden) => ejecutar(estado, orden), this.paso);
+    if (TACTIL) document.getElementById('t-atacar').textContent = this.vendiendo ? 'Vender' : this.obra ? 'Poner' : 'Pegar';
+    if (mando.jugando) {
+      if (this.interfaz.hayPanel) mando.soltar(); // abrió un panel con una tecla: necesita el mouse
+      else this.simular(segundos);
+      this.levantar();
+    }
+    if (!this.enPrimera) return;
+    this.efectos.avanzar(segundos);
+    this.ojos.avanzar(mando.jugando ? segundos : 0, reloj, mando.mira, mando.obra(estado), this.efectos.apuntado);
+    this.minimapa.avanzar(segundos, { x: 0, y: 0, width: 0, height: 0 });
+    if (!porId(estado, this.elegida)) this.elegida = null;
+    this.interfaz.actualizar();
+    mando.mostrar(estado);
+  }
+
+  /** Con sus ojos, los meteoritos se juntan pasando por al lado. */
+  levantar() {
+    const h = vivo(this.estado);
+    const m = h && this.estado.meteoritos.find((o) => Math.hypot(o.x - h.x, o.y - h.y) < 1.1);
+    if (m && iluminada(this.estado, m.x, m.y)) this.recoger(m.x, m.y);
+  }
+
+  vistaPrevia() {
+    if (!this.obra || !this.cursor || !dentro(this.estado, this.cursor.x, this.cursor.y)) return null;
+    return { que: this.obra, ...this.cursor, valida: !impedimento(this.estado, this.obra, this.cursor.x, this.cursor.y) };
+  }
+}
+
+const juego = new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'juego',
+  backgroundColor: '#05070d',
+  scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
+  scene: [Partida, Ojos],
+});
+
+// Acceso para las pruebas automáticas.
+const escena = () => juego.scene.getScene('Partida');
+window.juego = {
+  escena,
+  perfil,
+  fps: () => juego.loop.actualFps,
+  musica: nivelMusica,
+  estado: () => escena().estado,
+  avanzar: (s) => escena().simular(s),
+  ejecutar: (orden) => ejecutar(escena().estado, orden),
+};

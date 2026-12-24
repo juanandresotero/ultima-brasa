@@ -1,0 +1,127 @@
+import { ESCUDO, EXPANSION, EXPERIENCIA, PASO, RITMO } from '../datos.js';
+import { bono } from './arbol.js';
+import { atributos } from './atributos.js';
+import { auras, enZona } from './auras.js';
+import { azar } from './azar.js';
+import { pasoTorres, pasoVeneno } from './combate.js';
+import { pasoEnemigos } from './enemigos.js';
+import { construccionEn, quitarConstruccion, tope, yacimientoEn } from './estado.js';
+import { pasoExpansion } from './expansion.js';
+import { ganarExperiencia } from './experiencia.js';
+import { pasoFinal } from './final.js';
+import { pasoHeroe } from './heroe.js';
+import { iluminada } from './luz.js';
+import { pasoMascota } from './mascota.js';
+import { pasoMisiones } from './misiones.js';
+import { aparecer, prepararOleada, sortearBordes } from './oleadas.js';
+
+export const terminada = (estado) => estado.fase === 'victoria' || estado.fase === 'derrota';
+
+/** Avanza la partida en pasos fijos. Devuelve los eventos ocurridos, para los efectos visuales. */
+export function avanzar(estado, segundos) {
+  const eventos = [];
+  estado.sobrante += segundos;
+  while (estado.sobrante >= PASO - 1e-9) {
+    estado.sobrante -= PASO;
+    if (terminada(estado)) {
+      estado.sobrante = 0;
+      break;
+    }
+    paso(estado, PASO, eventos);
+  }
+  return eventos;
+}
+
+function paso(estado, dt, eventos) {
+  estado.tiempo += dt;
+  pasoConstrucciones(estado, dt, eventos);
+  if (estado.fase === 'dia') {
+    estado.restante -= dt;
+    if (estado.restante <= 1e-9) empezarNoche(estado, eventos);
+    return;
+  }
+  if (estado.modo === 'expansion') {
+    pasoHeroe(estado, dt, eventos);
+    pasoMascota(estado, dt, eventos);
+    pasoMisiones(estado, eventos);
+    pasoExpansion(estado, eventos);
+    pasoFinal(estado, dt, eventos);
+  } else aparecer(estado);
+  pasoEnemigos(estado, dt, eventos);
+  if (estado.fase === 'derrota') {
+    eventos.push({ tipo: 'fin', fase: 'derrota' });
+    return;
+  }
+  pasoTorres(estado, dt, eventos);
+  pasoVeneno(estado, dt, eventos);
+  estado.enemigos = estado.enemigos.filter((e) => e.vida > 0);
+  if (estado.fase === 'noche' && !estado.enemigos.length && !estado.porAparecer.length) terminarNoche(estado, eventos);
+}
+
+function empezarNoche(estado, eventos) {
+  estado.fase = 'noche';
+  estado.restante = 0;
+  estado.inicioNoche = estado.tiempo;
+  prepararOleada(estado);
+  eventos.push({ tipo: 'noche', noche: estado.noche });
+}
+
+// El modo 'asedio' no tiene última noche: se juega hasta caer.
+function terminarNoche(estado, eventos) {
+  if (estado.modo === 'oleadas' && estado.noche >= RITMO.noches) {
+    estado.fase = 'victoria';
+    eventos.push({ tipo: 'fin', fase: 'victoria' });
+    return;
+  }
+  estado.noche++;
+  estado.fase = 'dia';
+  estado.restante = RITMO.dia;
+  sortearBordes(estado);
+  eventos.push({ tipo: 'dia', noche: estado.noche });
+}
+
+function pasoConstrucciones(estado, dt, eventos) {
+  const lugar = tope(estado);
+  for (const c of [...estado.construcciones]) {
+    const a = atributos(c);
+    if (c.recurso && estado.recursos[c.recurso] < lugar) extraer(estado, c, a, dt, eventos);
+    if (a.regenera) curar(c, a.regenera * dt);
+    if (a.taller) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const v = construccionEn(estado, c.x + dx, c.y + dy);
+          if (v && v !== c) curar(v, a.taller * dt);
+        }
+      }
+    }
+    if (c.escudo < a.escudoMax && estado.tiempo - c.ultimoGolpe >= ESCUDO.espera) {
+      c.escudo = Math.min(a.escudoMax, c.escudo + ESCUDO.recarga * dt);
+    }
+  }
+  for (const f of auras(estado).reparan) {
+    for (const c of estado.construcciones) if (enZona(f, c)) curar(c, f.repara * dt);
+  }
+}
+
+function curar(c, cantidad) {
+  c.vida = Math.min(atributos(c).vidaMax, c.vida + cantidad);
+}
+
+function extraer(estado, c, a, dt, eventos) {
+  if (!iluminada(estado, c.x, c.y)) return; // a oscuras nadie trabaja
+  const veta = yacimientoEn(estado, c.x, c.y);
+  const rica = veta?.queda > 0;
+  c.extraido += a.produccion * (rica ? EXPANSION.vetaRica.factor : 1) * dt;
+  while (c.extraido >= 1 - 1e-9) {
+    c.extraido -= 1;
+    const cantidad = a.suerte && azar(estado) < a.suerte ? 2 : 1;
+    estado.recursos[c.recurso] += cantidad;
+    ganarExperiencia(estado, c, cantidad * (c.recurso === 'cristal' ? EXPERIENCIA.puntosCristal : 1), eventos);
+    if (rica && (veta.queda -= cantidad / (1 + bono(estado, 'vetas'))) <= 0) {
+      estado.yacimientos = estado.yacimientos.filter((v) => v !== veta);
+      eventos.push({ tipo: 'agotada', x: c.x, y: c.y });
+      quitarConstruccion(estado, c);
+      return;
+    }
+  }
+}

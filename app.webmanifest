@@ -1,0 +1,18 @@
+{
+  "name": "Última Brasa",
+  "short_name": "Última Brasa",
+  "description": "El sol se apagó. Queda una sola luz, y la cuidás vos.",
+  "lang": "es",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#04060b",
+  "theme_color": "#04060b",
+  "icons": [
+    { "src": "iconos/192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "iconos/512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "iconos/512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

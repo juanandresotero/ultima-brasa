@@ -1,0 +1,15 @@
+:root {
+  --tinta: #16211d; --placa: #1d2b26f2; --borde: #3c5347; --texto: #efe9d8; --suave: #a9b8a8;
+  --brasa: #ff9d3c; --madera: #c98d52; --piedra: #aab4b8; --cristal: #6fe3e1; --mal: #ff6b57; --vida: #7ccb6b; --escudo: #63b4ff;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--tinta); color: var(--texto); font: 15px/1.35 Bahnschrift, 'Segoe UI', system-ui, sans-serif; user-select: none; }
+#juego { position: fixed; inset: 0; }
+[hidden] { display: none !important; }
+button { font: inherit; color: var(--texto); background: #2b3e36; border: 1px solid var(--borde); border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+button:hover:not(:disabled) { background: #395247; border-color: var(--brasa); }
+button:focus-visible { outline: 2px solid var(--brasa); outline-offset: 2px; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.activo { background: var(--brasa); color: #22150a; border-color: var(--brasa); }
+kbd { font: inherit; font-size: 12px; color: var(--suave); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

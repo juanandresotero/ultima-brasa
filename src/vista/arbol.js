@@ -1,0 +1,84 @@
+import { ARBOL, RAMAS, RANGOS_PARA_FINAL } from '../datos.js';
+import { costoNodo, estadoNodo, nodosDe, previoDe, rangoDe, rangosEn } from '../reglas/arbol.js';
+
+const $ = (id) => document.getElementById(id);
+
+// Símbolos simples, en una grilla de 24.
+const SIMBOLOS = {
+  llama: 'M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 2-5 1-9z',
+  sol: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v4h-2zM11 19h2v4h-2zM1 11h4v2H1zM19 11h4v2h-4zM4 5l1-1 3 3-1 1zM16 17l1-1 3 3-1 1zM4 19l3-3 1 1-3 3zM16 7l3-3 1 1-3 3z',
+  luna: 'M15 2a10 10 0 1 0 7 14A9 9 0 0 1 15 2z',
+  corazon: 'M12 21 3 12a5.500 5.500 0 0 1 9-7 5.500 5.500 0 0 1 9 7z',
+  cruz: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
+  escudo: 'M12 2l9 3v7c0 5-4 8-9 10-5-2-9-5-9-10V5z',
+  ojo: 'M12 5C6 5 2 12 2 12s4 7 10 7 10-7 10-7-4-7-10-7zm0 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm0 2.500a1.500 1.500 0 1 0 0 3 1.500 1.500 0 0 0 0-3z',
+  bota: 'M7 2h8v10l6 4v5H7z',
+  gota: 'M12 2c4 6 7 9 7 13a7 7 0 0 1-14 0c0-4 3-7 7-13z',
+  moneda: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4 5 6-5 6-5-6z',
+  pico: 'M2 9c6-7 14-7 20 0l-2 1c-2-2-4-3-6-3v15h-4V7C8 7 6 8 4 10z',
+  hacha: 'M8 2h3v3c5-3 9-1 10 1 0 4-3 7-10 6v10H8z',
+  roca: 'M7 4l8-1 6 8-3 9H6l-4-7z',
+  lingote: 'M7 6h10l5 12H2z',
+  gema: 'M6 3h12l4 6-10 13L2 9z',
+  martillo: 'M4 3h13l4 5h-7v14h-4V9H4z',
+  caja: 'M3 4h18v5H3zM4 11h16v10H4z',
+  cometa: 'M22 2 12 8l3-6-8 8a7 7 0 1 0 8 8l7-7-6 2z',
+  libro: 'M3 4c4-1 7 0 8 2v15c-2-2-5-2-8-1zM21 4c-4-1-7 0-8 2v15c2-2 5-2 8-1z',
+  mira: 'M11 1h2v4a7 7 0 0 1 6 6h4v2h-4a7 7 0 0 1-6 6v4h-2v-4a7 7 0 0 1-6-6H1v-2h4a7 7 0 0 1 6-6zm1 7a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
+  rayo: 'M14 1 4 14h7l-2 9 11-14h-7z',
+  corona: 'M2 6l5 5 5-8 5 8 5-5-2 14H4z',
+  bandera: 'M4 2h3v2h14l-4 5 4 5H7v8H4z',
+  muro: 'M2 5h9v4H2zM13 5h9v4h-9zM2 11h5v4H2zM9 11h7v4H9zM18 11h4v4h-4zM2 17h9v4H2zM13 17h9v4h-9z',
+  pua: 'M2 21 6 4l4 17zM8 21l4-19 4 19zM14 21l4-17 4 17z',
+  calavera: 'M12 2a9 9 0 0 0-6 15.500V22h12v-4.500A9 9 0 0 0 12 2zM8 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm8 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',
+};
+
+/** Un símbolo de la grilla, listo para poner en la página. */
+export const simbolo = (cual) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${SIMBOLOS[cual]}"/></svg>`;
+
+/** Pantalla del árbol: tres ramas en pestañas; cada fila es un camino que termina en un final. */
+export class PantallaArbol {
+  constructor(partida, html) {
+    this.partida = partida;
+    this.html = html;
+    this.rama = 'luz';
+    $('arbol').addEventListener('click', (e) => {
+      const { rama, nodo } = e.target.closest('[data-rama], [data-nodo]')?.dataset ?? {};
+      if (rama) this.rama = rama;
+      else if (nodo) partida.ordenar({ tipo: 'arbol', nodo });
+    });
+  }
+
+  actualizar(estado) {
+    if ($('arbol').hidden) return;
+    const { rama } = this;
+    $('arbol').dataset.rama = rama;
+    this.html('arbol-cristal', `<i class="punto cristal"></i> ${Math.floor(estado.recursos.cristal)} de cristal`);
+    this.html('arbol-pestanias', Object.entries(RAMAS).map(([id, { nombre }]) =>
+      `<button data-rama="${id}" class="${id === rama ? 'activo' : ''}" aria-pressed="${id === rama}"><b>${nombre}</b><small>${rangosEn(estado, id)} ${rangosEn(estado, id) === 1 ? 'mejora' : 'mejoras'}</small></button>`).join(''));
+    const nodos = nodosDe(estado, rama);
+    const filas = [...new Set(nodos.map((id) => ARBOL[id].lugar[1]))].sort();
+    this.html('arbol-ramas', filas.map((fila) => {
+      const suyos = nodos.filter((id) => ARBOL[id].lugar[1] === fila);
+      return `<h3>${RAMAS[rama].caminos[fila]}</h3><div class="camino">${suyos.map((id) => this.nodo(estado, id)).join('')}</div>`;
+    }).join(''));
+    const faltan = RANGOS_PARA_FINAL - rangosEn(estado, rama);
+    this.html('arbol-final', faltan > 0 ? `Los finales, a la derecha, se abren con ${RANGOS_PARA_FINAL} mejoras en esta rama: te faltan ${faltan}. Podés elegir uno solo.` : 'Podés elegir un solo final en esta rama. No se puede cambiar después.');
+  }
+
+  nodo(estado, id) {
+    const n = ARBOL[id];
+    const { es, motivo } = estadoNodo(estado, id);
+    const rango = rangoDe(estado, id);
+    const rangos = n.rangos ?? 1;
+    const previo = previoDe(estado, id);
+    const clases = ['nodo', es, rango && 'tiene', n.final && 'final', previo && (rangoDe(estado, previo) ? 'lazo vivo' : 'lazo')].filter(Boolean).join(' ');
+    const dibujo = n.torre
+      ? `<i class="dibujo ${this.partida.iconos.construccion(n.torre)}"></i>`
+      : simbolo(n.icono);
+    const llevas = rangos > 1 ? ` Por rango: tenés ${rango} de ${rangos}.` : '';
+    const pie = es === 'libre' || es === 'caro' ? `data-precio="cristal:${costoNodo(estado, id)}"` : `data-costo="${motivo}"`;
+    return `<button class="${clases}" data-nodo="${id}" data-tip="${n.nombre}|${n.texto}${llevas}" ${pie}><span class="hexa"><span>${dibujo}</span></span><b>${n.nombre}</b><small>${
+      Array.from({ length: rangos }, (_, i) => `<i class="${i < rango ? 'lleno' : ''}"></i>`).join('')}</small></button>`;
+  }
+}

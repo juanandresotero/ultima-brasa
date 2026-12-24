@@ -1,0 +1,57 @@
+import { DIFICULTADES, ENEMIGOS, EXPANSION, MAPA, OLEADAS, RITMO } from '../datos.js';
+import { azar, entero } from './azar.js';
+
+export function sortearBordes(estado) {
+  const libres = [0, 1, 2, 3]; // arriba, derecha, abajo, izquierda
+  estado.bordes = [];
+  for (let i = 0; i < OLEADAS.bordes(estado.noche); i++) {
+    estado.bordes.push(...libres.splice(entero(estado, 0, libres.length - 1), 1));
+  }
+}
+
+export function prepararOleada(estado) {
+  const { noche } = estado;
+  const posibles = Object.entries(ENEMIGOS).filter(([, e]) => e.peso && e.desde <= noche);
+  const cantidad = OLEADAS.base + OLEADAS.porNoche * noche;
+  estado.porAparecer = [];
+  for (let i = 0; i < cantidad; i++) {
+    estado.porAparecer.push(aparicion(estado, sortearTipo(estado, posibles), (i / cantidad) * RITMO.duracionAparicion));
+  }
+  if (estado.modo === 'asedio' ? noche % RITMO.noches === 0 : noche === RITMO.noches) estado.porAparecer.push(aparicion(estado, 'jefe', RITMO.duracionAparicion));
+}
+
+function aparicion(estado, tipo, espera) {
+  return { tipo, borde: estado.bordes[entero(estado, 0, estado.bordes.length - 1)], en: estado.tiempo + espera };
+}
+
+function sortearTipo(estado, posibles) {
+  let n = azar(estado) * posibles.reduce((s, [, e]) => s + e.peso, 0);
+  for (const [tipo, e] of posibles) if ((n -= e.peso) <= 0) return tipo;
+  return posibles[0][0];
+}
+
+export function aparecer(estado) {
+  const listos = estado.porAparecer.filter((a) => a.en <= estado.tiempo);
+  if (!listos.length) return;
+  estado.porAparecer = estado.porAparecer.filter((a) => a.en > estado.tiempo);
+  const fin = MAPA.lado - 1;
+  for (const { tipo, borde } of listos) {
+    const p = entero(estado, 6, fin - 6);
+    const [x, y] = [[p, 0], [fin, p], [p, fin], [0, p]][borde];
+    crearEnemigo(estado, tipo, x, y);
+  }
+}
+
+export function crearEnemigo(estado, tipo, x, y, nivel = estado.noche) {
+  const expansion = estado.modo === 'expansion';
+  const duro = DIFICULTADES[estado.dificultad].enemigos;
+  const vida = duro * ENEMIGOS[tipo].vida * (1 + (expansion ? EXPANSION.peligro.vidaPorNivel : OLEADAS.vidaPorNoche) * (nivel - 1));
+  const e = {
+    id: estado.proximoId++, tipo, x, y, antesX: x, antesY: y, vida, vidaMax: vida, nivel,
+    fuerza: duro * (expansion ? 1 + EXPANSION.peligro.danioPorNivel * (nivel - 1) : 1), nido: null,
+    golpeEn: 0, frenado: 0, frenadoHasta: 0, fragil: 0, quietoHasta: 0, veneno: null,
+    llamaEn: estado.tiempo + (ENEMIGOS[tipo].cadaCuanto ?? 0),
+  };
+  estado.enemigos.push(e);
+  return e;
+}

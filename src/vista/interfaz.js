@@ -1,0 +1,569 @@
+import { BIOMAS, CATEGORIAS, CONSTRUCCIONES, EXPANSION, EXPERIENCIA, HALLAZGOS, habilidadesTipo, HEROE, MASCOTA, MEJORAS, MISIONES, MUTACIONES, PODERES, RITMO } from '../datos.js';
+import { atributos, habilidadesDe } from '../reglas/atributos.js';
+import { furia } from '../reglas/enemigos.js';
+import { atributosHeroe, comoSeAprende, evolucion, evolucionTrabada, paraSubirHeroe, poderesDe } from '../reglas/heroe.js';
+import { construccionEn, dentro, meteoritoEn, porId, tope, yacimientoEn } from '../reglas/estado.js';
+import { iluminada } from '../reglas/luz.js';
+import { cruzoPortal } from '../reglas/final.js';
+import { TACTIL } from './tactil.js';
+import { objetivo } from '../reglas/misiones.js';
+import { estadoNodo, nodosDe } from '../reglas/arbol.js';
+import { paraSubir } from '../reglas/experiencia.js';
+import { aceptaMejora, aceptaMutacion, alcanza, costoConstruir, costoMejora, costoEn, costoReparar, reemplaza } from '../reglas/ordenes.js';
+import { perfil } from './perfil.js';
+import { Personaje } from './personaje.js';
+import { PantallaArbol } from './arbol.js';
+
+const $ = (id) => document.getElementById(id);
+const RECURSOS = { madera: 'Madera', piedra: 'Piedra', hierro: 'Hierro', cristal: 'Cristal' };
+const BORDES = ['norte', 'este', 'sur', 'oeste'];
+const ATRIBUTOS = {
+  fuerza: ['Fuerza', (c) => (c.recurso ? '+15 % de producción' : '+15 % de daño')],
+  defensa: ['Defensa', () => '-1 por golpe recibido'],
+  vida: ['Vida', () => '+20 % de vida'],
+  escudo: ['Escudo', () => '+25, se recarga solo'],
+};
+const DURA_NOTICIA = 8000;
+const MISION_GRANDE = 9000; // milisegundos que una misión nueva se muestra completa
+const DURA_CHARLA = 18000;
+const ESPERA_AVISO_LUZ = 10000;
+const CADA_CUANTO_CONTAR = 500; // milisegundos entre recuentos de minas
+const redondo = (n) => Math.max(0, Math.ceil(n - 1e-6));
+
+function htmlCosto(estado, costo) {
+  const partes = Object.entries(costo).filter(([, n]) => n > 0);
+  return `<span class="costo">${partes.map(([r, n]) =>
+    `<span class="${estado.recursos[r] < n ? 'falta' : ''}"><i class="punto ${r}"></i>${n}</span>`).join('')}</span>`;
+}
+
+/** Botones y paneles en HTML. Lee el estado y manda órdenes; nunca lo modifica. */
+export class Interfaz {
+  constructor(partida) {
+    this.partida = partida;
+    this.htmlPrevio = new Map();
+    this.minas = {};
+    this.contadoEn = 0;
+    this.arbol = new PantallaArbol(partida, (id, contenido) => this.html(id, contenido));
+    this.personaje = new Personaje(partida, (id, contenido) => this.html(id, contenido));
+    $('tiempo').onclick = (e) => {
+      const b = e.target.closest('[data-velocidad]');
+      if (b) partida.cambiarVelocidad(Number(b.dataset.velocidad));
+    };
+    document.addEventListener('pointerover', (e) => this.senialar(e.target.closest('[data-tip]')));
+    document.addEventListener('keydown', () => this.senialar(null));
+    // Con el dedo no hay "salir de encima": el cartelito se va solo.
+    document.addEventListener('pointerup', (e) => {
+      if (e.pointerType !== 'touch') return;
+      clearTimeout(this.pistaSeVa);
+      this.pistaSeVa = setTimeout(() => this.senialar(null), 1800);
+    });
+    $('ir-menu').onclick = () => partida.irAlMenu();
+    $('guardar').onclick = () => partida.guardarAhora(true);
+    $('construir').onclick = (e) => {
+      const obra = e.target.closest('[data-obra]');
+      if (obra) partida.elegirObra(obra.dataset.obra);
+    };
+    $('reparar').onclick = () => partida.ordenar({ tipo: 'repararTodo' });
+    $('adelantar').onclick = () => partida.ordenar({ tipo: 'adelantar' });
+    $('habilidades').onclick = () => partida.irAPendiente();
+    $('ocultar').onclick = () => this.ocultar();
+    $('vender').onclick = () => partida.alternarVenta();
+    $('ver-arbol').onclick = () => this.alternarArbol();
+    $('arbol').onclick = (e) => {
+      if (e.target.closest('.cerrar')) this.alternarArbol();
+    };
+    $('heroe-poderes').onclick = (e) => {
+      const poder = e.target.closest('[data-poder]');
+      if (poder) partida.ordenar({ tipo: 'poder', id: poder.dataset.poder });
+    };
+    $('mision').onclick = () => {
+      const meta = objetivo(partida.estado);
+      if (meta) partida.mirar(meta);
+    };
+    $('heroe-auto').onclick = () => partida.ordenar({ tipo: 'automatico' });
+    $('cambiar-camara').onclick = () => partida.cambiarCamara();
+    $('abrir-viaje').onclick = () => partida.viaje.alternar();
+    $('dialogo').onclick = () => this.callar();
+    $('panel').onclick = (e) => this.clicPanel(e.target.closest('[data-orden]'));
+    // Así la barra espaciadora pausa, en vez de repetir el último botón tocado.
+    document.addEventListener('click', (e) => e.target.closest('button')?.blur());
+  }
+
+  get cartelAbierto() {
+    return !$('cartel').hidden;
+  }
+
+  /** Cartelito con nombre, explicación y costo de lo que está bajo el mouse. `data-tip`: "título|texto". */
+  senialar(elemento) {
+    this.senialado = elemento;
+    $('pista').hidden = !elemento;
+    if (!elemento) return;
+    const [titulo, texto = ''] = elemento.dataset.tip.split('|');
+    this.html('pista-titulo', titulo);
+    this.html('pista-texto', texto);
+    this.precioPista();
+    const dibujo = elemento.dataset.obra && elemento.querySelector('.dibujo');
+    $('pista-dibujo').hidden = !dibujo;
+    if (dibujo) $('pista-dibujo').className = dibujo.className;
+    $('pista').dataset.grupo = elemento.closest('.categoria')?.classList[1] ?? '';
+    const r = elemento.getBoundingClientRect();
+    const p = $('pista').getBoundingClientRect();
+    const x = Math.min(innerWidth - p.width - 10, Math.max(10, r.left + r.width / 2 - p.width / 2));
+    const y = r.top - p.height - 10;
+    // En el panel del héroe va al costado y en el árbol arriba a la derecha, para no taparlos.
+    const arbol = $('arbol').getBoundingClientRect();
+    const [px, py] = elemento.closest('#heroe') ? [$('heroe').getBoundingClientRect().right + 14, r.top - 12]
+      : elemento.closest('#arbol') ? [arbol.right - p.width - 56, arbol.top + 4]
+        : [x, y > 0 ? y : r.bottom + 10];
+    $('pista').style.transform = `translate(${Math.round(px)}px, ${Math.round(py)}px)`;
+  }
+
+  precioPista() {
+    const { precio, costo = '' } = this.senialado.dataset;
+    this.html('pista-precio', precio ? htmlCosto(this.partida.estado, Object.fromEntries(precio.split(',').map((p) => p.split(':')).map(([r, n]) => [r, Number(n)]))) : costo);
+  }
+
+  /** Los botones se vuelven a dibujar cuando cambian: el cartelito pasa al nuevo sin desaparecer, y su precio se mantiene al día. */
+  cuidarPista() {
+    if (!this.senialado) return;
+    if (this.senialado.isConnected) return this.precioPista();
+    const nombre = (e) => e.dataset.tip.split('|')[0];
+    this.senialar([...document.querySelectorAll('[data-tip]')].find((e) => nombre(e) === nombre(this.senialado)) ?? null);
+  }
+
+  get hayPanel() {
+    return ['arbol', 'personaje', 'viaje', 'panel'].some((id) => !$(id).hidden);
+  }
+
+  cerrarPaneles() {
+    this.alternarArbol(false);
+    this.personaje.alternar(false);
+    this.partida.viaje.alternar(false);
+    this.partida.elegida = null;
+    $('panel').hidden = true;
+  }
+
+  /** Deja la pantalla solo para el juego. */
+  ocultar(si = !document.body.classList.contains('limpio')) {
+    document.body.classList.toggle('limpio', si);
+    $('ocultar').textContent = si ? 'Mostrar' : 'Ocultar';
+    this.senialar(null);
+  }
+
+  alternarArbol(abrir = $('arbol').hidden) {
+    $('arbol').hidden = !abrir;
+    if (abrir) this.personaje.alternar(false);
+    this.senialar(null);
+    if (abrir) this.partida.soltar(); // el árbol y el panel de una construcción no entran juntos
+  }
+
+  // Solo toca la página si algo cambió: así no se pierden clics por redibujar.
+  html(id, contenido) {
+    if (this.htmlPrevio.get(id) === contenido) return;
+    this.htmlPrevio.set(id, contenido);
+    $(id).innerHTML = contenido;
+  }
+
+  clicPanel(boton) {
+    if (!boton) return;
+    const { orden, atributo, nivel, habilidad, mutacion } = boton.dataset;
+    if (orden === 'solapa') this.solapa = boton.dataset.solapa;
+    else if (orden === 'cerrar') this.partida.soltar();
+    else this.partida.ordenar({ tipo: orden, id: this.partida.elegida, atributo, nivel: Number(nivel), habilidad, mutacion });
+  }
+
+  avisar(texto, bueno = false) {
+    $('aviso').textContent = texto;
+    $('aviso').classList.toggle('bien', bueno);
+    $('aviso').classList.add('ver');
+    clearTimeout(this.reloj);
+    this.reloj = setTimeout(() => $('aviso').classList.remove('ver'), 1800);
+  }
+
+  /** Tarjeta que se queda unos segundos a la izquierda. */
+  noticia(titulo, texto, { relato, mal } = {}) {
+    const caja = document.createElement('div');
+    caja.className = `noticia placa${mal ? ' mal' : ''}`;
+    for (const [etiqueta, contenido] of [['b', titulo], ['span', texto], ['i', relato]]) {
+      if (contenido) caja.appendChild(Object.assign(document.createElement(etiqueta), { textContent: contenido }));
+    }
+    $('noticias').prepend(caja); // la nueva arriba: si no entran todas, se corta la más vieja
+    while ($('noticias').children.length > 4) $('noticias').lastChild.remove();
+    setTimeout(() => caja.remove(), relato ? DURA_NOTICIA * 1.6 : DURA_NOTICIA);
+  }
+
+  /** Alguien le habla a la persona: recuadro al centro, bien visible. */
+  hablar(quien, texto) {
+    $('dialogo-cara').className = `dibujo ${this.partida.iconos.heroe(this.partida.estado.heroe)}`;
+    $('dialogo-quien').textContent = quien;
+    $('dialogo-texto').textContent = texto;
+    $('dialogo').hidden = false;
+    clearTimeout(this.charla);
+    this.charla = setTimeout(() => this.callar(), DURA_CHARLA);
+  }
+
+  callar() {
+    $('dialogo').hidden = true;
+  }
+
+  contar(eventos, estado) {
+    if (eventos.some((e) => e.tipo === 'renace')) this.noticia('Segunda brasa', 'El Núcleo cayó y volvió a encenderse. No va a pasar otra vez.', { mal: true });
+    if (estado.modo !== 'expansion') return;
+    const despiertan = eventos.filter((e) => e.tipo === 'despertar');
+    if (despiertan.length) {
+      const total = despiertan.reduce((n, e) => n + e.cantidad, 0);
+      const jefe = despiertan.some((e) => e.jefe);
+      this.noticia(jefe ? 'Despertaste a un guardián' : 'Algo despertó', `${total} criaturas vienen hacia tu luz.`, { mal: true });
+    }
+    for (const e of eventos) {
+      if (e.tipo === 'hallazgo') this.noticia(`Encontraste: ${HALLAZGOS[e.que].nombre}`, `${HALLAZGOS[e.que].texto} Te dio: ${e.texto}.`, { relato: e.relato });
+      else if (e.tipo === 'hoguera') this.noticia('Hoguera encendida', `Vuelve la luz a la región: ${BIOMAS[e.bioma].nombre}. Ganaste ${EXPANSION.hogueras.fragmentos} fragmento para mutar.`);
+      else if (e.tipo === 'heroeLibre') this.noticia('Liberaste al héroe', 'Movelo con WASD: la cámara lo sigue. Su ki es su fuerza y su luz; en la oscuridad lo va perdiendo. Pega solo con la espada y tira poderes con Q. Con la I ves su equipo, y con la G decide solo cuándo usar los poderes.');
+      else if (e.tipo === 'pideMascota') this.hablar('El héroe', `Gracias por soltarme. Pero no estoy completo: me falta ${MASCOTA.nombre}, mi guardiana, un zorro de fuego. Nos separaron cuando me atraparon. Puedo sentir dónde está: te la marqué en el mapa. Llevame hasta ella.`);
+      else if (e.tipo === 'mascotaLibre') this.hablar('El héroe', `¡${MASCOTA.nombre}! Sabía que seguías viva. Ahora viene con nosotros: cuando me veas perdiendo una pelea, ella me va a dar fuerza. Llevemos la luz hasta una hoguera.`);
+      else if (e.tipo === 'mision' && e.numero === 4) this.hablar('El héroe', 'Con esa hoguera la oscuridad se asustó: puso una piedra negra para sostenerse. Te la marqué. Solo yo puedo romperla, pero cuando se rompa van a venir de todos lados, a la piedra y a la base. Preparate antes de llevarme.');
+      else if (e.tipo === 'mision' && e.numero === 5) this.hablar('El héroe', 'Se rompió. Ya nada la sostiene. Encendamos todas las hogueras.');
+      else if (e.tipo === 'portal') this.hablar('El héroe', 'Todas arden… y se abrió algo al lado de la última. Un portal. No se cierra. Creo que me está esperando a mí: llevame.');
+      else if (e.tipo === 'portalCruzado') this.hablar('El héroe', 'Es el mismo mundo, pero ahora lo veo con mis ojos. Puedo viajar entre tus luces con la M. Siento tres lágrimas de sol escondidas, y cofres que desde arriba no se veían. Con la B volvés a ver desde el cielo.');
+      else if (e.tipo === 'guardia') this.noticia('La lágrima tiene guardia', 'Salieron de la oscuridad. ¡Cubrite!', { mal: true });
+      else if (e.tipo === 'lagrima') this.noticia('Lágrima de sol', e.faltan ? `Está tibia. Faltan ${e.faltan}.` : 'Ya tenés las tres. Algo se despertó muy lejos.');
+      else if (e.tipo === 'cofre') this.noticia('Abriste un cofre', `${e.texto}.`);
+      else if (e.tipo === 'ellaEspera') this.hablar('El héroe', 'Ella ya sabe que vamos. Los disparos se frenan con el escudo o con un muro. Pero cuando su ojo se ponga rojo, el escudo no alcanza: hay que estar detrás de algo. Y llevemos faroles, que su lugar es pura oscuridad.');
+      else if (e.tipo === 'ellaDespierta') this.noticia('Ella abrió los ojos', 'Si te alejás mucho, se cura.', { mal: true });
+      else if (e.tipo === 'ellaLlama') this.noticia('Ella llamó a los suyos', 'Vienen a defenderla.', { mal: true });
+      else if (e.tipo === 'oleadaPiedra') this.hablar('El héroe', `¡La piedra se vengó! ${e.cantidad} criaturas vienen de todos lados, a la vez. ¡Aguantemos!`);
+      else if (e.tipo === 'piedraAviso') this.noticia('La piedra tiembla', 'Los que estaban cerca vienen a defenderla.', { mal: true });
+      else if (e.tipo === 'piedraRota') this.noticia('Rompiste la piedra oscura', `Te dio: ${e.texto}.`);
+      else if (e.tipo === 'heroeCae') this.noticia('Tu héroe cayó', `${e.bolsa ? 'Su equipo quedó donde cayó: vas a tener que ir a buscarlo. ' : ''}Conserva su nivel y vuelve al Núcleo en ${HEROE.revive} segundos.`, { mal: true });
+      else if (e.tipo === 'heroeVuelve') this.noticia('Tu héroe volvió', 'Está de nuevo junto al Núcleo.');
+      else if (e.tipo === 'bolsa') this.noticia('Recuperaste tu equipo', 'El héroe volvió a ponerse lo que había perdido.');
+      else if (e.tipo === 'nivelHeroe' && e.evolucion) this.noticia(`Tu héroe evolucionó: ${e.evolucion}`, 'Es más fuerte, y se le nota.');
+      else if (e.tipo === 'poderNuevo') {
+        const p = PODERES[e.id];
+        this.noticia(`La brasa le enseñó: ${p.nombre}`, `Poder nuevo con la tecla ${p.tecla.toUpperCase()}. ${p.texto}`);
+        this.hablar('El héroe', `Esta brasa me enseñó algo: ${p.nombre}. Usalo con la tecla ${p.tecla.toUpperCase()}. ${p.texto}`);
+      }
+      else if (e.tipo === 'agotada') this.noticia('Veta agotada', 'Esa mina dorada ya dio todo.');
+      else if (e.tipo === 'meteorito') this.noticia('Cayó un meteorito', e.cerca ? 'Dentro de tu luz: tocalo para recogerlo.' : 'Lejos, en la oscuridad. Va a quedar ahí hasta que llegues con tu luz.');
+      else if (e.tipo === 'regreso') this.noticia('La oscuridad recuperó una zona', `${e.cantidad} criaturas volvieron a su lugar.`, { mal: true });
+      else if (e.tipo === 'destruida' && CONSTRUCCIONES[e.que].luz && performance.now() - (this.avisoLuz ?? -Infinity) > ESPERA_AVISO_LUZ) {
+        this.avisoLuz = performance.now(); // en una pelea grande caen varias: con un aviso alcanza
+        this.noticia('Perdiste una luz', 'Esa zona quedó a oscuras. Si no volvés pronto, la van a ocupar de nuevo.', { mal: true });
+      }
+      else if (e.tipo === 'nivel') {
+        const c = porId(estado, e.id);
+        if (c && EXPERIENCIA.nivelesHabilidad.includes(e.nivel)) this.noticia(`${CONSTRUCCIONES[c.tipo].nombre}: nivel ${e.nivel}`, 'Hay una habilidad para elegir. Vale para todas las de su tipo.');
+      }
+    }
+  }
+
+  cartel(titulo, texto, boton) {
+    $('cartel-titulo').textContent = titulo;
+    $('cartel-texto').innerHTML = texto;
+    $('cartel-boton').textContent = boton;
+    $('cartel').hidden = false;
+    $('cartel-boton').onclick = () => {
+      $('cartel').hidden = true;
+      this.partida.empezar({ modo: this.partida.estado.modo });
+    };
+    $('cartel-menu').onclick = () => {
+      $('cartel').hidden = true;
+      this.partida.irAlMenu();
+    };
+  }
+
+  fin(estado) {
+    const gano = estado.fase === 'victoria';
+    const mejor = Math.max(...estado.construcciones.map((c) => c.progreso.nivel), 1);
+    this.cartel(gano ? (estado.modo === 'expansion' ? 'Volvió el sol' : 'La brasa sigue viva') : 'La brasa se apagó', `
+      <p>${this.resumen(estado, gano)}</p>
+      <p>Enemigos vencidos: ${estado.bajas}. Nivel más alto: ${mejor}.</p>
+      <p>Semilla de este mundo: ${estado.semilla}.</p>
+      <p>Brasas ganadas en esta sesión: ${this.partida.ganadas}. Tenés ${perfil.brasas} para la tienda.</p>`, 'Jugar de nuevo');
+  }
+
+  resumen(estado, gano) {
+    const minutos = Math.round(estado.tiempo / 60);
+    if (estado.modo === 'asedio') return `Aguantaste ${estado.noche - 1} noches. Tu récord: ${perfil.record}.`;
+    if (estado.modo === 'oleadas') return gano ? `Aguantaste las ${RITMO.noches} noches.` : `El Núcleo cayó en la noche ${estado.noche}.`;
+    if (gano) return `Venciste a Ella después de ${minutos} minutos. El sol se vuelve a prender, despacio, como una brasa que alguien sopla.`;
+    return `Encendiste ${estado.hogueras.filter((h) => h.encendida).length} de ${estado.hogueras.length} hogueras en ${minutos} minutos.`;
+  }
+
+  actualizar() {
+    const { estado, velocidad } = this.partida;
+    const expansion = estado.modo === 'expansion';
+    document.body.classList.toggle('noche', estado.fase === 'noche' || (expansion && estado.enemigos.some((e) => !e.dormida)));
+    this.barra(estado);
+    this.menu(estado);
+    this.panel(estado);
+    this.arbol.actualizar(estado);
+    this.heroe(estado);
+    this.partida.viaje.actualizar(estado);
+    this.personaje.actualizar(estado);
+    this.mision(estado);
+    this.html('consejo', this.cartelAbierto ? '' : this.consejo(estado));
+    for (const b of $('tiempo').children) b.classList.toggle('activo', Number(b.dataset.velocidad) === velocidad);
+    this.cuidarPista();
+  }
+
+  /** Cuánto rinde cada recurso por minuto y con cuántas minas. Se recuenta dos veces por segundo. */
+  contarMinas(estado) {
+    if (performance.now() - this.contadoEn < CADA_CUANTO_CONTAR && this.contadoDe === estado) return;
+    this.contadoEn = performance.now();
+    this.contadoDe = estado;
+    this.minas = Object.fromEntries(Object.keys(RECURSOS).map((r) => [r, { ritmo: 0, cantidad: 0 }]));
+    for (const c of estado.construcciones) {
+      if (!c.recurso || !iluminada(estado, c.x, c.y)) continue;
+      const rica = yacimientoEn(estado, c.x, c.y)?.queda > 0;
+      this.minas[c.recurso].ritmo += atributos(c).produccion * (rica ? EXPANSION.vetaRica.factor : 1);
+      this.minas[c.recurso].cantidad++;
+    }
+  }
+
+  barra(estado) {
+    this.contarMinas(estado);
+    const lugar = tope(estado);
+    const recursos = Object.entries(RECURSOS).map(([r, nombre]) => {
+      const lleno = estado.recursos[r] >= lugar;
+      const { ritmo, cantidad } = this.minas[r];
+      const detalle = lleno ? `lleno: entran ${lugar}` : cantidad ? `+${Math.round(ritmo * 60)}/min, ${cantidad} ${cantidad === 1 ? 'mina' : 'minas'}` : 'sin minas';
+      return `<span class="recurso${lleno ? ' lleno' : cantidad ? '' : ' parado'}" data-tip="${nombre}|${lugar < Infinity ? `Entran ${lugar}. Los depósitos y las hogueras suman lugar. Si se llena, las minas esperan.` : 'Sale de las minas.'}"><i class="punto ${r}"></i><b>${Math.floor(estado.recursos[r])}</b><span>${nombre}</span><small>${detalle}</small></span>`;
+    }).join('');
+    this.html('recursos', recursos);
+    const dia = estado.fase === 'dia';
+    if (estado.modo === 'expansion') {
+      const { hogueras } = estado;
+      const enemigos = estado.enemigos.filter((e) => !e.dormida);
+      const arden = hogueras.filter((h) => h.encendida).length;
+      this.html('fase', `Hogueras ${arden} de ${hogueras.length}`);
+      this.html('llamas', hogueras.map((_, i) => `<i class="${i < arden ? 'arde' : ''}"></i>`).join(''));
+      this.html('detalle', enemigos.length ? `${enemigos.length} enemigos afuera` : estado.acechan ? `Acechan ${estado.acechan} cerca de tu luz` : 'La oscuridad espera');
+    } else {
+      this.html('llamas', '');
+      const quedan = estado.enemigos.length + estado.porAparecer.length;
+      const total = estado.modo === 'asedio' ? '' : ` de ${RITMO.noches}`;
+      this.html('fase', dia ? `Día ${estado.noche}: ${redondo(estado.restante)} s` : `Noche ${estado.noche}${total}`);
+      this.html('detalle', dia ? `Atacan desde: ${estado.bordes.map((b) => BORDES[b]).join(', ')}` : `Quedan ${quedan} enemigos${furia(estado) > 1 ? ' y están furiosos' : ''}`);
+    }
+    const { nucleo } = estado;
+    const sano = nucleo.vida / atributos(nucleo).vidaMax;
+    $('nucleo-vida').style.strokeDasharray = `${sano * 100} 100`;
+    $('nucleo').classList.toggle('peligro', sano < 0.35);
+    this.html('nucleo-num', `${redondo(nucleo.vida)}`);
+    this.html('extras', `<span data-tip="Brasas|Se ganan jugando y se gastan en la tienda del menú."><i class="punto brasas"></i><b>${perfil.brasas}</b> brasas</span>${
+      estado.fragmentos ? `<span data-tip="Fragmentos|Tocá una construcción para mutarla."><i class="punto fragmento"></i><b>${estado.fragmentos}</b> ${estado.fragmentos === 1 ? 'fragmento' : 'fragmentos'}</span>` : ''}`);
+  }
+
+  menu(estado) {
+    const { obras } = this.partida;
+    this.html('construir', Object.entries(CATEGORIAS).map(([id, { nombre, familias }]) => {
+      const suyas = obras.filter((t) => familias.includes(CONSTRUCCIONES[t].familia));
+      if (!suyas.length) return '';
+      return `<section class="categoria ${id}"><h4 aria-label="${nombre}" data-tip="${nombre}"></h4>${
+        suyas.map((t) => this.botonObra(estado, t, obras.indexOf(t))).join('')}</section>`;
+    }).join(''));
+    const dia = estado.fase === 'dia';
+    $('vender').classList.toggle('activo', this.partida.vendiendo);
+        $('adelantar').hidden = estado.modo === 'expansion';
+    $('adelantar').disabled = !dia;
+    this.html('adelantar', dia ? `<b>+${redondo(estado.restante)}</b>` : '');
+    const progresos = new Set(estado.construcciones.map((c) => c.progreso));
+    const pendientes = [...progresos].reduce((n, p) => n + p.pendientes.length, 0);
+    $('habilidades').hidden = !pendientes;
+    this.html('habilidades', `<b>${pendientes}</b>`);
+    const hay = nodosDe(estado).some((id) => estadoNodo(estado, id).es === 'libre');
+    $('ver-arbol').classList.toggle('hay', hay);
+    this.html('ver-arbol', hay ? '<b>+</b>' : '');
+  }
+
+  botonObra(estado, t, i) {
+    const { nombre, texto } = CONSTRUCCIONES[t];
+    const costo = costoConstruir(estado, t);
+    const nivel = estado.progresos[t]?.nivel ?? 1;
+    const clases = ['obra', CONSTRUCCIONES[t].familia === 'muro' && 'ladrillo', !alcanza(estado, costo) && 'caro', this.partida.obra === t && 'activo'].filter(Boolean).join(' ');
+    const precio = Object.entries(costo).filter(([, n]) => n > 0).map(([r, n]) => `${r}:${n}`).join();
+    return `<button class="${clases}" data-obra="${t}" aria-label="${nombre}" data-tip="${nombre}|${texto}" data-precio="${precio}"><i class="dibujo ${
+      this.partida.iconos.construccion(t, { nivel })}"></i>${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ''}</button>`;
+  }
+
+  /** Tecla que construye algo, para nombrarla en los consejos. */
+  tecla(tipo) {
+    return (this.partida.obras.indexOf(tipo) + 1) % 10;
+  }
+
+  consejo(estado) {
+    const { obra, vendiendo } = this.partida;
+    if (vendiendo) return 'Vendiendo: tocá una construcción o arrastrá por encima de varias. Te devuelve la mitad del costo. X, Esc o clic derecho para terminar.';
+    if (obra) {
+      const p = this.partida.cursor;
+      const viejo = p && reemplaza(estado, obra, p.x, p.y);
+      if (viejo) {
+        const partes = Object.entries(costoEn(estado, obra, p.x, p.y)).filter(([, n]) => n);
+        const lista = (signo) => partes.filter(([, n]) => n * signo > 0).map(([r, n]) => `${Math.abs(n)} de ${r}`).join(', ');
+        const [paga, vuelve] = [lista(1), lista(-1)];
+        return `Reemplaza: ${CONSTRUCCIONES[viejo.tipo].nombre} por ${CONSTRUCCIONES[obra].nombre}.${paga ? ` Pagás ${paga}.` : ''}${vuelve ? ` Te vuelve ${vuelve}.` : ''}`;
+      }
+      return `${CONSTRUCCIONES[obra].texto} Clic derecho o Esc para soltar.`;
+    }
+    const info = this.bajoElCursor(estado);
+    if (info) return info;
+    const cuantas = (condicion) => estado.construcciones.filter((c) => condicion(CONSTRUCCIONES[c.tipo], c)).length;
+    if (estado.noche > 2 || estado.tiempo > 600) return '';
+    if (!cuantas((t) => t.familia === 'mina')) return `Empezá con una mina (${this.tecla('mina')}) sobre los árboles más cercanos.`;
+    if (!cuantas((t, c) => c.recurso === 'piedra')) return 'Ahora, una mina sobre las rocas.';
+    if (estado.modo === 'expansion') {
+      if (cuantas((t) => t.torre) < 3) return 'Elegí un borde de la luz y poné unas 3 torres ahí.';
+      if (!cuantas((t) => t.familia === 'farol')) return `Cuando te sientas listo, poné un farol (${this.tecla('farol')}) en ese borde. Pasá el mouse sobre lo que veas para saber qué es.`;
+      return '';
+    }
+    if (!cuantas((t) => t.torre)) return 'Las flechas rojas muestran por dónde atacan. Poné torres de ese lado.';
+    if (estado.noche === 2 && !cuantas((t, c) => c.recurso === 'cristal')) return 'Buscá cristales lejos del Núcleo: sirven para el árbol de mejoras y para mejorar torres.';
+    return '';
+  }
+
+  /** Qué es lo que hay bajo el mouse y para qué sirve. */
+  bajoElCursor(estado) {
+    const p = estado.heroe?.primera ? null : this.partida.cursor;
+    if (!p || !dentro(estado, p.x, p.y)) return '';
+    const { x, y } = p;
+    const aca = (s) => s.x === x && s.y === y;
+    const conLuz = iluminada(estado, x, y);
+    if (estado.bolsas.some(aca)) return 'El equipo de tu héroe: llevalo hasta acá para recuperarlo.';
+    if (estado.heroe?.cautivo && aca(estado.heroe)) return 'Alguien está atado ahí. Llevá la luz de tu base hasta él y vencé a sus guardias para liberarlo.';
+    if (meteoritoEn(estado, x, y)) return conLuz ? 'Meteorito: tocalo para recoger lo que trajo.' : 'Meteorito: acercá la luz con un farol para poder recogerlo.';
+    const piedra = estado.piedra;
+    if (piedra && !piedra.rota && aca(piedra)) return piedra.golpeada ? 'La piedra oscura: acercá al héroe para seguir pegándole.' : 'La piedra oscura: si el héroe se acerca, le pega. Cuando se rompa va a venir una gran oleada.';
+    const m = estado.mascota;
+    if (m?.anunciada && !m.libre && aca(m)) return `${MASCOTA.nombre}, la guardiana del héroe: acercalo hasta ella.`;
+    const hoguera = estado.hogueras?.find(aca);
+    if (hoguera) return hoguera.encendida ? 'Hoguera encendida: ilumina una zona grande y cuenta para ganar.' : 'Hoguera apagada: iluminala y vencé a su guardián para encenderla.';
+    if (estado.portal && aca(estado.portal)) return cruzoPortal(estado) ? 'El portal: siempre se puede viajar hasta acá.' : 'El portal: llevá al héroe para cruzarlo.';
+    if (estado.lagrimas?.some((l) => !l.tomada && aca(l))) return 'Una lágrima de sol. Desde arriba no se puede tomar: hay que verla con los ojos del héroe (B).';
+    const h = estado.hallazgos?.find(aca);
+    if (h?.visto) return `${HALLAZGOS[h.que].nombre}: ${HALLAZGOS[h.que].texto} Te dio: ${h.texto}.`;
+    if (h && this.partida.capas.oscuridad.destellos.includes(h)) return 'Algo brilla ahí. Acercá la luz para descubrir qué es.';
+    const v = conLuz && !construccionEn(estado, x, y) && yacimientoEn(estado, x, y);
+    if (!v) return '';
+    return v.queda
+      ? `Veta rica de ${v.tipo}: rinde ${EXPANSION.vetaRica.factor} veces más, pero se agota. Le quedan ${Math.ceil(v.queda)}.`
+      : `Yacimiento de ${v.tipo}: poné una mina encima. No se agota.`;
+  }
+
+  mision(estado) {
+    const m = MISIONES[estado.mision - 1];
+    $('mision').hidden = !m;
+    // Completa cuando es nueva; después queda en un renglón para no tapar el juego.
+    if (this.misionVista !== estado.mision) {
+      this.misionVista = estado.mision;
+      this.misionHasta = performance.now() + MISION_GRANDE;
+    }
+    $('mision').classList.toggle('grande', performance.now() < this.misionHasta);
+    if (m) $('mision').dataset.tip = `${m.nombre}|${m.texto} Tocá para ver dónde es.`;
+    if (m) this.html('mision', `<em>Misión ${estado.mision} de ${MISIONES.length}</em><b>${m.nombre}</b><small>${m.texto}</small>`);
+  }
+
+  heroe(estado) {
+    const h = estado.heroe;
+    $('heroe').hidden = !h || h.cautivo;
+    if (!h || h.cautivo) return;
+    const a = atributosHeroe(h);
+    const caido = h.muertoHasta ? Math.ceil(h.muertoHasta - estado.tiempo) : 0;
+    const medir = (id, valor, max) => { $(id).style.width = `${caido ? 0 : Math.max(0, Math.min(100, (valor / max) * 100))}%`; };
+    medir('h-vida', h.vida, a.vidaMax);
+    medir('h-ki', h.ki, a.kiMax);
+    medir('h-exp', h.puntos, paraSubirHeroe(h));
+    $('heroe').classList.toggle('caido', caido > 0);
+    $('heroe-auto').classList.toggle('activo', Boolean(h.auto));
+    this.html('heroe-nombre', evolucion(h).nombre);
+    this.html('heroe-nivel', `${h.nivel}`);
+    $('heroe-foto').className = `dibujo ${this.partida.iconos.heroe(h)}`;
+    $('heroe-portal').hidden = !cruzoPortal(estado);
+    this.html('cambiar-camara', h.primera ? 'Ver desde arriba' : 'Ver con sus ojos');
+    $('heroe-auto').hidden = Boolean(h.primera) || !h.brasas;
+    const mios = poderesDe(h);
+    this.html('heroe-poderes', Object.keys(PODERES).map((poder) => {
+      const p = PODERES[poder];
+      const tecla = TACTIL ? p.nombre.split(' ')[0] : p.tecla.toUpperCase();
+      if (!mios.includes(poder)) return `<button class="falta" data-tip="${p.nombre}|${comoSeAprende(estado, poder)}. ${p.texto}"><b>${tecla}</b></button>`;
+      const espera = Math.ceil((h.listo[poder] ?? 0) - estado.tiempo);
+      const listo = espera <= 0 && h.ki >= p.ki && !caido;
+      return `<button data-poder="${poder}" class="${listo ? 'listo' : 'espera'}" style="--falta: ${Math.max(0, espera / p.espera).toFixed(2)}" data-tip="${p.nombre} (${tecla})|${p.texto}" data-costo="Gasta ${p.ki} de ki"><b>${tecla}</b>${espera > 0 ? `<small>${espera}</small>` : ''}</button>`;
+    }).join(''));
+    const m = estado.mascota;
+    const espera = Math.ceil(m.listaEn - estado.tiempo);
+    const dice = !m.anunciada || !m.libre ? `Le falta su guardiana, ${MASCOTA.nombre}.` : h.animo ? `${MASCOTA.nombre} lo anima: +${Math.round(MASCOTA.fuerza * 100)} % de daño` : espera > 0 ? `${MASCOTA.nombre} descansa ${espera} s` : `${MASCOTA.nombre} lo acompaña.`;
+    $('heroe-mascota').dataset.tip = `${MASCOTA.nombre}|${dice}`;
+    $('heroe-mascota').className = `icono ${!m.libre ? 'falta' : h.animo ? 'anima' : espera > 0 ? 'descansa' : ''}`;
+    this.html('heroe-estado', caido ? `Caído. Vuelve al Núcleo en ${caido} s.` : this.trabado(estado, h));
+  }
+
+  /** Aviso corto cuando ya juntó la experiencia y le falta un logro. */
+  trabado(estado, h) {
+    const e = h.puntos >= paraSubirHeroe(h) && evolucionTrabada(estado, h);
+    return e ? `Para evolucionar: ${e.pide.texto}.` : '';
+  }
+
+  panel(estado) {
+    const c = porId(estado, this.partida.elegida);
+    $('panel').hidden = !c;
+    if (!c) return;
+    if (this.panelDe !== c.id) Object.assign(this, { panelDe: c.id, solapa: null }); // al tocar otra se empieza por la primera
+    const a = atributos(c);
+    const p = c.progreso;
+    this.html('panel', this.htmlPanel(estado, c, a, p));
+    const medir = (id, valor, max) => {
+      if (!$(id)) return;
+      $(id).style.width = `${Math.min(100, (valor / max) * 100)}%`;
+      $(`${id}-num`).textContent = `${redondo(valor)} / ${Math.round(max)}`;
+    };
+    medir('p-vida', c.vida, a.vidaMax);
+    medir('p-escudo', c.escudo, a.escudoMax);
+    medir('p-puntos', Math.floor(p.puntos), paraSubir(p));
+    $('p-reparar').disabled = c.vida >= a.vidaMax;
+    this.html('p-reparar', `Reparar ${c.vida < a.vidaMax ? htmlCosto(estado, costoReparar(estado, c)) : ''}`);
+  }
+
+  htmlPanel(estado, c, a, p) {
+    this.htmlPrevio.delete('p-reparar'); // el botón puede haberse vuelto a crear
+    const { nombre, texto, costo } = CONSTRUCCIONES[c.tipo];
+    const lista = habilidadesTipo(c.tipo);
+    const fila = (id, rotulo, clase = '') =>
+      `<div class="fila"><span>${rotulo}</span><div class="medidor"><i id="${id}" class="${clase}"></i></div><span id="${id}-num"></span></div>`;
+    const datos = [
+      a.danio && [a.danio.toFixed(1), 'daño'],
+      a.cadencia && [a.cadencia.toFixed(1), 'tiros por s'],
+      a.alcance && [a.alcance, 'alcance'],
+      a.produccion && [Math.round(a.produccion * 60), 'por minuto'],
+      a.defensa && [a.defensa, 'defensa'],
+    ].filter(Boolean).map(([n, que]) => `<span><b>${n}</b>${que}</span>`).join('');
+    const opcion = (orden, datos, { nombre: titulo, texto: detalle }, traba = '') => `<button class="opcion" data-orden="${orden}" ${datos} ${traba}>${titulo}<small>${detalle}</small></button>`;
+    const elegir = p.pendientes.map((n) => `<h3>Elegí una, por llegar al nivel ${n}</h3><div class="opciones-panel">${lista[n].map((h) => opcion('elegir', `data-nivel="${n}" data-habilidad="${h.id}"`, h)).join('')}</div>`).join('');
+    const sabidas = [...habilidadesDe(c.tipo, p).map((h) => ['', h]), ...(c.mutacion ? [[' mutada', MUTACIONES[c.mutacion]]] : [])]
+      .map(([clase, h]) => `<div class="sabida${clase}">${h.nombre}<small>${h.texto}</small></div>`).join('');
+    const mejoras = Object.entries(ATRIBUTOS).filter(([k]) => aceptaMejora(c, k)).map(([k, [rotulo, detalle]]) => {
+      const rango = p.mejoras[k];
+      const lleno = rango >= MEJORAS.rangoMax;
+      const precio = costoMejora(c, k);
+      return `<button class="mejora" data-orden="mejorar" data-atributo="${k}" ${lleno || !alcanza(estado, precio) ? 'disabled' : ''}>
+        <span>${rotulo}</span>${lleno ? 'Máx.' : htmlCosto(estado, precio)}<small>${detalle(c)}</small><i class="rango">${Array.from({ length: MEJORAS.rangoMax }, (_, k2) => `<i class="${k2 < rango ? 'si' : ''}"></i>`).join('')}</i></button>`;
+    }).join('');
+    const mutaciones = c.mutacion ? [] : Object.keys(MUTACIONES).filter((m) => aceptaMutacion(c, m));
+    // Cada tema en su solapa: así la ventana entra entera, sin tener que bajar.
+    const solapas = {
+      ...(elegir && { elegir: ['Elegir', elegir] }),
+      datos: ['Datos', `${datos ? `<div class="datos">${datos}</div>` : ''}${a.escudoMax ? fila('p-escudo', 'Escudo', 'escudo') : ''}${
+        !lista ? '' : p.nivel >= EXPERIENCIA.nivelMax ? '<p>Llegó al nivel máximo.</p>' : fila('p-puntos', 'Exp.', 'puntos')}${sabidas}`],
+      mejorar: ['Mejorar', `<p>Se paga con cristal${p.compartido ? ' y vale para todas las de este tipo' : ''}.</p><div class="mejoras">${mejoras}</div>`],
+      ...(mutaciones.length && { mutar: ['Mutar', `<p>Cambia solo esta. ${estado.fragmentos ? `Tenés ${estado.fragmentos} ${estado.fragmentos === 1 ? 'fragmento' : 'fragmentos'}.` : 'Te falta un fragmento de meteorito.'}</p><div class="opciones-panel">${
+        mutaciones.map((m) => opcion('mutar', `data-mutacion="${m}"`, MUTACIONES[m], estado.fragmentos ? '' : 'disabled')).join('')}</div>`] }),
+    };
+    const activa = solapas[this.solapa] ? this.solapa : Object.keys(solapas)[0];
+    return `<button class="cerrar" data-orden="cerrar" aria-label="Cerrar">x</button>
+      <header><i class="dibujo ${this.partida.iconos.construccion(c.tipo, { recurso: c.recurso, nivel: p.nivel, mut: c.mutacion })}"></i><div><h2>${nombre}</h2>${lista ? `<em>Nivel ${p.nivel}</em>` : ''}<p>${texto}</p></div></header>
+      ${fila('p-vida', 'Vida')}
+      <nav>${Object.entries(solapas).map(([id, [rotulo]]) => `<button data-orden="solapa" data-solapa="${id}" class="${id === activa ? 'activo' : ''}${id === 'elegir' ? ' nuevo' : ''}">${rotulo}</button>`).join('')}</nav>
+      <section>${solapas[activa][1]}</section>
+      <div class="pie"><button data-orden="reparar" id="p-reparar"></button>${costo ? `<button data-orden="demoler" title="Devuelve la mitad del costo${c.mutacion ? ' y el fragmento de la mutación' : ''}">Vender</button>` : ''}</div>`;
+  }
+}

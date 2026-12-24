@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Última Brasa</title>
+  <meta name="theme-color" content="#04060b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="app.webmanifest">
+  <link rel="apple-touch-icon" href="iconos/192.png">
+  <script>
+    // Va acá para que no se vea el cambio. En un celular la página se arma de 1000 x 460 o más, y se achica entera.
+    if (matchMedia('(pointer: coarse)').matches) {
+      document.documentElement.classList.add('tactil');
+      if (Math.min(screen.width, screen.height) < 620) {
+        let ancho = 0;
+        const medir = () => {
+          const nuevo = Math.max(1000, Math.round(460 * innerWidth / innerHeight));
+          if (Math.abs(nuevo - ancho) < 9) return;
+          ancho = nuevo;
+          document.querySelector('meta[name=viewport]').content = `width=${ancho}, viewport-fit=cover, user-scalable=no`;
+        };
+        medir();
+        addEventListener('resize', medir);
+      }
+    }
+  </script>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23ff9d3c' d='M16 2 28 9v14l-12 7L4 23V9z'/></svg>">
+  <link rel="stylesheet" href="src/vista/estilo.css">
+  <link rel="stylesheet" href="src/vista/menu.css">
+  <link rel="stylesheet" href="src/vista/hud.css">
+</head>
+<body class="en-menu">
+  <div id="juego"></div>
+  <div id="ojos"><i id="ojos-golpe"></i><i id="mira"></i><div id="brujula"></div>
+    <div id="ella" hidden><b>Ella</b><div class="medidor"><i id="ella-vida"></i></div><span id="ella-aviso"></span></div>
+    <button id="suelta" hidden><b>En pausa</b><span>Tocá para mirar con los ojos del héroe</span></button>
+    <p id="ojos-teclas"></p>
+  </div>
+
+  <header id="barra">
+    <div id="recursos"></div>
+    <div id="centro">
+      <div id="reloj"><strong id="fase"></strong><span id="llamas"></span></div>
+      <div id="nucleo" data-tip="Núcleo|Si cae, perdés. El borde muestra cuánta vida le queda.">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <path class="marco" d="M50 3 90.7 26.5V73.5L50 97 9.3 73.5V26.5Z"/>
+          <path id="nucleo-vida" pathLength="100" d="M50 9 85.5 29.5V70.5L50 91 14.5 70.5V29.5Z"/>
+          <path class="brasa" d="M50 21 75.1 35.5V64.5L50 79 24.9 64.5V35.5Z"/>
+        </svg>
+        <b id="nucleo-num"></b>
+      </div>
+      <div id="lado"><span id="detalle"></span><div id="extras"></div></div>
+    </div>
+    <div id="controles">
+      <div id="tiempo">
+        <button data-velocidad="0" data-tip="Pausa (Espacio)|En pausa podés construir."><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+        <button data-velocidad="1" data-tip="Velocidad normal"><svg viewBox="0 0 24 24"><path d="M8 4v16l11-8z"/></svg></button>
+        <button data-velocidad="2" data-tip="El doble de rápido"><svg viewBox="0 0 24 24"><path d="M3 5v14l9-7zM12 5v14l9-7z"/></svg></button>
+        <button data-velocidad="3" data-tip="El triple de rápido"><svg viewBox="0 0 24 24"><path d="M1 6v12l7.300-6zM8.700 6v12l7.300-6zM16.400 6v12l7.300-6z"/></svg></button>
+      </div>
+      <div id="partida">
+        <button id="guardar" data-tip="Guardar la partida|También se guarda sola cada 20 segundos.">Guardar</button>
+        <button id="ocultar" data-tip="Ocultar o mostrar la interfaz (H)">Ocultar</button>
+        <button id="ir-menu">Menú</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="guia">
+    <button id="mision" data-tip="Ver dónde es" hidden></button>
+    <p id="consejo"></p>
+  </div>
+  <div id="noticias" role="status"></div>
+  <div id="dialogo" class="placa" role="status" hidden><i id="dialogo-cara" class="dibujo"></i><div><b id="dialogo-quien"></b><p id="dialogo-texto"></p></div></div>
+  <p id="aviso" role="status"></p>
+  <aside id="panel" class="placa" hidden></aside>
+  <aside id="arbol" class="placa" hidden>
+    <button class="cerrar" aria-label="Cerrar">x</button>
+    <h2>Árbol de mejoras</h2>
+    <p>Vale para toda tu base, lo ya construido y lo que construyas. <span id="arbol-cristal"></span></p>
+    <div id="arbol-pestanias"></div>
+    <div id="arbol-ramas"></div>
+    <p id="arbol-final"></p>
+  </aside>
+  <aside id="personaje" class="placa" hidden>
+    <button class="cerrar" aria-label="Cerrar">x</button>
+    <section id="per-quien">
+      <div id="per-escena"><div id="per-lamina"></div><div id="per-puesto"></div></div>
+      <h2 id="per-nombre"></h2>
+      <p id="per-nivel"></p>
+      <div class="medidor"><i id="per-exp" class="puntos"></i></div>
+      <div id="per-datos"></div>
+    </section>
+    <section id="per-cosas">
+      <h3 id="per-mochila-titulo"></h3>
+      <div id="per-mochila"></div>
+      <div id="per-detalle"></div>
+    </section>
+    <section>
+      <h3>Poderes</h3>
+      <ol id="per-poderes"></ol>
+      <p id="per-mascota"></p>
+    </section>
+  </aside>
+  <aside id="heroe" hidden>
+    <div id="heroe-cara" data-tip="Ver al héroe (I)|Equipo, mochila, números y poderes."><i id="heroe-foto" class="dibujo"></i><b id="heroe-nivel"></b></div>
+    <div id="heroe-datos">
+      <b id="heroe-nombre"></b>
+      <div class="medidor" data-tip="Vida del héroe"><i id="h-vida"></i></div>
+      <div class="medidor" data-tip="Ki|Es su maná, su fuerza y su luz. Se recarga en la luz de tu base."><i id="h-ki" class="ki"></i></div>
+      <div class="medidor fino" data-tip="Experiencia"><i id="h-exp" class="puntos"></i></div>
+    </div>
+    <div id="heroe-fila">
+      <div id="heroe-poderes"></div>
+      <button id="heroe-equipo" class="icono" aria-label="Equipo" data-tip="Equipo (I)|Lo que lleva puesto y la mochila. El número son piezas de mejor grado."></button>
+      <button id="heroe-auto" class="icono" aria-label="Poderes automáticos" data-tip="Poderes automáticos (G)|El héroe decide cuándo usarlos. Vos también podés tirarlos."></button>
+      <span id="heroe-mascota" class="icono"></span>
+    </div>
+    <div id="heroe-portal" hidden><button id="cambiar-camara" data-tip="Cambiar de cámara (B)|Ver con los ojos del héroe. Ahí los poderes, los golpes y el escudo los manejás vos.">Ver con sus ojos</button><button id="abrir-viaje" data-tip="Viajar (M)|Aparece al lado de cualquiera de tus luces.">Viajar</button></div>
+    <small id="heroe-estado"></small>
+  </aside>
+  <aside id="viaje" class="placa" hidden><button class="cerrar" aria-label="Cerrar">x</button><h2>Viajar</h2><p id="viaje-texto"></p><div id="viaje-plano"><canvas id="viaje-mapa"></canvas><div id="viaje-lugares"></div></div></aside>
+  <div id="tactil"><div id="palanca"><i></i></div>
+    <div id="t-botones"><button data-accion="cubrir">Cubrir</button><button data-accion="saltar">Saltar</button><button data-accion="atacar" id="t-atacar">Pegar</button></div></div>
+  <div id="girar"><b>Girá el teléfono</b><span>El juego va acostado.</span></div>
+  <canvas id="minimapa" data-tip="Mapa|Tocá para mover la cámara." hidden></canvas>
+
+  <footer id="menu">
+    <div id="construir"></div>
+    <div id="acciones">
+      <button id="habilidades" aria-label="Elegir habilidad" data-tip="Elegir habilidad|Hay construcciones que aprendieron algo. Tocá para ir a la próxima." hidden></button>
+      <button id="ver-arbol" aria-label="Árbol de mejoras" data-tip="Árbol de mejoras (T)|Mejoras para toda la base en tres ramas: Luz, Recursos y Pelea."></button>
+      <button id="vender" aria-label="Vender" data-tip="Vender (X)|Tocá o arrastrá por encima de varias. Devuelve la mitad."></button>
+      <button id="reparar" aria-label="Reparar todo" data-tip="Reparar todo (R)|Arregla lo dañado, si te alcanzan los recursos."></button>
+      <button id="adelantar" aria-label="Adelantar la noche" data-tip="Adelantar la noche (N)|Te da recursos por los segundos que faltan."></button>
+    </div>
+  </footer>
+  <div id="pista" hidden><i id="pista-dibujo" class="dibujo"></i><div><b id="pista-titulo"></b><span id="pista-texto"></span><em id="pista-precio"></em></div></div>
+
+  <main id="cartel" hidden>
+    <div>
+      <h1 id="cartel-titulo"></h1>
+      <div id="cartel-texto"></div>
+      <button id="cartel-boton"></button>
+      <button id="cartel-menu">Volver al menú</button>
+    </div>
+  </main>
+
+  <main id="menu-inicio">
+    <canvas id="portada" aria-hidden="true"></canvas>
+    <div id="presentacion">
+      <h1><span>Última</span><span>Brasa</span></h1>
+      <p id="lema">El sol no se puso. Se apagó. Queda una sola luz, y la cuidás vos.</p>
+
+      <nav data-seccion="principal">
+        <div id="guardadas"></div>
+        <button class="modo" data-ver="nueva"><b>Partida nueva</b><small>Elegí el modo, la dificultad y el tamaño del mundo.</small></button>
+        <button class="modo" data-ver="tienda"><b>Tienda y equipo</b><small id="tienda-detalle"></small></button>
+        <div id="ajustes">
+          <button data-ver="ayuda">Cómo se juega</button>
+          <button id="ajuste-sonido"></button>
+          <button id="ajuste-musica"></button>
+          <button id="ajuste-pantalla"></button>
+          <button id="instalar" hidden>Instalar el juego</button>
+        </div>
+      </nav>
+
+      <section data-seccion="partidas" hidden>
+        <h2>Mis partidas</h2>
+        <p id="partidas-aviso" role="status"></p>
+        <div id="partidas"></div>
+        <button class="volver" data-ver="principal">Volver</button>
+      </section>
+
+      <section data-seccion="nueva" hidden>
+        <button class="modo" data-jugar="expansion"><b>Expansión</b><small id="detalle-expansion"></small></button>
+        <button class="modo" data-jugar="oleadas"><b>Oleadas</b><small id="detalle-oleadas"></small></button>
+        <button class="modo" data-jugar="asedio"><b>Asedio</b><small id="detalle-asedio"></small></button>
+        <div class="opciones"><span>Dificultad</span><div class="grupo" id="op-dificultad"></div></div>
+        <div class="opciones"><span>Mundo de Expansión</span><div class="grupo" id="op-tamanio"></div></div>
+        <div class="opciones"><span>Semilla del mundo</span><input id="semilla" inputmode="numeric" maxlength="9" placeholder="vacía: mundo al azar" title="Cada número arma siempre el mismo mundo. Sirve para repetirlo o pasárselo a alguien."></div>
+        <p id="op-nota"></p>
+        <button class="volver" data-ver="principal">Volver</button>
+      </section>
+
+      <section data-seccion="tienda" id="tienda" hidden>
+        <header><button class="volver" data-ver="principal">Volver</button><h2>Tienda</h2><p>Lo que comprás queda para siempre. Las brasas se ganan jugando.</p><strong id="tienda-brasas"></strong></header>
+        <nav id="tienda-temas"></nav>
+        <div id="tienda-centro"><div id="tienda-cupos"></div><div id="tienda-estante"></div></div>
+        <aside id="tienda-detalle-grande"></aside>
+      </section>
+
+      <section data-seccion="ayuda" hidden>
+        <dl>
+          <dt>Expansión</dt>
+          <dd>Solo podés construir donde hay luz. Los faroles la extienden, pero despiertan a todo lo que vive en esa zona: poné torres antes. Seguí las misiones: la marca naranja del mapa te dice dónde. Al encender todas las hogueras, después de romper la piedra oscura, se abre el portal. Si perdés una luz y no volvés, los monstruos retoman la zona.</dd>
+          <dt>Héroe</dt>
+          <dd>Está atado en la oscuridad, camino a una hoguera: llevá tu luz hasta él y vencé a sus guardias. Después lo movés con WASD. Aprende un poder con cada hoguera que encendés. Su ki es su fuerza y su luz, y en la oscuridad lo pierde. Los enemigos que lo ven lo persiguen: sirve para traerlos a tus torres. Si cae, deja su equipo ahí y vuelve al Núcleo. Al liberarlo te va a pedir que busques a su mascota, que lo sigue sola y le da fuerza cuando va perdiendo.</dd>
+          <dt>El portal</dt>
+          <dd>Al cruzarlo, el héroe aprende a viajar entre tus luces (<kbd>M</kbd>) y podés ver con sus ojos (<kbd>B</kbd>). Así los muros tapan la vista, chocás con lo que construiste y nada es automático: clic para pegar, clic derecho para cubrirte, <kbd>Espacio</kbd> para saltar muros. Hay cofres con casco, guantes, rodilleras y escudo que desde arriba no se ven. Ganás al vencer a Ella.</dd>
+          <dt>En el celular</dt>
+          <dd>La palanca de la izquierda mueve al héroe. Tocá para construir o elegir, arrastrá para mirar el mapa y usá dos dedos para acercar. Con los ojos del héroe, arrastrá para mirar. Las partidas y las brasas se guardan en cada equipo por separado.</dd>
+          <dt>Recursos</dt>
+          <dd>Lo que construís está en tres grupos: Luz, Recursos y Pelea. Las minas van sobre árboles, rocas, hierro y cristales, y no se agotan. Arriba ves cuánto rinde cada recurso por minuto. Las vetas con aro dorado rinden cuatro veces más, pero se terminan. Los meteoritos traen regalos: tocalos cuando estén en tu luz.</dd>
+          <dt>Crecer</dt>
+          <dd>Las construcciones suben de nivel y eligen habilidades. El árbol de mejoras (T) se paga con cristal y vale para toda la base. Con un fragmento de meteorito podés mutar una sola construcción.</dd>
+          <dt>Tienda</dt>
+          <dd>Jugando ganás brasas. En la tienda comprás construcciones, reliquias que ayudan toda la partida, comienzos y ropa, y elegís qué llevar.</dd>
+          <dt>Teclas</dt>
+          <dd><kbd>WASD</kbd> héroe, <kbd>Q</kbd> <kbd>E</kbd> <kbd>F</kbd> <kbd>C</kbd> <kbd>V</kbd> poderes, <kbd>1</kbd> a <kbd>0</kbd> construir, <kbd>Espacio</kbd> pausa, <kbd>T</kbd> árbol, <kbd>I</kbd> equipo del héroe, <kbd>G</kbd> poderes automáticos, <kbd>B</kbd> cambiar de cámara y <kbd>M</kbd> viajar (después del portal), <kbd>X</kbd> vender varias, <kbd>R</kbd> reparar todo, <kbd>H</kbd> ocultar la interfaz, <kbd>Esc</kbd> soltar, flechas o arrastrar para mover la cámara, rueda para acercar.</dd>
+        </dl>
+        <button class="volver" data-ver="principal">Volver</button>
+      </section>
+    </div>
+  </main>
+
+  <script src="lib/phaser.min.js"></script>
+  <script type="module" src="src/vista/juego.js"></script>
+  <script type="module" src="src/vista/instalar.js"></script>
+</body>
+</html>

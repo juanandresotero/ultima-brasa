@@ -1,0 +1,248 @@
+// Modelos de todo lo que se construye o se encuentra: pintados una vez, con volumen y materiales.
+// Cada receta devuelve el cuerpo y, si apunta, la pieza que gira. Lo que se mueve (fuego, chispas) va en dibujos.js.
+import { CONSTRUCCIONES } from '../datos.js';
+import { construccionEn } from '../reglas/estado.js';
+import { fijo, medio } from './base.js';
+import { apoyo, aro, brillo, caja, cara, esfera, fuego, gema, hiladas, lineal, linea, M, ovalo, penasco, radial, remache, tambor, viga } from './pincel.js';
+import { C, cap, cil, piso, pol } from './plano.js';
+import { arcoGiro, forma, OFICIOS, TORRES } from './torres.js';
+
+const NITIDEZ = 3; // puntos por pixel
+const HOJA = { ancho: 108, alto: 124, x: 54, y: 86 }; // tamaño y dónde cae el centro de la casilla
+
+// Las minas se dibujan según lo que sacan; `tapa` agrega lo propio de cada modelo comprado.
+function mina(c, d, tapa) {
+  OFICIOS[d.recurso](c, d);
+  tapa?.(c);
+}
+
+// ---------- Muros: se unen con sus vecinos ----------
+const LADOS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+function muro(c, { union, nivel, material, detalle }) {
+  const [der, aba, izq, arr] = LADOS.map((_, i) => Boolean(union & (1 << i)));
+  const [x0, x1] = [izq ? -20.500 : -17, der ? 20.500 : 17];
+  if (!aba) apoyo(c, 1, 18, 25, 7, 0.6);
+  const [luz, med, som, neg] = material;
+  const y1 = aba ? 22 : 4;
+  cara(c, [[x0, arr ? -22 : -18], [x1, arr ? -22 : -18], [x1, y1], [x0, y1]], lineal(c, x0, -18, x1, y1, luz, med), null);
+  hiladas(c, x0, arr ? -22 : -18, x1 - x0, y1 + (arr ? 22 : 18), 11, 19);
+  if (!aba) {
+    cara(c, [[x0, 4], [x1, 4], [x1, 19], [x0, 19]], lineal(c, 0, 4, 0, 19, med, som, neg), null);
+    hiladas(c, x0, 4, x1 - x0, 15, 7.500, 17);
+    linea(c, luz, 1, [x0, 4], [x1, 4]);
+  }
+  // Almenas y contorno solo donde termina el muro.
+  const almena = nivel >= 2 ? [luz, luz, med, som] : null;
+  if (almena && !arr) for (let x = x0 + 4; x < x1; x += 11) caja(c, x, -12, 7, 4, 7, almena);
+  if (!izq) linea(c, '#0b0d0e', 1.300, [x0, arr ? -22 : -18], [x0, aba ? 22 : 19]);
+  if (!der) linea(c, '#0b0d0e', 1.300, [x1, arr ? -22 : -18], [x1, aba ? 22 : 19]);
+  if (!arr) linea(c, '#0b0d0e', 1.300, [x0, -18], [x1, -18]);
+  if (!aba) linea(c, '#0b0d0e', 1.300, [x0, 19], [x1, 19]);
+  if (nivel >= 4 && !aba) { linea(c, '#0e1215', 4, [x0, 13], [x1, 13]); linea(c, M.metal[1], 2.500, [x0, 12.700], [x1, 12.700]); if (nivel >= 5) for (const x of [-11, 0, 11]) remache(c, x, 13, 1.900); }
+  detalle?.(c, { x0, x1, aba, arr });
+  if (nivel >= 7) { linea(c, M.oro[3], 3.300, [x0, 4], [x1, 4]); linea(c, M.oro[1], 1.900, [x0, 3.700], [x1, 3.700]); }
+  if (nivel >= 8) { brillo(c, 0, -6, 13, '255,150,50', 0.6); cara(c, [[0, -12], [4, -6], [0, 0], [-4, -6]], '#ffd38a', '#7a3a10', 1); }
+  if (almena && !aba) for (let x = x0 + 4; x < x1; x += 11) caja(c, x, 5, 7, 4, 7, almena);
+  if (nivel >= 6) puas(c, x0, x1, M.metal);
+}
+const puas = (c, x0, x1, [luz, med, som]) => { for (let x = x0 + 5; x < x1; x += 7.500) { cara(c, [[x - 2.600, -8], [x, -23], [x, -8]], luz, null); cara(c, [[x, -8], [x, -23], [x + 2.600, -8]], som, null); linea(c, '#0b0d0e', 0.8, [x - 2.600, -8], [x, -23], [x + 2.600, -8]); linea(c, med, 0.5, [x, -21], [x, -9]); } };
+const tonoMuro = (nivel) => (nivel >= 9 ? M.hueso : nivel >= 3 ? M.piedra : ['#bdb3a0', '#877d6b', '#524a3d', '#282319']);
+
+// ---------- Faroles ----------
+function farol(c, { rgb, vidrio, techo = M.negro, rango, alto = 0, extra }) {
+  apoyo(c, 1, 12, 18, 9);
+  if (rango >= 6) for (const l of [-1, 1]) { viga(c, [l * 13, 14], [l * 2, -4], 3, M.negro); esfera(c, l * 13, 14, 2.400, M.metal); }
+  tambor(c, 0, 15, 11, 4, rango >= 2 ? M.piedra : M.tierra); tambor(c, 0, 11, 7.500, 4, M.piedra);
+  const y = -14 - alto;
+  viga(c, [0, 8], [0, y], 4.600, M.negro);
+  for (const f of [0.3, 0.7]) aro(c, 0, 8 + (y - 8) * f, 3.600, 2.200, rango >= 10 ? M.oro : M.metal);
+  extra?.(c, y);
+  brillo(c, 0, y - 8, 27, rgb, 0.65);
+  caja(c, 0, y + 1, 17, 2, 2.500, techo);
+  cara(c, [[-8, y - 2], [-6.500, y - 17], [6.500, y - 17], [8, y - 2]], radial(c, 0, y - 7, 13, '#fffbe8', vidrio[0], vidrio[1], vidrio[2]), '#0b0d0e', 1.200);
+  for (const x of [-2.700, 2.700]) linea(c, '#14181a', 1.300, [x * 1.150, y - 2], [x, y - 17]);
+  linea(c, 'rgba(255,255,255,0.8)', 1.200, [-6, y - 5], [-5.200, y - 13]);
+  cara(c, [[-11, y - 16], [-3, y - 25], [0, y - 26], [0, y - 16]], lineal(c, -11, 0, 0, 0, techo[0], techo[1]), null);
+  cara(c, [[0, y - 16], [0, y - 26], [3, y - 25], [11, y - 16]], lineal(c, 0, 0, 11, 0, techo[1], techo[3]), null);
+  linea(c, '#0b0d0e', 1.200, [-11, y - 16], [-3, y - 25], [3, y - 25], [11, y - 16], [-11, y - 16]);
+  esfera(c, 0, y - 27, 2.300, rango >= 10 ? M.oro : M.metal);
+}
+const AMBAR = ['#ffd27a', '#ff9d3c', '#a5480f'];
+
+// ---------- Recetas ----------
+// d: { nivel, recurso, union, rango, mut }. giro(d): a qué altura va y cómo se pinta, o null si no gira.
+const RECETAS = {
+  nucleo: { cuerpo(c) {
+    apoyo(c, 0, 8, 40, 24, 0.7);
+    const hexa = (r, y, alto, m) => {
+      const p = Array.from({ length: 6 }, (_, i) => [Math.cos((i * Math.PI) / 3) * r, y + Math.sin((i * Math.PI) / 3) * r * 0.78]);
+      cara(c, [p[3], p[2], p[1], p[0], [p[0][0], p[0][1] - alto], [p[3][0], p[3][1] - alto]], lineal(c, -r, 0, r, 0, m[1], m[0], m[1], m[2], m[3]));
+      for (const q of [p[1], p[2]]) linea(c, 'rgba(0,0,0,0.5)', 1, q, [q[0], q[1] - alto]);
+      cara(c, p.map(([a, b]) => [a, b - alto]), lineal(c, -r, y - r, r, y + r * 0.6, m[0], m[1], m[2]));
+      return p.map(([a, b]) => [a, b - alto]);
+    };
+    hexa(33, 5, 6, M.piedra); hexa(27, 0, 5, M.roca);
+    const cima = hexa(21, -4, 4, M.negro);
+    cima.forEach(([x, y], i) => { linea(c, '#ff8a2a', 1.500, [x, y], [x * 0.5, (y + 8) * 0.5 - 8]); tambor(c, x * 1.330, y * 1.300 + 9, 4.500, 10, M.piedra); gema(c, x * 1.330, y * 1.300 - 1, 6, 9, M.oro); });
+    ovalo(c, 0, -8, 14, 11, radial(c, 0, -8, 15, '#ffe2a1', '#ff8a2a', '#8a2408', '#1c0b06'), '#0b0d0e', 1.500);
+    brillo(c, 0, -8, 30, '255,130,40', 0.55);
+  } },
+  hoguera: { cuerpo(c) {
+    apoyo(c, 0, 6, 38, 22, 0.7); ovalo(c, 0, 5, 23, 15, radial(c, 0, 3, 24, '#ff9d3c', '#6a2410', '#170c08'));
+    const piedra = (i) => { const a = (i / 11) * Math.PI * 2; penasco(c, Math.cos(a) * 25, 5 + Math.sin(a) * 17, 7, M.roca, i); };
+    for (let i = 6; i < 11; i++) piedra(i);
+    viga(c, [-15, 13], [13, -3], 7, M.leña); viga(c, [15, 13], [-13, -3], 7, M.leña); viga(c, [0, 17], [1, -6], 6, M.leña);
+    for (let i = 0; i < 6; i++) piedra(i);
+    brillo(c, 0, 0, 40, '255,130,40', 0.5);
+  }, quieto: (c) => fuego(c, 0, 9, 38) },
+  santuario: { cuerpo(c) {
+    apoyo(c, 0, 8, 32, 19); tambor(c, 0, 12, 25, 4, M.hueso); tambor(c, 0, 8, 20, 3, M.piedra);
+    const col = (i) => { const a = i * 1.047 + 0.52; const [x, y] = [Math.cos(a) * 18, 5 + Math.sin(a) * 9]; tambor(c, x, y, 3, 20, M.hueso); tambor(c, x, y - 19, 4.300, 2.500, M.oro); };
+    [3, 4, 5].forEach(col); brillo(c, 0, -8, 26, '255,210,110', 0.45); tambor(c, 0, 5, 6, 5, M.oro); [2, 0, 1].forEach(col);
+  } },
+  ...TORRES,
+  mina: { cuerpo: (c, d) => mina(c, d) },
+  minaProfunda: { cuerpo: (c, d) => mina(c, d, (x) => { cil(x, C.oro, 0, 21, 21, 4); cil(x, C.carbon, 0, 20, 14, 2); }) },
+  minaFortin: { cuerpo: (c, d) => mina(c, d, (x) => { for (const a of [-16, 0, 16]) cap(x, C.gris, a, 16, 11, 9, 1); cap(x, C.gris, 0, 24, 44, 12, 2); cap(x, C.gris, 19, 14, 14, 26, 2); }), giro: () => ({ x: 19, alto: 14, pintar: (c) => arcoGiro(c, 0.62, C.crema) }) },
+
+  muro: { cuerpo: (c, d) => muro(c, { ...d, material: tonoMuro(d.nivel) }) },
+  muroPuas: { cuerpo: (c, d) => muro(c, { ...d, material: ['#c9b48f', '#8f7a58', '#554632', '#2a2117'], detalle(x, { x0, x1, aba }) {
+    puas(x, x0, x1, M.hueso); if (!aba) for (let a = x0 + 5; a < x1; a += 8) cara(x, [[a - 2.500, 9], [a, 24], [a + 2.500, 9]], lineal(x, a - 2, 0, a + 2, 0, M.hueso[0], M.hueso[2]), '#0b0d0e', 0.9);
+  } }) },
+  muroHierro: { cuerpo: (c, d) => muro(c, { ...d, material: ['#aebac3', '#75838e', '#434e57', '#1d2429'], detalle(x, { x0, x1, aba }) {
+    caja(x, 0, 2, x1 - x0 - 6, 15, 2, M.metal); for (const a of [-11, 0, 11]) for (const b of [-11, -2]) remache(x, a, b, 1.700, M.negro);
+    if (!aba) { cara(x, [[x0 + 3, 6], [x1 - 3, 6], [x1 - 3, 17], [x0 + 3, 17]], lineal(x, x0, 6, x1, 17, M.metal[1], M.metal[2], M.metal[3])); viga(x, [x0 + 5, 16], [x1 - 5, 7], 2.400, M.negro); viga(x, [x0 + 5, 7], [x1 - 5, 16], 2.400, M.negro); for (const a of [x0 + 5.500, x1 - 5.500]) for (const b of [8, 15]) remache(x, a, b); }
+  } }) },
+
+  deposito: { cuerpo(c) { piso(c, 22, 10); cil(c, C.marron, 0, 14, 17, 22); cil(c, C.oro, 0, 6, 17.5, 3); pol(c, C.oxido, [[-21, -6], [0, -29], [21, -6], [12, -1], [-12, -1]]); cap(c, C.carbon, 0, 21, 12, 14, 5, { luz: 0, sombra: 2 }); } },
+  estandarte: { cuerpo(c) { piso(c, 15, 7); cil(c, C.gris, 0, 15, 12, 6); cap(c, C.marron, 0, 10, 5, 54, 2); cap(c, C.marron, 10, -37, 24, 4, 2); cap(c, C.oro, 0, -43, 8, 8, 4); },
+    quieto(c) { pol(c, C.crema, [[1.500, -39], [20.500, -39], [20.500, -8], [11, -15], [1.500, -8]]); cap(c, C.oro, 11, -22, 8, 8, 4); } },
+  taller: { cuerpo(c) { piso(c, 23, 10); cap(c, C.carbon, 11, -12, 9, 20, 2); cap(c, C.crema, 0, 17, 32, 21, 2); cap(c, C.marron, -6, 17, 10, 13, 2); cap(c, C.fuego, 8, 13, 9, 8, 1, { luz: 0, sombra: 2 }); pol(c, C.turquesa, [[-22, -2], [-13, -23], [13, -23], [22, -2]]); } },
+  farol: { cuerpo: (c, d) => farol(c, { ...d, rgb: '255,160,60', vidrio: AMBAR }) },
+  farolVigia: { cuerpo: (c, d) => farol(c, { ...d, rgb: '255,215,90', vidrio: ['#fff0a0', '#ffd23c', '#a5780f'], techo: M.cobre, alto: 13, extra: (x, y) => { for (const l of [-1, 1]) viga(x, [l * 12, 14], [l * 2, y + 8], 2.800, M.madera); viga(x, [-7.500, 2], [7.500, 2], 2.200, M.madera); } }) },
+  farolSanador: { cuerpo: (c, d) => farol(c, { ...d, rgb: '130,225,100', vidrio: ['#d9ffb8', '#7ccb6b', '#2f6a28'], techo: M.hoja, extra: (x, y) => { for (let i = 0; i < 5; i++) { const b = 6 + ((y - 6) * i) / 5; ovalo(x, i % 2 ? 4 : -4, b, 3.200, 1.900, M.hoja[i % 2], '#0f2a20', 0.8); } } }) },
+  farolHelado: { cuerpo: (c, d) => farol(c, { ...d, rgb: '130,215,250', vidrio: ['#e8fbff', '#8fdcf6', '#2f7aa0'], techo: M.hielo, extra: (x) => { gema(x, -9, 13, 6, 12, M.hielo, -2); gema(x, 9, 13, 6, 10, M.hielo, 2); } }) },
+  farolGuerra: { cuerpo: (c, d) => farol(c, { ...d, rgb: '255,95,70', vidrio: ['#ffc9a8', '#ff6b4a', '#8f1f10'], techo: M.teja, extra: (x, y) => { for (const l of [-1, 1]) { cara(x, [[l * 7, y - 5], [l * 18, y - 20], [l * 14, y - 3], [l * 8, y + 1]], lineal(x, l * 7, 0, l * 18, 0, M.metal[2], M.metal[0]), '#0b0d0e', 1.100); viga(x, [l * 10, 13], [l * 3, -4], 2.600, M.negro); } } }) },
+};
+
+// ---------- Lo que se encuentra ----------
+const pino = (c, x, y, h, sal) => {
+  apoyo(c, x + 1, y, h * 0.330, h * 0.140, 0.6); viga(c, [x, y], [x, y - h * 0.3], 4, M.leña);
+  for (let i = 0; i < 4; i++) {
+    const [py, w] = [y - h * (0.160 + i * 0.200), h * (0.340 - i * 0.070)]; const alto = h * 0.380;
+    const p = [[x, py - alto]]; for (let k = 1; k <= 3; k++) p.push([x + w * (k / 3), py - alto + (alto * k) / 3 - (k < 3 ? 0 : 1)], [x + w * (k / 3) * 0.800, py - alto + (alto * k) / 3 - 0.500]);
+    const q = p.slice(1).map(([a, b]) => [2 * x - a, b]).reverse();
+    cara(c, [...p, [x, py + 1.500], ...q], lineal(c, x - w, py - alto, x + w, py, M.hoja[i > 2 ? 0 : 1], M.hoja[1], M.hoja[2], M.hoja[3]), '#0a1a14', 0.9);
+    for (let k = 0; k < 4; k++) { const f = fijo(sal * 9 + i, k); linea(c, 'rgba(170,220,140,0.4)', 0.8, [x - w * f * 0.8, py - alto * (0.150 + f * 0.300)], [x - w * f * 0.8 - 2, py - alto * (0.050 + f * 0.300)]); }
+  }
+};
+const HALLADO = {
+  madera(c, sal) { pino(c, -9, 6, 34, sal); pino(c, 10, 8, 31, sal + 1); pino(c, 0, 15, 42, sal + 2); },
+  piedra(c, sal) { apoyo(c, 0, 9, 25, 13, 0.6); penasco(c, 1, -5, 14, M.roca, sal); penasco(c, -11, 6, 10, M.roca, sal + 1); penasco(c, 11, 8, 10, M.roca, sal + 2); for (const [x, y] of [[-2, 15], [17, 15], [-17, 14]]) penasco(c, x, y, 2.800, M.roca, x); },
+  hierro(c, sal) {
+    apoyo(c, 0, 9, 25, 13, 0.6); const oscura = ['#8b7a74', '#5a4b47', '#352b29', '#171211'];
+    for (const [x, y, r] of [[1, -4, 13.500], [-11, 6, 10], [11, 8, 9.500]]) { penasco(c, x, y, r, oscura, sal + x); for (let k = 0; k < 4; k++) { const [u, v] = [(fijo(sal + k, x + 20) - 0.6) * r, (fijo(sal + k, y + 40) - 0.6) * r]; cara(c, [[x + u - 3, y + v], [x + u, y + v - 3], [x + u + 3.500, y + v], [x + u + 0.500, y + v + 3]], lineal(c, x + u - 3, y + v - 3, x + u + 3, y + v + 3, M.hierro[0], M.hierro[1], M.hierro[2]), '#371a0d', 0.7); } }
+  },
+  cristal(c, sal) { apoyo(c, 0, 9, 24, 12, 0.6); brillo(c, 0, -6, 34, '80,225,225', 0.400); penasco(c, -9, 10, 7, M.roca, sal); penasco(c, 9, 11, 7, M.roca, sal + 1); gema(c, -11, 9, 10, 23, M.cristal, -5); gema(c, 11, 10, 10, 25, M.cristal, 5); gema(c, 0, 12, 14, 42, M.cristal, sal % 2 ? 2 : -2); gema(c, -4, 15, 7, 13, M.cristal, -3); gema(c, 6, 16, 6, 11, M.cristal, 3); },
+  ruina(c) {
+    apoyo(c, 0, 10, 28, 14, 0.6); caja(c, 0, 16, 42, 22, 3, M.piedra); hiladas(c, -21, -9, 42, 22, 8, 13);
+    for (const [x, y, h] of [[-14, 0, 32], [13, -1, 15], [-13, 13, 11], [14, 13, 25]]) { tambor(c, x, y, 5.500, 3, M.piedra); tambor(c, x, y - 2, 4.200, h, M.hueso); for (const u of [-1.800, 0.600]) linea(c, 'rgba(0,0,0,0.250)', 0.8, [x + u, y - 3], [x + u, y - h]); if (h > 30) caja(c, x, y - h - 1, 13, 5, 4, M.piedra); }
+    viga(c, [-6, 12], [7, 6], 7, M.hueso); for (const [x, y] of [[2, -4], [-3, 17], [8, 17]]) penasco(c, x, y, 3.200, M.piedra, x);
+  },
+  altar(c) { apoyo(c, 0, 9, 26, 14, 0.6); tambor(c, 0, 14, 21, 4, M.piedra); tambor(c, 0, 10, 15, 4, M.roca); tambor(c, 0, 7, 8, 9, M.hueso, 11); brillo(c, 0, -14, 26, '175,140,255', 0.550); gema(c, 0, -5, 12, 21, ['#f4ecff', '#b89cff', '#6b4fc0', '#2d1f66']); },
+  apagada(c) {
+    apoyo(c, 0, 6, 36, 20, 0.7); ovalo(c, 0, 5, 22, 14, radial(c, 0, 4, 22, '#2d2a2c', '#17151a', '#0c0b0e')); const p = (i) => { const a = (i / 11) * Math.PI * 2; penasco(c, Math.cos(a) * 25, 5 + Math.sin(a) * 17, 7, M.roca, i); };
+    for (let i = 6; i < 11; i++) p(i); const quemado = ['#4a4548', '#2b272a', '#161317']; viga(c, [-15, 13], [13, -3], 7, quemado); viga(c, [15, 13], [-13, -3], 7, quemado); viga(c, [0, 17], [1, -6], 6, quemado); for (let i = 0; i < 6; i++) p(i); brillo(c, 0, 0, 24, '110,150,255', 0.250);
+  },
+};
+
+/** Datos que cambian el dibujo de una construcción; juntos son también su clave. */
+function rasgos(estado, c) {
+  const { familia } = CONSTRUCCIONES[c.tipo];
+  const { nivel, mejoras } = c.progreso;
+  const d = { nivel, recurso: c.recurso ?? 'madera', union: 0, rango: 0, mut: c.mutacion };
+  if (familia === 'muro') LADOS.forEach(([dx, dy], i) => { if (construccionEn(estado, c.x + dx, c.y + dy)?.tipo === c.tipo) d.union |= 1 << i; });
+  if (familia === 'farol') { const r = mejoras.vida + mejoras.defensa + mejoras.escudo; d.rango = [10, 6, 2, 0].find((t) => r >= t); }
+  return d;
+}
+
+export class Modelos {
+  constructor(escena, capa = 3) {
+    this.escena = escena;
+    this.grupo = escena.add.layer().setDepth(capa);
+    this.imagenes = [];
+    this.lista = [];
+  }
+
+  textura(clave, pintar, centrado) {
+    const { textures } = this.escena;
+    if (textures.exists(clave)) return clave;
+    const { ancho, alto, x, y } = HOJA;
+    const lienzo = textures.createCanvas(clave, ancho * NITIDEZ, alto * NITIDEZ);
+    const c = lienzo.getContext();
+    c.scale(NITIDEZ, NITIDEZ);
+    c.translate(x, centrado ? alto / 2 : y);
+    pintar(c);
+    lienzo.refresh();
+    return clave;
+  }
+
+  poner(clave, x, y, capa, giro = null, tam = 1, lado = 1) {
+    this.lista.push({ clave, x, y, capa, giro, tam, lado });
+  }
+
+  empezar() {
+    this.lista = [];
+  }
+
+  // Se reparten las imágenes ya ordenadas de atrás hacia adelante. Así no se toca la profundidad de cada
+  // una, que obligaría a reordenar todo lo que hay en pantalla en cada cuadro.
+  terminar() {
+    this.lista.sort((a, b) => a.capa - b.capa);
+    this.lista.forEach(({ clave, x, y, giro, tam, lado }, k) => {
+      let imagen = this.imagenes[k];
+      if (!imagen) this.grupo.add(imagen = this.imagenes[k] = this.escena.make.image({ key: clave, add: false }));
+      if (imagen.texture.key !== clave) imagen.setTexture(clave);
+      imagen.setOrigin(HOJA.x / HOJA.ancho, giro === null ? HOJA.y / HOJA.alto : 0.5).setPosition(x, y).setRotation(giro ?? 0).setScale((lado * tam) / NITIDEZ, tam / NITIDEZ).setVisible(true);
+    });
+    for (let k = this.lista.length; k < this.imagenes.length; k++) this.imagenes[k].setVisible(false);
+  }
+
+  /** Algo que camina. `lado`: 1 mira a la derecha, -1 a la izquierda. */
+  criatura(clave, pintar, x, y, lado, tam = 1) {
+    this.poner(this.textura(clave, pintar), x, y, y, null, tam, lado);
+  }
+
+  construccion(estado, c, angulo) {
+    const receta = RECETAS[c.tipo];
+    const d = rasgos(estado, c);
+    const clave = `m-${c.tipo}-${d.nivel}-${CONSTRUCCIONES[c.tipo].familia === 'mina' ? d.recurso : ''}-${d.union}-${d.rango}-${d.mut ?? ''}`;
+    const giro = receta.giro?.(d);
+    const tam = d.mut === 'gigante' ? 1.22 : 1;
+    const capa = c.y; // lo de más abajo tapa a lo de atrás
+    this.poner(this.textura(clave, (x) => receta.cuerpo(x, d)), medio(c.x), medio(c.y), capa, null, tam);
+    if (giro) this.poner(this.textura(`${clave}-g`, (x) => giro.pintar(x), true), medio(c.x) + (giro.x ?? 0) * tam, medio(c.y) - giro.alto * tam, capa + 0.1, angulo, tam);
+  }
+
+  /** Yacimientos, ruinas y demás. \`que\`: una clave de HALLADO. */
+  hallado(que, x, y) {
+    const sal = Math.floor(fijo(x, y, 31) * 3);
+    this.poner(this.textura(`h-${que}-${sal}`, (c) => HALLADO[que](c, sal)), medio(x), medio(y), y);
+  }
+
+  /** Retrato quieto para botones y paneles. */
+  retrato(c, tipo, { nivel, recurso, mut = null }) {
+    const receta = RECETAS[tipo];
+    const d = { nivel, recurso: recurso ?? 'madera', union: 0, rango: 0, mut };
+    receta.cuerpo(c, d);
+    receta.quieto?.(c, d);
+    if (receta.fuegos) fuego(c, 0, receta.fuegos(forma(nivel)) + 1, 27);
+    const giro = receta.giro?.(d);
+    if (!giro) return;
+    c.save();
+    c.translate(giro.x ?? 0, -giro.alto);
+    c.rotate(-0.6);
+    giro.pintar(c);
+    c.restore();
+  }
+}

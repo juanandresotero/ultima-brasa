@@ -1,0 +1,184 @@
+import { DIFICULTADES, MUNDOS, RITMO } from '../datos.js';
+import { LUGARES, MODOS_GUARDADOS } from './guardado.js';
+import { alternarMusica, musicaActiva } from './musica.js';
+import { guardarPerfil, perfil } from './perfil.js';
+import { Portada } from './portada.js';
+import { alternarSonido, sonar, sonidoActivo } from './sonido.js';
+import { Tienda } from './tienda.js';
+
+const $ = (id) => document.getElementById(id);
+const MODOS = {
+  expansion: ['Expansión', 'Encendé un mundo a oscuras, a tu ritmo. Lo que vive ahí va a venir por tu luz.'],
+  oleadas: ['Oleadas', `${RITMO.noches} noches, un jefe y un fuerte que tiene que aguantar. Unos 20 minutos.`],
+  asedio: ['Asedio', 'Oleadas sin final: cada noche es peor. ¿Cuántas aguantás?'],
+};
+const OPCIONES = { dificultad: DIFICULTADES, tamanio: MUNDOS };
+
+/**
+ * Menú de inicio: partidas guardadas, partida nueva con sus opciones, tienda y ayuda.
+ * Avisa con `alElegir({ modo, guardada, lugar, semilla })`; `alBorrar(estado)` borra una guardada.
+ */
+export class Menu {
+  constructor(alElegir, alBorrar, iconos) {
+    this.tienda = new Tienda(iconos);
+    this.alElegir = alElegir;
+    this.alBorrar = alBorrar;
+    this.guardadas = [];
+    this.portada = new Portada($('portada'));
+    const menu = $('menu-inicio');
+    const apuntar = (e) => {
+      const b = e.target.closest('[data-jugar], [data-continuar]');
+      if (b) this.portada.animo = (b.dataset.jugar ?? b.dataset.continuar).startsWith('expansion') ? 'expansion' : 'oleadas';
+    };
+    menu.addEventListener('pointerover', apuntar);
+    menu.addEventListener('focusin', apuntar);
+    menu.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      sonar('obra');
+      const d = b.dataset;
+      if (d.continuar) this.alElegir({ guardada: this.guardada(d.continuar).estado });
+      else if (d.borrar) this.borrar(d.borrar);
+      else if (d.jugar) this.nueva(d.jugar);
+      else if (d.ver) this.ver(d.ver);
+      else if (d.opcion) this.elegirOpcion(d.opcion, d.valor);
+      else if (b.id === 'ajuste-sonido') { alternarSonido(); this.rotulos(); sonar('farol'); }
+      else if (b.id === 'ajuste-musica') { alternarMusica(); this.rotulos(); }
+      else if (b.id === 'ajuste-pantalla') this.pantalla();
+    });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.abierto) this.ver('principal'); });
+    document.addEventListener('fullscreenchange', () => this.rotulos());
+  }
+
+  get abierto() {
+    return !$('menu-inicio').hidden;
+  }
+
+  /** `id`: modo y lugar, por ejemplo "oleadas-2". */
+  guardada(id) {
+    return this.guardadas.find(({ estado: e }) => `${e.modo}-${e.lugar}` === id);
+  }
+
+  lugarLibre(modo) {
+    return Array.from({ length: LUGARES }, (_, i) => i).find((i) => !this.guardada(`${modo}-${i}`));
+  }
+
+  /** `guardadas`: lista de { estado, fecha }, la más reciente primero. */
+  mostrar(guardadas) {
+    this.guardadas = guardadas;
+    $('menu-inicio').hidden = false;
+    document.body.classList.add('en-menu');
+    this.resumirGuardadas();
+    this.rotulos();
+    this.ver('principal');
+    this.portada.mostrar();
+  }
+
+  resumen(e) {
+    const dificultad = DIFICULTADES[e.dificultad].nombre.toLowerCase();
+    if (e.modo !== 'expansion') return `Noche ${e.noche}${e.modo === 'oleadas' ? ` de ${RITMO.noches}` : ''}, ${dificultad}.`;
+    const minutos = Math.max(1, Math.round(e.tiempo / 60));
+    return `${minutos} min, ${e.hogueras.filter((h) => h.encendida).length} de ${e.hogueras.length} hogueras, mundo ${MUNDOS[e.tamanio].nombre.toLowerCase()}, ${dificultad}, semilla ${e.semilla}.`;
+  }
+
+  /** En la entrada va la última que jugaste; el resto está en "Mis partidas". */
+  resumirGuardadas() {
+    const e = this.guardadas[0]?.estado;
+    $('guardadas').innerHTML = !e ? '' : `<button class="modo" data-continuar="${e.modo}-${e.lugar}"><b>Continuar ${MODOS[e.modo][0]}</b><small>${this.resumen(e)}</small></button>
+      <button class="modo" data-ver="partidas"><b>Mis partidas</b><small>Tenés ${this.guardadas.length} de ${MODOS_GUARDADOS.length * LUGARES} guardadas.</small></button>`;
+  }
+
+  listarPartidas(aviso = 'Hasta tres por modo. Cada una se guarda sola en su lugar y nunca pisa a otra.') {
+    $('partidas-aviso').textContent = aviso;
+    $('partidas').innerHTML = MODOS_GUARDADOS.map((modo) => `<div><h3>${MODOS[modo][0]}</h3>${
+      Array.from({ length: LUGARES }, (_, i) => this.puesto(modo, i)).join('')}</div>`).join('');
+  }
+
+  puesto(modo, i) {
+    const id = `${modo}-${i}`;
+    const g = this.guardada(id);
+    if (!g) return `<button class="puesto vacio" data-jugar="${modo}"><b>Lugar libre</b><small>Empezar una nueva</small></button>`;
+    const cuando = new Date(g.fecha).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const seguro = this.confirmar === id;
+    return `<div class="puesto"><button data-continuar="${id}"><b>Partida ${i + 1}</b><small>${this.resumen(g.estado)}</small><i>${cuando}</i></button>
+      <button class="borrar${seguro ? ' seguro' : ''}" data-borrar="${id}">${seguro ? '¿Seguro? Tocá otra vez' : 'Borrar'}</button></div>`;
+  }
+
+  async borrar(id) {
+    if (this.confirmar !== id) {
+      this.confirmar = id;
+      return this.listarPartidas();
+    }
+    this.confirmar = null;
+    const g = this.guardada(id);
+    try {
+      await this.alBorrar(g.estado);
+    } catch {
+      return this.listarPartidas('No se pudo borrar. Probá de nuevo.');
+    }
+    this.guardadas = this.guardadas.filter((o) => o !== g);
+    this.resumirGuardadas();
+    this.listarPartidas();
+  }
+
+  ocultar() {
+    $('menu-inicio').hidden = true;
+    document.body.classList.remove('en-menu');
+    this.portada.ocultar();
+  }
+
+  /** Va al primer lugar libre de ese modo. Si están los tres ocupados, no pisa nada: manda a elegir cuál borrar. */
+  nueva(modo) {
+    const lugar = this.lugarLibre(modo);
+    if (lugar === undefined) {
+      this.ver('partidas');
+      this.listarPartidas(`Los tres lugares de ${MODOS[modo][0]} están ocupados. Borrá uno para empezar otra.`);
+      return;
+    }
+    const digitos = $('semilla').value.replace(/\D/g, '').slice(0, 9);
+    this.alElegir({ modo, lugar, semilla: digitos ? Number(digitos) : undefined });
+  }
+
+  ver(cual) {
+    for (const s of document.querySelectorAll('#menu-inicio [data-seccion]')) s.hidden = s.dataset.seccion !== cual;
+    $('presentacion').classList.toggle('ancho', cual === 'tienda' || cual === 'partidas');
+    $('presentacion').classList.toggle('en-tienda', cual === 'tienda');
+    if (cual !== 'principal') $('presentacion').classList.add('sub'); // ya pasó la presentación: título chico y sin esperas
+    $('menu-inicio').scrollTop = 0;
+    this.confirmar = null;
+    for (const [modo, [, texto]] of Object.entries(MODOS)) $(`detalle-${modo}`).textContent = modo === 'asedio' && perfil.record ? `${texto} Tu récord: ${perfil.record} noches.` : texto;
+    $('tienda-detalle').textContent = `Tenés ${perfil.brasas} brasas. Torres, reliquias, comienzos y ropa para tu héroe.`;
+    if (cual === 'nueva') this.opciones();
+    if (cual === 'partidas') this.listarPartidas();
+    if (cual === 'tienda') this.tienda.mostrar();
+  }
+
+  elegirOpcion(opcion, valor) {
+    perfil[opcion] = valor;
+    guardarPerfil();
+    this.opciones();
+  }
+
+  opciones() {
+    for (const [opcion, valores] of Object.entries(OPCIONES)) {
+      $(`op-${opcion}`).innerHTML = Object.entries(valores).map(([valor, { nombre }]) =>
+        `<button data-opcion="${opcion}" data-valor="${valor}" class="${perfil[opcion] === valor ? 'activo' : ''}">${nombre}</button>`).join('');
+    }
+    const d = DIFICULTADES[perfil.dificultad];
+    const m = MUNDOS[perfil.tamanio];
+    $('op-nota').textContent = `Enemigos al ${Math.round(d.enemigos * 100)} % de fuerza y brasas al ${Math.round(d.brasas * 100)} %. Expansión: mundo ${m.nombre.toLowerCase()} con ${m.hogueras} hogueras.`;
+  }
+
+  rotulos() {
+    $('ajuste-sonido').textContent = sonidoActivo() ? 'Sonido: sí' : 'Sonido: no';
+    $('ajuste-musica').textContent = musicaActiva() ? 'Música: sí' : 'Música: no';
+    $('ajuste-pantalla').textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa';
+  }
+
+  async pantalla() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch { /* el navegador no lo permite: se sigue en ventana */ }
+  }
+}

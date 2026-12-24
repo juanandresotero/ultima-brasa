@@ -1,0 +1,89 @@
+@font-face { font-family: 'Grenze Gotisch'; src: url('../../lib/GrenzeGotisch.ttf'); font-weight: 100 900; font-display: block; }
+
+body.en-menu > :not(#menu-inicio, #juego) { visibility: hidden; }
+#menu-inicio { position: fixed; inset: 0; z-index: 10; background: #04060b; overflow: hidden auto; }
+#portada { position: fixed; inset: 0; width: 100%; height: 100%; }
+#presentacion { position: relative; min-height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 4vh 5vw; width: min(660px, 100%); }
+#presentacion h1 { margin: 0; font: 800 clamp(76px, 15.5vh, 176px)/.74 'Grenze Gotisch', serif; color: #ffe9bd; }
+#presentacion h1 span { display: block; animation: encender 1.6s both; }
+#presentacion h1 span + span { margin-left: .52em; color: var(--brasa); text-shadow: 0 0 60px #ff7a1a80; animation-delay: .45s; }
+#lema { margin: 4.5vh 0 3vh; max-width: 31ch; font-size: 19px; color: #c9c3b2; animation: subir .9s 1s both; }
+@keyframes encender { from { opacity: 0; filter: brightness(3) blur(14px); } }
+@keyframes subir { from { opacity: 0; transform: translateY(14px); } }
+
+.modo { position: relative; display: block; width: 100%; max-width: 440px; padding: 11px 0 13px 24px; text-align: left; background: none; border: 0; border-radius: 0; transition: padding .25s; }
+.modo b { display: block; font: 600 40px/1 'Grenze Gotisch', serif; color: #efe9d8; transition: color .25s; }
+.modo small { display: block; margin-top: 5px; font-size: 15px; color: var(--suave); }
+.modo::before { content: ''; position: absolute; left: 0; top: 50%; width: 9px; height: 9px; background: var(--brasa); transform: translateY(-50%) rotate(45deg) scale(.45); opacity: .5; transition: .25s; }
+.modo:hover:not(:disabled), .modo:focus-visible { background: none; padding-left: 34px; }
+.modo:hover b, .modo:focus-visible b { color: var(--brasa); }
+.modo:hover::before, .modo:focus-visible::before { transform: translateY(-50%) rotate(45deg) scale(1.2); opacity: 1; box-shadow: 0 0 22px 5px #ff9d3c99; }
+
+#ajustes { display: flex; flex-wrap: wrap; gap: 8px 26px; margin-top: 3.4vh; padding-left: 24px; }
+#ajustes button, .volver { padding: 4px 0; background: none; border: 0; border-bottom: 1px solid #ffffff2e; border-radius: 0; color: #c9c3b2; }
+#ajustes button:hover, .volver:hover { background: none; color: var(--brasa); border-color: var(--brasa); }
+
+#presentacion dl { margin: 0 0 20px; max-width: 540px; }
+#presentacion dt { font: 600 26px/1.1 'Grenze Gotisch', serif; color: var(--brasa); }
+#presentacion dd { margin: 2px 0 13px; color: #d9d3c2; }
+#presentacion kbd { padding: 0 6px; border: 1px solid #ffffff33; border-radius: 3px; color: var(--texto); }
+
+@media (max-height: 640px) { #lema { margin: 3vh 0 1vh; font-size: 16px; } .modo { padding-block: 6px; } .modo b { font-size: 31px; } }
+@media (prefers-reduced-motion: reduce) { #presentacion * { animation: none !important; } }
+
+/* --- Partidas guardadas, opciones y tienda --- */
+#guardadas .modo b { color: var(--brasa); }
+.opciones { display: flex; align-items: center; gap: 12px; margin: 12px 0 0 24px; animation: subir .5s both; }
+.opciones > span { width: 160px; color: #c9c3b2; }
+.grupo { display: flex; gap: 6px; }
+.grupo button { background: #10161cd9; border-color: #ffffff2e; }
+.grupo button.activo { background: var(--brasa); border-color: var(--brasa); color: #22150a; }
+#op-nota { margin: 10px 0 14px 24px; color: var(--suave); font-size: 14px; max-width: 46ch; }
+.volver { margin-left: 24px; }
+[data-seccion] { animation: subir .35s both; }
+[data-seccion=principal] { animation: subir .7s 1.1s both; } /* la primera vez entra después del título */
+#presentacion.sub [data-seccion=principal] { animation: subir .35s both; }
+#presentacion.sub > h1 { font-size: clamp(54px, 9.5vh, 104px); }
+#presentacion.sub > #lema { position: absolute; visibility: hidden; }
+#presentacion.sub > h1 { margin-bottom: 3vh; }
+
+#presentacion.ancho { width: min(1220px, 100%); justify-content: flex-start; padding-top: 4vh; }
+#presentacion.ancho > h1 { position: absolute; visibility: hidden; }
+/* --- Tienda: entra entera en la pantalla; solo el estante baja si no alcanza el alto --- */
+#presentacion.en-tienda { width: min(1500px, 100%); height: 100vh; min-height: 0; margin: 0 auto; padding: 2.4vh 2.4vw; }
+#tienda:not([hidden]) { display: grid; grid-template: auto minmax(0, 1fr) / 186px minmax(0, 1fr) clamp(270px, 25vw, 350px); gap: 2vh 20px; height: 100%; }
+#tienda button { border: 0; border-radius: 0; }
+#tienda > header { grid-column: 1 / 4; display: flex; align-items: baseline; gap: 20px; padding-bottom: 1.4vh; border-bottom: 1px solid #ff9d3c4d; }
+#tienda > header .volver { margin: 0; border-bottom: 1px solid #ffffff2e; } #tienda h2 { margin: 0; font: 700 clamp(38px, 7vh, 58px)/.9 'Grenze Gotisch', serif; color: var(--brasa); } #tienda > header p { flex: 1; margin: 0; color: #c9c3b2; }
+#tienda-brasas { align-self: center; padding: 5px 20px 5px 15px; font: 600 27px/1.1 Bahnschrift, 'Segoe UI', sans-serif; color: #ffe9bd; background: #2a1608; box-shadow: inset 0 0 0 1px var(--brasa), 0 0 30px #ff7a1a40; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); }
+#tienda-brasas::before, #tienda em::before { content: ''; display: inline-block; width: .55em; height: .55em; margin-right: .4em; background: radial-gradient(#ffe9bd, #ff7a1a); transform: rotate(45deg); }
+#tienda-temas { display: grid; align-content: start; gap: 5px; }
+#tienda-temas button { display: grid; grid-template-columns: 32px 1fr; column-gap: 12px; align-items: center; padding: 9px 12px; text-align: left; background: #0d1319b3; }
+#tienda-temas svg { grid-row: 1 / 3; width: 28px; fill: #8b938e; } #tienda-temas b { font: 600 21px/1 'Grenze Gotisch', serif; color: #efe9d8; } #tienda-temas small { font-size: 12px; color: var(--suave); }
+#tienda-temas button.activo { background: linear-gradient(90deg, #4a2710, #1c1410); box-shadow: inset 4px 0 var(--brasa); } #tienda-temas .activo svg { fill: var(--brasa); }
+#tienda-centro { display: flex; flex-direction: column; gap: 1.6vh; min-height: 0; }
+#tienda-cupos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; min-height: 48px; } #tienda-cupos div { display: flex; align-items: center; gap: 5px; } #tienda-cupos span:not(.sello) { margin-right: 5px; font-size: 14px; color: #c9c3b2; } #tienda-cupos p { margin: 0; color: var(--suave); font-size: 14px; }
+#tienda-cupos div > button, #tienda-cupos div > i { width: 44px; height: 44px; padding: 3px; background: #1b140e; box-shadow: inset 0 0 0 1px #ff9d3c80; } #tienda-cupos div > i { background: #0a0e14; box-shadow: inset 0 0 0 1px #ffffff1f; }
+#tienda-estante { flex: 1; min-height: 0; overflow: hidden auto; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: minmax(136px, 225px); gap: 9px; align-content: start; } #tienda-estante.chico { grid-template-columns: repeat(6, 1fr); grid-auto-rows: minmax(136px, 172px); }
+#tienda .dibujo { display: block; width: 100%; height: 100%; background-position: center; background-size: contain; background-repeat: no-repeat; }
+.articulo { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; justify-items: center; gap: 1px; padding: 8px 7px 9px; text-align: center; background: radial-gradient(circle at 50% 35%, #1f2a36, #0b1016 75%); box-shadow: inset 0 0 0 1px #ffffff17; } .articulo b { font: 600 18px/1.05 'Grenze Gotisch', serif; color: #efe9d8; } .articulo small { font-size: 13px; color: var(--suave); } .articulo em { font-style: normal; font-weight: 600; color: #ffc46b; }
+#tienda .articulo:hover { background: radial-gradient(circle at 50% 35%, #33404f, #101720 75%); } #tienda .articulo.puesta { background: radial-gradient(circle at 50% 35%, #5a3114, #150e0a 78%); box-shadow: inset 0 0 0 1px #ff9d3c8c; } .articulo.puesta small { color: var(--brasa); } .articulo.cara :is(.dibujo, .sello) { filter: grayscale(.8) brightness(.6); } .articulo.cara em { color: #8f8570; }
+#tienda .articulo.elegido { box-shadow: inset 0 0 0 2px #ffe9bd; }
+.sello { display: grid; place-items: center; align-self: center; height: 100%; max-height: 92px; aspect-ratio: 1; background: linear-gradient(#ffc46b, #a84a12); clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); } .sello svg { width: 52%; fill: #2a1206; } .sello.comienzo { background: linear-gradient(#a9d3e0, #33607a); clip-path: polygon(14% 0, 86% 0, 100% 14%, 100% 86%, 86% 100%, 14% 100%, 0 86%, 0 14%); } .sello.comienzo svg { fill: #0c1c28; }
+#tienda-detalle-grande { display: flex; flex-direction: column; min-height: 0; padding: 0 20px 14px; text-align: center; background: linear-gradient(#17110de6, #0a0e14f2 60%); box-shadow: inset 0 2px var(--brasa); } #tienda-detalle-grande > small { color: var(--brasa); } #tienda-detalle-grande h3 { margin: 0; font: 700 34px/1 'Grenze Gotisch', serif; color: #ffe9bd; } #tienda-detalle-grande p { margin: 7px 0 0; } #tienda-detalle-grande .costo { font-size: 13px; color: var(--suave); }
+.vidriera { flex: 1; min-height: 90px; max-height: 300px; display: grid; place-items: center; padding: 10px 0; margin: 0 -20px 8px; background: radial-gradient(ellipse at 50% 62%, #ff9d3c40, transparent 66%); } .vidriera > :is(svg, .dibujo) { width: 100%; height: 100%; min-height: 0; } .vidriera .sello { height: min(100%, 150px); max-height: none; } 
+#tienda-detalle-grande .datos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; margin-top: 11px; font-size: 11.5px; color: var(--suave); } .datos div { padding: 5px 2px; background: #ffffff0d; } #tienda-detalle-grande .datos b { display: block; font-size: 18px; color: #efe9d8; }
+#tienda-detalle-grande > button { margin-top: auto; padding: 12px; font-size: 17px; font-weight: 600; color: #efe9d8; background: #2b333d; } #tienda-detalle-grande > button.comprar { color: #22150a; background: var(--brasa); } #tienda-detalle-grande > button:disabled { color: #8b938e; background: #161b22; } #tienda-aviso { min-height: 2.6em; font-size: 14px; color: var(--brasa); }
+@media (max-width: 900px) { #presentacion.en-tienda { height: auto; } #tienda:not([hidden]) { display: block; } #tienda-temas { grid-template-columns: repeat(3, 1fr); margin: 10px 0; } #tienda-estante, #tienda-estante.chico { grid-template-columns: repeat(3, 1fr); overflow: visible; } #tienda-detalle-grande { margin-top: 12px; } .vidriera { height: 190px; flex: none; } }
+
+#semilla { width: 190px; padding: 6px 10px; font: inherit; color: var(--texto); background: #10161cd9; border: 1px solid #ffffff2e; border-radius: 4px; user-select: text; }
+#semilla:focus { outline: 2px solid var(--brasa); }
+
+/* --- Mis partidas --- */
+[data-seccion=partidas] h2 { margin: 0; font: 700 58px/1 'Grenze Gotisch', serif; color: var(--brasa); } #partidas-aviso { color: #c9c3b2; }
+#partidas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; max-width: 1040px; margin: 18px 0 22px; } #partidas h3 { margin: 0 0 10px; font: 600 30px/1 'Grenze Gotisch', serif; color: #ffe9bd; }
+.puesto { position: relative; display: block; width: 100%; min-height: 118px; margin-bottom: 10px; background: #0d1319e6; box-shadow: inset 3px 0 var(--brasa); } .puesto > button:first-child { display: block; width: 100%; min-height: 118px; padding: 12px 16px 34px; text-align: left; background: none; border: 0; }
+.puesto b { display: block; font: 600 23px/1.1 'Grenze Gotisch', serif; color: #efe9d8; } .puesto small { display: block; margin-top: 3px; font-size: 14px; color: #c9c3b2; } .puesto i { position: absolute; left: 16px; bottom: 10px; font-style: normal; font-size: 12px; color: var(--suave); } .puesto > button:first-child:hover b { color: var(--brasa); }
+.puesto.vacio { padding: 12px 16px; text-align: left; background: #0d131966; border: 1px dashed #ffffff2e; border-radius: 0; box-shadow: none; } .puesto.vacio b { color: var(--suave); }
+.puesto .borrar { position: absolute; right: 10px; bottom: 7px; padding: 2px 6px; font-size: 13px; color: var(--suave); background: none; border: 0; } .puesto .borrar:hover { color: #ff9c8c; background: none; } .puesto .borrar.seguro { color: #fff; background: #a8321f; }
+[data-seccion=partidas] .volver { margin-left: 0; } @media (max-width: 860px) { #partidas { grid-template-columns: 1fr; } }

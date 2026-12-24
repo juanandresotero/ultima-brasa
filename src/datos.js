@@ -1,0 +1,571 @@
+// Todos los números ajustables del juego viven acá.
+
+export const PASO = 1 / 30;
+
+export const MAPA = {
+  lado: 48,
+  alcanceConstruir: 6,
+  yacimientos: [
+    { tipo: 'madera', cantidad: 8, min: 3, max: 10, cercanos: 2 },
+    { tipo: 'piedra', cantidad: 7, min: 3, max: 10, cercanos: 2 },
+    { tipo: 'cristal', cantidad: 6, min: 12, max: 17, cercanos: 0 },
+    { tipo: 'hierro', cantidad: 4, min: 8, max: 14, cercanos: 0 },
+  ],
+};
+
+export const RECURSOS_INICIALES = { madera: 100, piedra: 60, cristal: 0, hierro: 0 };
+
+export const RITMO = {
+  primerDia: 90,
+  dia: 60,
+  noches: 10,
+  duracionAparicion: 30,
+};
+
+// familia: qué cupo del equipo ocupa. precio: brasas en la tienda (sin precio = viene de entrada).
+// torre: dispara y aprende como torre. disparo: qué mecánica usa (por defecto, la de su nombre).
+export const CONSTRUCCIONES = {
+  nucleo: { nombre: 'Núcleo', texto: 'Si cae, perdés.', vida: 500, luz: 9, costoReparar: { madera: 50, piedra: 100 } },
+  hoguera: { nombre: 'Hoguera', texto: 'Una de las grandes luces del mundo viejo.', costoReparar: { madera: 80, piedra: 80 }, vida: 1500, luz: 11 },
+  santuario: { nombre: 'Santuario', texto: 'Las torres a 4 casillas hacen 30 % más de daño.', costoReparar: { piedra: 60 }, vida: 600, aura: { radio: 4, danio: 0.3 } },
+
+  mina: { familia: 'mina', nombre: 'Mina', texto: 'Extrae recursos. Va sobre un yacimiento.', costo: { madera: 25 }, vida: 80, produccion: 1 },
+  minaProfunda: { familia: 'mina', precio: 50, nombre: 'Mina profunda', texto: 'Rinde el doble. Cara y frágil.', costo: { madera: 60, piedra: 30 }, vida: 60, produccion: 2 },
+  minaFortin: { familia: 'mina', precio: 60, nombre: 'Mina fortín', texto: 'Mucha vida, escudo y una ballesta chica.', costo: { madera: 40, piedra: 40 }, vida: 220, escudo: 40, produccion: 1, danio: 5, cadencia: 1, alcance: 3.5, disparo: 'flechas' },
+
+  deposito: { familia: 'deposito', soloEn: 'expansion', nombre: 'Depósito', texto: 'Suma 1.500 de lugar para cada recurso.', costo: { madera: 70, piedra: 60 }, vida: 200, guarda: 1500 },
+
+  muro: { familia: 'muro', nombre: 'Muro', texto: 'Frena enemigos. Todos los muros aprenden juntos.', costo: { piedra: 5 }, vida: 150 },
+  muroPuas: { familia: 'muro', precio: 40, nombre: 'Muro de púas', texto: 'Devuelve 6 de daño por cada golpe.', costo: { piedra: 8, madera: 4 }, vida: 150, espinas: 6 },
+  muroHierro: { familia: 'muro', precio: 60, nombre: 'Muro de hierro', texto: 'Triple de vida y resiste 2 por golpe.', costo: { piedra: 6, hierro: 4 }, vida: 450, defensa: 2 },
+
+  flechas: { familia: 'torre', torre: true, nombre: 'Torre de flechas', texto: 'Rápida. Floja contra blindados.', costo: { madera: 30, piedra: 10 }, vida: 100, danio: 8, cadencia: 2, alcance: 5 },
+  canon: { familia: 'torre', torre: true, nombre: 'Cañón', texto: 'Lento, con daño en área.', costo: { madera: 30, piedra: 50 }, vida: 120, danio: 30, cadencia: 0.5, alcance: 6, radio: 1.5 },
+  hielo: { familia: 'torre', torre: true, nombre: 'Torre de hielo', texto: 'Frena a los enemigos.', costo: { madera: 30, piedra: 30 }, vida: 100, danio: 3, cadencia: 1, alcance: 4, freno: 0.4, frenoDura: 2 },
+  brasero: { familia: 'torre', torre: true, precio: 50, nombre: 'Brasero', texto: 'Quema sin parar a todo lo que tiene cerca.', costo: { madera: 60, piedra: 40 }, vida: 160, danio: 5, cadencia: 4, alcance: 2.4, disparo: 'fuego' },
+  esporas: { familia: 'torre', torre: true, precio: 60, nombre: 'Nido de esporas', texto: 'Envenena a un grupo. El veneno ignora el blindaje.', costo: { madera: 45, piedra: 25 }, vida: 90, danio: 2, cadencia: 0.6, alcance: 5, radio: 1.6, veneno: 9 },
+  tesla: { familia: 'torre', torre: true, precio: 60, nombre: 'Torre de rayos', texto: 'El rayo salta entre 4 enemigos.', costo: { madera: 40, piedra: 30, hierro: 20 }, vida: 110, danio: 14, cadencia: 0.9, alcance: 4.5, saltos: 3, disparo: 'rayo' },
+  ballesta: { familia: 'torre', torre: true, precio: 80, nombre: 'Ballesta pesada', texto: 'Un tiro lento y brutal al enemigo más fuerte.', costo: { madera: 70, piedra: 20, hierro: 25 }, vida: 90, danio: 160, cadencia: 0.3, alcance: 8, disparo: 'flechas', prefiere: 'fuerte' },
+  mortero: { familia: 'torre', torre: true, precio: 90, nombre: 'Mortero', texto: 'Alcance enorme y gran explosión. No dispara de cerca.', costo: { madera: 50, piedra: 80, hierro: 30 }, vida: 120, danio: 70, cadencia: 0.25, alcance: 10, alcanceMin: 3.5, radio: 2.2, disparo: 'canon' },
+
+  estandarte: { familia: 'apoyo', precio: 70, nombre: 'Estandarte', texto: 'No dispara. Las torres a 3 casillas hacen 25 % más de daño.', costo: { madera: 60, hierro: 20 }, vida: 120, aura: { radio: 3, danio: 0.25 } },
+  taller: { familia: 'apoyo', precio: 50, nombre: 'Taller', texto: 'Repara 3 de vida por segundo a todo lo que tiene a 3 casillas.', costo: { madera: 50, piedra: 50 }, vida: 150, aura: { radio: 3, repara: 3 } },
+
+  farol: { familia: 'farol', soloEn: 'expansion', nombre: 'Farol', texto: 'Enciende una zona nueva y despierta a lo que vive ahí.', costo: { madera: 40, piedra: 25 }, vida: 220, luz: 7 },
+  farolVigia: { familia: 'farol', soloEn: 'expansion', precio: 50, nombre: 'Farol de vigía', texto: 'Ilumina mucho más lejos, pero es frágil.', costo: { madera: 70, piedra: 20 }, vida: 110, luz: 10 },
+  farolSanador: { familia: 'farol', soloEn: 'expansion', precio: 60, nombre: 'Farol sanador', texto: 'Repara 2 de vida por segundo a todo lo que tiene a 6 casillas.', costo: { madera: 60, piedra: 40 }, vida: 220, luz: 6, aura: { radio: 6, repara: 2 } },
+  farolHelado: { familia: 'farol', soloEn: 'expansion', precio: 70, nombre: 'Farol helado', texto: 'Los enemigos a 6 casillas van 25 % más lento.', costo: { madera: 50, piedra: 40, cristal: 10 }, vida: 220, luz: 6, aura: { radio: 6, frena: 0.25 } },
+  farolGuerra: { familia: 'farol', soloEn: 'expansion', precio: 80, nombre: 'Farol de guerra', texto: 'Las torres a 6 casillas disparan 25 % más rápido.', costo: { madera: 60, piedra: 40, hierro: 15 }, vida: 220, luz: 6, aura: { radio: 6, cadencia: 0.25 } },
+};
+
+// Cuántos tipos de cada familia entran en el equipo que llevás a una partida.
+export const CUPOS = { mina: 2, deposito: 1, muro: 2, torre: 8, apoyo: 2, farol: 3, reliquia: 3, comienzo: 1, traje: 1, pelaje: 1 };
+
+// Reliquias de la tienda: mejoras chicas para toda la partida. Se escriben igual que los nodos de ARBOL.
+export const RELIQUIAS = {
+  brasaVieja: { nombre: 'Brasa vieja', precio: 40, icono: 'corazon', texto: '+25 % de vida al Núcleo.', en: 'nucleo', mult: { vida: 0.25 } },
+  argamasaVieja: { nombre: 'Argamasa vieja', precio: 50, icono: 'muro', texto: '+20 % de vida a los muros.', en: 'muro', mult: { vida: 0.2 } },
+  trebol: { nombre: 'Trébol seco', precio: 60, icono: 'caja', solo: 'expansion', texto: 'Ruinas y meteoritos dan 20 % más.', general: { botin: 0.2 } },
+  cantimplora: { nombre: 'Cantimplora', precio: 60, icono: 'gota', solo: 'expansion', texto: 'El héroe gasta 15 % menos de ki en la oscuridad.', general: { heroeKi: 0.15 } },
+  botas: { nombre: 'Botas de peregrino', precio: 60, icono: 'bota', solo: 'expansion', texto: 'La oscuridad le quita al héroe 25 % menos de fuerza y velocidad.', general: { heroeSombra: 0.25 } },
+  iman: { nombre: 'Imán del cielo', precio: 70, icono: 'cometa', solo: 'expansion', texto: 'Los meteoritos caen 12 % más seguido.', general: { cielo: 0.12 } },
+  lampara: { nombre: 'Lámpara de mano', precio: 80, icono: 'llama', solo: 'expansion', texto: 'El héroe ilumina 1 casilla más.', general: { heroeLuz: 1 } },
+  catalejo: { nombre: 'Catalejo', precio: 80, icono: 'ojo', texto: '+0,3 de alcance a las torres.', en: 'torre', suma: { alcance: 0.3 } },
+  plomada: { nombre: 'Plomada', precio: 80, icono: 'martillo', texto: 'Construir cuesta 5 % menos.', general: { ahorro: 0.05 } },
+  piedraAfilar: { nombre: 'Piedra de afilar', precio: 90, icono: 'mira', texto: '+6 % de daño a todo lo que dispara.', mult: { danio: 0.06 } },
+  metronomo: { nombre: 'Metrónomo', precio: 90, icono: 'rayo', texto: '+5 % de cadencia a todo lo que dispara.', mult: { cadencia: 0.05 } },
+  cuaderno: { nombre: 'Cuaderno de obra', precio: 90, icono: 'libro', texto: 'Las construcciones ganan 10 % más de experiencia.', general: { saber: 0.1 } },
+  colmillo: { nombre: 'Colmillo de jefe', precio: 90, icono: 'corona', texto: 'Los jefes reciben 15 % más de daño.', general: { cazajefes: 0.15 } },
+  hilo: { nombre: 'Hilo de brasa', precio: 100, icono: 'cruz', texto: 'Todo se repara solo: 0,4 de vida por segundo.', suma: { regenera: 0.4 } },
+  craneo: { nombre: 'Cráneo hueco', precio: 110, icono: 'calavera', texto: 'Uno de cada diez enemigos vencidos deja 1 de cristal.', general: { cosecha: 0.1 } },
+  mechaEterna: { nombre: 'Mecha eterna', precio: 150, icono: 'sol', solo: 'expansion', texto: 'El Núcleo, los faroles y las hogueras iluminan 1 casilla más.', general: { luz: 1 } },
+};
+// Con qué se arranca una partida nueva.
+export const COMIENZOS = {
+  lenador: { nombre: 'Carro de leña', precio: 30, icono: 'hacha', texto: 'Empezás con 120 de madera extra.', recursos: { madera: 120 } },
+  cantero: { nombre: 'Carro de piedra', precio: 30, icono: 'roca', texto: 'Empezás con 120 de piedra extra.', recursos: { piedra: 120 } },
+  herrero: { nombre: 'Yunque', precio: 50, icono: 'lingote', texto: 'Empezás con 60 de hierro.', recursos: { hierro: 60 } },
+  joyero: { nombre: 'Bolsa de cristal', precio: 70, icono: 'gema', texto: 'Empezás con 30 de cristal para el árbol de mejoras.', recursos: { cristal: 30 } },
+  astronomo: { nombre: 'Trozo de cielo', precio: 90, icono: 'cometa', texto: 'Empezás con un fragmento de meteorito para mutar una construcción.', fragmentos: 1 },
+  espadachin: { nombre: 'Espada guardada', precio: 80, icono: 'rayo', solo: 'expansion', texto: 'Tu héroe aparece con una espada de hierro voraz.', piezas: ['arma'], grado: 2 },
+  guardian: { nombre: 'Coraza guardada', precio: 80, icono: 'escudo', solo: 'expansion', texto: 'Tu héroe aparece con una armadura de hierro recia.', piezas: ['armadura'], grado: 2 },
+  caravana: { nombre: 'Caravana', precio: 140, icono: 'caja', texto: 'Empezás con 90 de madera, 90 de piedra, 30 de hierro y 10 de cristal.', recursos: { madera: 90, piedra: 90, hierro: 30, cristal: 10 } },
+};
+// Solo cambian cómo se ven. `capa`, `ropa` y `pelo` son nombres de la paleta de plano.js.
+export const TRAJES = {
+  guardabosque: { nombre: 'Guardabosque', precio: 40, texto: 'Capa de musgo, para confundirse con los árboles.', capa: 'musgo', ropa: 'marron' },
+  escarcha: { nombre: 'Escarcha', precio: 40, texto: 'Dicen que el frío no le hace nada.', capa: 'celeste', ropa: 'acero' },
+  verdugo: { nombre: 'Verdugo', precio: 60, texto: 'Rojo sobre negro. Nadie le pregunta el nombre.', capa: 'rojo', ropa: 'carbon' },
+  peregrino: { nombre: 'Peregrino', precio: 60, texto: 'Telas claras, gastadas por el camino.', capa: 'crema', ropa: 'arena' },
+  eclipse: { nombre: 'Eclipse', precio: 90, texto: 'Los colores que tenía el cielo el último día.', capa: 'noche', ropa: 'naranja' },
+  realeza: { nombre: 'Realeza', precio: 120, texto: 'Violeta y oro, de cuando había reyes.', capa: 'violeta', ropa: 'oro' },
+};
+export const PELAJES = {
+  nieve: { nombre: 'Ascua de nieve', precio: 50, texto: 'Pelo blanco y cola de fuego.', pelo: 'crema', llama: 'fuego' },
+  helada: { nombre: 'Ascua helada', precio: 60, texto: 'Arde en azul, y sigue siendo tibia.', pelo: 'celeste', llama: 'azul' },
+  nocturna: { nombre: 'Ascua nocturna', precio: 60, texto: 'Casi no se la ve, salvo por la cola.', pelo: 'noche', llama: 'violeta' },
+  dorada: { nombre: 'Ascua dorada', precio: 90, texto: 'Brilla como una moneda recién hecha.', pelo: 'oro', llama: 'fuego' },
+};
+export const FAMILIAS = { mina: 'Minas', deposito: 'Depósitos', muro: 'Muros', torre: 'Torres', apoyo: 'Apoyo', farol: 'Faroles' };
+// Cómo se agrupan en la barra de construir, en orden. Los grupos chicos van primero para que siempre tengan tecla.
+export const CATEGORIAS = {
+  luz: { nombre: 'Luz', familias: ['farol'] },
+  recursos: { nombre: 'Recursos', familias: ['mina', 'deposito'] },
+  pelea: { nombre: 'Pelea', familias: ['torre', 'apoyo', 'muro'] },
+};
+export const EQUIPO_BASE = Object.keys(CONSTRUCCIONES).filter((t) => CONSTRUCCIONES[t].familia && !CONSTRUCCIONES[t].precio);
+
+// Proporción de lo que rinde una mina según el recurso.
+export const RENDIMIENTO = { cristal: 0.25, hierro: 0.5 };
+
+export const REPARAR = { fraccionCosto: 0.5, esperaTrasGolpe: 3 };
+export const DEVOLUCION_DEMOLER = 0.5;
+export const ESCUDO = { espera: 5, recarga: 5 };
+
+export const EXPERIENCIA = {
+  nivelMax: 10,
+  costoPorNivel: 60,
+  bonoPorNivel: 0.05,
+  reparto: 0.3,
+  radioReparto: 3,
+  factorMuro: 0.25,
+  puntosCristal: 4,
+  nivelesHabilidad: [3, 6, 9],
+};
+
+export const MEJORAS = {
+  rangoMax: 5,
+  costo: 5,
+  costoMuro: 15,
+  fuerza: 0.15,
+  defensa: 1,
+  vida: 0.2,
+  escudo: 25,
+};
+
+// mult: se suma al multiplicador del atributo. suma: se suma al valor final.
+export const HABILIDADES = {
+  flechas: {
+    3: [
+      { id: 'perforante', nombre: 'Perforante', texto: 'La flecha atraviesa y pega a otro enemigo cercano.', suma: { perfora: 1 } },
+      { id: 'doble', nombre: 'Disparo doble', texto: 'Dispara a 2 enemigos a la vez.', suma: { blancos: 1 } },
+    ],
+    6: [
+      { id: 'vista', nombre: 'Vista de águila', texto: '+1,5 de alcance.', suma: { alcance: 1.5 } },
+      { id: 'manos', nombre: 'Manos veloces', texto: '+30 % de cadencia.', mult: { cadencia: 0.3 } },
+    ],
+    9: [
+      { id: 'critico', nombre: 'Golpe crítico', texto: '20 % de probabilidad de triple daño.', suma: { critico: 0.2 } },
+      { id: 'veneno', nombre: 'Veneno', texto: '5 de daño por segundo durante 3 s.', suma: { veneno: 5 } },
+    ],
+  },
+  canon: {
+    3: [
+      { id: 'onda', nombre: 'Onda expansiva', texto: '+50 % de radio.', mult: { radio: 0.5 } },
+      { id: 'polvora', nombre: 'Pólvora pesada', texto: '+40 % de daño.', mult: { danio: 0.4 } },
+    ],
+    6: [
+      { id: 'rompe', nombre: 'Rompeblindaje', texto: 'Ignora el blindaje.', suma: { rompe: 1 } },
+      { id: 'aturde', nombre: 'Estruendo', texto: 'Aturde 0,5 s. No afecta al jefe.', suma: { aturde: 0.5 } },
+    ],
+    9: [
+      { id: 'metralla', nombre: 'Metralla', texto: 'Segundo golpe con la mitad del daño.', suma: { metralla: 0.5 } },
+      { id: 'recarga', nombre: 'Recarga rápida', texto: '+50 % de cadencia.', mult: { cadencia: 0.5 } },
+    ],
+  },
+  hielo: {
+    3: [
+      { id: 'escarcha', nombre: 'Escarcha', texto: 'Frena 60 % en vez de 40 %.', suma: { freno: 0.2 } },
+      { id: 'ventisca', nombre: 'Ventisca', texto: 'Afecta a todos a 1 casilla del blanco.', suma: { radio: 1 } },
+    ],
+    6: [
+      { id: 'viento', nombre: 'Viento polar', texto: '+1,5 de alcance.', suma: { alcance: 1.5 } },
+      { id: 'invierno', nombre: 'Invierno largo', texto: 'El frenado dura 2 s más.', suma: { frenoDura: 2 } },
+    ],
+    9: [
+      { id: 'congela', nombre: 'Congelar', texto: '15 % de probabilidad de congelar 1 s. No afecta al jefe.', suma: { congela: 0.15 } },
+      { id: 'fragil', nombre: 'Frágil', texto: 'Los frenados reciben 25 % más de daño.', suma: { fragil: 0.25 } },
+    ],
+  },
+  mina: {
+    3: [
+      { id: 'veta', nombre: 'Veta rica', texto: '+25 % de producción.', mult: { produccion: 0.25 } },
+      { id: 'puntales', nombre: 'Puntales', texto: '+100 % de vida.', mult: { vida: 1 } },
+    ],
+    6: [
+      { id: 'suerte', nombre: 'Golpe de suerte', texto: '10 % de probabilidad de extraer el doble.', suma: { suerte: 0.1 } },
+      { id: 'coraza', nombre: 'Coraza', texto: '+30 de escudo.', suma: { escudo: 30 } },
+    ],
+    9: [
+      { id: 'taladro', nombre: 'Taladro', texto: '+50 % de producción.', mult: { produccion: 0.5 } },
+      { id: 'taller', nombre: 'Taller', texto: 'Repara 2 de vida por segundo a sus vecinos.', suma: { taller: 2 } },
+    ],
+  },
+  muro: {
+    3: [
+      { id: 'espinas', nombre: 'Espinas', texto: 'Devuelve 3 de daño por golpe.', suma: { espinas: 3 } },
+      { id: 'gruesos', nombre: 'Muros gruesos', texto: '+40 % de vida.', mult: { vida: 0.4 } },
+    ],
+    6: [
+      { id: 'piedraviva', nombre: 'Piedra viva', texto: '-2 al daño de cada golpe.', suma: { defensa: 2 } },
+      { id: 'runas', nombre: 'Runas', texto: '+40 de escudo.', suma: { escudo: 40 } },
+    ],
+    9: [
+      { id: 'regenera', nombre: 'Regeneración', texto: 'Recupera 2 de vida por segundo.', suma: { regenera: 2 } },
+      { id: 'antibombas', nombre: 'Antibombas', texto: 'Las explosiones hacen la mitad de daño.', suma: { antibombas: 0.5 } },
+    ],
+  },
+};
+
+export const ENEMIGOS = {
+  comun: { nombre: 'Común', vida: 40, danio: 8, velocidad: 1.2, desde: 1, peso: 5 },
+  rapido: { nombre: 'Rápido', vida: 25, danio: 5, velocidad: 2.4, desde: 2, peso: 3 },
+  blindado: { nombre: 'Blindado', vida: 120, danio: 12, velocidad: 0.8, blindaje: 5, desde: 4, peso: 2, agresivo: true },
+  explosivo: { nombre: 'Explosivo', vida: 50, danio: 80, velocidad: 1.4, radio: 1.5, desde: 5, peso: 1.5, explota: true },
+  jefe: { nombre: 'Jefe', vida: 2500, danio: 50, velocidad: 0.6, agresivo: true, llama: 3, cadaCuanto: 10, jefe: true },
+  // La última enemiga. Se maneja sola (reglas/final.js). cuerpo: cuánto ocupa. cura: parte de su vida por segundo si te alejás.
+  ella: {
+    nombre: 'Ella', vida: 15000, danio: 0, velocidad: 0.9, jefe: true, propia: true, cuerpo: 1.2, desdeTorres: 0.25,
+    despierta: 13, pierde: 26, lejos: 4, cura: 0.008, llama: 4,
+    golpe: { danio: 130, alcance: 3.2, cada: 1.5, obra: 80 },
+    bala: { danio: 70, obra: 45, velocidad: 6, cada: 2.4, dura: 5 },
+    mirada: { danio: 300, obra: 120, carga: 3, cada: 13 },
+  },
+};
+
+export const OLEADAS = {
+  base: 6,
+  porNoche: 6,
+  vidaPorNoche: 0.9,
+  bordes: (noche) => (noche <= 3 ? 1 : noche <= 7 ? 2 : 4),
+};
+
+// Modo Expansión: un mundo a oscuras que solo ataca en serio cuando lo encendés.
+export const EXPANSION = {
+  recursos: { madera: 140, piedra: 90, cristal: 0, hierro: 0 },
+  hogueras: { escolta: 8, reencender: 45, despeje: 8, fragmentos: 1 },
+  nidos: { separacion: 7, desde: 13, base: 3, porCasilla: 0.16, avisa: 2, espera: 2.5, regreso: 120 },
+  // Caen cada tanto, a veces dentro de tu luz y a veces lejos. Quedan ahí hasta que los recogés.
+  meteoritos: { primero: 90, min: 70, max: 130, maximo: 6, cerca: 0.5, lejos: 16, premios: { materiales: 4, hierro: 3, cristal: 3, fragmento: 2, brasas: 2, pieza: 2 } },
+  peligro: { desde: 10, casillasPorNivel: 12, vidaPorNivel: 1.8, danioPorNivel: 0.5 },
+  // Goteo constante: de a uno se cuelan los que acechan dormidos cerca de tu luz, por todos lados.
+  // Segundos entre uno y otro = ritmo / cuántos acechan. Depende de cuántos te rodean, nunca del
+  // tiempo: si no te expandís, la oscuridad espera. Solo se cuelan exploradores livianos: mantienen
+  // la alerta sin romper una defensa armada; lo pesado llega cuando encendés su nido.
+  filtraciones: { primero: 60, alcance: 12, ritmo: 450, minimo: 2, sinNadie: 5, tipos: { comun: 3, rapido: 1 } },
+  oscuridad: { danioRecibido: 0.6, alcance: 0.6 },
+  vetaRica: { probabilidad: 0.14, desde: 20, cantidad: 600, factor: 4 },
+  // El héroe espera atado a esta fracción del camino hacia una hoguera, con guardias.
+  prision: { camino: 0.45, guardias: 6 },
+  // Cada construcción del mismo tipo encarece la siguiente: poco al principio, mucho cuando amontonás.
+  // Precio = 1 + n * suave + (n / dureza)³. Con 30 sale el doble; con 60, cinco veces; con 100, quince; con 150, cuarenta.
+  encarece: { suave: 0.03, dureza: 45 },
+  encareceMuro: 0.02,
+  // Lo que se puede guardar de cada recurso. Al llenarse, las minas esperan: no se pierde nada ni hay apuro.
+  almacen: { base: 2500, porHoguera: 1500 },
+  costoArbol: 2, // el árbol cuesta esto más que en Oleadas, donde el cristal es escaso
+  // Experiencia para subir desde el nivel n = costoNivel * n^curvaNivel. Los primeros llegan rápido; los últimos,
+  // hacia el final: la base mata y extrae cada vez más, y sin la curva todo llegaba al máximo a mitad de partida.
+  costoNivel: 1000,
+  costoNivelMina: 400,
+  curvaNivel: 2,
+  costoMejora: 20,
+};
+
+export const BIOMAS = {
+  pradera: { nombre: 'Pradera', enemigos: { comun: 5, rapido: 1 }, yacimientos: { madera: 5, piedra: 5 }, monte: 0.8, agua: 0.86 },
+  bosque: { nombre: 'Bosque muerto', enemigos: { comun: 3, rapido: 6 }, yacimientos: { madera: 6, piedra: 2, cristal: 2, hierro: 1 }, monte: 0.76, agua: 0.8 },
+  montania: { nombre: 'Sierra quebrada', enemigos: { comun: 4, blindado: 5 }, yacimientos: { madera: 2, piedra: 6, cristal: 3, hierro: 4 }, monte: 0.62, agua: 0.9 },
+  pantano: { nombre: 'Pantano', enemigos: { comun: 5, explosivo: 4, rapido: 1 }, yacimientos: { madera: 4, piedra: 3, cristal: 3, hierro: 2 }, monte: 0.82, agua: 0.62 },
+};
+export const ENEMIGO_DESDE = { blindado: 20, explosivo: 20, rapido: 14 }; // distancia al Núcleo
+
+export const HALLAZGOS = {
+  ruina: { nombre: 'Ruina', peso: 5, texto: 'Restos del mundo viejo: te deja materiales y un pedazo de la historia.' },
+  torre: { nombre: 'Torre abandonada', peso: 3, texto: 'Todavía funciona: ahora dispara para vos.' },
+  altar: { nombre: 'Altar del saber', peso: 2, texto: 'Le da experiencia de golpe a uno de tus tipos de torre.' },
+  santuario: { nombre: 'Santuario', peso: 2, texto: 'Queda en pie para siempre: las torres a 4 casillas hacen 30 % más de daño.' },
+};
+
+// La historia se arma con lo que encontrás. Se leen en orden, sea cual sea la ruina.
+export const RELATOS = [
+  'Una carta quemada: "El sol no se puso. Se apagó, como una vela".',
+  'En la pared, rayado con una uña: "No les gusta la luz. Les duele".',
+  'Un diario: "Los que salieron a buscar leña volvieron. Pero ya no eran ellos".',
+  'Un mapa viejo marca tres hogueras. Al lado dice: "Las encendimos para que Ella no viera el camino".',
+  'Una puerta trabada desde afuera. Alguien no quería que algo saliera.',
+  'Un dibujo de chico: una familia, una casa y ojos en todas las ventanas.',
+  'Órdenes selladas: "Apaguen las hogueras. Es la única forma de que deje de mirarnos".',
+  'Una carta sin mandar: "Las apagamos nosotros. Nosotros hicimos esto".',
+  'Una losa: "Quien vuelva a encender las tres, que sepa que lo van a ver desde lejos".',
+];
+
+// Cada torre del mismo tipo encarece la siguiente: conviene variar y mejorar, no amontonar.
+export const ENCARECE_TORRE = 0.15;
+
+// Si la noche se estira, los enemigos pegan cada vez más fuerte. Así ninguna noche es eterna.
+export const FURIA = { desde: 90, porSegundo: 0.05 };
+
+export const DISTANCIA_ENEMIGO = 2; // no se construye más cerca que esto de un enemigo
+
+export const RUTAS = { costoMuro: 15, costoOtra: 10 };
+
+// Habilidades de las torres que no tienen lista propia.
+export const HABILIDADES_TORRE = {
+  3: [
+    { id: 't-carga', nombre: 'Carga pesada', texto: '+30 % de daño.', mult: { danio: 0.3 } },
+    { id: 't-aceite', nombre: 'Mecanismo aceitado', texto: '+25 % de cadencia.', mult: { cadencia: 0.25 } },
+  ],
+  6: [
+    { id: 't-mira', nombre: 'Mira larga', texto: '+1,5 de alcance.', suma: { alcance: 1.5 } },
+    { id: 't-coraza', nombre: 'Coraza', texto: '+60 % de vida y +30 de escudo.', mult: { vida: 0.6 }, suma: { escudo: 30 } },
+  ],
+  9: [
+    { id: 't-maestria', nombre: 'Maestría', texto: '+50 % de daño.', mult: { danio: 0.5 } },
+    { id: 't-frenesi', nombre: 'Frenesí', texto: '+40 % de cadencia.', mult: { cadencia: 0.4 } },
+  ],
+};
+
+// El brasero suma una propia desde el nivel 3; el resto son las comunes.
+HABILIDADES.brasero = {
+  ...HABILIDADES_TORRE,
+  3: [{ id: 'fuego-manso', nombre: 'Fuego manso', texto: 'Los monstruos lo ignoran: pasan de largo y nunca lo atacan.', suma: { ignorado: 1 } }, ...HABILIDADES_TORRE[3]],
+};
+
+/** Lista de habilidades de un tipo: la propia, la de su familia (minas, muros) o la común de torres. */
+export function habilidadesTipo(tipo) {
+  const { familia, torre } = CONSTRUCCIONES[tipo];
+  return HABILIDADES[tipo] ?? HABILIDADES[familia] ?? (torre ? HABILIDADES_TORRE : undefined);
+}
+
+// Árbol de mejoras: se paga con cristal y vale para toda la base. Tres ramas, una por tema; cada fila es un camino.
+// lugar: [columna, fila]. pide: el nodo anterior. rangos: cuántas veces se sube (por defecto, una).
+// mult y suma: por rango, a las construcciones de `en` (un tipo, una familia o un recurso; sin `en`, a todas).
+// general: por rango, todo lo que no es atributo de una construcción (se lee con `bono`).
+// final: remate de un camino; entra uno solo por rama. solo: el modo donde existe. torre: hay que tenerla en el equipo.
+export const PRECIO_ARBOL = [8, 12, 18, 25, 35, 150]; // cristal del primer rango según la columna; el segundo cuesta el doble, etc.
+export const RANGOS_PARA_FINAL = 12; // mejoras que hay que tener en la rama antes de elegir su final
+export const RAMAS = {
+  luz: { nombre: 'Luz', caminos: ['El faro', 'El Núcleo', 'La sombra'] },
+  recursos: { nombre: 'Recursos', caminos: ['La mina', 'El oficio', 'La fortuna'] },
+  pelea: { nombre: 'Pelea', caminos: ['La guerra', 'Maestros', 'Más maestros', 'La muralla'] },
+};
+const X = 'expansion';
+export const ARBOL = {
+  mecha: { rama: 'luz', lugar: [0, 0], solo: X, rangos: 2, icono: 'llama', nombre: 'Mecha larga', texto: 'El Núcleo, los faroles y las hogueras iluminan 1 casilla más.', general: { luz: 1 } },
+  aceite: { rama: 'luz', lugar: [1, 0], pide: 'mecha', solo: X, rangos: 4, icono: 'moneda', nombre: 'Aceite barato', texto: 'Los faroles cuestan 7 % menos.', general: { 'ahorro.farol': 0.07 } },
+  vidrio: { rama: 'luz', lugar: [2, 0], pide: 'aceite', solo: X, rangos: 4, icono: 'corazon', nombre: 'Vidrio templado', texto: '+25 % de vida a los faroles.', en: 'farol', mult: { vida: 0.25 } },
+  pabilo: { rama: 'luz', lugar: [3, 0], pide: 'vidrio', solo: X, rangos: 3, icono: 'cruz', nombre: 'Pabilo vivo', texto: 'Los faroles se reparan solos: 1,5 de vida por segundo.', en: 'farol', suma: { regenera: 1.5 } },
+  hogar: { rama: 'luz', lugar: [4, 0], pide: 'pabilo', solo: X, rangos: 3, icono: 'escudo', nombre: 'Gran hogar', texto: '+30 % de vida y +60 de escudo a las hogueras.', en: 'hoguera', mult: { vida: 0.3 }, suma: { escudo: 60 } },
+  sol: { rama: 'luz', lugar: [5, 0], pide: 'hogar', solo: X, final: true, icono: 'sol', nombre: 'Sol chico', texto: 'Todas tus luces iluminan 2 casillas más.', general: { luz: 2 } },
+  corazon: { rama: 'luz', lugar: [0, 1], rangos: 5, icono: 'corazon', nombre: 'Corazón firme', texto: '+20 % de vida al Núcleo.', en: 'nucleo', mult: { vida: 0.2 } },
+  latido: { rama: 'luz', lugar: [1, 1], pide: 'corazon', rangos: 4, icono: 'cruz', nombre: 'Latido', texto: 'El Núcleo recupera 1 de vida por segundo.', en: 'nucleo', suma: { regenera: 1 } },
+  manto: { rama: 'luz', lugar: [2, 1], pide: 'latido', rangos: 4, icono: 'escudo', nombre: 'Manto de brasa', texto: '+50 de escudo al Núcleo.', en: 'nucleo', suma: { escudo: 50 } },
+  claridad: { rama: 'luz', lugar: [3, 1], pide: 'manto', rangos: 5, icono: 'sol', nombre: 'Claridad', texto: 'Los enemigos iluminados reciben 4 % más de daño.', general: { claridad: 0.04 } },
+  encandilar: { rama: 'luz', lugar: [4, 1], pide: 'claridad', rangos: 4, icono: 'ojo', nombre: 'Encandilar', texto: 'Los enemigos iluminados caminan 4 % más lento.', general: { encandilar: 0.04 } },
+  segunda: { rama: 'luz', lugar: [5, 1], pide: 'encandilar', final: true, icono: 'llama', nombre: 'Segunda brasa', texto: 'Una vez por partida, si el Núcleo cae, revive con toda su vida y aturde a los que lo rodean.', general: { renacer: 1 } },
+  vigilia: { rama: 'luz', lugar: [0, 2], solo: X, rangos: 4, icono: 'luna', nombre: 'Vigilia', texto: 'Los que se cuelan desde la oscuridad tardan 12 % más en venir.', general: { vigilia: 0.12 } },
+  pisada: { rama: 'luz', lugar: [1, 2], pide: 'vigilia', solo: X, rangos: 4, icono: 'bota', nombre: 'Pisada firme', texto: 'La oscuridad le quita al héroe 15 % menos de fuerza y velocidad.', general: { heroeSombra: 0.15 } },
+  aliento: { rama: 'luz', lugar: [2, 2], pide: 'pisada', solo: X, rangos: 4, icono: 'gota', nombre: 'Aliento', texto: 'El héroe gasta 10 % menos de ki en la oscuridad.', general: { heroeKi: 0.1 } },
+  propia: { rama: 'luz', lugar: [3, 2], pide: 'aliento', solo: X, rangos: 3, icono: 'llama', nombre: 'Luz propia', texto: 'El héroe ilumina media casilla más.', general: { heroeLuz: 0.5 } },
+  suenio: { rama: 'luz', lugar: [4, 2], pide: 'propia', solo: X, rangos: 4, icono: 'luna', nombre: 'Sueño profundo', texto: 'Los nidos vencidos tardan 25 % más en volver a llenarse.', general: { suenio: 0.25 } },
+  paz: { rama: 'luz', lugar: [5, 2], pide: 'suenio', solo: X, final: true, icono: 'sol', nombre: 'Tierra en paz', texto: 'Los nidos que venciste no vuelven a llenarse nunca más.', general: { paz: 1 } },
+
+  picos: { rama: 'recursos', lugar: [0, 0], rangos: 5, icono: 'pico', nombre: 'Picos templados', texto: '+6 % de producción a todas las minas.', en: 'mina', mult: { produccion: 0.06 } },
+  hachas: { rama: 'recursos', lugar: [1, 0], pide: 'picos', rangos: 4, icono: 'hacha', nombre: 'Hachas dobles', texto: '+10 % de madera.', en: 'madera', mult: { produccion: 0.1 } },
+  cinceles: { rama: 'recursos', lugar: [2, 0], pide: 'hachas', rangos: 4, icono: 'roca', nombre: 'Cinceles', texto: '+10 % de piedra.', en: 'piedra', mult: { produccion: 0.1 } },
+  fundicion: { rama: 'recursos', lugar: [3, 0], pide: 'cinceles', rangos: 4, icono: 'lingote', nombre: 'Fundición', texto: '+12 % de hierro.', en: 'hierro', mult: { produccion: 0.12 } },
+  pulido: { rama: 'recursos', lugar: [4, 0], pide: 'fundicion', rangos: 4, icono: 'gema', nombre: 'Pulido fino', texto: '+12 % de cristal.', en: 'cristal', mult: { produccion: 0.12 } },
+  madre: { rama: 'recursos', lugar: [5, 0], pide: 'pulido', final: true, icono: 'pico', nombre: 'Veta madre', texto: 'Las minas tienen 25 % de probabilidad de sacar el doble.', en: 'mina', suma: { suerte: 0.25 } },
+  oficio: { rama: 'recursos', lugar: [0, 1], rangos: 5, icono: 'martillo', nombre: 'Oficio', texto: 'Construir cuesta 3 % menos.', general: { ahorro: 0.03 } },
+  almacen: { rama: 'recursos', lugar: [1, 1], pide: 'oficio', solo: X, rangos: 5, icono: 'caja', nombre: 'Estantes', texto: 'Entra 15 % más de cada recurso.', general: { almacen: 0.15 } },
+  puntales: { rama: 'recursos', lugar: [2, 1], pide: 'almacen', rangos: 4, icono: 'corazon', nombre: 'Puntales', texto: '+25 % de vida a las minas.', en: 'mina', mult: { vida: 0.25 } },
+  retazos: { rama: 'recursos', lugar: [3, 1], pide: 'puntales', rangos: 4, icono: 'moneda', nombre: 'Retazos', texto: 'Reparar cuesta 15 % menos.', general: { reparar: 0.15 } },
+  remiendo: { rama: 'recursos', lugar: [4, 1], pide: 'retazos', rangos: 4, icono: 'cruz', nombre: 'Remiendo', texto: 'Todo se repara solo: 0,5 de vida por segundo.', suma: { regenera: 0.5 } },
+  obra: { rama: 'recursos', lugar: [5, 1], pide: 'remiendo', final: true, icono: 'martillo', nombre: 'Gran obra', texto: 'Repetir la misma construcción encarece 35 % menos la siguiente.', general: { obra: 0.35 } },
+  botin: { rama: 'recursos', lugar: [0, 2], solo: X, rangos: 5, icono: 'caja', nombre: 'Buen botín', texto: 'Ruinas y meteoritos dan 12 % más.', general: { botin: 0.12 } },
+  cielo: { rama: 'recursos', lugar: [1, 2], pide: 'botin', solo: X, rangos: 4, icono: 'cometa', nombre: 'Cielo inquieto', texto: 'Los meteoritos caen 8 % más seguido.', general: { cielo: 0.08 } },
+  regateo: { rama: 'recursos', lugar: [2, 2], pide: 'cielo', rangos: 4, icono: 'moneda', nombre: 'Regateo', texto: 'Al vender recuperás 5 % más.', general: { venta: 0.05 } },
+  saber: { rama: 'recursos', lugar: [3, 2], pide: 'regateo', rangos: 5, icono: 'libro', nombre: 'Saber viejo', texto: 'Las construcciones ganan 6 % más de experiencia.', general: { saber: 0.06 } },
+  vetas: { rama: 'recursos', lugar: [4, 2], pide: 'saber', solo: X, rangos: 4, icono: 'gema', nombre: 'Vetas hondas', texto: 'Las vetas ricas duran 25 % más.', general: { vetas: 0.25 } },
+  cosecha: { rama: 'recursos', lugar: [5, 2], pide: 'vetas', final: true, icono: 'gema', nombre: 'Cosecha oscura', texto: 'Uno de cada cuatro enemigos vencidos deja 1 de cristal.', general: { cosecha: 0.25 } },
+
+  punteria: { rama: 'pelea', lugar: [0, 0], rangos: 5, icono: 'mira', nombre: 'Puntería', texto: '+5 % de daño.', mult: { danio: 0.05 } },
+  ritmo: { rama: 'pelea', lugar: [1, 0], pide: 'punteria', rangos: 5, icono: 'rayo', nombre: 'Ritmo', texto: '+4 % de cadencia.', mult: { cadencia: 0.04 } },
+  ojo: { rama: 'pelea', lugar: [2, 0], pide: 'ritmo', rangos: 3, icono: 'ojo', nombre: 'Ojo largo', texto: '+0,4 de alcance a las torres.', en: 'torre', suma: { alcance: 0.4 } },
+  cazajefes: { rama: 'pelea', lugar: [3, 0], pide: 'ojo', rangos: 4, icono: 'corona', nombre: 'Cazajefes', texto: 'Los jefes reciben 10 % más de daño.', general: { cazajefes: 0.1 } },
+  bandera: { rama: 'pelea', lugar: [4, 0], pide: 'cazajefes', rangos: 3, icono: 'bandera', nombre: 'Voz de mando', texto: 'Estandartes, talleres, santuarios y faroles especiales llegan media casilla más lejos.', general: { aura: 0.5 } },
+  furia: { rama: 'pelea', lugar: [5, 0], pide: 'bandera', final: true, icono: 'llama', nombre: 'Furia', texto: '+25 % de daño y +10 % de cadencia.', mult: { danio: 0.25, cadencia: 0.1 } },
+  mFlechas: { rama: 'pelea', lugar: [1, 1], torre: 'flechas', rangos: 5, nombre: 'Maestro arquero', texto: 'Torre de flechas: +5 % de daño y 3 % de probabilidad de golpe triple.', en: 'flechas', mult: { danio: 0.05 }, suma: { critico: 0.03 } },
+  mCanon: { rama: 'pelea', lugar: [2, 1], torre: 'canon', rangos: 5, nombre: 'Maestro artillero', texto: 'Cañón: +5 % de daño y +6 % de radio.', en: 'canon', mult: { danio: 0.05, radio: 0.06 } },
+  mHielo: { rama: 'pelea', lugar: [3, 1], torre: 'hielo', rangos: 5, nombre: 'Maestro del frío', texto: 'Torre de hielo: frena 3 % más y el frío dura 0,3 s más.', en: 'hielo', suma: { freno: 0.03, frenoDura: 0.3 } },
+  mBrasero: { rama: 'pelea', lugar: [4, 1], torre: 'brasero', rangos: 5, nombre: 'Maestro del fuego', texto: 'Brasero: +5 % de daño y +0,12 de alcance.', en: 'brasero', mult: { danio: 0.05 }, suma: { alcance: 0.12 } },
+  remate: { rama: 'pelea', lugar: [5, 1], final: true, icono: 'calavera', nombre: 'Golpe de gracia', texto: 'Todo enemigo que queda con menos de 15 % de vida muere al instante. No vale para jefes.', general: { remate: 0.15 } },
+  mEsporas: { rama: 'pelea', lugar: [1, 2], torre: 'esporas', rangos: 5, nombre: 'Maestro del veneno', texto: 'Nido de esporas: +8 % de veneno y +5 % de radio.', en: 'esporas', mult: { veneno: 0.08, radio: 0.05 } },
+  mTesla: { rama: 'pelea', lugar: [2, 2], torre: 'tesla', rangos: 3, nombre: 'Maestro del rayo', texto: 'Torre de rayos: +5 % de daño y 1 salto más.', en: 'tesla', mult: { danio: 0.05 }, suma: { saltos: 1 } },
+  mBallesta: { rama: 'pelea', lugar: [3, 2], torre: 'ballesta', rangos: 5, nombre: 'Maestro ballestero', texto: 'Ballesta pesada: +8 % de daño y +0,2 de alcance.', en: 'ballesta', mult: { danio: 0.08 }, suma: { alcance: 0.2 } },
+  mMortero: { rama: 'pelea', lugar: [4, 2], torre: 'mortero', rangos: 5, nombre: 'Maestro bombardero', texto: 'Mortero: +5 % de radio y +5 % de cadencia.', en: 'mortero', mult: { radio: 0.05, cadencia: 0.05 } },
+  cimientos: { rama: 'pelea', lugar: [0, 3], rangos: 5, icono: 'corazon', nombre: 'Cimientos', texto: '+6 % de vida a todo lo construido.', mult: { vida: 0.06 } },
+  argamasa: { rama: 'pelea', lugar: [1, 3], pide: 'cimientos', rangos: 5, icono: 'muro', nombre: 'Argamasa', texto: '+12 % de vida a los muros.', en: 'muro', mult: { vida: 0.12 } },
+  puas: { rama: 'pelea', lugar: [2, 3], pide: 'argamasa', rangos: 4, icono: 'pua', nombre: 'Púas', texto: 'Los muros devuelven 1,5 de daño por golpe.', en: 'muro', suma: { espinas: 1.5 } },
+  escudos: { rama: 'pelea', lugar: [3, 3], pide: 'puas', rangos: 5, icono: 'escudo', nombre: 'Escudos de brasa', texto: '+7 de escudo a todo lo construido.', suma: { escudo: 7 } },
+  cantera: { rama: 'pelea', lugar: [4, 3], pide: 'escudos', rangos: 4, icono: 'roca', nombre: 'Cantera propia', texto: 'Los muros cuestan 8 % menos.', general: { 'ahorro.muro': 0.08 } },
+  bastion: { rama: 'pelea', lugar: [5, 3], pide: 'cantera', final: true, icono: 'muro', nombre: 'Bastión', texto: 'Todo lo construido recibe 20 % menos de daño.', general: { bastion: 0.2 } },
+};
+
+// Mutaciones: cambian UNA construcción. Cuestan un fragmento de meteorito. `sirve`: qué tiene que tener.
+export const MUTACIONES = {
+  gigante: { nombre: 'Gigante', texto: '+60 % de daño o producción y +1 de alcance.', sirve: ['danio', 'produccion'], mult: { danio: 0.6, produccion: 0.6 }, suma: { alcance: 1 } },
+  frenetica: { nombre: 'Frenética', texto: '+50 % de cadencia.', sirve: ['cadencia'], mult: { cadencia: 0.5 } },
+  coloso: { nombre: 'Coloso', texto: '+150 % de vida y +60 de escudo.', sirve: ['vida'], mult: { vida: 1.5 }, suma: { escudo: 60 } },
+};
+
+export const DIFICULTADES = {
+  facil: { nombre: 'Tranquilo', enemigos: 0.8, brasas: 0.7 },
+  normal: { nombre: 'Normal', enemigos: 1.15, brasas: 1 },
+  dificil: { nombre: 'Brutal', enemigos: 1.6, brasas: 1.5 },
+};
+
+export const MUNDOS = {
+  chico: { nombre: 'Chico', lado: 128, hogueras: 3 },
+  grande: { nombre: 'Grande', lado: 192, hogueras: 5 },
+};
+
+// Brasas: lo que ganás jugando y gastás en la tienda. Quedan entre partidas.
+export const BRASAS = { inicial: 100, hoguera: 40, hallazgo: 3, jefe: 15, ella: 150, lagrima: 15, noche: 5, victoria: 100 };
+
+// El héroe (solo en Expansión). Su ki es su maná, su fuerza y su luz: gastarlo o perderlo en la
+// oscuridad lo deja más débil y más a ciegas.
+export const HEROE = {
+  velocidad: 3.2, vida: 200, ki: 100,
+  vista: 4.5, // a esta distancia los enemigos lo ven y lo persiguen
+  kiEnLuz: 5, kiEnSombra: 9, vidaSinKi: 20, curaEnLuz: 4, // por segundo
+  // Fuera de la luz de la base le pesa todo: camina más lento, pega menos y le duele más. Paso oscuro lo evita.
+  sombra: { velocidad: 0.6, fuerza: 0.65, dolor: 1.4 },
+  // Radio de su luz: arranca casi sin nada y crece con su ki máximo, hasta `luzMax` cuando llega a `kiParaLuzMax`.
+  luzMin: 1, luzInicial: 1.5, luzMax: 5, kiParaLuzMax: 420,
+  espada: { danio: 16, cadencia: 1.6, alcance: 1.7, blancos: 3 },
+  escudo: 0.35, // parte de cada golpe que frena el escudo
+  fuerzaPorKi: 0.5, // con el ki lleno pega 50 % más
+  porNivel: { vida: 0.1, danio: 0.1, ki: 0.06 },
+  // Con sus ojos: camina más rápido, choca con lo construido, salta muros y pega solo adelante.
+  primera: { velocidad: 1.45, cuerpo: 0.28, salto: 0.6, angulo: 1, alcance: 0.6, cubierto: 0.5, frente: 1.2 },
+  bloqueo: 0.55, // parte del golpe que frena si se cubre; cada grado del escudo suma
+  viaje: 8, // segundos entre un viaje y otro
+  nivelMax: 25, revive: 20,
+  costoNivel: 30, curvaNivel: 1.5, // para subir desde el nivel n hacen falta costoNivel * n^curvaNivel puntos
+  // Experiencia por vencer a cada uno, repartida según el daño que hizo él. No depende de cuánta vida
+  // tengan: si no, lejos de la base subiría cada vez más rápido.
+  experiencia: { comun: 10, rapido: 8, blindado: 22, explosivo: 14, jefe: 250, ella: 0 },
+  experienciaPorNivel: 0.2, // cuánto más vale cada nivel del enemigo
+  // Equipo: nombre y cuánto suma cada grado (al daño, a la vida y al ki).
+  piezas: { arma: ['Espada', 0.25], armadura: ['Armadura', 0.3], amuleto: ['Amuleto', 0.3], casco: ['Casco', 0.12], guantes: ['Guantes', 0.1], rodilleras: ['Rodilleras', 0.05], escudo: ['Escudo', 0.07] },
+  piezasDelMundo: ['arma', 'armadura', 'amuleto'], // las demás aparecen recién en los cofres, después del portal
+  grados: ['común', 'de hierro', 'de acero', 'de runas', 'de brasa'],
+  casillasPorGrado: 14, // cuanto más lejos del Núcleo aparece una pieza, mejor es
+  piezaEnRuina: 0.4,
+  mochila: 12, cristalPorGrado: 10, // lugares, y lo que da desarmar una pieza
+};
+
+// Cada pieza trae un rasgo al azar. Los números suman un porcentaje, salvo `largo` (casillas).
+export const RASGOS = {
+  arma: {
+    voraz: { nombre: 'Voraz', texto: 'Cura el 6 % del daño que hace.', robo: 0.06 },
+    veloz: { nombre: 'Veloz', texto: '+25 % de golpes por segundo.', cadencia: 0.25 },
+    larga: { nombre: 'Larga', texto: 'Llega media casilla más lejos.', largo: 0.5 },
+    pesada: { nombre: 'Pesada', texto: '+35 % de daño, pero 15 % menos de golpes.', danio: 0.35, cadencia: -0.15 },
+  },
+  armadura: {
+    recia: { nombre: 'Recia', texto: '+25 % de vida.', vida: 0.25 },
+    espinosa: { nombre: 'Espinosa', texto: 'Devuelve el 40 % de cada golpe.', espinas: 0.4 },
+    ligera: { nombre: 'Ligera', texto: 'Camina 15 % más rápido.', velocidad: 0.15 },
+    bendita: { nombre: 'Bendita', texto: 'En la luz se cura el doble.', cura: 1 },
+  },
+  amuleto: {
+    profundo: { nombre: 'Profundo', texto: 'La oscuridad le gasta 30 % menos de ki.', gastoKi: -0.3 },
+    sereno: { nombre: 'Sereno', texto: 'Recupera ki 50 % más rápido.', recargaKi: 0.5 },
+    agudo: { nombre: 'Agudo', texto: 'Los poderes se recargan 20 % antes.', espera: -0.2 },
+    vasto: { nombre: 'Vasto', texto: '+25 % de ki.', ki: 0.25 },
+  },
+  casco: {
+    lucido: { nombre: 'Lúcido', texto: '+15 % de ki.', ki: 0.15 },
+    duro: { nombre: 'Duro', texto: '+12 % de vida.', vida: 0.12 },
+    vigia: { nombre: 'Vigía', texto: 'Ilumina 1 casilla más.', luz: 1 },
+  },
+  guantes: {
+    agiles: { nombre: 'Ágiles', texto: '+15 % de golpes por segundo.', cadencia: 0.15 },
+    firmes: { nombre: 'Firmes', texto: '+15 % de daño.', danio: 0.15 },
+    avidos: { nombre: 'Ávidos', texto: 'Curan el 4 % del daño que hace.', robo: 0.04 },
+  },
+  rodilleras: {
+    veloces: { nombre: 'Veloces', texto: 'Camina 10 % más rápido.', velocidad: 0.1 },
+    sombrias: { nombre: 'Sombrías', texto: 'La oscuridad le gasta 20 % menos de ki.', gastoKi: -0.2 },
+    benditas: { nombre: 'Benditas', texto: 'En la luz se cura 50 % más.', cura: 0.5 },
+  },
+  escudo: {
+    macizo: { nombre: 'Macizo', texto: 'Al cubrirse frena 10 % más.', bloqueo: 0.1 },
+    espejo: { nombre: 'Espejo', texto: 'Devuelve el 30 % de cada golpe.', espinas: 0.3 },
+    sagrado: { nombre: 'Sagrado', texto: 'Recupera ki 30 % más rápido.', recargaKi: 0.3 },
+  },
+};
+
+// La historia de Expansión, en orden. Romper la piedra es necesario para ganar.
+export const MISIONES = [
+  { nombre: 'Encontrá al héroe', texto: 'Está atado en la oscuridad. Llevá tu luz hasta él y vencé a sus guardias.' },
+  { nombre: 'Encontrá a su guardiana', texto: 'Acercá al héroe hasta su mascota.' },
+  { nombre: 'Encendé una hoguera', texto: 'Llevá tu luz hasta una y vencé a su guardián. Cada brasa que se enciende le enseña un poder al héroe.' },
+  { nombre: 'Rompé la piedra oscura', texto: 'Solo el héroe puede. Cuando se rompa, van a venir de todos lados: prepará la base.' },
+  { nombre: 'Encendé todas las hogueras', texto: 'Cada una le enseña al héroe un poder nuevo.' },
+  { nombre: 'Cruzá el portal', texto: 'La última hoguera abrió algo. No se va a cerrar. Que el héroe lo atraviese.' },
+  { nombre: 'Juntá las tres lágrimas de sol', texto: 'Están escondidas y custodiadas. Miralo con los ojos del héroe: hay cofres que desde arriba no se ven.' },
+  { nombre: 'Vencé a Ella', texto: 'Es la que apagó el sol. Plantá un farol cerca para no quedarte sin ki. Cuando te mire, poné algo entre los dos: un muro alcanza.' },
+];
+
+// Lo que pasa después de la última hoguera.
+export const FINAL = { lagrimas: 3, cofres: 10, gradoCofre: 3, toca: 1.2, guardia: { radio: 9, cuantos: 6 } };
+
+export const PIEDRA = {
+  vida: 900,
+  min: 6, max: 14, lejosDeHogueras: 11, // casillas desde el borde de tu luz, y a las hogueras
+  // El primer golpe trae un aviso; al romperse viene la gran oleada, de 8 rumbos alrededor de la piedra
+  // y de otros 8 alrededor de toda tu base.
+  radioOleada: 10, aviso: 1, oleadaPiedra: 3, oleadaBase: 4, demora: 3,
+  fragmentos: 2,
+};
+
+// Ascua, la mascota guardiana del héroe: lo sigue sola y lo anima cuando va perdiendo una pelea.
+export const MASCOTA = {
+  nombre: 'Ascua',
+  camino: 0.5, // a qué fracción del camino hacia una hoguera espera
+  tardaEnContar: 5, encuentro: 1.6, // segundos y casillas
+  velocidad: 5, lejos: 9, pisada: 0.3, atras: 4, pasea: 3.5, // sigue las huellas del héroe, unos pasos atrás
+  vidaBaja: 0.5, fuerza: 0.6, dura: 7, espera: 25, // con menos de media vida: +60 % de daño por 7 s, cada 25 s
+};
+
+// Criterio del héroe cuando usa los poderes por su cuenta.
+export const AUTOMATICO = {
+  pausa: 0.8, // segundos entre un poder y otro
+  reserva: 0.35, // en la oscuridad guarda esta parte del ki, salvo que esté mal
+  vidaBaja: 0.4,
+  destello: 2, embestida: 2, desafio: 3, amanecer: 5, // enemigos que justifican cada uno; un jefe alcanza solo
+  kiParaPaso: 0.45, // con menos ki que esto y a oscuras, se cubre con Paso oscuro
+};
+
+// Cada evolución llega con un nivel. Los poderes van aparte: uno por brasa. Desde la tercera pide además un logro (`pide`):
+// sin él, el héroe se queda en el nivel anterior.
+export const EVOLUCIONES = [
+  { nivel: 1, nombre: 'Chispa' },
+  { nivel: 5, nombre: 'Portador' },
+  { nivel: 10, nombre: 'Centinela', pide: { hogueras: 1, texto: 'encendé una hoguera' } },
+  { nivel: 15, nombre: 'Caminante de sombras', pide: { piedra: true, texto: 'rompé la piedra oscura' } },
+  { nivel: 20, nombre: 'Brasa viva', pide: { piedra: true, hogueras: 2, texto: 'encendé dos hogueras' } },
+];
+
+// En el orden en que se aprenden: uno con cada hoguera que se enciende y, si faltan, con las lágrimas de sol.
+export const PODERES = {
+  destello: { tecla: 'q', nombre: 'Destello', texto: 'Golpea a todo lo que tenés alrededor.', ki: 20, espera: 6, radio: 2.5, danio: 60 },
+  embestida: { tecla: 'e', nombre: 'Embestida', texto: 'Cargás hacia donde mirás y atravesás a los enemigos.', ki: 25, espera: 8, largo: 5, danio: 90 },
+  desafio: { tecla: 'f', nombre: 'Desafío', texto: 'Los enemigos de más lejos vienen por vos, y recibís la mitad de daño.', ki: 30, espera: 20, radio: 8, dura: 6 },
+  paso: { tecla: 'c', nombre: 'Paso oscuro', texto: 'Por un rato la oscuridad no te gasta ki.', ki: 20, espera: 25, dura: 12 },
+  amanecer: { tecla: 'v', nombre: 'Amanecer', texto: 'Estallás en luz: quema y aturde a todo lo que tenés cerca.', ki: 60, espera: 45, radio: 6, danio: 250, aturde: 2 },
+};

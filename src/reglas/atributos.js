@@ -1,0 +1,62 @@
+import { CONSTRUCCIONES, EXPERIENCIA, habilidadesTipo, MEJORAS, MUTACIONES, RENDIMIENTO } from '../datos.js';
+
+const guardados = new WeakMap(); // progreso -> { variante: atributos ya calculados }
+const BASICOS = ['cadencia', 'alcance', 'alcanceMin', 'radio', 'freno', 'frenoDura', 'espinas', 'veneno', 'saltos'];
+const PARA_TODOS = ['escudo', 'regenera']; // sumas del árbol que valen aunque la construcción no las traiga
+
+/** Valores finales de una construcción: base + nivel + habilidades + mejoras + árbol general + mutación. */
+export function atributos(c) {
+  let variantes = guardados.get(c.progreso);
+  if (variantes?.version !== c.progreso.bonos.version) guardados.set(c.progreso, variantes = { version: c.progreso.bonos.version });
+  return (variantes[`${c.tipo} ${c.recurso} ${c.mutacion}`] ??= calcular(c));
+}
+
+function calcular({ tipo, recurso, progreso, mutacion }) {
+  const base = CONSTRUCCIONES[tipo];
+  const { nivel, mejoras, bonos } = progreso;
+  const mult = {};
+  const suma = {};
+  for (const { en, mult: m = {}, suma: s = {}, rango } of bonos.lista) {
+    if (en && ![tipo, base.familia, recurso].includes(en)) continue;
+    for (const [k, v] of Object.entries(m)) mult[k] = (mult[k] ?? 0) + v * rango;
+    for (const [k, v] of Object.entries(s)) if (en || base[k] || PARA_TODOS.includes(k)) suma[k] = (suma[k] ?? 0) + v * rango;
+  }
+  for (const h of [...habilidadesDe(tipo, progreso), MUTACIONES[mutacion] ?? {}]) {
+    for (const [k, v] of Object.entries(h.mult ?? {})) mult[k] = (mult[k] ?? 0) + v;
+    for (const [k, v] of Object.entries(h.suma ?? {})) suma[k] = (suma[k] ?? 0) + v;
+  }
+  const porNivel = (nivel - 1) * EXPERIENCIA.bonoPorNivel;
+  const valor = (k, extra = 0) => (base[k] ?? 0) * (1 + extra + (mult[k] ?? 0)) + (suma[k] ?? 0);
+  const fuerza = porNivel + mejoras.fuerza * MEJORAS.fuerza;
+  const a = { ...suma };
+  for (const k of BASICOS) a[k] = valor(k);
+  return Object.assign(a, {
+    vidaMax: valor('vida', porNivel + mejoras.vida * MEJORAS.vida),
+    escudoMax: valor('escudo') + mejoras.escudo * MEJORAS.escudo,
+    defensa: valor('defensa') + mejoras.defensa * MEJORAS.defensa,
+    danio: valor('danio', fuerza),
+    produccion: valor('produccion', fuerza) * (RENDIMIENTO[recurso] ?? 1),
+    blancos: 1 + (suma.blancos ?? 0),
+  });
+}
+
+export function habilidadesDe(tipo, progreso) {
+  return Object.values(habilidadesTipo(tipo) ?? {}).flat().filter((h) => progreso.habilidades.includes(h.id));
+}
+
+/** Aplica un cambio que toca a varias construcciones y suma a su vida y escudo lo que creció el máximo. */
+export function cambiarVarias(construcciones, cambio) {
+  const antes = construcciones.map(atributos);
+  cambio();
+  for (const c of construcciones) guardados.delete(c.progreso);
+  construcciones.forEach((c, i) => {
+    const ahora = atributos(c);
+    c.vida += ahora.vidaMax - antes[i].vidaMax;
+    c.escudo += ahora.escudoMax - antes[i].escudoMax;
+  });
+}
+
+/** Cambia el progreso de una construcción y de todas las que lo comparten. */
+export function cambiarProgreso(estado, c, cambio) {
+  cambiarVarias(estado.construcciones.filter((o) => o.progreso === c.progreso), () => cambio(c.progreso));
+}
