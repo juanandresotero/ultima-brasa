@@ -74,7 +74,7 @@ export function dibujar(capas, estado, v) {
   dibujarHeroe(capas, estado, v);
   criaturas.terminar();
   for (const b of estado.bolsas) if (ver(b.x, b.y)) dibujarBolsa(frente, b, reloj);
-  for (const c of visibles) dibujarMedidores(frente, c);
+  for (const c of visibles) { dibujarMedidores(frente, c); if (c.progreso.pendientes.length) dibujarEspera(frente, c, reloj); }
   for (const e of v.efectos.lista) if (e.edad >= 0) EFECTOS[e.clase](e.clase === 'quemadura' ? bajo : frente, e.datos, e.edad / e.dura, destellos);
   if (estado.fase === 'dia') dibujarAmenaza(frente, estado, reloj);
   if (estado.heroe) dibujarSimbolos(frente, estado, v);
@@ -217,6 +217,13 @@ function dibujarSuelo(g, s, estado, reloj) {
   for (let i = 0; i < 6; i++) { const [px, py] = hacia(x, y, i * 1.05 + s.x, r * 0.5); g.fillEllipse(px, py, r * 1.05, r * 0.8); }
   g.fillStyle(0xe58a1f, 0.75 * alfa);
   for (let i = 0; i < 5; i++) { const f = (reloj * 0.7 + i / 5) % 1; const [px, py] = hacia(x, y, i * 2.4 + s.y, r * 0.6); g.fillCircle(px, py - f * 7, 3 * (1 - f)); }
+}
+
+/** Una flecha que salta sobre las que tienen una habilidad para elegir. */
+function dibujarEspera(g, c, reloj) {
+  const [x, y] = [medio(c.x) + 14, medio(c.y) - 25 + Math.sin(reloj * 5 + c.x) * 2.5];
+  g.fillStyle(0x22150a, 0.95).fillCircle(x, y, 8).fillStyle(COLOR.brasa).fillCircle(x, y, 6.5);
+  figura(g, 0x22150a, [x, y - 4.5], [x + 4, y], [x + 1.4, y], [x + 1.4, y + 4], [x - 1.4, y + 4], [x - 1.4, y], [x - 4, y]);
 }
 
 function dibujarMedidores(g, c) {

@@ -18,20 +18,27 @@ export const mejorasDe = (c) => Object.keys(c.progreso.mejoras).filter((atributo
 
 const sePuede = (estado, c, atributo) => c.progreso.mejoras[atributo] < MEJORAS.rangoMax && alcanza(estado, costoMejora(c, atributo));
 
-/** Lo que se puede hacer ya mismo. `pendientes`: habilidades por elegir. `construcciones` y cada rama: compras que alcanza a pagar. */
+/** Cuántas de estas compras entran juntas en el cristal que hay, empezando por las más baratas. */
+export function cuantasEntran(estado, costos) {
+  let queda = estado.recursos.cristal;
+  return [...costos].sort((a, b) => a - b).filter((c) => (queda -= c) >= 0).length;
+}
+
+/** Lo que se puede hacer ya mismo. `pendientes`: habilidades por elegir. `construcciones` y cada rama: compras que alcanza a pagar. `total`: cuántas puede hacer de verdad, gastando de a una. */
 export function disponibles(estado) {
   const tipos = tiposConstruidos(estado);
   const compras = tipos.flatMap((c) => mejorasDe(c).filter((a) => sePuede(estado, c, a)).map((atributo) => ({ c, atributo, costo: costoMejora(c, atributo).cristal })));
   const nodos = Object.fromEntries(Object.keys(RAMAS).map((rama) => [rama, alcanzables(estado, rama).filter((id) => estadoNodo(estado, id).es === 'libre')]));
   const pendientes = tipos.flatMap((c) => c.progreso.pendientes.map((nivel) => ({ c, nivel })));
-  return { pendientes, compras, nodos, total: pendientes.length + compras.length + Object.values(nodos).flat().length };
+  return { pendientes, compras, nodos, total: pendientes.length + cuantasEntran(estado, [...compras.map((c) => c.costo), ...Object.values(nodos).flat().map((id) => costoNodo(estado, id))]) };
 }
 
-/** Lo que conviene mirar primero: una habilidad gratis, un final del árbol o, si no, lo más barato. Null si no hay nada. */
+/** Lo que conviene hacer primero: una habilidad gratis, un final del árbol o, si no, lo más barato. Null si no hay nada. */
 export function sugerida(estado, { pendientes, compras, nodos } = disponibles(estado)) {
-  if (pendientes.length) return { en: 'construcciones', ...pendientes[0] };
-  const libres = Object.values(nodos).flat().sort((a, b) => Boolean(ARBOL[b].final) - Boolean(ARBOL[a].final) || costoNodo(estado, a) - costoNodo(estado, b));
-  if (libres.length) return { en: ARBOL[libres[0]].rama, nodo: libres[0] };
-  const barata = [...compras].sort((a, b) => a.costo - b.costo)[0];
-  return barata ? { en: 'construcciones', c: barata.c, atributo: barata.atributo } : null;
+  if (pendientes.length) return { en: 'construcciones', costo: 0, ...pendientes[0] };
+  const opciones = [
+    ...Object.values(nodos).flat().map((nodo) => ({ en: ARBOL[nodo].rama, nodo, costo: costoNodo(estado, nodo), orden: ARBOL[nodo].final ? 0 : 2 })),
+    ...compras.map(({ c, atributo, costo }) => ({ en: 'construcciones', c, atributo, costo, orden: atributo === 'fuerza' ? 1 : 3 })), // si cuestan lo mismo, primero pegar más
+  ];
+  return opciones.sort((a, b) => (a.orden && 1) - (b.orden && 1) || a.costo - b.costo || a.orden - b.orden)[0] ?? null;
 }

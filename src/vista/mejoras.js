@@ -42,20 +42,41 @@ export function textoTienda(estado) {
 }
 
 const PRIMERO = 5; // segundos de partida hasta el primer aviso
-const CADA = 150; // y entre un aviso y el siguiente, mientras no abra la ventana
-const DURA = 14;
+const DESCANSA = 40; // entre una sugerencia de compra y la siguiente, si no le hacen caso
+const DURA = 20;
+const DESPUES = 150; // si toca "Después"
 
-/** Cartelito sobre los botones: qué conviene mejorar ahora. Si no le hacen caso se va, y vuelve más tarde. */
+/** Tarjeta sobre los botones con una sola cosa para mejorar, que se hace ahí mismo. Las habilidades esperan a que elija; las compras van y vienen. */
 export class Recordatorio {
-  constructor(abrir) {
-    $('recordar').onclick = () => abrir(this.donde);
+  constructor(partida, abrir) {
+    this.partida = partida;
+    $('recordar').onclick = (e) => {
+      const { ya, despues } = e.target.closest('button')?.dataset ?? {};
+      if (ya) this.hacer(this.ordenes[ya]);
+      else if (despues !== undefined) this.posponer(partida.estado, DESPUES);
+      else abrir(this.que?.en);
+    };
   }
 
-  /** La persona ya lo vio: abrió la ventana o empezó otra partida. */
-  posponer(estado, espera = CADA) {
+  /** Se calla por `espera` segundos de partida. */
+  posponer(estado, espera = DESCANSA) {
     this.de = estado;
     this.desde = estado.tiempo + espera;
+    this.que = null;
     $('recordar').hidden = true;
+  }
+
+  hacer(orden) {
+    if (!orden) return;
+    this.partida.ordenar(orden);
+    this.desde = this.partida.estado.tiempo; // la próxima aparece enseguida
+  }
+
+  /** La tecla U: compra lo que muestra la tarjeta. Devuelve false si no hay una compra a la vista. */
+  aceptar() {
+    if ($('recordar').hidden || !this.que || this.que.nivel) return false;
+    this.hacer(this.ordenes[0]);
+    return true;
   }
 
   actualizar(estado, hay) {
@@ -63,20 +84,27 @@ export class Recordatorio {
     if (estado.tiempo < this.desde) return;
     const que = estado.huella ? null : sugerida(estado, hay);
     if (!que) this.desde = estado.tiempo; // todavía no hay nada: se avisa apenas haya
-    else if (estado.tiempo - this.desde >= DURA) return this.posponer(estado);
+    else if (!que.nivel && estado.tiempo - this.desde >= DURA) return this.posponer(estado);
+    this.que = que;
     $('recordar').hidden = !que;
     if (!que) return;
-    this.donde = que.en;
-    const [titulo, texto] = this.decir(estado, que);
-    const mas = hay.total > 1 ? ` Y ${hay.total - 1} más.` : '';
-    if (this.dicho === titulo + texto + mas) return;
-    this.dicho = titulo + texto + mas;
-    $('recordar').innerHTML = `<b>${titulo}</b><small>${texto}${mas}</small>`;
+    const html = this.html(estado, que, hay);
+    if (this.dicho === html) return;
+    this.dicho = html;
+    $('recordar').innerHTML = html;
   }
 
-  decir(estado, { nodo, c, atributo }) {
-    if (nodo) return [`Podés mejorar: ${ARBOL[nodo].nombre}`, ARBOL[nodo].texto];
-    if (atributo) return [`Podés mejorar: ${nombreDe(estado, c.tipo)}`, `${ATRIBUTOS[atributo][0]}, ${ATRIBUTOS[atributo][1](c)}.`];
-    return [`${nombreDe(estado, c.tipo)}: elegí una habilidad`, 'Es gratis.'];
+  html(estado, que, hay) {
+    const { nodo, c, atributo, nivel, costo } = que;
+    const mas = hay.total > 1 ? `<small class="mas">${hay.total - 1} más en Mejoras (T)</small>` : '<span></span>';
+    const pie = `<footer>${mas}<button data-despues>Después</button></footer>`;
+    if (nivel) {
+      const opciones = habilidadesTipo(c.tipo)[nivel];
+      this.ordenes = opciones.map((h) => ({ tipo: 'elegir', id: c.id, nivel, habilidad: h.id }));
+      return `<b>${nombreDe(estado, c.tipo)} llegó al nivel ${nivel}</b><small>Elegí una, es gratis:</small><div>${opciones.map((h, i) => `<button data-ya="${i}"><b>${h.nombre}</b><small>${h.texto}</small></button>`).join('')}</div>${pie}`;
+    }
+    this.ordenes = [nodo ? { tipo: 'arbol', nodo } : { tipo: 'mejorar', id: c.id, atributo }];
+    const [titulo, texto] = nodo ? [ARBOL[nodo].nombre, ARBOL[nodo].texto] : [`${nombreDe(estado, c.tipo)}: ${ATRIBUTOS[atributo][0]}`, `${ATRIBUTOS[atributo][1](c)}.`];
+    return `<b>${titulo}</b><small>${texto}</small><div><button data-ya="0"><b>Subir (U)</b><small class="precio"><i class="punto cristal"></i>${costo}</small></button></div>${pie}`;
   }
 }

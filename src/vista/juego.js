@@ -523,9 +523,10 @@ class Partida extends Phaser.Scene {
       else if (tecla === 'h') this.interfaz.ocultar();
       else if (tecla === 'i') this.interfaz.personaje.alternar();
       else if (tecla === 'g' && vivo(this.estado)) this.ordenar({ tipo: 'automatico' });
-      else if (this.enCueva && ['x', 't', 'r', 'm'].includes(tecla)) this.interfaz.avisar('En la cueva el héroe está solo');
+      else if (this.enCueva && ['x', 't', 'u', 'r', 'm'].includes(tecla)) this.interfaz.avisar('En la cueva el héroe está solo');
       else if (tecla === 'x') this.alternarVenta();
       else if (tecla === 't') this.interfaz.alternarArbol();
+      else if (tecla === 'u') this.interfaz.recordatorio.aceptar() || this.interfaz.alternarArbol(true);
       else if (tecla === 'b') this.cambiarCamara();
       else if (tecla === 'm') this.viaje.alternar();
       else if (tecla === 'z') this.ordenar({ tipo: 'volar' });
@@ -595,7 +596,7 @@ class Partida extends Phaser.Scene {
       else if (e.tipo === 'botin') this.mostrarBotin(e);
       else if (e.tipo === 'cofreMagico') this.rotulos.decir(medio(e.x), medio(e.y) - 26, e.texto, { color: TINTA.magia, dura: 4, tam: 19 });
       else if (e.tipo === 'bolsa') this.efectos.agregar('recogido', e);
-      else if (e.tipo === 'nivel' && e.nivel % 3 === 0) this.rotulos.decir(medio(e.x), medio(e.y) - 22, `Nivel ${e.nivel}`, { color: TINTA.brasas });
+      else if (e.tipo === 'nivel') this.mostrarNivel(e);
     }
     if (eventos.some((e) => e.tipo === 'portalCruzado') && this.ojos.puede) this.cambiarCamara(true);
     for (const e of eventos) if (e.tipo === 'animo') this.rotulos.decir(medio(e.x), medio(e.y) - 46, '¡Más fuerza!', { color: TINTA.brasas, dura: 2.2, tam: 18 });
@@ -615,6 +616,17 @@ class Partida extends Phaser.Scene {
       this.interfaz.fin(estado);
       this.guardarAhora();
     } else if (this.sinGuardar > AUTOGUARDADO) this.guardarAhora();
+  }
+
+  /** Subió de nivel: en Expansión sube todo su tipo, y se festeja sobre las que están a la vista. */
+  mostrarNivel({ id, nivel }) {
+    const { estado } = this;
+    const c = porId(estado, id);
+    if (!c) return;
+    const { worldView: w } = this.cameras.main;
+    const suyas = estado.construcciones.filter((o) => o.progreso === c.progreso && w.contains(medio(o.x), medio(o.y))).slice(0, 12);
+    for (const o of suyas) if (o !== c) this.efectos.agregar('nivel', { x: o.x, y: o.y });
+    for (const o of suyas.slice(0, 5)) this.rotulos.decir(medio(o.x), medio(o.y) - 24, `Nivel ${nivel}`, { color: TINTA.brasas, dura: 2.2, tam: 17 });
   }
 
   /** Desde dónde se escucha: el centro de lo que se ve, o los ojos del héroe. */

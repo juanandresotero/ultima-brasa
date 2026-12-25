@@ -1,6 +1,6 @@
 import { ARBOL, RAMAS, RANGOS_PARA_FINAL } from '../datos.js';
 import { alcanzables, costoNodo, estadoNodo, finalDe, previoDe, rangoDe, rangosEn } from '../reglas/arbol.js';
-import { disponibles, sugerida } from '../reglas/mejoras.js';
+import { cuantasEntran, disponibles, sugerida } from '../reglas/mejoras.js';
 import { htmlConstrucciones, textoTienda } from './mejoras.js';
 
 const $ = (id) => document.getElementById(id);
@@ -55,20 +55,21 @@ export class PantallaArbol {
 
   /** Al abrir va a donde hay algo para hacer. `donde`: una pestaña en particular. */
   abrirEn(estado, donde) {
-    const cuantas = this.cuantas(disponibles(estado));
+    const cuantas = this.cuantas(estado, disponibles(estado));
     this.rama = donde ?? (cuantas[this.rama] ? this.rama : sugerida(estado)?.en ?? this.rama);
     if (this.rama === 'construcciones' && estado.modo !== 'expansion') this.rama = 'luz';
   }
 
-  cuantas({ pendientes, compras, nodos }) {
-    return { construcciones: pendientes.length + compras.length, ...Object.fromEntries(Object.entries(nodos).map(([rama, ids]) => [rama, ids.length])) };
+  /** Cuántas se pueden subir en cada pestaña con el cristal que hay. */
+  cuantas(estado, { pendientes, compras, nodos }) {
+    return { construcciones: pendientes.length + cuantasEntran(estado, compras.map((c) => c.costo)), ...Object.fromEntries(Object.entries(nodos).map(([rama, ids]) => [rama, cuantasEntran(estado, ids.map((id) => costoNodo(estado, id)))])) };
   }
 
   actualizar(estado) {
     if ($('arbol').hidden) return;
     const { rama } = this;
     const hay = disponibles(estado);
-    const cuantas = this.cuantas(hay);
+    const cuantas = this.cuantas(estado, hay);
     $('arbol').dataset.rama = rama;
     this.html('arbol-cristal', `<i class="punto cristal"></i> ${Math.floor(estado.recursos.cristal)} de cristal`);
     const pestanias = [...(estado.modo === 'expansion' ? [['construcciones', 'Construcciones']] : []), ...Object.entries(RAMAS).map(([id, { nombre }]) => [id, nombre])];

@@ -47,7 +47,7 @@ export class Interfaz {
     this.arbol = new PantallaArbol(partida, (id, contenido) => this.html(id, contenido));
     this.personaje = new Personaje(partida, (id, contenido) => this.html(id, contenido));
     this.premios = new Premios(partida);
-    this.recordatorio = new Recordatorio((donde) => this.alternarArbol(true, donde));
+    this.recordatorio = new Recordatorio(partida, (donde) => this.alternarArbol(true, donde));
     this.nuevas = {}; // torre recién desbloqueada -> hasta cuándo brilla su botón
     $('tiempo').onclick = (e) => {
       const b = e.target.closest('[data-velocidad]');
@@ -295,7 +295,7 @@ export class Interfaz {
       }
       else if (e.tipo === 'nivel') {
         const c = porId(estado, e.id);
-        if (c && EXPERIENCIA.nivelesHabilidad.includes(e.nivel)) this.noticia(`${CONSTRUCCIONES[c.tipo].nombre}: nivel ${e.nivel}`, 'Hay una habilidad para elegir en Mejoras. Vale para todas las de su tipo.');
+        if (c && EXPERIENCIA.nivelesHabilidad.includes(e.nivel) && this.partida.enPrimera) this.noticia(`${CONSTRUCCIONES[c.tipo].nombre}: nivel ${e.nivel}`, 'Hay una habilidad para elegir en Mejoras. Vale para todas las de su tipo.');
       }
     }
   }
@@ -455,7 +455,15 @@ export class Interfaz {
     const clases = ['obra', CONSTRUCCIONES[t].familia === 'muro' && 'ladrillo', !alcanza(estado, costo) && 'caro', this.partida.obra === t && 'activo', this.nuevas[t] > performance.now() && 'nueva'].filter(Boolean).join(' ');
     const precio = Object.entries(costo).filter(([, n]) => n > 0).map(([r, n]) => `${r}:${n}`).join();
     return `<button class="${clases}" data-obra="${t}" aria-label="${nombre}" data-tip="${nombre}|${texto}" data-precio="${precio}"><i class="dibujo ${
-      this.partida.iconos.construccion(t, { nivel, mut: estado.mutaciones?.[t] })}"></i>${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ''}</button>`;
+      this.partida.iconos.construccion(t, { nivel, mut: estado.mutaciones?.[t] })}"></i>${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ''}${this.nivelDe(estado, t)}</button>`;
+  }
+
+  /** Sobre su botón: en qué nivel está ese tipo, cuánto le falta para el próximo y si hay una habilidad esperando. */
+  nivelDe(estado, t) {
+    const p = estado.modo === 'expansion' && habilidadesTipo(t) && estado.progresos[t];
+    if (!p) return '';
+    const lleno = p.nivel >= EXPERIENCIA.nivelMax ? 10 : Math.floor((p.puntos / paraSubir(p)) * 10); // de a décimos, para no redibujar a cada rato
+    return `<em class="nivel${p.pendientes.length ? ' elegir' : ''}">${p.pendientes.length ? '!' : p.nivel}</em><i class="avance" style="--a: ${lleno * 10}%"></i>`;
   }
 
   /** Tecla que construye algo, para nombrarla en los consejos. */
