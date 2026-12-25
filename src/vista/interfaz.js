@@ -507,7 +507,7 @@ export class Interfaz {
     const m = estado.mascota;
     if (m?.anunciada && !m.libre && aca(m)) return `${MASCOTA.nombre}, la guardiana del héroe: acercalo hasta ella.`;
     const hoguera = estado.hogueras?.find(aca);
-    if (hoguera && faltanChispas(estado, hoguera)) return 'La última hoguera: no enciende sin las chispas del dragón de las tinieblas.';
+    if (hoguera && faltanChispas(estado, hoguera)) return 'La última hoguera está sellada por el dragón: primero hay que vencerlo en su cueva y traer sus chispas. Podés dejar la base armada acá.';
     if (hoguera) return hoguera.encendida ? 'Hoguera encendida: ilumina una zona grande y cuenta para ganar.' : 'Hoguera apagada: iluminala y vencé a su guardián para encenderla.';
     if (estado.portal && aca(estado.portal)) return cruzoPortal(estado) ? 'El portal: siempre se puede viajar hasta acá.' : 'El portal: llevá al héroe para cruzarlo.';
     if (estado.lagrimas?.some((l) => !l.tomada && aca(l))) return 'Una lágrima de sol. Desde arriba no se puede tomar: hay que verla con los ojos del héroe (B).';

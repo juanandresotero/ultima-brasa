@@ -59,6 +59,18 @@ function columna(g, x, y, color, alto, fuerza) {
   g.fillStyle(color, 0.16 * fuerza).fillEllipse(x, y, 74, 28);
 }
 
+// La última hoguera, cerrada por el dragón: cadenas de sombra alrededor y su cara arriba, para que se entienda qué la abre.
+function sello(g, x, y, s, reloj) {
+  const color = colorDe('dragon');
+  g.fillStyle(0x0b0618, 0.45).fillEllipse(x, y + 5, 78, 50);
+  for (const [r, giro] of [[37, 0.5], [30, -0.7]]) for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + reloj * giro;
+    const en = (b) => [x + Math.cos(b) * r, y + 5 + Math.sin(b) * r * 0.62];
+    g.lineStyle(6, OSCURO, 0.9).lineBetween(...en(a), ...en(a + 0.32)).lineStyle(3, color, 0.65 + Math.sin(reloj * 2 + i) * 0.25).lineBetween(...en(a), ...en(a + 0.32));
+  }
+  dibujarSimbolo(g, 'dragon', x, y - 48 * s, 1.15 * s, 0.95);
+}
+
 /**
  * Las hogueras apagadas y la meta de la misión, por encima de la oscuridad. La meta late y es más grande; si queda
  * fuera de pantalla, su medallón espera en el borde, del lado donde está.
@@ -72,7 +84,8 @@ export function dibujarSimbolos(g, estado, { ver, vista: w, reloj }) {
     const [x, y] = [medio(h.x), medio(h.y)];
     const trabada = faltanChispas(estado, h);
     if (!iluminada(estado, h.x, h.y)) columna(g, x, y + 8, COLOR.brasa, 120 * s, trabada ? 0.3 : 0.6);
-    dibujarSimbolo(g, 'hoguera', x, y - 44 * s, 1.15 * s, trabada ? 0.5 : 0.85);
+    if (trabada) sello(g, x, y, s, reloj);
+    else dibujarSimbolo(g, 'hoguera', x, y - 44 * s, 1.15 * s, 0.85);
   }
   if (!meta) return;
   const que = simboloDe(estado);
