@@ -15,7 +15,7 @@ const NUMEROS = [
   ['daño', (a) => a.golpe * a.fuerza, 0], ['golpes por s', (a) => a.cadencia, 1], ['alcance', (a) => a.alcance, 1], ['a la vez', (a) => a.blancos, 0],
   ['vida', (a) => a.vidaMax, 0], ['ki', (a) => a.kiMax, 0], ['velocidad', (a) => a.velocidad, 1], ['luz', (a) => a.luzMax, 1], ['% de bloqueo', (a) => a.bloqueo * 100, 0],
 ];
-const CANDADO = '<svg class="candado" viewBox="0 0 16 16" aria-label="Bloqueada"><path d="M4.500 8V5.200a3.500 3.500 0 0 1 7 0V8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.500 7.500h11V15h-11z" fill="currentColor"/></svg>';
+export const CANDADO = '<svg class="candado" viewBox="0 0 16 16" aria-label="Bloqueada"><path d="M4.500 8V5.200a3.500 3.500 0 0 1 7 0V8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.500 7.500h11V15h-11z" fill="currentColor"/></svg>';
 const TIPOS = Object.keys(ARMAS);
 // De izquierda a derecha y de arriba abajo. Por tipo junta cada ranura, y las armas iguales entre sí.
 const ORDENES = {

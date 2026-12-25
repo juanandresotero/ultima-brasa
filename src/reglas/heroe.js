@@ -441,8 +441,10 @@ export function agarrar(estado, id) {
 }
 
 /** Aparece una pieza y va directo al héroe. Devuelve cómo contarlo. */
-export function darPieza(estado, lugar, opciones) {
-  const pieza = crearPieza(estado, lugar, opciones);
+export const darPieza = (estado, lugar, opciones) => entregarPieza(estado, crearPieza(estado, lugar, opciones));
+
+/** Se la da al héroe y cuenta dónde quedó. */
+export function entregarPieza(estado, pieza) {
   return estado.heroe ? entregar(estado, pieza) : desarmada(estado, pieza);
 }
 
@@ -452,7 +454,7 @@ function entregar(estado, pieza) {
 }
 
 /** Una pieza de equipo con uno o dos rasgos al azar: mejor cuanto más lejos del Núcleo. */
-function crearPieza(estado, lugar, { ranura = H.piezasDelMundo[entero(estado, 0, H.piezasDelMundo.length - 1)], minimo = 1, rara = H.rara } = {}) {
+export function crearPieza(estado, lugar, { ranura = H.piezasDelMundo[entero(estado, 0, H.piezasDelMundo.length - 1)], minimo = 1, rara = H.rara } = {}) {
   const grado = Math.min(H.grados.length, minimo + Math.floor(distancia(lugar, estado.nucleo) / H.casillasPorGrado));
   const rasgos = Object.keys(RASGOS[ranura]).filter((r) => !RASGOS[ranura][r].magica);
   const [rasgo] = rasgos.splice(entero(estado, 0, rasgos.length - 1), 1);

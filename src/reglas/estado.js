@@ -1,3 +1,4 @@
+import { abrirTorres } from './desbloqueo.js';
 import { CONSTRUCCIONES, EQUIPO_BASE, EXPANSION, EXPERIENCIA, MAPA, MEJORAS, MUNDOS, RECURSOS_INICIALES, RITMO } from '../datos.js';
 import { bono, crearBonos } from './arbol.js';
 import { azar } from './azar.js';
@@ -82,6 +83,8 @@ export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'norma
     estado.heroe = crearHeroe(estado);
     agregarMascota(estado);
     agregarMisiones(estado);
+    estado.abiertas = []; // torres que ya se pueden construir
+    abrirTorres(estado);
   }
   else {
     crearYacimientos(estado);

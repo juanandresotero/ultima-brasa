@@ -4,7 +4,8 @@ import { azar, entero } from './azar.js';
 import { agregarConstruccion, bloqueada, construccionEn, distancia, meteoritoEn, yacimientoEn } from './estado.js';
 import { faltanChispas } from './cueva.js';
 import { ganarExperiencia } from './experiencia.js';
-import { aprenderPoder, darPieza, vivo } from './heroe.js';
+import { abrirTorres } from './desbloqueo.js';
+import { aprenderPoder, crearPieza, darPieza, entregarPieza, vivo } from './heroe.js';
 import { fuentesDeLuz, iluminada, radioLuz } from './luz.js';
 import { lejania, nivelEn, sortear } from './mundo.js';
 import { crearEnemigo } from './oleadas.js';
@@ -142,7 +143,9 @@ function encenderHogueras(estado, eventos) {
     h.encendida = true;
     const nueva = h.encendidaEn === undefined; // si se la apagan y la vuelve a encender, no enseña otra vez
     h.encendidaEn = estado.tiempo;
-    eventos.push({ tipo: 'hoguera', x: h.x, y: h.y, bioma: h.bioma, pieza: darPieza(estado, h) });
+    const pieza = crearPieza(estado, h);
+    const { ranura, grado, clase } = pieza;
+    eventos.push({ tipo: 'hoguera', x: h.x, y: h.y, bioma: h.bioma, nueva, torres: abrirTorres(estado), pieza: { ranura, grado, clase, texto: entregarPieza(estado, pieza) } });
     if (nueva) aprenderPoder(estado, h, eventos);
   }
   // Con héroe, la historia sigue: se abre el portal (misiones.js).

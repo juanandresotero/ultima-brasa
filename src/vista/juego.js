@@ -2,6 +2,7 @@ import { CATEGORIAS, CONSTRUCCIONES, EXPANSION, PASO, PODERES } from '../datos.j
 import { migrarArbol } from '../reglas/arbol.js';
 import { atributos } from '../reglas/atributos.js';
 import { activo } from '../reglas/cueva.js';
+import { abrirTorres, cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
 import { construccionEn, crearEstado, dentro, meteoritoEn, porId, ritmoExpansion, tope, yacimientoEn } from '../reglas/estado.js';
 import { actualizarEquipo, actualizarPoderes, alcanzaCaido, caidoEn, esMagica, vivo } from '../reglas/heroe.js';
 import { agregarMascota } from '../reglas/mascota.js';
@@ -128,7 +129,7 @@ class Partida extends Phaser.Scene {
   }
 
   get ocupada() {
-    return this.menu.abierto || this.interfaz.cartelAbierto;
+    return this.menu.abierto || this.interfaz.cartelAbierto || this.interfaz.premios.abierta;
   }
 
   /** ¿Se está jugando adentro de la cueva? */
@@ -191,8 +192,11 @@ class Partida extends Phaser.Scene {
     this.velocidad = 1;
     this.menu.ocultar();
     sonar('farol');
-    if (nuevas.length) this.interfaz.noticia('Nuevo en tu equipo', `Ya podés construir: ${nuevas.map((t) => CONSTRUCCIONES[t].nombre).join(', ')}.`);
+    const listas = nuevas.filter((t) => !trabada(estado, t));
+    if (listas.length) this.interfaz.noticia('Nuevo en tu equipo', `Ya podés construir: ${listas.map((t) => CONSTRUCCIONES[t].nombre).join(', ')}.`);
     if (!guardada && modo === 'expansion') {
+      const faltan = estado.equipo.filter((t) => trabada(estado, t)).length;
+      if (faltan) this.interfaz.noticia('Torres por desbloquear', `Empezás con ${estado.abiertas.map((t) => CONSTRUCCIONES[t].nombre).join(' y ')}. Las hogueras que enciendas desbloquean ${faltan === 1 ? 'la otra' : `las otras ${faltan}`}.`);
       this.interfaz.noticia('Última Brasa', `Las ${this.estado.hogueras.length} hogueras mantenían vivo al mundo. Encontralas y volvé a encenderlas. Dicen que alguien sigue vivo, atado en la oscuridad, camino a una de ellas. Semilla de este mundo: ${this.estado.semilla}.`);
     }
   }
@@ -227,6 +231,8 @@ class Partida extends Phaser.Scene {
     const cristal = migrarArbol(estado);
     actualizarMisiones(estado);
     estado.reglas = 5;
+    const sinTrabas = !estado.abiertas; // guardada de antes de que las hogueras abrieran torres
+    abrirTorres(estado);
     if (estado.heroe) {
       actualizarEquipo(estado);
       actualizarPoderes(estado);
@@ -237,6 +243,8 @@ class Partida extends Phaser.Scene {
     this.sinGuardar = 0;
     this.ganadas = 0;
     this.minan = 0;
+    this.interfaz.premios.cerrar();
+    this.interfaz.nuevas = {};
     this.interfaz.callar();
     this.interfaz.ocultar(false);
     this.vieneDeCueva = false;
@@ -245,6 +253,7 @@ class Partida extends Phaser.Scene {
       guardarPerfil();
     }
     document.getElementById('noticias').replaceChildren();
+    if (sinTrabas && estado.equipo.some((t) => trabada(estado, t))) this.interfaz.noticia('Ahora las hogueras desbloquean torres', 'Las que tienen candado se abren al encender las que faltan. Las que ya habías construido siguen abiertas.');
     if (canje) this.interfaz.noticia('Tenías recursos de más', `Ahora hay un límite de almacenamiento. Lo que no entraba se cambió por ${canje} brasas para la tienda.`);
     if (porFragmentos) this.interfaz.noticia('Las torres ahora se mutan en la tienda', `Cada torre tiene cinco mutaciones que quedan para siempre. Tus fragmentos y lo que ya habías mutado se cambiaron por ${porFragmentos} brasas.`);
     if (cristal) this.interfaz.noticia('Árbol de mejoras nuevo', `Ahora tiene tres ramas y se arma a tu gusto. Te devolvimos ${cristal} de cristal de las mejoras anteriores: abrilo con la T y volvé a elegir.`);
@@ -329,6 +338,10 @@ class Partida extends Phaser.Scene {
   }
 
   elegirObra(que) {
+    if (trabada(this.estado, que)) {
+      sonar('error');
+      return this.interfaz.avisar(cuandoSeAbre(this.estado, que));
+    }
     sonar('elegir');
     this.obra = this.obra === que ? null : que;
     this.vendiendo = false;
@@ -360,6 +373,21 @@ class Partida extends Phaser.Scene {
   mirar({ x, y }) {
     this.camaraLibre = true;
     this.cameras.main.pan(medio(x), medio(y), 500, 'Sine.easeInOut', true);
+  }
+
+  /** Acerca la cámara a un punto y lo deja a esa altura de la pantalla. Devuelve cómo volver a donde estaba. */
+  enfocar({ x, y }, altura) {
+    const cam = this.cameras.main;
+    const { zoom, midPoint: { x: antesX, y: antesY } } = cam;
+    this.soltar();
+    this.arrastre = null;
+    const cerca = Math.max(zoom, 1.3);
+    cam.pan(medio(x), medio(y) + (cam.height / 2 - altura) / cerca, 700, 'Sine.easeInOut', true);
+    cam.zoomTo(cerca, 700, 'Sine.easeInOut', true);
+    return () => {
+      cam.zoomTo(zoom, 500, 'Sine.easeInOut', true);
+      cam.pan(antesX, antesY, 500, 'Sine.easeInOut', true);
+    };
   }
 
   /** Lleva la cámara a la próxima construcción que tiene una habilidad por elegir. */
@@ -638,7 +666,7 @@ class Partida extends Phaser.Scene {
     const { worldView: w } = this.cameras.main;
     const [x0, y0, x1, y1] = [w.x / CASILLA - 2, w.y / CASILLA - 2, w.right / CASILLA + 1, w.bottom / CASILLA + 1];
     const ver = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
-    if (this.velocidad) {
+    if (this.velocidad && !this.interfaz.premios.abierta) {
       this.simular(segundos * this.velocidad);
       this.mostrarMinado(segundos * this.velocidad, ver);
     }

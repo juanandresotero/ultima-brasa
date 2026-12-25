@@ -2,6 +2,7 @@ import { CONSTRUCCIONES, DEVOLUCION_DEMOLER, DISTANCIA_ENEMIGO, ENCARECE_TORRE, 
 import { bono, subirNodo } from './arbol.js';
 import { atributos, cambiarProgreso } from './atributos.js';
 import { agregarConstruccion, bloqueada, construccionEn, dentro, distancia, meteoritoEn, porId, quitarConstruccion, yacimientoEn } from './estado.js';
+import { cuandoSeAbre, trabada } from './desbloqueo.js';
 import { recogerMeteorito } from './expansion.js';
 import { cambiarCamara, viajar } from './final.js';
 import { agarrar, desarmar, desarmarPeores, equipar, fijar, pedirPoder, saltar } from './heroe.js';
@@ -60,6 +61,7 @@ export function impedimento(estado, que, x, y) {
   const tipo = CONSTRUCCIONES[que];
   if (!tipo?.costo || (tipo.soloEn && tipo.soloEn !== estado.modo)) return 'Eso no se puede construir';
   if (!estado.equipo.includes(que)) return 'Eso no está en tu equipo';
+  if (trabada(estado, que)) return cuandoSeAbre(estado, que);
   if (!dentro(estado, x, y)) return 'Está fuera del mapa';
   if (!iluminada(estado, x, y)) return 'Está a oscuras: acercá la luz con un farol';
   if (bloqueada(estado, x, y)) return 'El terreno no deja construir ahí';

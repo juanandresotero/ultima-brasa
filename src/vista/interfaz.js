@@ -5,6 +5,7 @@ import { alcanzaCaido, atributosHeroe, comoSeAprende, evolucion, evolucionTrabad
 import { construccionEn, dentro, meteoritoEn, porId, tope, yacimientoEn } from '../reglas/estado.js';
 import { iluminada } from '../reglas/luz.js';
 import { faltanChispas } from '../reglas/cueva.js';
+import { cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
 import { cruzoPortal } from '../reglas/final.js';
 import { TACTIL } from './tactil.js';
 import { objetivo, venganza } from '../reglas/misiones.js';
@@ -14,8 +15,9 @@ import { estadoNodo, nodosDe } from '../reglas/arbol.js';
 import { paraSubir } from '../reglas/experiencia.js';
 import { aceptaMejora, alcanza, costoConstruir, costoMejora, costoEn, costoReparar, reemplaza } from '../reglas/ordenes.js';
 import { perfil } from './perfil.js';
-import { Personaje } from './personaje.js';
+import { CANDADO, Personaje } from './personaje.js';
 import { PantallaArbol } from './arbol.js';
+import { Premios } from './premios.js';
 
 const $ = (id) => document.getElementById(id);
 const RECURSOS = { madera: 'Madera', piedra: 'Piedra', hierro: 'Hierro', cristal: 'Cristal' };
@@ -30,6 +32,7 @@ const DURA_NOTICIA = 8000;
 const MISION_GRANDE = 9000; // milisegundos que una misión nueva se muestra completa
 const DURA_CHARLA = 18000;
 const ESPERA_AVISO_LUZ = 10000;
+const BRILLA_NUEVA = 12000;
 const CADA_CUANTO_CONTAR = 500; // milisegundos entre recuentos de minas
 const redondo = (n) => Math.max(0, Math.ceil(n - 1e-6));
 
@@ -48,6 +51,8 @@ export class Interfaz {
     this.contadoEn = 0;
     this.arbol = new PantallaArbol(partida, (id, contenido) => this.html(id, contenido));
     this.personaje = new Personaje(partida, (id, contenido) => this.html(id, contenido));
+    this.premios = new Premios(partida);
+    this.nuevas = {}; // torre recién desbloqueada -> hasta cuándo brilla su botón
     $('tiempo').onclick = (e) => {
       const b = e.target.closest('[data-velocidad]');
       if (b) partida.cambiarVelocidad(Number(b.dataset.velocidad));
@@ -198,6 +203,7 @@ export class Interfaz {
 
   /** Alguien le habla a la persona: recuadro al centro, bien visible. */
   hablar(quien, texto) {
+    if (this.premios.abierta) { this.callado = [quien, texto]; return; } // espera a que termine la presentación
     $('dialogo-cara').className = `dibujo ${this.partida.iconos.heroe(this.partida.estado.heroe)}`;
     $('dialogo-quien').textContent = quien;
     $('dialogo-texto').textContent = texto;
@@ -219,7 +225,11 @@ export class Interfaz {
       const jefe = despiertan.some((e) => e.jefe);
       this.noticia(jefe ? 'Despertaste a un guardián' : 'Algo despertó', `${total} criaturas vienen hacia tu luz.`, { mal: true });
     }
+    const hoguera = eventos.find((e) => e.tipo === 'hoguera' && e.nueva);
+    const premia = hoguera && !this.partida.enPrimera && estado.fase === 'expansion';
+    if (premia) this.premiarHoguera(estado, hoguera, eventos.find((e) => e.tipo === 'poderNuevo')?.id);
     for (const e of eventos) {
+      if (premia && (e === hoguera || e.tipo === 'poderNuevo')) continue;
       if (e.tipo === 'hallazgo') this.noticia(`Encontraste: ${HALLAZGOS[e.que].nombre}`, `${HALLAZGOS[e.que].texto} Te dio: ${e.texto}.`, { relato: e.relato });
       else if (e.tipo === 'hoguera') this.noticia('Hoguera encendida', `Vuelve la luz a la región: ${BIOMAS[e.bioma].nombre}.`);
       else if (e.tipo === 'heroeLibre') this.noticia('Liberaste al héroe', 'Movelo con WASD: la cámara lo sigue. Su ki es su fuerza y su luz; en la oscuridad lo va perdiendo. Pega solo con su arma y tira poderes con Q. Con la I ves su equipo, y con la G decide solo cuándo usar los poderes.');
@@ -281,6 +291,19 @@ export class Interfaz {
         if (c && EXPERIENCIA.nivelesHabilidad.includes(e.nivel)) this.noticia(`${CONSTRUCCIONES[c.tipo].nombre}: nivel ${e.nivel}`, 'Hay una habilidad para elegir. Vale para todas las de su tipo.');
       }
     }
+  }
+
+  premiarHoguera(estado, hoguera, poder) {
+    this.callado = null;
+    this.senialar(null);
+    let volver;
+    this.premios.mostrar(estado, hoguera, poder, () => {
+      volver();
+      for (const t of hoguera.torres) this.nuevas[t] = performance.now() + BRILLA_NUEVA;
+      if (this.callado) this.hablar(...this.callado);
+      this.callado = null;
+    });
+    volver = this.partida.enfocar(hoguera, this.premios.hueco());
   }
 
   cartel(titulo, texto, boton) {
@@ -414,9 +437,12 @@ export class Interfaz {
 
   botonObra(estado, t, i) {
     const { nombre, texto } = CONSTRUCCIONES[t];
+    if (trabada(estado, t)) {
+      return `<button class="obra trabada" data-obra="${t}" aria-label="${nombre}, bloqueada" data-tip="${nombre}|${cuandoSeAbre(estado, t)}. ${texto}"><i class="dibujo ${this.partida.iconos.construccion(t, { mut: estado.mutaciones?.[t] })}"></i>${CANDADO}</button>`;
+    }
     const costo = costoConstruir(estado, t);
     const nivel = estado.progresos[t]?.nivel ?? 1;
-    const clases = ['obra', CONSTRUCCIONES[t].familia === 'muro' && 'ladrillo', !alcanza(estado, costo) && 'caro', this.partida.obra === t && 'activo'].filter(Boolean).join(' ');
+    const clases = ['obra', CONSTRUCCIONES[t].familia === 'muro' && 'ladrillo', !alcanza(estado, costo) && 'caro', this.partida.obra === t && 'activo', this.nuevas[t] > performance.now() && 'nueva'].filter(Boolean).join(' ');
     const precio = Object.entries(costo).filter(([, n]) => n > 0).map(([r, n]) => `${r}:${n}`).join();
     return `<button class="${clases}" data-obra="${t}" aria-label="${nombre}" data-tip="${nombre}|${texto}" data-precio="${precio}"><i class="dibujo ${
       this.partida.iconos.construccion(t, { nivel, mut: estado.mutaciones?.[t] })}"></i>${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ''}</button>`;

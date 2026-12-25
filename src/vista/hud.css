@@ -320,3 +320,29 @@ body.con-ojos #t-botones { position: fixed; right: max(16px, env(safe-area-inset
 body.en-cueva :is(#recursos, #nucleo, #menu, #extras) { display: none !important; } body.en-cueva #centro { grid-column: 2; grid-template-columns: auto auto; gap: 18px; } body.en-cueva #controles { grid-column: 3; } body.en-cueva #reloj { padding-right: 18px; border-right: 1px solid #ffffff2b; }
 /* Qué versión es: arriba a la derecha, siempre. */
 #version { position: fixed; z-index: 90; top: 0; right: max(18px, env(safe-area-inset-right)); font-size: 12px; line-height: 12px; color: #d9d3c2; text-shadow: 0 1px 2px #000, 0 0 4px #000; pointer-events: none; } #version.vieja { color: var(--brasa); } .en-menu #version { top: 12px; font-size: 16px; line-height: 1; }
+
+/* Torres que todavía no abrió ninguna hoguera, y las recién abiertas. */
+.obra.trabada .dibujo { filter: grayscale(1) brightness(.28); transform: none !important; }
+.obra.trabada .candado { position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; margin: -12px 0 0 -10px; color: #d9c7a4; filter: drop-shadow(0 1px 2px #000); }
+.obra.trabada::before, .obra.trabada:hover::before { background: #4a3a34; }
+.obra.nueva::before { background: #ffd98f; animation: avisar 1s infinite; } .obra.nueva { filter: drop-shadow(0 0 9px #ff9d3c); }
+
+/* Presentación de premios al encender una hoguera: el centro queda libre para ver el fuego. */
+body.premiando :is(#barra, #menu, #guia, #heroe, #minimapa, #noticias, #dialogo, #aviso, #pista, #tactil, #panel, #arbol, #personaje, #viaje) { visibility: hidden !important; }
+#premios { position: fixed; inset: 0; z-index: 7; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 34px 20px 26px; text-align: center; background: radial-gradient(ellipse 46% 40% at 50% var(--fuego), #ff8a2a1f, #04060b99 70%, #04060be8); animation: asomar .5s; }
+#premios header em { font: 600 22px/1 var(--gotica); color: var(--hueso); } #premios h1 { margin: 2px 0 4px; font: 800 72px/.9 var(--gotica); color: var(--brasa); text-shadow: 0 0 50px #ff7a1aa6; } #premios p { margin: 0; font-size: 17px; color: #d9d3c2; }
+#premios footer { display: grid; justify-items: center; gap: 14px; width: 100%; } #premios ul { margin: 0; padding: 0; list-style: none; }
+#premios-lista { display: flex; justify-content: center; gap: 10px; width: 100%; }
+#premios-lista li { --tono: #ff6d57; position: relative; flex: 0 1 206px; min-width: 0; padding: 10px 12px 13px; background: linear-gradient(#141b25f7, #070a0ffa); box-shadow: inset 0 2px var(--tono), inset 0 0 0 1px var(--filo), 0 14px 34px #000000a6; animation: premio .5s cubic-bezier(.2, 1.3, .5, 1) backwards; animation-delay: calc(.9s + var(--i) * .38s); }
+#premios-lista .poder { --tono: var(--ki); } #premios-lista .pieza { --tono: #ffe2a1; } #premios-lista .brasas { --tono: var(--brasa); }
+#premios-lista li > :is(.dibujo, svg, .tecla, .punto) { display: grid; place-items: center; width: 78px; height: 78px; margin: 0 auto 6px; filter: drop-shadow(0 0 12px color-mix(in srgb, var(--tono) 55%, transparent)); }
+#premios-lista .tecla { font: 700 46px/1 var(--gotica); color: #04121b; background: var(--ki); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+#premios-lista em { display: block; font-style: normal; font-size: 13px; color: var(--tono); } #premios-lista b { display: block; margin: 2px 0 4px; font: 600 23px/1 var(--gotica); color: var(--hueso); } #premios-lista small { display: block; font-size: 13.5px; line-height: 1.25; color: #c9c3b2; }
+#premios-cambios { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 26px; font-size: 15px; color: #c9c3b2; animation: asomar .6s backwards; animation-delay: calc(.9s + var(--total) * .38s); } #premios-cambios b { color: var(--hueso); }
+#premios #premios-seguir { padding: 11px 44px; font-size: 19px; background: var(--brasa); color: #22150a; border: 0; border-radius: 0; clip-path: var(--corte); } #premios #premios-seguir:hover { background: #ffc885; }
+#premios-chispas { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } #premios-chispas i { position: absolute; left: 50%; top: var(--fuego); width: 5px; height: 5px; background: #ffc46b; border-radius: 50%; box-shadow: 0 0 10px 2px #ff8a2a; opacity: 0; animation: chispa 2.4s infinite ease-out; animation-delay: var(--d); }
+@keyframes premio { from { opacity: 0; transform: translateY(40px) scale(.8); } }
+@keyframes chispa { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(var(--x) * 3px), -260px) scale(.3); } }
+@media (max-height: 700px) { #premios { padding: 16px 16px 14px; } #premios h1 { font-size: 50px; } #premios footer { gap: 9px; } #premios-lista li { padding: 6px 10px 9px; } #premios-lista li > :is(.dibujo, svg, .tecla, .punto) { width: 54px; height: 54px; } #premios-lista .tecla { font-size: 32px; } #premios-lista b { font-size: 19px; } #premios-lista small { font-size: 12.5px; } #premios-cambios { font-size: 13.5px; } }
+.tactil #premios header { display: flex; align-items: baseline; gap: 16px; } .tactil #premios h1 { font-size: 34px; } .tactil #premios-seguir { min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { #premios, #premios-lista li, #premios-cambios, .obra.nueva::before { animation: none !important; } #premios-chispas { display: none; } }

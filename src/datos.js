@@ -250,6 +250,7 @@ export const OLEADAS = {
 export const EXPANSION = {
   recursos: { madera: 140, piedra: 90, cristal: 0, hierro: 0 },
   hogueras: { escolta: 8, reencender: 45, despeje: 8 },
+  torres: { alEmpezar: 2 }, // cuántas de las que llevás se pueden construir desde el principio; el resto las abren las hogueras
   nidos: { separacion: 7, desde: 13, base: 3, porCasilla: 0.16, avisa: 2, espera: 2.5, regreso: 120 },
   // Caen cada tanto, a veces dentro de tu luz y a veces lejos. Quedan ahí hasta que los recogés.
   meteoritos: { primero: 90, min: 70, max: 130, maximo: 6, cerca: 0.5, lejos: 16, premios: { materiales: 4, hierro: 3, cristal: 3, brasas: 3, pieza: 2 } },
