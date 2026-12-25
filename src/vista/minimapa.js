@@ -41,7 +41,8 @@ export class Minimapa {
     });
   }
 
-  avanzar(segundos, vista) {
+  /** `focos`: dónde están pegando ahora. */
+  avanzar(segundos, vista, focos) {
     if (!this.estado || (this.espera -= segundos) > 0) return;
     this.espera = REFRESCO;
     const { estado } = this;
@@ -88,6 +89,8 @@ export class Minimapa {
     }
     for (const e of estado.enemigos) if (!ENEMIGOS[e.tipo].jefe && (!estado.huella || iluminada(estado, Math.round(e.x), Math.round(e.y)))) punto(e.x, e.y, 1.5, '#ff5a45');
     this.pintarJefes(c, estado);
+    this.late = !this.late;
+    for (const f of focos) { c.strokeStyle = this.late ? '#ffffff' : '#ff2a1a'; c.lineWidth = 1.6; c.beginPath(); c.arc(f.x + 0.5, f.y + 0.5, estado.lado * (this.late ? 0.05 : 0.035), 0, 7); c.stroke(); }
     c.strokeStyle = 'rgba(255,226,161,.8)';
     c.lineWidth = 0.8;
     c.strokeRect(vista.x / CASILLA, vista.y / CASILLA, vista.width / CASILLA, vista.height / CASILLA);

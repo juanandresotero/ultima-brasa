@@ -718,13 +718,13 @@ export const PIEDRA = {
   venganza: { demora: 60, cada: 17, tandas: [1, 1, 1, 2, 1, 2, 2, 1, 2, 2], guardianes: [0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
   // La marea: una sola masa que se junta en lo oscuro con la tanda `seJunta` y arranca con la siguiente, toda al mismo
   // paso, derecho a las torres más juntas y fuertes. `cuantos`, por dificultad. `partes`: de qué está hecha.
-  // Se mide con esa defensa: `fuerza` es el daño por segundo contra una multitud que la trae entera; con menos vienen menos (hasta `minimo`) y
-  // con más vienen más duros (hasta `maximo`). Viene a romper torres: al Núcleo le pega solo esa parte (`alNucleo`), y cuando
-  // no le quedan torres ahí, lo que sobrevivió pierde `seDeshace` de su vida por segundo.
+  // Es siempre igual para cada dificultad: NO mira qué tan buena es tu defensa, así mejorarla siempre rinde. Viene a romper torres:
+  // al Núcleo le pega solo esa parte (`alNucleo`), y cuando no le quedan torres ahí, lo que sobrevivió pierde `seDeshace` de su
+  // vida por segundo. Se la puede aturdir, pero cada uno aguanta `firme` segundos hasta que se lo pueda aturdir de nuevo.
   marea: {
     seJunta: 9, cuantos: { facil: 35, normal: 50, dificil: 70 }, partes: { blindado: 0.3, explosivo: 0.35, comun: 0.35 },
     velocidad: 1.1, lejos: 12, desdeLaLuz: 3, porCasilla: 3, vecinas: 5, ve: 1.5,
-    fuerza: 1050, minimo: 0.25, maximo: 5, alNucleo: 0.02, seDeshace: 0.05,
+    vida: { facil: 0.8, normal: 1.2, dificil: 2.5 }, firme: 3, alNucleo: 0.02, seDeshace: 0.05,
   },
 };
 

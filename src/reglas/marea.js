@@ -12,7 +12,7 @@ const M = PIEDRA.marea;
 /** Daño por segundo contra una multitud: cuenta a cuántos alcanza cada tiro. */
 const fuerza = (a) => 1 + a.danio * a.cadencia * ((a.blancos || 1) + (a.radio || 0) + (a.perfora || 0) + (a.saltos || 0) / 2);
 
-/** La torre que tiene más fuerza alrededor, y cuánta es. Sin torres, null. */
+/** La torre que tiene más fuerza alrededor. */
 function defensaMasFuerte(estado) {
   const torres = estado.construcciones.filter((c) => CONSTRUCCIONES[c.tipo].torre)
     .map((c) => ({ c, fuerza: fuerza(atributos(c)) }));
@@ -21,7 +21,7 @@ function defensaMasFuerte(estado) {
     const suma = torres.reduce((s, o) => (distancia(o.c, c) <= M.vecinas ? s + o.fuerza : s), 0);
     if (suma > (mejor?.suma ?? 0)) mejor = { c, suma };
   }
-  return mejor;
+  return mejor?.c;
 }
 
 /** Hacia dónde va la marea: una torre atrás de otra, hasta que no queda ninguna en esa defensa. Después, null: sigue hacia tu luz como los demás. */
@@ -94,12 +94,11 @@ function mancha(estado, desde, cuantas) {
 export function juntarMarea(estado, espera, eventos) {
   const defensa = defensaMasFuerte(estado);
   if (!defensa) return;
-  const { c: { x, y, id }, suma } = defensa;
-  const medida = Math.min(M.maximo, Math.max(M.minimo, suma / M.fuerza));
+  const { x, y, id } = defensa;
   const blanco = { x, y, id };
   const desde = dondeJuntarse(estado, blanco);
   if (!desde) return;
-  const total = Math.round(M.cuantos[estado.dificultad] * Math.min(1, medida));
+  const total = M.cuantos[estado.dificultad];
   const lugares = mancha(estado, desde, Math.ceil(total / M.porCasilla));
   const nivel = nivelEn(estado, desde.x, desde.y);
   const tipos = Object.entries(M.partes).flatMap(([tipo, parte]) => Array(Math.round(total * parte)).fill(tipo));
@@ -107,9 +106,9 @@ export function juntarMarea(estado, espera, eventos) {
     const en = lugares[i % lugares.length];
     const marea = { dx: (azar(estado) - 0.5) * 0.8, dy: (azar(estado) - 0.5) * 0.8 };
     const e = crearEnemigo(estado, tipo, en.x + marea.dx, en.y + marea.dy, nivel);
-    const vida = e.vida * Math.max(1, medida);
+    const vida = e.vida * M.vida[estado.dificultad];
     Object.assign(e, { vida, vidaMax: vida, marea, venganza: true, quietoHasta: estado.tiempo + espera });
   });
   estado.piedra.marea = { blanco, centro: { x, y }, desde: { x: desde.x, y: desde.y } };
-  eventos.push({ tipo: 'mareaAviso', x: desde.x, y: desde.y, cantidad: tipos.length, blanco: { x, y }, medida });
+  eventos.push({ tipo: 'mareaAviso', x: desde.x, y: desde.y, cantidad: tipos.length, blanco: { x, y } });
 }

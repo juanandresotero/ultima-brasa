@@ -1,4 +1,4 @@
-import { CONSTRUCCIONES, ENEMIGOS, EXPANSION } from '../datos.js';
+import { CONSTRUCCIONES, ENEMIGOS, EXPANSION, PIEDRA } from '../datos.js';
 import { bono } from './arbol.js';
 import { atributos } from './atributos.js';
 import { auras } from './auras.js';
@@ -309,7 +309,12 @@ export function pasoSuelo(estado, dt, eventos) {
 }
 
 function aturdir(estado, e, segundos) {
-  if (!ENEMIGOS[e.tipo].jefe && !e.marea) e.quietoHasta = Math.max(e.quietoHasta, estado.tiempo + segundos); // a la marea no la frena en seco nada
+  if (ENEMIGOS[e.tipo].jefe) return;
+  if (e.marea) { // si no, unos pocos cañones la dejan clavada para siempre
+    if (estado.tiempo < (e.firmeHasta ?? 0)) return;
+    e.firmeHasta = estado.tiempo + segundos + PIEDRA.marea.firme;
+  }
+  e.quietoHasta = Math.max(e.quietoHasta, estado.tiempo + segundos);
 }
 
 export function pasoVeneno(estado, dt, eventos) {

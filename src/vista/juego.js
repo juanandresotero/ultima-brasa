@@ -2,6 +2,7 @@ import { CATEGORIAS, CONSTRUCCIONES, ENEMIGOS, EXPANSION, PASO, PODERES } from '
 import { migrarArbol } from '../reglas/arbol.js';
 import { actualizarMejoras } from '../reglas/mejoras.js';
 import { atributos } from '../reglas/atributos.js';
+import { peligro } from '../reglas/peligro.js';
 import { activo } from '../reglas/cueva.js';
 import { abrirTorres, cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
 import { construccionEn, crearEstado, dentro, meteoritoEn, porId, ritmoExpansion, tope, yacimientoEn } from '../reglas/estado.js';
@@ -14,6 +15,7 @@ import { amanecer, gano, loDeDespues } from '../reglas/amanecer.js';
 import { cruzarAlFinal, empezarAlFinal } from '../reglas/episodio2.js';
 import { avanzar, terminada } from '../reglas/simulacion.js';
 import { CASILLA, medio } from './base.js';
+import { Alarmas } from './alarmas.js';
 import { Ambiente } from './ambiente.js';
 import { Efectos } from './efectos.js';
 import { borrar, cargarTodas, guardar } from './guardado.js';
@@ -26,7 +28,7 @@ import { Menu } from './menu.js';
 import { Modelos } from './modelos.js';
 import { Minimapa } from './minimapa.js';
 import { Ojos } from './ojos.js';
-import { nivelMusica, tensar } from './musica.js';
+import { nivelMusica, ponerTema, temaActual, tensar } from './musica.js';
 import { Oscuridad } from './oscuridad.js';
 import { brasasDe, equipoOrdenado, ganar, guardarPerfil, llevados, perfil } from './perfil.js';
 import { Rotulos } from './rotulos.js';
@@ -119,6 +121,7 @@ class Partida extends Phaser.Scene {
     this.iconos = new Iconos(this.capas.modelos);
     this.interfaz = new Interfaz(this);
     this.minimapa = new Minimapa(document.getElementById('minimapa'), (x, y) => this.cameras.main.centerOn(x * CASILLA, y * CASILLA));
+    this.alarmas = new Alarmas(this.iconos, (x, y) => { this.camaraLibre = true; this.cameras.main.centerOn(medio(x), medio(y)); });
     this.ojos = this.scene.get('Ojos');
     this.viaje = new Viaje(this, this.minimapa);
     this.mando = new Mando(this);
@@ -615,6 +618,7 @@ class Partida extends Phaser.Scene {
       this.ojos.recibir(eventos);
       this.mando.recibir(eventos);
     }
+    this.alarmas.recibir(eventos, estado);
     sonarEventos(eventos, estado, this.oido());
     ambientar(segundos, estado);
     this.interfaz.contar(eventos, estado);
@@ -714,6 +718,7 @@ class Partida extends Phaser.Scene {
     const perdido = !this.menu.abierto && Boolean(vivo(this.estado)?.enSombra);
     document.body.classList.toggle('en-sombra', perdido);
     tensar(this.menu.abierto ? 0 : Math.max(perdido ? 0.6 : 0, venganza(this.estado) ? 0.8 : 0, Math.min(1, this.enCueva ? this.siguen(this.estado) / 6 : this.estado.enemigos.length / 12)));
+    ponerTema(this.menu.abierto || terminada(this.estado) ? 0 : peligro(this.estado));
     if (this.menu.abierto) return; // la portada tapa todo: no hace falta dibujar
     const segundos = Math.min(delta / 1000, 0.1);
     if (this.enPrimera) return this.verConSusOjos(segundos, tiempo / 1000);
@@ -737,7 +742,8 @@ class Partida extends Phaser.Scene {
     this.suelo.mostrar({ x0, y0, x1, y1 });
     this.suelo.animar(tiempo / 1000, ver, this.cameras.main.zoom < 0.62);
     this.capas.ambiente.avanzar(this.estado, segundos, ver);
-    this.minimapa.avanzar(segundos, w);
+    this.alarmas.avanzar(segundos, this.interfaz.hayPanel || this.ocupada ? null : w);
+    this.minimapa.avanzar(segundos, w, this.alarmas.focos);
     dibujar(this.capas, this.estado, {
       reloj: tiempo / 1000,
       ver,
@@ -767,7 +773,8 @@ class Partida extends Phaser.Scene {
     if (!this.enPrimera) return;
     this.efectos.avanzar(segundos);
     this.ojos.avanzar(mando.jugando ? segundos : 0, reloj, mando.mira, mando.obra(estado), this.efectos.apuntado);
-    this.minimapa.avanzar(segundos, { x: 0, y: 0, width: 0, height: 0 });
+    this.alarmas.avanzar(segundos, null);
+    this.minimapa.avanzar(segundos, { x: 0, y: 0, width: 0, height: 0 }, this.alarmas.focos);
     if (!porId(estado, this.elegida)) this.elegida = null;
     this.interfaz.actualizar();
     mando.mostrar(estado);
@@ -803,6 +810,7 @@ window.juego = {
   perfil,
   fps: () => juego.loop.actualFps,
   musica: nivelMusica,
+  tema: temaActual,
   estado: () => escena().estado,
   mundo: () => escena().mundo,
   avanzar: (s) => escena().simular(s),
