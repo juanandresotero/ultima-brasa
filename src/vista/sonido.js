@@ -204,6 +204,8 @@ const SONIDOS = {
   dia() { acorde([196, 294, 392], 1.4, 0.11, 0.2); },
   oleadaPiedra() { SONIDOS.despertar(); [0, 1.1, 2.2].forEach((e) => { nota(62, 55, 1, { onda: 'sawtooth', fuerza: 0.35, espera: e }); nota(92.5, 82, 1, { onda: 'sawtooth', fuerza: 0.2, espera: e }); }); },
   tandaPiedra() { nota(73, 49, 1.8, { onda: 'sawtooth', fuerza: 0.3 }); nota(73, 49, 1.4, { onda: 'sawtooth', fuerza: 0.25, espera: 0.7 }); garganta(80, 40, 1.6, { boca: 400, ronca: 16, fuerza: 0.5, espera: 0.5 }); },
+  mareaAviso() { SONIDOS.piedraAviso(); [0.6, 1.3, 1.9, 2.4].forEach((e) => garganta(alAzar(44, 60), 34, 1.4, { boca: 300, ronca: 12, fuerza: 0.5, espera: e })); },
+  mareaSale() { SONIDOS.oleadaPiedra(); [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75].forEach((e) => golpe(alAzar(40, 54), 0.7, e)); },
   oleadaVencida() { SONIDOS.hoguera(); },
   piedraAviso() { SONIDOS.despertar(); metal(61, 2.5, 0.35); },
   piedraRota() { soplido(1.2, 1800, 60, 0.7); nota(180, 45, 1, { fuerza: 0.4 }); [0.1, 0.25, 0.45].forEach((e) => metal(alAzar(300, 800), 0.3, 0.1, e)); },
@@ -299,7 +301,7 @@ export function sonar(nombre) {
 
 const EN_TODOS_LADOS = 1e6;
 const PAUSA = { golpe: 0.16, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, espada: 0.08, destruida: 0.12, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
-const LEJOS_SE_OYE = new Set(['puerta', 'raices', 'eternaEspera', 'eternaDespierta', 'despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'tandaPiedra', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
+const LEJOS_SE_OYE = new Set(['puerta', 'raices', 'eternaEspera', 'eternaDespierta', 'despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'tandaPiedra', 'mareaAviso', 'mareaSale', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
 
 function nombrar(e, estado) {
   if (e.tipo === 'fin') return e.fase;

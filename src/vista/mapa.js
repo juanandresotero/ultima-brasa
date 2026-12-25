@@ -543,6 +543,8 @@ const EFECTOS = {
   animo: anillo(COLOR.brasa, 2.2),
   oleadaPiedra: anillo(COLOR.mal, 16),
   tandaPiedra: anillo(COLOR.mal, 11),
+  mareaAviso: anillo(COLOR.mal, 9),
+  mareaSale: anillo(COLOR.mal, 14),
   oleadaVencida: anillo(COLOR.brasa, 14),
   piedraAviso: anillo(COLOR.mal, 5),
   piedraRota: anillo(COLOR.claro, 7),

@@ -716,6 +716,16 @@ export const PIEDRA = {
   // Al romperse hay `demora` segundos para prepararse y después llega la venganza: una tanda cada `cada` segundos,
   // siempre por los 8 rumbos de la base. `tandas`: cuántos por rumbo. `guardianes`: jefes que suma cada tanda.
   venganza: { demora: 60, cada: 17, tandas: [1, 1, 1, 2, 1, 2, 2, 1, 2, 2], guardianes: [0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
+  // La marea: una sola masa que se junta en lo oscuro con la tanda `seJunta` y arranca con la siguiente, toda al mismo
+  // paso, derecho a las torres más juntas y fuertes. `cuantos`, por dificultad. `partes`: de qué está hecha.
+  // Se mide con esa defensa: `fuerza` es el daño por segundo contra una multitud que la trae entera; con menos vienen menos (hasta `minimo`) y
+  // con más vienen más duros (hasta `maximo`). Viene a romper torres: al Núcleo le pega solo esa parte (`alNucleo`), y cuando
+  // no le quedan torres ahí, lo que sobrevivió pierde `seDeshace` de su vida por segundo.
+  marea: {
+    seJunta: 9, cuantos: { facil: 35, normal: 50, dificil: 70 }, partes: { blindado: 0.3, explosivo: 0.35, comun: 0.35 },
+    velocidad: 1.1, lejos: 12, desdeLaLuz: 3, porCasilla: 3, vecinas: 5, ve: 1.5,
+    fuerza: 1050, minimo: 0.25, maximo: 5, alNucleo: 0.02, seDeshace: 0.05,
+  },
 };
 
 // Ascua, la mascota guardiana del héroe: lo sigue sola y lo anima cuando va perdiendo una pelea.

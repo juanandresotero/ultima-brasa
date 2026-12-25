@@ -1,4 +1,4 @@
-import { CUEVA, EMBOSCADA, ENEMIGOS, FURIA, HEROE, PODERES } from '../datos.js';
+import { CUEVA, EMBOSCADA, ENEMIGOS, FURIA, HEROE, PIEDRA, PODERES } from '../datos.js';
 import { bono } from './arbol.js';
 import { atributos } from './atributos.js';
 import { auras, enZona } from './auras.js';
@@ -8,6 +8,7 @@ import { daniarHeroe, vivo } from './heroe.js';
 import { iluminada } from './luz.js';
 import { sortearEnemigo } from './mundo.js';
 import { crearEnemigo } from './oleadas.js';
+import { blancoDeMarea } from './marea.js';
 import { rutasAlAndar, rutasHacia } from './rutas.js';
 
 /** Lo que un monstruo ve en esa casilla: hay construcciones que aprenden a pasar inadvertidas. */
@@ -50,18 +51,19 @@ export function pasoEnemigos(estado, dt, eventos) {
 
     const lento = frenan.reduce((m, f) => (enZona(f, e) ? Math.max(m, f.frena) : m), 0);
     const ciego = encandilar && iluminada(estado, Math.round(e.x), Math.round(e.y)) ? encandilar : 0;
-    const avance = tipo.velocidad * dt * (1 - lento) * (1 - ciego);
+    const avance = (e.marea ? PIEDRA.marea.velocidad : tipo.velocidad) * dt * (1 - lento) * (1 - ciego);
     if (perseguir(estado, e, tipo, avance, eventos) || estado.huella) continue; // en la cueva no buscan la luz: esperan al héroe
     const cx = Math.round(e.x);
     const cy = Math.round(e.y);
     const cazando = e.caza && !estado.piedra.rota && vivo(estado);
-    const sig = (cazando ? rutasHacia(estado, estado.piedra) : rutasAlAndar(estado))[indice(estado, cx, cy)];
+    const meta = cazando ? estado.piedra : e.marea && blancoDeMarea(estado);
+    const sig = (meta ? rutasHacia(estado, meta) : rutasAlAndar(estado))[indice(estado, cx, cy)];
     if (sig < 0) continue;
     const destino = { x: sig % estado.lado, y: Math.floor(sig / estado.lado) };
     // Blindados, explosivos y jefe atacan lo que tengan al lado; el resto, solo lo que les corta el paso.
     const blanco = construccionEn(estado, destino.x, destino.y)
       ?? (tipo.agresivo || tipo.explota ? vecina(estado, cx, cy) : null);
-    if (!blanco) mover(estado, e, destino, avance);
+    if (!blanco) mover(estado, e, e.marea ? { x: destino.x + e.marea.dx, y: destino.y + e.marea.dy } : destino, avance); // la marea ocupa todo el ancho
     else if (tipo.explota) {
       // Se acerca al centro de su casilla para alcanzar también a las construcciones vecinas.
       const aca = { x: cx, y: cy };
@@ -70,17 +72,20 @@ export function pasoEnemigos(estado, dt, eventos) {
     }
     else if (estado.tiempo >= e.golpeEn) {
       e.golpeEn = estado.tiempo + SEGUNDOS_POR_GOLPE;
-      daniarConstruccion(estado, blanco, tipo.danio * e.fuerza * furia(estado), eventos, { atacante: e });
+      daniarConstruccion(estado, blanco, tipo.danio * e.fuerza * furia(estado) * contra(estado, e, blanco), eventos, { atacante: e });
     }
   }
 }
+
+/** La marea viene a romper la defensa: al Núcleo casi no lo lastima. */
+const contra = (estado, e, c) => (e.marea && c === estado.nucleo ? PIEDRA.marea.alNucleo : 1);
 
 /** Si ve al héroe, deja su camino y va por él. Así el héroe puede provocar y traer enemigos hacia las torres. */
 function perseguir(estado, e, tipo, avance, eventos) {
   const h = vivo(estado);
   if (!h || h.volando) return false;
   const d = distancia(e, h);
-  const ve = e.acosa ? EMBOSCADA.ve : h.desafioHasta > estado.tiempo ? PODERES.desafio.radio : h.vista ?? HEROE.vista;
+  const ve = e.acosa ? EMBOSCADA.ve : h.desafioHasta > estado.tiempo ? PODERES.desafio.radio : e.marea ? PIEDRA.marea.ve : h.vista ?? HEROE.vista;
   if (d > (estado.huella && e.sigue ? CUEVA.pierde : ve)) return e.sigue = false;
   e.sigue = true;
   if (d > CUERPO_A_CUERPO) {
@@ -130,7 +135,7 @@ function explotar(estado, e, tipo, eventos) {
   eventos.push({ tipo: 'explosion', x: e.x, y: e.y, radio: tipo.radio });
   const danio = tipo.danio * e.fuerza * furia(estado);
   for (const c of [...estado.construcciones]) {
-    if (distancia(c, e) <= tipo.radio) daniarConstruccion(estado, c, danio, eventos, { explosion: true });
+    if (distancia(c, e) <= tipo.radio) daniarConstruccion(estado, c, danio * contra(estado, e, c), eventos, { explosion: true });
   }
   const h = vivo(estado);
   if (h && !h.volando && distancia(h, e) <= tipo.radio) daniarHeroe(estado, danio, eventos);

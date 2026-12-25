@@ -7,6 +7,7 @@ import { abrirCueva, metaDeCueva, sinEncender } from './cueva.js';
 import { darPieza } from './heroe.js';
 import { fuentesDeLuz, iluminada, radioLuz } from './luz.js';
 import { nivelEn, sortearEnemigo } from './mundo.js';
+import { juntarMarea } from './marea.js';
 import { crearEnemigo } from './oleadas.js';
 import { rutas } from './rutas.js';
 import { pasoAlas } from './vuelo.js';
@@ -157,6 +158,8 @@ function vengarse(estado, eventos) {
     p.oleadaEn += V.cada;
     const { x, y } = estado.nucleo;
     eventos.push({ tipo: p.tanda === 1 ? 'oleadaPiedra' : 'tandaPiedra', x, y, cantidad, tanda: p.tanda, ultima: p.tanda === V.tandas.length });
+    if (p.tanda === P.marea.seJunta) juntarMarea(estado, V.cada, eventos);
+    if (p.marea && p.tanda === P.marea.seJunta + 1) eventos.push({ tipo: 'mareaSale', x: p.marea.desde.x, y: p.marea.desde.y });
   } else if (!estado.enemigos.some((e) => e.venganza)) {
     p.vengada = true;
     eventos.push({ tipo: 'oleadaVencida', x: estado.nucleo.x, y: estado.nucleo.y, texto: `Brasas y ${darPieza(estado, p, { minimo: 2 })}` });

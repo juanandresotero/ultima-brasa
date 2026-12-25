@@ -265,6 +265,8 @@ export class Interfaz {
       else if (e.tipo === 'ellaDespierta') this.noticia('Ella abrió los ojos', 'Si te alejás mucho, se cura.', { mal: true });
       else if (e.tipo === 'ellaLlama') this.noticia('Ella llamó a los suyos', 'Vienen a defenderla.', { mal: true });
       else if (e.tipo === 'oleadaPiedra') this.hablar('El héroe', '¡Ahí vienen! Por todos lados. Y esto recién empieza: cada tanda va a ser peor. ¡Aguantemos!');
+      else if (e.tipo === 'mareaAviso') { this.hablar('El héroe', `Algo enorme se está juntando en lo oscuro. Son ${e.cantidad}, todos juntos, y miran a tus torres más fuertes: vienen de ${this.rumboDesde(e.blanco, e)}. Tenés ${PIEDRA.venganza.cada} segundos. ¡Repará y reforzá ese lado!`); this.noticia('Se junta la marea', 'Va a romper. Los explosivos abren el paso: que tus torres no estén todas pegadas.', { mal: true }); }
+      else if (e.tipo === 'mareaSale') this.noticia('¡Viene la marea!', 'Todos a la vez, derecho a tu defensa principal. Nada los aturde, pero el hielo los frena.', { mal: true });
       else if (e.tipo === 'tandaPiedra' && e.ultima) this.hablar('El héroe', '¡Es la última tanda, y trae otro guardián! ¡No aflojemos ahora!');
       else if (e.tipo === 'tandaPiedra' && PIEDRA.venganza.guardianes[e.tanda - 1]) this.noticia('Viene un guardián', 'Es lento y durísimo. Juntá al héroe con tus torres.', { mal: true });
       else if (e.tipo === 'oleadaVencida') { this.noticia('Resististe la venganza', `Te dio: ${e.texto}.`); this.hablar('El héroe', 'Se fueron… Aguantamos todo lo que tenía. Ya nada sostiene a la oscuridad: encendamos las hogueras que faltan.'); }
@@ -496,6 +498,13 @@ export class Interfaz {
     if (!p) return '';
     const lleno = p.nivel >= EXPERIENCIA.nivelMax ? 10 : Math.floor((p.puntos / paraSubir(p)) * 10); // de a décimos, para no redibujar a cada rato
     return `<em class="nivel${p.pendientes.length ? ' elegir' : ''}">${p.pendientes.length ? '!' : p.nivel}</em><i class="avance" style="--a: ${lleno * 10}%"></i>`;
+  }
+
+  /** De qué lado queda algo, dicho con palabras. */
+  rumboDesde(desde, hacia) {
+    const [dx, dy] = [hacia.x - desde.x, hacia.y - desde.y];
+    const lados = [Math.abs(dy) * 2 > Math.abs(dx) && (dy < 0 ? 'arriba' : 'abajo'), Math.abs(dx) * 2 > Math.abs(dy) && (dx < 0 ? 'la izquierda' : 'la derecha')];
+    return lados.filter(Boolean).join(' y ');
   }
 
   /** Tecla que construye algo, para nombrarla en los consejos. */

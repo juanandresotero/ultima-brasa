@@ -13,16 +13,16 @@ export function rutas(estado) {
   return estado.rutas.siguiente;
 }
 
+// Los que caminan no repiensan todo con cada construcción que cae: en una pelea caen muchas seguidas.
 const DEMORA = 0.5; // segundos
-/** Las mismas, para los que caminan: en una pelea caen muchas construcciones seguidas, y no hace falta repensar todo con cada una. */
-export function rutasAlAndar(estado) {
-  const { rutas: r } = estado;
-  return r && r.version !== estado.versionMapa && estado.tiempo - r.en < DEMORA ? r.siguiente : rutas(estado);
-}
+const sirve = (r, estado) => r && (r.version === estado.versionMapa || estado.tiempo - r.en < DEMORA);
+
+/** Las mismas, para los que caminan. */
+export const rutasAlAndar = (estado) => (sirve(estado.rutas, estado) ? estado.rutas.siguiente : rutas(estado));
 
 /** Lo mismo, pero hacia un punto cualquiera. Se guarda en el propio punto. */
 export function rutasHacia(estado, punto) {
-  if (punto.rutas?.version !== estado.versionMapa) punto.rutas = { version: estado.versionMapa, siguiente: calcular(estado, punto) };
+  if (!sirve(punto.rutas, estado)) punto.rutas = { version: estado.versionMapa, en: estado.tiempo, siguiente: calcular(estado, punto) };
   return punto.rutas.siguiente;
 }
 

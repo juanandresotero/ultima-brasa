@@ -309,7 +309,7 @@ export function pasoSuelo(estado, dt, eventos) {
 }
 
 function aturdir(estado, e, segundos) {
-  if (!ENEMIGOS[e.tipo].jefe) e.quietoHasta = Math.max(e.quietoHasta, estado.tiempo + segundos);
+  if (!ENEMIGOS[e.tipo].jefe && !e.marea) e.quietoHasta = Math.max(e.quietoHasta, estado.tiempo + segundos); // a la marea no la frena en seco nada
 }
 
 export function pasoVeneno(estado, dt, eventos) {
