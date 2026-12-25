@@ -4,7 +4,7 @@ import { atributos, cambiarProgreso } from './atributos.js';
 import { agregarConstruccion, bloqueada, construccionEn, dentro, distancia, meteoritoEn, porId, quitarConstruccion, yacimientoEn } from './estado.js';
 import { recogerMeteorito } from './expansion.js';
 import { cambiarCamara, viajar } from './final.js';
-import { agarrar, desarmar, desarmarPeores, equipar, pedirPoder, saltar } from './heroe.js';
+import { agarrar, desarmar, desarmarPeores, equipar, fijar, pedirPoder, saltar } from './heroe.js';
 import { iluminada } from './luz.js';
 import { volar } from './vuelo.js';
 
@@ -205,6 +205,7 @@ const ORDENES = {
   equipar: (estado, { indice }) => equipar(estado, indice),
   desarmar: (estado, { indice }) => desarmar(estado, indice),
   desarmarPeores,
+  fijar: (estado, { donde }) => fijar(estado, donde),
 
   adelantar(estado) {
     if (estado.fase !== 'dia') return mal('No es de día');
@@ -216,9 +217,9 @@ const ORDENES = {
   },
 };
 
-const SIN_CONSTRUCCION = ['construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'automatico', 'mirar', 'saltar', 'camara', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'volar', 'agarrar'];
+const SIN_CONSTRUCCION = ['construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'automatico', 'mirar', 'saltar', 'camara', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'volar', 'agarrar'];
 
-const DEL_HEROE = ['mover', 'poder', 'automatico', 'volar', 'equipar', 'desarmar', 'desarmarPeores', 'agarrar']; // lo único que vale en la cueva
+const DEL_HEROE = ['mover', 'poder', 'automatico', 'volar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'agarrar']; // lo único que vale en la cueva
 
 export function ejecutar(estado, orden) {
   if (estado.fase === 'victoria' || estado.fase === 'derrota') return mal('La partida terminó');

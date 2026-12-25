@@ -1,4 +1,6 @@
 // Permite instalar el juego como una aplicación y abrirlo sin internet después de la primera vez.
+import { VERSION } from '../version.js';
+
 const boton = document.getElementById('instalar');
 const esApple = /iPhone|iPad|iPod/.test(navigator.userAgent);
 const instalado = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
@@ -46,5 +48,19 @@ botonActualizar.addEventListener('click', async () => {
     botonActualizar.textContent = 'No se pudo. Revisá internet y tocá de nuevo';
   }
 });
+
+// La versión que se está jugando, y si ya salió otra. Se pregunta sin pasar por la copia guardada.
+const cartelVersion = document.getElementById('version');
+cartelVersion.textContent = `Versión ${VERSION}`;
+async function buscarNueva() {
+  const texto = await (await fetch('src/version.js', { cache: 'no-store' })).text();
+  const ultima = Number(texto.match(/VERSION = (\d+)/)?.[1]);
+  if (!(ultima > VERSION)) return;
+  cartelVersion.textContent = `Versión ${VERSION}. Ya salió la ${ultima}: Menú, Actualizar el juego`;
+  cartelVersion.classList.add('vieja');
+}
+const preguntar = () => buscarNueva().catch(() => { /* sin internet: se pregunta la próxima */ });
+preguntar();
+setInterval(preguntar, 10 * 60 * 1000);
 
 if ('serviceWorker' in navigator) addEventListener('load', () => guardarCopia().catch(() => { /* sin copia: el juego anda igual, con internet */ }));

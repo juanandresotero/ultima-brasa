@@ -13,7 +13,7 @@ async function pedirFresco(request) {
 
 self.addEventListener('fetch', (e) => {
   const { request } = e;
-  if (request.method !== 'GET' || !request.url.startsWith(self.location.origin)) return;
+  if (request.method !== 'GET' || request.cache === 'no-store' || !request.url.startsWith(self.location.origin)) return;
   e.respondWith((async () => {
     const copia = await caches.open('ultima-brasa');
     try {

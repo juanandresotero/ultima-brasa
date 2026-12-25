@@ -15,6 +15,7 @@ const NUMEROS = [
   ['daño', (a) => a.golpe * a.fuerza, 0], ['golpes por s', (a) => a.cadencia, 1], ['alcance', (a) => a.alcance, 1], ['a la vez', (a) => a.blancos, 0],
   ['vida', (a) => a.vidaMax, 0], ['ki', (a) => a.kiMax, 0], ['velocidad', (a) => a.velocidad, 1], ['luz', (a) => a.luzMax, 1], ['% de bloqueo', (a) => a.bloqueo * 100, 0],
 ];
+const CANDADO = '<svg class="candado" viewBox="0 0 16 16" aria-label="Bloqueada"><path d="M4.500 8V5.200a3.500 3.500 0 0 1 7 0V8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.500 7.500h11V15h-11z" fill="currentColor"/></svg>';
 const TIPOS = Object.keys(ARMAS);
 // De izquierda a derecha y de arriba abajo. Por tipo junta cada ranura, y las armas iguales entre sí.
 const ORDENES = {
@@ -35,14 +36,21 @@ export class Personaje {
     $('personaje').onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      const { ver, equipar, desarmar, orden, filtro } = b.dataset;
+      const { ver, equipar, desarmar, orden, filtro, fijar } = b.dataset;
       if (b.id === 'per-romper') { if (partida.ordenar({ tipo: 'desarmarPeores' })) this.mirando = null; return; }
-      if (orden) this.orden = orden;
+      if (fijar) this.fijar(fijar);
+      else if (orden) this.orden = orden;
       else if (filtro !== undefined) this.filtro = filtro;
       else if (b.classList.contains('cerrar')) this.alternar(false);
       else if (ver) this.mirando = RANURAS.includes(ver) ? ver : Number(ver);
       else if (equipar) this.poner(Number(equipar));
       else if (desarmar && partida.ordenar({ tipo: 'desarmar', indice: Number(desarmar) })) this.mirando = null;
+    };
+    // Clic derecho: bloquearla o soltarla.
+    $('personaje').oncontextmenu = (e) => {
+      e.preventDefault();
+      const lugar = e.target.closest('[data-ver]');
+      if (lugar) this.fijar(lugar.dataset.ver);
     };
     // Doble clic: ponérsela directamente.
     $('personaje').ondblclick = (e) => {
@@ -54,6 +62,10 @@ export class Personaje {
 
   get abierto() {
     return !$('personaje').hidden;
+  }
+
+  fijar(donde) {
+    this.partida.ordenar({ tipo: 'fijar', donde: RANURAS.includes(donde) ? donde : Number(donde) });
   }
 
   poner(indice) {
@@ -84,7 +96,7 @@ export class Personaje {
     if (!this.abierto) return;
     this.quien(estado, h);
     this.html('per-puesto', RANURAS.map((r) => this.ranura(r, h.piezas[r])).join(''));
-    this.html('per-mochila-titulo', `Mochila<small>${h.mochila.length} de ${HEROE.mochila}</small>${h.mochila.length ? '<button id="per-romper" data-tip="Romper lo que sobra|Cambia por cristal lo que no supera el nivel de lo que lleva puesto. No toca lo mágico, lo raro ni las armas de otro tipo del mismo nivel.">Romper lo que sobra</button>' : ''}`);
+    this.html('per-mochila-titulo', `Mochila<small>${h.mochila.length} de ${HEROE.mochila}</small>${h.mochila.length ? '<button id="per-romper" data-tip="Romper lo que sobra|Cambia por cristal lo que no supera el nivel de lo que lleva puesto. No toca lo bloqueado, lo mágico, lo raro ni las armas de otro tipo del mismo nivel.">Romper lo que sobra</button>' : ''}`);
     this.html('per-filtros', this.filtros(h.mochila));
     this.html('per-orden', Object.keys(ORDENES).map((o) => `<button data-orden="${o}" class="${o === this.orden ? 'activo' : ''}">Por ${o}</button>`).join(''));
     const lugares = h.mochila.map((p, i) => i).filter((i) => !this.filtro || h.mochila[i].ranura === this.filtro).sort((a, b) => ORDENES[this.orden](h.mochila[a], h.mochila[b]) || a - b);
@@ -123,13 +135,13 @@ export class Personaje {
 
   ranura(r, p) {
     const clases = ['ranura', r, !p && 'vacia', this.mirando === r && 'mirada'].filter(Boolean).join(' ');
-    return `<button class="${clases}" ${p ? `data-ver="${r}" style="--grado: ${color(p)}"` : 'disabled'}><i>${p ? laminaPieza(p) : ''}</i><small>${r === 'arma' ? (p ? armaDe(p).nombre : 'Arma') : HEROE.piezas[r][0]}</small></button>`;
+    return `<button class="${clases}" ${p ? `data-ver="${r}" style="--grado: ${color(p)}"` : 'disabled'}><i>${p ? laminaPieza(p) : ''}</i>${p?.fija ? CANDADO : ''}<small>${r === 'arma' ? (p ? armaDe(p).nombre : 'Arma') : HEROE.piezas[r][0]}</small></button>`;
   }
 
   casillero(p, i, h) {
     if (!p) return '<span class="casillero"></span>';
     const mejor = p.grado > (h.piezas[p.ranura]?.grado ?? 0);
-    return `<button class="casillero lleno${esRara(p) || esMagica(p) ? ' rara' : ''}${this.mirando === i ? ' mirada' : ''}" data-ver="${i}" style="--grado: ${color(p)}" aria-label="${nombrePieza(p)}, nivel ${p.grado}">${laminaPieza(p)}<b>${p.grado}</b>${mejor ? '<u></u>' : ''}</button>`;
+    return `<button class="casillero lleno${esRara(p) || esMagica(p) ? ' rara' : ''}${this.mirando === i ? ' mirada' : ''}" data-ver="${i}" style="--grado: ${color(p)}" aria-label="${nombrePieza(p)}, nivel ${p.grado}">${laminaPieza(p)}<b>${p.grado}</b>${p.fija ? CANDADO : ''}${mejor ? '<u></u>' : ''}</button>`;
   }
 
   /** La pieza elegida, comparada con la que lleva puesta. */
@@ -138,11 +150,12 @@ export class Personaje {
     const p = deMochila ? h.mochila[this.mirando] : h.piezas[this.mirando];
     if (!p) return `<p class="ayuda">${h.mochila.length ? 'Tocá una pieza para verla. Con doble clic se la pone.' : 'Todavía no hay nada guardado. Las piezas las sueltan los enemigos que él lastima, más seguido si los vence solo: quedan en el piso y las agarrás tocándolas de cerca. También aparecen en ruinas y hogueras: mejores cuanto más lejos.'} Si el héroe cae, todo queda en el lugar hasta que vayas a buscarlo.</p>`;
     const puesta = h.piezas[p.ranura];
+    const botonFijar = `<button data-fijar="${this.mirando}" class="${p.fija ? 'fija' : ''}" data-tip="${p.fija ? 'Desbloquear' : 'Bloquear'}|${p.fija ? 'Se va a poder romper de nuevo.' : 'La conservás aunque rompas todo lo que sobra. También con clic derecho sobre la pieza.'}">${CANDADO} ${p.fija ? 'Desbloquear' : 'Bloquear'}</button>`;
     const que = [`Nivel ${p.grado} de ${HEROE.grados.length}`, esMagica(p) ? 'mágica' : esRara(p) ? 'rara, con dos rasgos' : ''].filter(Boolean).join(', ');
     return `<div class="ficha" style="--grado: ${color(p)}"><div class="grande">${laminaPieza(p)}</div><div>
       <h4>${nombrePieza(p)}</h4><p>${que}. <b>+${cuanto(p)} %</b> de ${QUE_SUBE[p.ranura]}</p>${p.ranura === 'arma' ? `<p>${armaDe(p).texto}</p>` : ''}<p class="rasgo">${textoRasgos(p)}</p></div>
       ${deMochila ? `<p class="cambios">${this.cambios(h, p)}</p>${puesta ? `<p class="contra">Lleva puesta: ${nombrePieza(puesta)}. ${rasgosDe(puesta).map((r) => r.texto).join(' ')}</p>` : ''}
-      <footer><button class="principal" data-equipar="${this.mirando}">Ponérsela</button><button data-desarmar="${this.mirando}">Romper por ${cristalDe(p)} <i class="punto cristal"></i></button></footer>` : ''}</div>`;
+      <footer><button class="principal" data-equipar="${this.mirando}">Ponérsela</button>${botonFijar}<button data-desarmar="${this.mirando}" ${p.fija ? 'disabled' : ''}>Romper por ${cristalDe(p)} <i class="punto cristal"></i></button></footer>` : `<footer>${botonFijar}</footer>`}</div>`;
   }
 
   /** Cómo quedaría el héroe con esa pieza: solo los números que cambian. */

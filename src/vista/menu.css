@@ -1,6 +1,6 @@
 @font-face { font-family: 'Grenze Gotisch'; src: url('../../lib/GrenzeGotisch.ttf'); font-weight: 100 900; font-display: block; }
 
-body.en-menu > :not(#menu-inicio, #juego) { visibility: hidden; }
+body.en-menu > :not(#menu-inicio, #juego, #version) { visibility: hidden; }
 #menu-inicio { position: fixed; inset: 0; z-index: 10; background: #04060b; overflow: hidden auto; }
 #portada { position: fixed; inset: 0; width: 100%; height: 100%; }
 #presentacion { position: relative; min-height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 4vh 5vw; width: min(660px, 100%); }

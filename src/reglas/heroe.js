@@ -418,8 +418,8 @@ export function dejarCaer(estado, pieza, lugar, eventos) {
   const cerca = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].map(([dx, dy]) => ({ x: lugar.x + dx, y: lugar.y + dy }));
   const tapada = (p) => vivo(estado) && distancia(p, estado.heroe) < 0.8;
   const libre = cerca.find((p) => !tapada(p) && dentro(estado, p.x, p.y) && !bloqueada(estado, p.x, p.y) && !estado.caidos.some((c) => c.x === p.x && c.y === p.y)) ?? lugar;
-  if (estado.caidos.length >= H.botin.enPiso) { // se pierde la más vieja, nunca una mágica
-    const vieja = estado.caidos.findIndex((c) => !esMagica(c.pieza));
+  if (estado.caidos.length >= H.botin.enPiso) { // se pierde la más vieja, nunca una mágica ni una bloqueada
+    const vieja = estado.caidos.findIndex((c) => !esMagica(c.pieza) && !c.pieza.fija);
     if (vieja >= 0) estado.caidos.splice(vieja, 1);
   }
   estado.caidos.push({ id: estado.proximoId++, x: libre.x, y: libre.y, pieza });
@@ -478,7 +478,7 @@ export function darMagica(estado) {
   return nombrePieza(pieza);
 }
 
-/** Se la pone si no llevaba nada ahí; si no, va a la mochila. Si está llena, la peor de todas se vuelve cristal. */
+/** Se la pone si no llevaba nada ahí; si no, va a la mochila. Si está llena, la peor de las que no están bloqueadas se vuelve cristal. */
 function guardarPieza(estado, h, pieza) {
   const puesta = h.piezas[pieza.ranura];
   if (puesta && esMagica(pieza) && !esMagica(puesta)) { // lo mágico se lo pone siempre; lo que llevaba va a la mochila
@@ -494,13 +494,15 @@ function guardarPieza(estado, h, pieza) {
     h.mochila.push(pieza);
     return 'guardada';
   }
-  const peor = h.mochila.reduce((a, b) => (b.grado < a.grado ? b : a));
-  if (peor.grado < pieza.grado) {
+  const sueltas = h.mochila.filter((p) => !p.fija);
+  const peor = sueltas.length ? sueltas.reduce((a, b) => (b.grado < a.grado ? b : a)) : null;
+  if (peor && (pieza.fija || peor.grado < pieza.grado)) {
     desarmada(estado, peor);
     h.mochila[h.mochila.indexOf(peor)] = pieza;
     return 'guardada';
   }
-  desarmada(estado, pieza);
+  if (pieza.fija) dejarCaer(estado, pieza, { x: Math.round(h.x), y: Math.round(h.y) }, []); // lo bloqueado no se rompe nunca: espera en el piso
+  else desarmada(estado, pieza);
   return 'llena';
 }
 
@@ -533,12 +535,12 @@ export function equipar(estado, indice) {
   return { ok: true };
 }
 
-/** Rompe de una vez lo que no mejora lo que lleva puesto. Respeta lo mágico, lo raro y las armas de otro tipo del mismo nivel. */
+/** Rompe de una vez lo que no mejora lo que lleva puesto. Respeta lo bloqueado, lo mágico, lo raro y las armas de otro tipo del mismo nivel. */
 export function desarmarPeores(estado) {
   const h = estado.heroe;
   const sobra = (p) => {
     const { grado = 0, clase } = h.piezas[p.ranura] ?? {};
-    return !esMagica(p) && !esRara(p) && (p.grado < grado || (p.grado === grado && (p.clase ?? 'espada') === (clase ?? 'espada')));
+    return !p.fija && !esMagica(p) && !esRara(p) && (p.grado < grado || (p.grado === grado && (p.clase ?? 'espada') === (clase ?? 'espada')));
   };
   const peores = h?.mochila.filter(sobra) ?? [];
   if (!peores.length) return { ok: false, motivo: 'No hay nada que sobre en la mochila' };
@@ -547,9 +549,20 @@ export function desarmarPeores(estado) {
   return { ok: true, texto: `+${peores.reduce((t, p) => t + cristalDe(p), 0)} cristal` };
 }
 
+/** Bloquea una pieza para no perderla al romper, o la suelta. `donde`: su lugar en la mochila, o la ranura si la lleva puesta. */
+export function fijar(estado, donde) {
+  const h = estado.heroe;
+  const pieza = h?.mochila[donde] ?? h?.piezas[donde];
+  if (!pieza) return { ok: false, motivo: 'Esa pieza ya no está' };
+  pieza.fija = !pieza.fija;
+  return { ok: true };
+}
+
 /** Rompe una pieza de la mochila a cambio de cristal. */
 export function desarmar(estado, indice) {
-  const [pieza] = estado.heroe?.mochila.splice(indice, 1) ?? [];
+  const pieza = estado.heroe?.mochila[indice];
   if (!pieza) return { ok: false, motivo: 'Esa pieza ya no está' };
+  if (pieza.fija) return { ok: false, motivo: 'Está bloqueada: desbloqueala para romperla' };
+  estado.heroe.mochila.splice(indice, 1);
   return { ok: true, texto: desarmada(estado, pieza) };
 }
