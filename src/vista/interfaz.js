@@ -8,6 +8,7 @@ import { faltanChispas } from '../reglas/cueva.js';
 import { cruzoPortal } from '../reglas/final.js';
 import { TACTIL } from './tactil.js';
 import { objetivo, venganza } from '../reglas/misiones.js';
+import { simboloDe, simboloSVG } from './simbolos.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { estadoNodo, nodosDe } from '../reglas/arbol.js';
 import { paraSubir } from '../reglas/experiencia.js';
@@ -504,7 +505,7 @@ export class Interfaz {
     }
     $('mision').classList.toggle('grande', performance.now() < this.misionHasta);
     if (m) $('mision').dataset.tip = `${m.nombre}|${m.texto} Tocá para ver dónde es.`;
-    if (m) this.html('mision', `<em>Misión ${estado.mision} de ${MISIONES.length}</em><b>${m.nombre}</b><small>${m.texto}</small>`);
+    if (m) this.html('mision', `${simboloSVG(simboloDe(estado))}<em>Misión ${estado.mision} de ${MISIONES.length}</em><b>${m.nombre}</b><small>${m.texto}</small>`);
   }
 
   heroe(estado) {

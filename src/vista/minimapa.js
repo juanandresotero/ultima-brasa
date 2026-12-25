@@ -5,6 +5,7 @@ import { biomaEn } from '../reglas/mundo.js';
 import { esMagica } from '../reglas/heroe.js';
 import { iluminada } from '../reglas/luz.js';
 import { BIOMA_COLOR, CASILLA } from './base.js';
+import { colorDe, pintarSimbolo, simboloDe } from './simbolos.js';
 
 const REFRESCO = 0.3; // segundos
 const ESCALA = 1.5;
@@ -50,8 +51,9 @@ export class Minimapa {
     const punto = (x, y, r, color) => { c.fillStyle = color; c.beginPath(); c.arc(x + 0.5, y + 0.5, r, 0, 7); c.fill(); };
     for (const o of estado.construcciones) if (CONSTRUCCIONES[o.tipo].luz) punto(o.x, o.y, o.tipo === 'nucleo' ? 2.8 : 1.3, '#ff9d3c');
     for (const h of estado.hogueras) {
-      punto(h.x, h.y, 3.6, h.encendida ? '#ff9d3c' : '#7fa8ff');
-      punto(h.x, h.y, 2, h.encendida ? '#ffe2a1' : '#0a0d14');
+      if (!h.encendida) { pintarSimbolo(c, 'hoguera', h.x + 0.5, h.y + 0.5, estado.lado * 0.062); continue; }
+      punto(h.x, h.y, 3.6, '#ff9d3c');
+      punto(h.x, h.y, 2, '#ffe2a1');
     }
     for (const m of estado.meteoritos) punto(m.x, m.y, 2.2, '#c58bff');
     for (const c of estado.caidos) punto(c.x, c.y, 1.4, esMagica(c.pieza) ? '#7df0ff' : '#ffe2a1');
@@ -66,9 +68,10 @@ export class Minimapa {
     if (alas) punto(alas.x, alas.y, 3 + Math.sin(performance.now() / 200) * 1.2, '#ffe27a');
     const meta = objetivo(estado);
     if (meta) {
-      const { x, y } = meta;
-      punto(x, y, 4 + Math.sin(performance.now() / 250) * 1.5, '#ff9d3c');
-      punto(x, y, 2, '#ffffff');
+      const [que, r] = [simboloDe(estado), estado.lado * 0.095];
+      punto(meta.x, meta.y, r * (1.18 + Math.sin(performance.now() / 250) * 0.12), `#${colorDe(que).toString(16).padStart(6, '0')}`);
+      punto(meta.x, meta.y, r, '#0a0d13');
+      pintarSimbolo(c, que, meta.x + 0.5, meta.y + 0.5, r * 0.72);
     }
     const h = estado.heroe;
     if (h && !h.cautivo && !h.muertoHasta) {

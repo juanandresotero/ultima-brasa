@@ -2,6 +2,7 @@
 import { CONSTRUCCIONES } from '../datos.js';
 import { ella } from '../reglas/final.js';
 import { objetivo } from '../reglas/misiones.js';
+import { simboloDe, simboloSVG } from './simbolos.js';
 import { impedimento } from '../reglas/ordenes.js';
 import { TACTIL } from './tactil.js';
 
@@ -155,7 +156,7 @@ export class Mando {
     };
     const meta = objetivo(estado);
     interfaz.html('brujula', RUMBOS.map(([n, a]) => marca('rumbo', n, a)).join('')
-      + (meta ? marca('meta', `${Math.round(Math.hypot(meta.x - h.x, meta.y - h.y))}`, Math.atan2(meta.y - h.y, meta.x - h.x)) : ''));
+      + (meta ? marca('meta', `${simboloSVG(simboloDe(estado))}${Math.round(Math.hypot(meta.x - h.x, meta.y - h.y))}`, Math.atan2(meta.y - h.y, meta.x - h.x)) : ''));
     const e = ella(estado);
     $('ella').hidden = !e || e.dormida;
     if (e && !e.dormida) {

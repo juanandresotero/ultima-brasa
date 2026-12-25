@@ -82,6 +82,7 @@ body.noche #detalle { color: var(--mal); }
 #mision:hover:not(:disabled) { background: none; } #mision:hover b { color: #fff; }
 #mision { display: flex; align-items: baseline; gap: 10px; }
 #mision em { font-style: normal; font-size: 13px; color: var(--brasa); } #mision b { font: 600 21px/1.1 var(--gotica); color: var(--hueso); transition: color .15s; } #mision small { display: none; font-size: 13px; color: #c9c3b2; }
+.simbolo { width: 26px; height: 26px; align-self: center; vertical-align: middle; } #mision.grande { position: relative; } #mision.grande .simbolo { position: absolute; left: -24px; top: 0; width: 52px; height: 52px; filter: drop-shadow(0 0 8px #ff9d3c80); } #brujula .simbolo { width: 20px; height: 20px; margin: -4px 5px -2px 0; background: #140c0a; border-radius: 50%; }
 #mision.grande { display: block; } #mision.grande b { display: block; font: 700 29px/1.05 var(--gotica); } #mision.grande small { display: inline; }
 #consejo { margin: 0; padding: 5px 40px; text-align: center; font-size: 15px; background: linear-gradient(90deg, transparent, #04060bd1 18%, #04060bd1 82%, transparent); }
 #consejo:empty { display: none; }

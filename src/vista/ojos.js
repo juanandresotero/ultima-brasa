@@ -7,6 +7,7 @@ import { esMagica } from '../reglas/heroe.js';
 import { iluminada } from '../reglas/luz.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { objetivo } from '../reglas/misiones.js';
+import { colorDe, pintarSimbolo, simboloDe } from './simbolos.js';
 import { biomaEn } from '../reglas/mundo.js';
 import { BIOMA_COLOR, fijo } from './base.js';
 import { CRIATURAS, pintarZorro } from './criaturas.js';
@@ -86,7 +87,9 @@ export class Ojos extends Phaser.Scene {
     this.zorro = w.addBillboard(0, 0, 0, this.criatura('c-zorro--sentado-0', (c) => pintarZorro(c, 0, 'sentado'))).setSize(HOJA.ancho * 0.9, HOJA.alto * 0.9).setVisible(false);
     this.luzZorro = w.addLight(0, 0.6, 0, 3.5, 0xff8a30, 0);
     this.fantasma = w.addBox(0, 0.5, 0, 1.02, 1, 1.02).setLighting(false).setTransparent().setAlpha(0.35).setVisible(false);
-    this.guia = w.addBox(0, 20, 0, 0.35, 40, 0.35).setTint(0xffa040).setLighting(false).setTransparent().setAlpha(0.22).setVisible(false);
+    this.guia = w.addBox(0, 20, 0, 0.35, 40, 0.35).setTint(0xffa040).setLighting(false).setTransparent().setAlpha(0.3).setVisible(false);
+    this.cartel = w.addBillboard(0, 0, 0, this.simbolo('hoguera')).setOrigin(0.5, 0.5).setLighting(false).setTransparent().setVisible(false);
+    this.carteles = Array.from({ length: 5 }, () => w.addBillboard(0, 0, 0, this.simbolo('hoguera')).setOrigin(0.5, 0.5).setLighting(false).setTransparent().setAlpha(0.75).setVisible(false));
     if (!this.textures.exists('mirada-3d')) pintarMirada(this.textures);
     this.acechan = Array.from({ length: 36 }, () => w.addBillboard(0, 0, 0, 'mirada-3d').setSize(0.34, 0.17).setLighting(false).setTransparent().setVisible(false));
     const polvo = (tinte, mas) => w.addParticles(0, 0, 0, 'luz', { emitting: false, lifespan: { min: 300, max: 800 }, speed: { min: 1, max: 4 }, spread: 180, gravityY: -5, size: { start: 0.28, end: 0.02 }, alpha: { start: 1, end: 0 }, tint: tinte, blendMode: 'ADD', maxParticles: 220, ...mas });
@@ -289,7 +292,10 @@ export class Ojos extends Phaser.Scene {
     const meta = objetivo(estado);
     const lejos = meta && Math.hypot(meta.x - x, meta.y - z);
     this.guia.setVisible(Boolean(meta) && lejos > 6 && !(estado.mision === 10 && lejos < 20));
-    if (meta) this.guia.setPosition(meta.x, 20, meta.y);
+    if (meta) this.guia.setPosition(meta.x, 20, meta.y).setTint(colorDe(simboloDe(estado)));
+    this.colgar(this.cartel, this.guia.visible ? meta : null, x, z, 1.5, simboloDe(estado));
+    const apagadas = estado.hogueras?.filter((o) => !o.encendida && o !== meta) ?? [];
+    for (const [i, c] of this.carteles.entries()) this.colgar(c, apagadas[i], x, z, 0.9, 'hoguera');
     this.efectos = this.efectos.filter((e) => {
       e.edad += segundos;
       const t = e.edad / e.dura;
@@ -433,6 +439,25 @@ export class Ojos extends Phaser.Scene {
     if (this.efectos.length > 120) { for (const m of mallas) m.destroy(); return; }
     this.efectos.push({ edad: 0, dura, mallas, paso });
     paso(0);
+  }
+
+  simbolo(que) {
+    const clave = `simbolo-${que}`;
+    if (!this.textures.exists(clave)) {
+      const lienzo = this.textures.createCanvas(clave, 128, 128);
+      pintarSimbolo(lienzo.getContext(), que, 64, 64, 58);
+      lienzo.refresh();
+    }
+    return clave;
+  }
+
+  /** Cuelga un símbolo sobre un lugar. Si está lejos lo acerca, siempre para el mismo lado, así la niebla no lo tapa. */
+  colgar(cartel, lugar, x, z, tam, que) {
+    cartel.setVisible(Boolean(lugar));
+    if (!lugar) return;
+    const lejos = Math.hypot(lugar.x - x, lugar.y - z) || 1;
+    const d = Math.min(lejos, 9);
+    cartel.setTexture(this.simbolo(que)).setSize(tam, tam).setPosition(x + ((lugar.x - x) / lejos) * d, 3.6, z + ((lugar.y - z) / lejos) * d);
   }
 
   linea(a, b, grosor, tinte, dura) {

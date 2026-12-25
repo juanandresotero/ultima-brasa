@@ -2,7 +2,6 @@ import { CONSTRUCCIONES, HEROE, MAPA, PODERES } from '../datos.js';
 import { atributos } from '../reglas/atributos.js';
 import { construccionEn } from '../reglas/estado.js';
 import { radioLuz } from '../reglas/luz.js';
-import { objetivo } from '../reglas/misiones.js';
 import { barra, COLOR, figura, hacia, medio, poligono, T } from './base.js';
 import { CRIATURAS } from './criaturas.js';
 import { dibujarCaidos } from './botin.js';
@@ -11,6 +10,7 @@ import { animarConstruccion, animarYacimiento } from './dibujos.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { dibujarAlas, dibujarBolsa, dibujarHeroe, dibujarMascota } from './heroe.js';
 import { dibujarOjos } from './oscuridad.js';
+import { dibujarSimbolos } from './simbolos.js';
 
 /** Mancha de luz con borde suave, para teñirla y repetirla. */
 export function crearLuz(escena) {
@@ -74,7 +74,7 @@ export function dibujar(capas, estado, v) {
   for (const c of visibles) dibujarMedidores(frente, c);
   for (const e of v.efectos.lista) EFECTOS[e.clase](frente, e.datos, e.edad / e.dura);
   if (estado.fase === 'dia') dibujarAmenaza(frente, estado, reloj);
-  if (estado.heroe) dibujarObjetivo(frente, objetivo(estado), v);
+  if (estado.heroe) dibujarSimbolos(frente, estado, v);
   if (v.elegida) dibujarSeleccion(frente, estado, v.elegida);
   if (v.venta && CONSTRUCCIONES[v.venta.tipo].costo) {
     frente.fillStyle(COLOR.mal, 0.35).fillRect(v.venta.x * T, v.venta.y * T, T, T);
@@ -413,26 +413,6 @@ function dibujarLagrima(g, l, reloj) {
   figura(g, 0x7a4a10, [x, y - 17], [x + 10, y + 2], [x, y + 13], [x - 10, y + 2]);
   figura(g, 0xffe27a, [x, y - 13], [x + 7, y + 2], [x, y + 9], [x - 7, y + 2]);
   figura(g, 0xffffff, [x, y - 13], [x, y + 9], [x - 7, y + 2]);
-}
-
-/** Marca el objetivo de la misión; si queda fuera de pantalla, una flecha en el borde dice hacia dónde. */
-function dibujarObjetivo(g, o, { vista: w, reloj }) {
-  if (!o) return;
-  const [x, y] = [medio(o.x), medio(o.y)];
-  const z = w.width / innerWidth; // para que la flecha mida igual con cualquier acercamiento
-  const [x0, x1, y0, y1] = [w.x + 250 * z, w.right - 50 * z, w.y + 150 * z, w.bottom - 100 * z];
-  const salto = Math.sin(reloj * 4) * 5 * z;
-  if (x >= w.x && x <= w.right && y >= w.y + 70 * z && y <= w.bottom) {
-    const alto = y - 58 + salto;
-    figura(g, 0x1c1612, [x - 13, alto - 14], [x + 13, alto - 14], [x, alto + 7]);
-    figura(g, COLOR.brasa, [x - 9, alto - 12], [x + 9, alto - 12], [x, alto + 3]);
-    return;
-  }
-  const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2];
-  const a = Math.atan2(y - cy, x - cx);
-  const f = Math.min((x1 - x0) / 2 / Math.abs(Math.cos(a) || 1e-6), (y1 - y0) / 2 / Math.abs(Math.sin(a) || 1e-6));
-  const [px, py] = hacia(cx, cy, a, f + salto);
-  for (const [r, color] of [[25, 0x1c1612], [18, COLOR.brasa]]) figura(g, color, hacia(px, py, a, r * z), hacia(px, py, a + 2.4, r * z), hacia(px, py, a - 2.4, r * z));
 }
 
 /** Flechas en los bordes por donde va a venir la próxima oleada. */
