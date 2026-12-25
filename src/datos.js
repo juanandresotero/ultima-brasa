@@ -139,6 +139,22 @@ export const MEJORAS = {
   defensa: 1,
   vida: 0.2,
   escudo: 25,
+  cadencia: 0.05,
+  alcance: 0.2, // casillas
+  suerte: 0.04,
+  regenera: 0.5, // vida por segundo
+  espinas: 1.5,
+  aura: 0.4, // casillas
+  precio: 0.05,
+};
+// Qué se le puede mejorar a cada familia: lo que hace a su oficio. `zona`: lo que ayuda a lo que tiene alrededor.
+export const MEJORAS_DE = {
+  torre: ['fuerza', 'cadencia', 'alcance', 'vida'],
+  mina: ['fuerza', 'suerte', 'precio', 'vida'],
+  muro: ['vida', 'defensa', 'espinas', 'regenera'],
+  farol: ['vida', 'escudo', 'regenera', 'precio'],
+  zona: ['aura', 'vida', 'escudo', 'regenera'],
+  otra: ['vida', 'escudo', 'defensa', 'regenera'], // el Núcleo y las hogueras
 };
 
 // mult: se suma al multiplicador del atributo. suma: se suma al valor final.
@@ -438,6 +454,23 @@ export const ARBOL = {
   mTesla: { rama: 'pelea', lugar: [2, 2], torre: 'tesla', rangos: 3, nombre: 'Maestro del rayo', texto: 'Torre de rayos: +5 % de daño y 1 salto más.', en: 'tesla', mult: { danio: 0.05 }, suma: { saltos: 1 } },
   mBallesta: { rama: 'pelea', lugar: [3, 2], torre: 'ballesta', rangos: 5, nombre: 'Maestro ballestero', texto: 'Ballesta pesada: +8 % de daño y +0,2 de alcance.', en: 'ballesta', mult: { danio: 0.08 }, suma: { alcance: 0.2 } },
   mMortero: { rama: 'pelea', lugar: [4, 2], torre: 'mortero', rangos: 5, nombre: 'Maestro bombardero', texto: 'Mortero: +5 % de radio y +5 % de cadencia.', en: 'mortero', mult: { radio: 0.05, cadencia: 0.05 } },
+  // Los de las torres que se compran en la tienda. En pantalla van juntos con los otros maestros, sin importar la fila.
+  mFuelle: { rama: 'pelea', lugar: [1, 4], torre: 'fuelle', rangos: 5, nombre: 'Maestro del viento', texto: 'Fuelle: empuja 6 % más lejos y +4 % de cadencia.', en: 'fuelle', mult: { empuje: 0.06, cadencia: 0.04 } },
+  mSierra: { rama: 'pelea', lugar: [2, 4], torre: 'sierra', rangos: 5, nombre: 'Maestro aserrador', texto: 'Sierra: +5 % de daño y +0,08 de alcance.', en: 'sierra', mult: { danio: 0.05 }, suma: { alcance: 0.08 } },
+  mCatapulta: { rama: 'pelea', lugar: [3, 4], torre: 'catapulta', rangos: 5, nombre: 'Maestro catapultero', texto: 'Catapulta: +5 % de daño y +5 % de radio.', en: 'catapulta', mult: { danio: 0.05, radio: 0.05 } },
+  mBrea: { rama: 'pelea', lugar: [4, 4], torre: 'brea', rangos: 5, nombre: 'Maestro de la brea', texto: 'Caldero de brea: +8 % de daño y los charcos duran 8 % más.', en: 'brea', mult: { danio: 0.08, dura: 0.08 } },
+  mZarza: { rama: 'pelea', lugar: [1, 5], torre: 'zarza', rangos: 5, nombre: 'Maestro de la zarza', texto: 'Corazón de zarza: +5 % de daño y chupa 5 % más de vida.', en: 'zarza', mult: { danio: 0.05 }, suma: { drena: 0.05 } },
+  mArpon: { rama: 'pelea', lugar: [2, 5], torre: 'arpon', rangos: 5, nombre: 'Maestro arponero', texto: 'Arpón: +6 % de daño y arrastra 5 % más.', en: 'arpon', mult: { danio: 0.06, atrae: 0.05 } },
+  mGuillotina: { rama: 'pelea', lugar: [3, 5], torre: 'guillotina', rangos: 5, nombre: 'Maestro verdugo', texto: 'Guillotina: +5 % de daño y termina a los que tienen 1 % más de vida.', en: 'guillotina', mult: { danio: 0.05 }, suma: { remata: 0.01 } },
+  mCuervos: { rama: 'pelea', lugar: [4, 5], torre: 'cuervos', rangos: 5, nombre: 'Maestro cuervero', texto: 'Torre de cuervos: +5 % de daño y 2 % de probabilidad de golpe triple.', en: 'cuervos', mult: { danio: 0.05 }, suma: { critico: 0.02 } },
+  mMolinete: { rama: 'pelea', lugar: [1, 6], torre: 'molinete', rangos: 5, nombre: 'Maestro del molinete', texto: 'Molinete: +4 % de daño y se acelera 6 % más rápido.', en: 'molinete', mult: { danio: 0.04, acelera: 0.06 } },
+  mMinera: { rama: 'pelea', lugar: [2, 6], torre: 'minera', rangos: 5, nombre: 'Maestro minador', texto: 'Siembraminas: +6 % de daño y +5 % de radio.', en: 'minera', mult: { danio: 0.06, radio: 0.05 } },
+  mEspejo: { rama: 'pelea', lugar: [3, 6], torre: 'espejo', rangos: 5, nombre: 'Maestro del espejo', texto: 'Espejo solar: +4 % de daño y concentra 6 % más.', en: 'espejo', mult: { danio: 0.04, enfoque: 0.06 } },
+  mCampana: { rama: 'pelea', lugar: [4, 6], torre: 'campana', rangos: 5, nombre: 'Maestro campanero', texto: 'Campana: aturde 0,08 s más y +0,1 de alcance.', en: 'campana', suma: { aturde: 0.08, alcance: 0.1 } },
+  mOjo: { rama: 'pelea', lugar: [1, 7], torre: 'ojo', rangos: 5, nombre: 'Maestro del ojo', texto: 'Ojo maldito: su marca suma 2 % más de daño y dura 6 % más.', en: 'ojo', mult: { marcaDura: 0.06 }, suma: { marca: 0.02 } },
+  mPrisma: { rama: 'pelea', lugar: [2, 7], torre: 'prisma', rangos: 5, nombre: 'Maestro de la luz', texto: 'Prisma: +5 % de daño y +0,15 de alcance.', en: 'prisma', mult: { danio: 0.05 }, suma: { alcance: 0.15 } },
+  mAlambique: { rama: 'pelea', lugar: [3, 7], torre: 'alambique', rangos: 5, nombre: 'Maestro alquimista', texto: 'Alambique: +6 % de daño y cada vencido deja 0,5 más de madera y piedra.', en: 'alambique', mult: { danio: 0.06 }, suma: { botin: 0.5 } },
+  mCohetes: { rama: 'pelea', lugar: [4, 7], torre: 'cohetes', rangos: 5, nombre: 'Maestro cohetero', texto: 'Lanzacohetes: +5 % de daño y +4 % de radio.', en: 'cohetes', mult: { danio: 0.05, radio: 0.04 } },
   cimientos: { rama: 'pelea', lugar: [0, 3], rangos: 5, icono: 'corazon', nombre: 'Cimientos', texto: '+6 % de vida a todo lo construido.', mult: { vida: 0.06 } },
   argamasa: { rama: 'pelea', lugar: [1, 3], pide: 'cimientos', rangos: 5, icono: 'muro', nombre: 'Argamasa', texto: '+12 % de vida a los muros.', en: 'muro', mult: { vida: 0.12 } },
   puas: { rama: 'pelea', lugar: [2, 3], pide: 'argamasa', rangos: 4, icono: 'pua', nombre: 'Púas', texto: 'Los muros devuelven 1,5 de daño por golpe.', en: 'muro', suma: { espinas: 1.5 } },

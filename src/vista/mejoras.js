@@ -1,17 +1,27 @@
 // La pestaña de construcciones en la ventana de mejoras, y el recordatorio que avisa cuando hay algo para mejorar.
 import { ARBOL, CONSTRUCCIONES, habilidadesTipo, MEJORAS, nombreTorre } from '../datos.js';
-import { alcanza, costoMejora } from '../reglas/ordenes.js';
-import { mejorasDe, sugerida, tiposConstruidos } from '../reglas/mejoras.js';
+import { alcanza, costoMejora, mejorasDe, rangoMejora } from '../reglas/ordenes.js';
+import { sugerida, tiposConstruidos } from '../reglas/mejoras.js';
 import { perfil, precioMutacion } from './perfil.js';
 
 const $ = (id) => document.getElementById(id);
 
-export const ATRIBUTOS = {
-  fuerza: ['Fuerza', (c) => (c.recurso ? '+15 % de producción' : '+15 % de daño'), 'martillo'],
-  defensa: ['Defensa', () => '-1 por golpe recibido', 'muro'],
+const ATRIBUTOS = {
+  fuerza: [(c) => (c.recurso ? 'Producción' : 'Daño'), (c) => (c.recurso ? '+15 % de lo que saca' : '+15 % de daño'), (c) => (c.recurso ? 'pico' : 'martillo')],
+  cadencia: ['Cadencia', () => '+5 % de tiros por segundo', 'rayo'],
+  alcance: ['Alcance', () => 'Llega 0,2 casillas más lejos', 'mira'],
+  suerte: ['Veta doble', () => '+4 % de probabilidad de sacar el doble', 'gema'],
+  precio: ['Más barata', () => 'Las próximas cuestan 5 % menos', 'moneda'],
+  aura: ['Zona', () => 'Su efecto llega 0,4 casillas más lejos', 'bandera'],
+  defensa: ['Dureza', () => 'Resiste 1 más por golpe', 'muro'],
+  espinas: ['Púas', () => 'Devuelve 1,5 de daño por golpe', 'pua'],
+  regenera: ['Se repara', () => 'Recupera 0,5 de vida por segundo', 'cruz'],
   vida: ['Vida', () => '+20 % de vida', 'corazon'],
   escudo: ['Escudo', () => '+25, se recarga solo', 'escudo'],
 };
+
+/** Nombre, efecto y símbolo de una mejora para esa construcción. */
+export const verMejora = (c, atributo) => ATRIBUTOS[atributo].map((x) => (typeof x === 'function' ? x(c) : x));
 
 const nombreDe = (estado, tipo) => { const mut = estado.mutaciones?.[tipo] ?? 0; return mut ? nombreTorre(tipo, mut) : CONSTRUCCIONES[tipo].nombre; };
 
@@ -23,12 +33,12 @@ export function htmlConstrucciones(estado, { pendientes }, iconos, simbolo) {
     pendientes.length > 1 ? ` Después ${pendientes.length === 2 ? 'queda 1 más' : `quedan ${pendientes.length - 1} más`}.` : ''}</small></div>${
     habilidadesTipo(primera.c.tipo)[primera.nivel].map((h) => `<button data-elegir="${h.id}" data-nivel="${primera.nivel}" data-id="${primera.c.id}"><b>${h.nombre}</b><small>${h.texto}</small></button>`).join('')}</div>` : '';
   const fichas = tiposConstruidos(estado).map((c) => `<div class="tipo-obra">${dibujo(c)}<b>${nombreDe(estado, c.tipo)}</b><div>${mejorasDe(c).map((atributo) => {
-    const [rotulo, detalle, icono] = ATRIBUTOS[atributo];
-    const rango = c.progreso.mejoras[atributo];
+    const [rotulo, detalle, icono] = verMejora(c, atributo);
+    const rango = rangoMejora(c, atributo);
     const lleno = rango >= MEJORAS.rangoMax;
     const costo = costoMejora(c, atributo);
     const clase = lleno ? 'completo' : alcanza(estado, costo) ? 'alcanza' : 'caro';
-    return `<button class="${clase}" data-mejorar="${atributo}" data-id="${c.id}" aria-label="${rotulo}" data-tip="${rotulo}: ${nombreDe(estado, c.tipo)}|${detalle(c)}. Tenés ${rango} de ${MEJORAS.rangoMax}." ${
+    return `<button class="${clase}" data-mejorar="${atributo}" data-id="${c.id}" aria-label="${rotulo}" data-tip="${rotulo}: ${nombreDe(estado, c.tipo)}|${detalle}. Tenés ${rango} de ${MEJORAS.rangoMax}." ${
       lleno ? 'data-costo="Ya está al máximo"' : `data-precio="cristal:${costo.cristal}"`}>${simbolo(icono)}<small>${lleno ? 'Máx.' : costo.cristal}</small></button>`;
   }).join('')}</div></div>`).join('');
   return `${elegir}<div class="tipos-obra">${fichas}</div>`;
@@ -104,7 +114,7 @@ export class Recordatorio {
       return `<b>${nombreDe(estado, c.tipo)} llegó al nivel ${nivel}</b><small>Elegí una, es gratis:</small><div>${opciones.map((h, i) => `<button data-ya="${i}"><b>${h.nombre}</b><small>${h.texto}</small></button>`).join('')}</div>${pie}`;
     }
     this.ordenes = [nodo ? { tipo: 'arbol', nodo } : { tipo: 'mejorar', id: c.id, atributo }];
-    const [titulo, texto] = nodo ? [ARBOL[nodo].nombre, ARBOL[nodo].texto] : [`${nombreDe(estado, c.tipo)}: ${ATRIBUTOS[atributo][0]}`, `${ATRIBUTOS[atributo][1](c)}.`];
+    const [titulo, texto] = nodo ? [ARBOL[nodo].nombre, ARBOL[nodo].texto] : [`${nombreDe(estado, c.tipo)}: ${verMejora(c, atributo)[0]}`, `${verMejora(c, atributo)[1]}.`];
     return `<b>${titulo}</b><small>${texto}</small><div><button data-ya="0"><b>Subir (U)</b><small class="precio"><i class="punto cristal"></i>${costo}</small></button></div>${pie}`;
   }
 }

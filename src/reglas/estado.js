@@ -24,7 +24,7 @@ export const porId = (estado, id) => estado.construcciones.find((c) => c.id === 
 
 /** `bonos` es el del árbol general: lo comparten todos los progresos de la partida. */
 export function crearProgreso(bonos, { compartido = false, costoNivel = EXPERIENCIA.costoPorNivel, costoMejora = MEJORAS.costo, curva = 1 } = {}) {
-  return { bonos, compartido, costoNivel, curva, costoMejora, nivel: 1, puntos: 0, habilidades: [], pendientes: [], mejoras: { fuerza: 0, defensa: 0, vida: 0, escudo: 0 } };
+  return { bonos, compartido, costoNivel, curva, costoMejora, nivel: 1, puntos: 0, habilidades: [], pendientes: [], mejoras: {} }; // mejoras: atributo -> rango; cuáles acepta cada tipo, en MEJORAS_DE
 }
 
 /** Lo que necesita cualquier mapa para que corran las reglas, sin nada adentro. */

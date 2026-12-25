@@ -1,5 +1,6 @@
 import { CATEGORIAS, CONSTRUCCIONES, ENEMIGOS, EXPANSION, PASO, PODERES } from '../datos.js';
 import { migrarArbol } from '../reglas/arbol.js';
+import { actualizarMejoras } from '../reglas/mejoras.js';
 import { atributos } from '../reglas/atributos.js';
 import { activo } from '../reglas/cueva.js';
 import { abrirTorres, cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
@@ -267,6 +268,7 @@ class Partida extends Phaser.Scene {
     if (estado.cueva?.mapa) estado.cueva.mapa.caidos ??= [];
     actualizarRitmo(estado);
     const cristal = migrarArbol(estado);
+    const porMejoras = actualizarMejoras(estado);
     actualizarMisiones(estado);
     estado.reglas = 5;
     const sinTrabas = !estado.abiertas; // guardada de antes de que las hogueras abrieran torres
@@ -294,6 +296,7 @@ class Partida extends Phaser.Scene {
     if (sinTrabas && estado.equipo.some((t) => trabada(estado, t))) this.interfaz.noticia('Ahora las hogueras desbloquean torres', 'Las que tienen candado se abren al encender las que faltan. Las que ya habías construido siguen abiertas.');
     if (canje) this.interfaz.noticia('Tenías recursos de más', `Ahora hay un límite de almacenamiento. Lo que no entraba se cambió por ${canje} brasas para la tienda.`);
     if (porFragmentos) this.interfaz.noticia('Las torres ahora se mutan en la tienda', `Cada torre tiene cinco mutaciones que quedan para siempre. Tus fragmentos y lo que ya habías mutado se cambiaron por ${porFragmentos} brasas.`);
+    if (porMejoras) this.interfaz.noticia('Cada construcción tiene sus mejoras', `Las torres, cadencia y alcance; las minas, veta doble y precio. Te devolvimos ${porMejoras} de cristal de las que ya no van.`);
     if (cristal) this.interfaz.noticia('Árbol de mejoras nuevo', `Ahora tiene tres ramas y se arma a tu gusto. Te devolvimos ${cristal} de cristal de las mejoras anteriores: abrilo con la T y volvé a elegir.`);
     this.mostrarMapa();
   }

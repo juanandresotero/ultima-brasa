@@ -1,4 +1,4 @@
-import { CONSTRUCCIONES, DEVOLUCION_DEMOLER, DISTANCIA_ENEMIGO, ENCARECE_TORRE, EXPANSION, habilidadesTipo, MAPA, MEJORAS, REPARAR } from '../datos.js';
+import { CONSTRUCCIONES, DEVOLUCION_DEMOLER, DISTANCIA_ENEMIGO, ENCARECE_TORRE, EXPANSION, habilidadesTipo, MAPA, MEJORAS, MEJORAS_DE, REPARAR } from '../datos.js';
 import { bono, subirNodo } from './arbol.js';
 import { alAlcance, PUERTA } from './camino.js';
 import { atributos, cambiarProgreso } from './atributos.js';
@@ -28,14 +28,14 @@ function pagar(estado, costo) {
   for (const [r, n] of Object.entries(costo)) estado.recursos[r] -= n;
 }
 
-/** Parte del precio que queda después de lo que ahorra el árbol. */
-const rebaja = (estado, familia) => 1 - bono(estado, 'ahorro') - bono(estado, `ahorro.${familia}`);
+/** Parte del precio que queda después de lo que ahorran el árbol y las mejoras de ese tipo. */
+const rebaja = (estado, que) => (1 - bono(estado, 'ahorro') - bono(estado, `ahorro.${CONSTRUCCIONES[que].familia}`)) * (1 - (estado.progresos[que]?.mejoras.precio ?? 0) * MEJORAS.precio);
 
 /** Costo actual de una construcción nueva. */
 export function costoConstruir(estado, que) {
   const { costo, familia } = CONSTRUCCIONES[que];
   const repetir = encarecimiento(estado, familia, estado.construcciones.filter((c) => c.tipo === que).length) - 1;
-  const factor = (1 + repetir * (1 - bono(estado, 'obra'))) * rebaja(estado, familia);
+  const factor = (1 + repetir * (1 - bono(estado, 'obra'))) * rebaja(estado, que);
   if (factor === 1) return costo;
   return Object.fromEntries(Object.entries(costo).map(([r, n]) => [r, Math.round(n * factor)]));
 }
@@ -86,9 +86,9 @@ export function impedimento(estado, que, x, y) {
 
 /** Lo que se recupera al vender una construcción, o null si no se puede vender. */
 export function devolucion(estado, c) {
-  const { costo, familia } = CONSTRUCCIONES[c.tipo];
+  const { costo } = CONSTRUCCIONES[c.tipo];
   // Se cuenta sobre el precio ya rebajado: si no, construir y vender daría ganancia.
-  const parte = (DEVOLUCION_DEMOLER + bono(estado, 'venta')) * rebaja(estado, familia);
+  const parte = (DEVOLUCION_DEMOLER + bono(estado, 'venta')) * rebaja(estado, c.tipo);
   return costo ? Object.fromEntries(Object.entries(costo).map(([r, n]) => [r, Math.floor(n * parte + 1e-9)])) : null;
 }
 
@@ -102,13 +102,18 @@ export function costoReparar(estado, c) {
 }
 
 export function costoMejora(c, atributo) {
-  const rango = c.progreso.mejoras[atributo] + 1;
+  const rango = rangoMejora(c, atributo) + 1;
   // Las compartidas mejoran a todas a la vez: cada rango cuesta bastante más que el anterior.
   return { cristal: (c.progreso.compartido && c.progreso.costoMejora >= EXPANSION.costoMejora ? rango ** 2 : rango) * c.progreso.costoMejora };
 }
 
-export const aceptaMejora = (c, atributo) =>
-  atributo in c.progreso.mejoras && !(atributo === 'fuerza' && !(CONSTRUCCIONES[c.tipo].danio || CONSTRUCCIONES[c.tipo].produccion));
+export const rangoMejora = (c, atributo) => c.progreso.mejoras[atributo] ?? 0;
+/** Las mejoras de ese tipo, según su oficio. Rebajar el precio solo tiene sentido si vale para las próximas. */
+export function mejorasDe({ tipo, progreso }) {
+  const { familia, aura } = CONSTRUCCIONES[tipo];
+  return (aura ? MEJORAS_DE.zona : MEJORAS_DE[familia] ?? MEJORAS_DE.otra).filter((a) => a !== 'precio' || progreso.compartido);
+}
+export const aceptaMejora = (c, atributo) => mejorasDe(c).includes(atributo);
 
 function reparar(estado, c) {
   if (c.vida >= atributos(c).vidaMax) return mal('No necesita reparación');
@@ -149,11 +154,12 @@ const ORDENES = {
 
   mejorar(estado, { atributo }, c) {
     if (!aceptaMejora(c, atributo)) return mal('No admite esa mejora');
-    if (c.progreso.mejoras[atributo] >= MEJORAS.rangoMax) return mal('Ya está al máximo');
+    if (rangoMejora(c, atributo) >= MEJORAS.rangoMax) return mal('Ya está al máximo');
     const costo = costoMejora(c, atributo);
     if (!alcanza(estado, costo)) return mal('No te alcanza el cristal');
     pagar(estado, costo);
-    cambiarProgreso(estado, c, (p) => p.mejoras[atributo]++);
+    cambiarProgreso(estado, c, (p) => { p.mejoras[atributo] = (p.mejoras[atributo] ?? 0) + 1; });
+    if (atributo === 'aura') estado.versionMapa++; // las zonas se recalculan con el mapa
     return bien;
   },
 

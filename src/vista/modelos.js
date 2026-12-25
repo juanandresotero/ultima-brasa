@@ -162,7 +162,7 @@ function rasgos(estado, c) {
   const { nivel, mejoras } = c.progreso;
   const d = { nivel, recurso: c.recurso ?? 'madera', union: 0, rango: 0, mut: estado.mutaciones?.[c.tipo] ?? 0 };
   if (familia === 'muro') LADOS.forEach(([dx, dy], i) => { if (construccionEn(estado, c.x + dx, c.y + dy)?.tipo === c.tipo) d.union |= 1 << i; });
-  if (familia === 'farol') { const r = mejoras.vida + mejoras.defensa + mejoras.escudo; d.rango = [10, 6, 2, 0].find((t) => r >= t); }
+  if (familia === 'farol') { const r = Object.values(mejoras).reduce((t, n) => t + n, 0); d.rango = [10, 6, 2, 0].find((t) => r >= t); }
   return d;
 }
 

@@ -14,11 +14,11 @@ import { simboloDe, simboloSVG } from './simbolos.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { disponibles } from '../reglas/mejoras.js';
 import { paraSubir } from '../reglas/experiencia.js';
-import { aceptaMejora, alcanza, costoConstruir, costoMejora, costoEn, costoReparar, reemplaza } from '../reglas/ordenes.js';
+import { alcanza, mejorasDe, rangoMejora, costoConstruir, costoMejora, costoEn, costoReparar, reemplaza } from '../reglas/ordenes.js';
 import { perfil } from './perfil.js';
 import { CANDADO, Personaje } from './personaje.js';
 import { PantallaArbol } from './arbol.js';
-import { ATRIBUTOS, Recordatorio } from './mejoras.js';
+import { Recordatorio, verMejora } from './mejoras.js';
 import { Premios } from './premios.js';
 
 const $ = (id) => document.getElementById(id);
@@ -664,12 +664,13 @@ export class Interfaz {
     const elegir = p.pendientes.map((n) => `<h3>Elegí una, por llegar al nivel ${n}</h3><div class="opciones-panel">${lista[n].map((h) => opcion('elegir', `data-nivel="${n}" data-habilidad="${h.id}"`, h)).join('')}</div>`).join('');
     const sabidas = habilidadesDe(c.tipo, p)
       .map((h) => `<div class="sabida">${h.nombre}<small>${h.texto}</small></div>`).join('');
-    const mejoras = Object.entries(ATRIBUTOS).filter(([k]) => aceptaMejora(c, k)).map(([k, [rotulo, detalle]]) => {
-      const rango = p.mejoras[k];
+    const mejoras = mejorasDe(c).map((k) => {
+      const [rotulo, detalle] = verMejora(c, k);
+      const rango = rangoMejora(c, k);
       const lleno = rango >= MEJORAS.rangoMax;
       const precio = costoMejora(c, k);
       return `<button class="mejora" data-orden="mejorar" data-atributo="${k}" ${lleno || !alcanza(estado, precio) ? 'disabled' : ''}>
-        <span>${rotulo}</span>${lleno ? 'Máx.' : htmlCosto(estado, precio)}<small>${detalle(c)}</small><i class="rango">${Array.from({ length: MEJORAS.rangoMax }, (_, k2) => `<i class="${k2 < rango ? 'si' : ''}"></i>`).join('')}</i></button>`;
+        <span>${rotulo}</span>${lleno ? 'Máx.' : htmlCosto(estado, precio)}<small>${detalle}</small><i class="rango">${Array.from({ length: MEJORAS.rangoMax }, (_, k2) => `<i class="${k2 < rango ? 'si' : ''}"></i>`).join('')}</i></button>`;
     }).join('');
     const mut = estado.mutaciones?.[c.tipo] ?? 0;
     // Cada tema en su solapa: así la ventana entra entera, sin tener que bajar.

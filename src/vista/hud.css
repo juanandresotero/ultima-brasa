@@ -21,7 +21,7 @@
 /* --- Piezas comunes --- */
 :where(#barra, #menu, #panel, #arbol, #cartel, #heroe, #personaje) button { background: #131922; border: 0; border-radius: 0; box-shadow: inset 0 0 0 1px var(--filo); transition: background .15s, box-shadow .15s, color .15s, transform .15s; }
 :where(#barra, #menu, #panel, #arbol, #cartel, #heroe, #personaje) button:hover:not(:disabled) { background: #211a14; box-shadow: inset 0 0 0 1px var(--brasa); }
-:where(#barra, #menu, #panel, #arbol, #cartel, #heroe, #personaje) button.activo { background: var(--brasa); color: #22150a; }
+:where(#barra, #menu, #panel, #arbol, #cartel, #heroe, #personaje) button.activo, :where(#barra, #menu, #panel, #arbol, #cartel, #heroe, #personaje) button.activo:hover:not(:disabled) { background: var(--brasa); color: #22150a; }
 .placa { background: linear-gradient(#0f141cf5, #070a0ff7); border: 1px solid var(--filo); box-shadow: 0 18px 50px #000000a6; }
 .placa::before { content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 2px; background: linear-gradient(90deg, transparent, var(--brasa) 50%, transparent); }
 .punto { display: inline-block; width: 14px; height: 14px; background: center / contain no-repeat; vertical-align: -2px; }

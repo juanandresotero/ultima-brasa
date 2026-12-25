@@ -28,13 +28,16 @@ function calcular({ tipo, recurso, progreso }) {
   }
   const porNivel = (nivel - 1) * EXPERIENCIA.bonoPorNivel;
   const valor = (k, extra = 0) => (base[k] ?? 0) * (1 + extra + (mult[k] ?? 0)) + (suma[k] ?? 0);
-  const fuerza = porNivel + mejoras.fuerza * MEJORAS.fuerza;
+  const mejora = (k) => (mejoras[k] ?? 0) * MEJORAS[k];
+  const fuerza = porNivel + mejora('fuerza');
   const a = { ...suma };
   for (const k of BASICOS) a[k] = valor(k);
+  for (const k of ['alcance', 'espinas', 'suerte', 'regenera']) if (mejoras[k]) a[k] = (a[k] ?? 0) + mejora(k);
+  if (mejoras.cadencia) a.cadencia = valor('cadencia', mejora('cadencia'));
   return Object.assign(a, {
-    vidaMax: valor('vida', porNivel + mejoras.vida * MEJORAS.vida),
-    escudoMax: valor('escudo') + mejoras.escudo * MEJORAS.escudo,
-    defensa: valor('defensa') + mejoras.defensa * MEJORAS.defensa,
+    vidaMax: valor('vida', porNivel + mejora('vida')),
+    escudoMax: valor('escudo') + mejora('escudo'),
+    defensa: valor('defensa') + mejora('defensa'),
     danio: valor('danio', fuerza),
     produccion: valor('produccion', fuerza) * (RENDIMIENTO[recurso] ?? 1),
     blancos: (base.blancos ?? 1) + (suma.blancos ?? 0),

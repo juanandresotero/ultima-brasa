@@ -1,7 +1,8 @@
 // Todo lo que se puede mejorar durante la partida, junto: el árbol, cada tipo de construcción y las habilidades por elegir.
 import { ARBOL, CONSTRUCCIONES, MEJORAS, RAMAS } from '../datos.js';
 import { alcanzables, costoNodo, estadoNodo } from './arbol.js';
-import { aceptaMejora, alcanza, costoMejora } from './ordenes.js';
+import { atributos } from './atributos.js';
+import { alcanza, costoMejora, mejorasDe, rangoMejora } from './ordenes.js';
 
 const ORDEN = ['nucleo', 'hoguera', 'farol', 'mina', 'torre', 'apoyo', 'muro'];
 const lugar = ({ tipo }) => { const i = ORDEN.indexOf(CONSTRUCCIONES[tipo].familia ?? tipo); return i < 0 ? ORDEN.length : i; };
@@ -14,9 +15,28 @@ export function tiposConstruidos(estado) {
   return [...unaPorTipo.values()].sort((a, b) => lugar(a) - lugar(b));
 }
 
-export const mejorasDe = (c) => Object.keys(c.progreso.mejoras).filter((atributo) => aceptaMejora(c, atributo));
+/** Partidas de cuando todas tenían las mismas cuatro mejoras: devuelve el cristal de las que su tipo ya no usa. */
+export function actualizarMejoras(estado) {
+  const todas = [...estado.construcciones, ...Object.entries(estado.progresos).map(([tipo, progreso]) => ({ tipo, progreso }))];
+  let vuelve = 0;
+  for (const c of new Map(todas.map((o) => [o.progreso, o])).values()) {
+    const { mejoras } = c.progreso;
+    const propias = mejorasDe(c);
+    for (const atributo of Object.keys(mejoras)) {
+      if (propias.includes(atributo)) continue;
+      for (; mejoras[atributo] > 0; mejoras[atributo]--) vuelve += costoMejora({ progreso: { ...c.progreso, mejoras: { [atributo]: mejoras[atributo] - 1 } } }, atributo).cristal;
+      delete mejoras[atributo];
+    }
+  }
+  if (vuelve) for (const c of estado.construcciones) {
+    const a = atributos(c);
+    Object.assign(c, { vida: Math.min(c.vida, a.vidaMax), escudo: Math.min(c.escudo, a.escudoMax) });
+  }
+  estado.recursos.cristal += vuelve;
+  return vuelve;
+}
 
-const sePuede = (estado, c, atributo) => c.progreso.mejoras[atributo] < MEJORAS.rangoMax && alcanza(estado, costoMejora(c, atributo));
+const sePuede = (estado, c, atributo) => rangoMejora(c, atributo) < MEJORAS.rangoMax && alcanza(estado, costoMejora(c, atributo));
 
 /** Cuántas de estas compras entran juntas en el cristal que hay, empezando por las más baratas. */
 export function cuantasEntran(estado, costos) {

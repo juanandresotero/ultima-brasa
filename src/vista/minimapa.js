@@ -1,4 +1,4 @@
-import { CONSTRUCCIONES } from '../datos.js';
+import { CONSTRUCCIONES, ENEMIGOS } from '../datos.js';
 import { objetivo } from '../reglas/misiones.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { biomaEn } from '../reglas/mundo.js';
@@ -58,7 +58,7 @@ export class Minimapa {
       c.globalCompositeOperation = 'destination-over'; c.drawImage(this.senda ??= dibujarSenda(estado), 0, 0); c.globalCompositeOperation = 'source-over';
     }
     for (const h of estado.hogueras) {
-      if (!h.encendida) { pintarSimbolo(c, 'hoguera', h.x + 0.5, h.y + 0.5, estado.lado * 0.062); continue; }
+      if (!h.encendida) { pintarSimbolo(c, 'hoguera', h.x + 0.5, h.y + 0.5, estado.lado * 0.04); continue; }
       punto(h.x, h.y, 3.6, '#ff9d3c');
       punto(h.x, h.y, 2, '#ffe2a1');
     }
@@ -76,7 +76,7 @@ export class Minimapa {
     if (alas) punto(alas.x, alas.y, 3 + Math.sin(performance.now() / 200) * 1.2, '#ffe27a');
     const meta = objetivo(estado);
     if (meta) {
-      const [que, r] = [simboloDe(estado), estado.lado * 0.095];
+      const [que, r] = [simboloDe(estado), estado.lado * 0.05];
       punto(meta.x, meta.y, r * (1.18 + Math.sin(performance.now() / 250) * 0.12), `#${colorDe(que).toString(16).padStart(6, '0')}`);
       punto(meta.x, meta.y, r, '#0a0d13');
       pintarSimbolo(c, que, meta.x + 0.5, meta.y + 0.5, r * 0.72);
@@ -86,10 +86,31 @@ export class Minimapa {
       punto(h.x, h.y, 3, '#0b0f0d');
       punto(h.x, h.y, 2, '#ffffff');
     }
-    for (const e of estado.enemigos) if (!estado.huella || iluminada(estado, Math.round(e.x), Math.round(e.y))) punto(e.x, e.y, e.tipo === 'ella' || e.tipo === 'eterna' ? 4 : e.tipo === 'jefe' || e.tipo === 'dragon' ? 2.6 : 1.5, '#ff5a45');
+    for (const e of estado.enemigos) if (!ENEMIGOS[e.tipo].jefe && (!estado.huella || iluminada(estado, Math.round(e.x), Math.round(e.y)))) punto(e.x, e.y, 1.5, '#ff5a45');
+    this.pintarJefes(c, estado);
     c.strokeStyle = 'rgba(255,226,161,.8)';
     c.lineWidth = 0.8;
     c.strokeRect(vista.x / CASILLA, vista.y / CASILLA, vista.width / CASILLA, vista.height / CASILLA);
+  }
+
+  /** Los jefes van al final, por encima de todo: una cabeza con cuernos. Los dormidos, solo si el héroe o tu luz están cerca, y en hueco. */
+  pintarJefes(c, estado) {
+    const r = estado.lado * 0.024;
+    const cabeza = (x, y, dormido) => {
+      const p = [[-1.25, -1.5], [-0.55, -0.75], [0.55, -0.75], [1.25, -1.5], [1.05, 0.1], [0.45, 1.15], [-0.45, 1.15], [-1.05, 0.1]];
+      c.beginPath();
+      for (const [a, b] of p) c.lineTo(x + 0.5 + a * r, y + 0.5 + b * r);
+      c.closePath();
+      c.lineWidth = r * 0.75; c.strokeStyle = '#0a0508'; c.stroke();
+      c.fillStyle = dormido ? '#3a1218' : '#ff3a2a'; c.fill();
+      if (dormido) { c.lineWidth = r * 0.3; c.strokeStyle = '#ff5a45'; c.stroke(); return; }
+      c.fillStyle = '#0a0508';
+      for (const l of [-1, 1]) c.fillRect(x + 0.5 + l * r * 0.42 - r * 0.2, y + 0.5 - r * 0.2, r * 0.4, r * 0.4);
+    };
+    const h = estado.heroe;
+    const cerca = ({ x, y }) => iluminada(estado, Math.round(x), Math.round(y)) || (h && Math.hypot(h.x - x, h.y - y) < 16);
+    for (const n of estado.nidos ?? []) if (!n.despierto && n.miembros[0]?.tipo === 'jefe' && cerca(n)) cabeza(n.x, n.y, true);
+    for (const e of estado.enemigos) if (ENEMIGOS[e.tipo].jefe && (!e.dormida || cerca(e))) cabeza(e.x, e.y, Boolean(e.dormida));
   }
 
   /** Copia el mapa iluminado en otro lienzo, para el mapa de viaje. */

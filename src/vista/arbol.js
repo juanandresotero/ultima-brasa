@@ -38,6 +38,8 @@ const SIMBOLOS = {
 /** Un símbolo de la grilla, listo para poner en la página. */
 export const simbolo = (cual) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${SIMBOLOS[cual]}"/></svg>`;
 
+const FILA_MAESTROS = 1;
+
 /** Ventana de mejoras: las construcciones y las tres ramas del árbol, cada una en su pestaña. Cada fila del árbol es un camino que termina en un final. */
 export class PantallaArbol {
   constructor(partida, html) {
@@ -96,14 +98,16 @@ export class PantallaArbol {
     return lleva >= total ? 'Completa' : `${lleva} de ${total}`;
   }
 
-  /** Los caminos que tienen algo. Los maestros van en una sola fila cuando entran. */
+  /** Los caminos que tienen algo. Los maestros, de la torre que sean, van juntos de a seis; el final, a la derecha de la primera fila. */
   filas(estado, rama) {
-    const filas = Map.groupBy(alcanzables(estado, rama), (id) => ARBOL[id].lugar[1]);
-    if (rama === 'pelea' && filas.has(1) && filas.has(2) && filas.get(1).length + filas.get(2).length <= 6) {
-      filas.set(1, [...filas.get(1), ...filas.get(2)]);
-      filas.delete(2);
-    }
-    if (rama === 'pelea' && !filas.has(1) && filas.has(2)) { filas.set(1, filas.get(2)); filas.delete(2); }
+    const ids = alcanzables(estado, rama);
+    const esMaestro = (id) => Boolean(ARBOL[id].torre);
+    const filas = Map.groupBy(ids.filter((id) => !esMaestro(id)), (id) => ARBOL[id].lugar[1]);
+    const maestros = ids.filter(esMaestro);
+    const final = filas.get(FILA_MAESTROS) ?? [];
+    const primera = maestros.splice(0, 6 - final.length);
+    if (primera.length + final.length) filas.set(FILA_MAESTROS, [...primera, ...final]);
+    if (maestros.length) filas.set(FILA_MAESTROS + 1, maestros);
     for (const ids of filas.values()) ids.sort((a, b) => Boolean(ARBOL[a].final) - Boolean(ARBOL[b].final));
     return [...filas].sort(([a], [b]) => a - b);
   }

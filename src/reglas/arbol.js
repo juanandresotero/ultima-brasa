@@ -1,5 +1,6 @@
 import { ARBOL, CONSTRUCCIONES, EXPANSION, MUTACIONES, PRECIO_ARBOL, RAMAS, RANGOS_PARA_FINAL, RELIQUIAS } from '../datos.js';
 import { atributos, cambiarVarias } from './atributos.js';
+import { cuandoSeAbre, trabada } from './desbloqueo.js';
 import { iluminar } from './luz.js';
 
 /** Lo que da el árbol. `lista`: cambios a atributos de construcciones. `general`: todo lo demás, por nombre. */
@@ -45,6 +46,7 @@ function traba(estado, id) {
   const { rama, torre, final } = ARBOL[id];
   const pide = previoDe(estado, id);
   if (torre && !estado.equipo.includes(torre)) return `Se compra en la tienda: ${CONSTRUCCIONES[torre].nombre}`;
+  if (torre && trabada(estado, torre)) return cuandoSeAbre(estado, torre);
   if (pide && !rangoDe(estado, pide)) return `Primero necesitás: ${ARBOL[pide].nombre}`;
   if (!final) return null;
   const otro = finalDe(estado, rama);
