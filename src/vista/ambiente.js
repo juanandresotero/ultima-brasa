@@ -14,6 +14,8 @@ export class Ambiente {
     this.direcciones = new Map(); // casilla -> sombra ya calculada; se vacía cuando cambia el mapa
     // Dos capas a distinta velocidad: al moverse una sobre la otra parece que tiene volumen.
     this.nieblas = [0.1, 0.075].map((alfa, i) => escena.add.tileSprite(0, 0, 10, 10, 'niebla').setOrigin(0).setDepth(5.5).setAlpha(alfa).setTint(i ? 0x9fb4d8 : 0x7f93a8));
+    // Sombras de nubes que cruzan el día de Oleadas: pasan por encima de todo.
+    this.nubes = escena.add.tileSprite(0, 0, 10, 10, 'niebla').setOrigin(0).setDepth(4.5).setTint(0x04070c).setTileScale(2.6).setVisible(false);
     this.brasas = Array.from({ length: BRASAS }, () => ({
       imagen: escena.add.image(0, 0, 'luz').setBlendMode(Phaser.BlendModes.ADD).setDepth(6.5).setVisible(false), edad: Math.random() * 4, dura: 0,
     }));
@@ -23,6 +25,7 @@ export class Ambiente {
     this.luces = null;
     const expansion = estado.modo === 'expansion';
     for (const n of this.nieblas) n.setVisible(expansion).setSize(estado.lado * T, estado.lado * T);
+    this.nubes.setVisible(!expansion).setSize(estado.lado * T, estado.lado * T);
   }
 
   avanzar(estado, segundos, ver) {
@@ -31,6 +34,8 @@ export class Ambiente {
       this.direcciones.clear();
       this.luces = estado.construcciones.filter((c) => CONSTRUCCIONES[c.tipo].luz);
     }
+    this.nubes.tilePositionX += segundos * 5;
+    this.nubes.tilePositionY += segundos * 2;
     this.nieblas[0].tilePositionX += segundos * 9;
     this.nieblas[1].tilePositionX -= segundos * 14;
     this.nieblas[1].tilePositionY += segundos * 5;
@@ -83,8 +88,9 @@ export class Ambiente {
     ];
   }
 
-  dibujar(estado, visibles, { ver, mezcla }) {
+  dibujar(estado, visibles, { ver, mezcla, oscuridad }) {
     this.sombras.clear();
+    this.nubes.setAlpha(0.5 * (1 - oscuridad));
     // La tierra se gasta donde construís: une las construcciones vecinas en un mismo patio.
     while (this.patios.getLength() < visibles.length) this.patios.create(0, 0, 'luz').setDepth(2.3).setTint(0x2e2215).setAlpha(0.62).setDisplaySize(112, 90);
     for (const [i, imagen] of this.patios.getChildren().entries()) {

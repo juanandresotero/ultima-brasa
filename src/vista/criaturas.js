@@ -3,45 +3,67 @@
 import { PELAJES, TRAJES } from '../datos.js';
 import { barra, borde, C, cap, cris, luz, orbe, piso, pol, punta } from './plano.js';
 
-const PASO = [0, 1, 0, -1];
-const REBOTE = [0, -1.5, 0, -1.5];
+/** Poses de cada vuelta de caminata. Con ocho el paso se ve seguido en vez de a saltos. */
+export const CUADROS = 8;
+const fase = (f) => (f / CUADROS) * Math.PI * 2;
+/** De -1 a 1: una pierna adelante y la otra atrás. */
+const paso = (f) => Math.sin(fase(f));
+/** El cuerpo sube cuando las piernas se cruzan y baja al apoyar. */
+const rebote = (f) => -1.7 * Math.cos(fase(f)) ** 2;
+/** De 0 a 1, dos veces por vuelta: lo que late. */
+const late = (f) => 0.5 - 0.5 * Math.cos(fase(f) * 2);
 const ojo = (c, x, y, r, color) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = color; c.fill(); };
 const pata = (c, T, x, y, dx, largo, w = 5) => barra(c, T, [x, y], [x + dx, y + largo], w);
+/** Una pierna que camina: va y viene, y levanta el pie mientras avanza. `desfase`: cuándo le toca. */
+const pierna = (c, T, x, y, f, desfase, vaiven, largo, w = 5) => {
+  const a = fase(f) + desfase;
+  pata(c, T, x, y, Math.sin(a) * vaiven, largo - Math.max(0, Math.cos(a)) * largo * 0.32, w);
+};
+/** Inclina lo que sigue alrededor de los pies. */
+const inclinar = (c, angulo, y = 8) => { c.translate(0, y); c.rotate(angulo); c.translate(0, -y); };
 
-/** pie: dónde apoya. ojos: posición de la mirada, que se dibuja por encima de la oscuridad. */
+/** pie: dónde apoya. ojos: posición de la mirada, que se dibuja por encima de la oscuridad. `zancada`: casillas que avanza en una vuelta de pasos. */
 export const CRIATURAS = {
-  // Verde musgo: el zombi, encorvado y con los brazos al frente.
-  comun: { r: 13, color: 0x7c9b53, ojos: 0xffe07a, mirada: [5, -14], pintar(c, f) {
-    const p = PASO[f]; piso(c, 12, 5, 13); pata(c, C.carbon, -3, 4, -p * 4, 8); pata(c, C.carbon, 3, 4, p * 4, 8); c.translate(0, REBOTE[f]);
-    pol(c, C.noche, [[-9, 6], [-7, -9], [6, -9], [8, 6]]); barra(c, C.musgo, [4, -5], [15, -6 + p], 4.5); orbe(c, C.musgo, 3, -14, 9); barra(c, C.musgo, [0, -4], [12, -1 - p], 4.5); cap(c, C.carbon, 6, -8, 7, 3, 1, { luz: 0, sombra: 2, grosor: 1 });
+  // Verde musgo: el zombi. Arrastra los pies, se bambolea y manotea al frente.
+  comun: { r: 13, color: 0x7c9b53, ojos: 0xffe07a, mirada: [5, -14], zancada: 0.75, pintar(c, f) {
+    const p = paso(f); piso(c, 12, 5, 13); pierna(c, C.carbon, -3, 4, f, 0, 4.2, 8); pierna(c, C.carbon, 3, 4, f, Math.PI, 4.2, 8);
+    c.translate(p * 0.9, rebote(f)); inclinar(c, 0.06 + p * 0.05);
+    pol(c, C.noche, [[-9, 6], [-7, -9], [6, -9], [8, 6]]); barra(c, C.musgo, [4, -5], [15, -6 + p * 2.2], 4.5);
+    c.save(); c.translate(p * 0.8, 0); c.rotate(-p * 0.07); orbe(c, C.musgo, 3, -14, 9); cap(c, C.carbon, 6, -8, 7, 3, 1, { luz: 0, sombra: 2, grosor: 1 }); c.restore();
+    barra(c, C.musgo, [0, -4], [12, -1 - p * 2.2], 4.5);
   } },
-  // Ocre: el sabueso, largo y bajo.
-  rapido: { r: 12, color: 0xc07f3e, ojos: 0xffc24a, mirada: [14, -8], pintar(c, f) {
-    const p = PASO[f]; const T = C.ocre; piso(c, 15, 5, 12); for (const [x, s] of [[-9, 1], [7, -1]]) { pata(c, T, x, 2, p * s * 6, 9, 3.5); pata(c, T, x + 4, 2, -p * s * 6, 9, 3.5); } c.translate(0, REBOTE[f]);
-    punta(c, T, -11, -5, -13, -8 + p * 2, 3, 0.2); for (const x of [-7, -1, 5]) punta(c, C.carbon, x, -8, -4, -9, 3); cap(c, T, -1, 4, 25, 13, 6); punta(c, T, 9, -10, -2, -9, 3); pol(c, T, [[6, -13], [15, -12], [24, -5], [22, -1], [8, 1]]);
+  // Ocre: el sabueso. Galopa: junta y estira las patas, y el lomo sube y baja.
+  rapido: { r: 12, color: 0xc07f3e, ojos: 0xffc24a, mirada: [14, -8], zancada: 1.5, pintar(c, f) {
+    const p = paso(f); const T = C.ocre; piso(c, 15 + p * 1.5, 5, 12);
+    for (const [x, d] of [[-9, 0], [-5, 0.5], [7, 2.6], [11, 3.1]]) pierna(c, T, x, 2, f, d, 6.5, 9, 3.5);
+    c.translate(0, -2.4 * Math.cos(fase(f)) ** 2); inclinar(c, p * 0.09, 2);
+    punta(c, T, -11, -5, -13, -8 + p * 4, 3, 0.2); for (const x of [-7, -1, 5]) punta(c, C.carbon, x, -8, -4, -9, 3); cap(c, T, -1, 4, 25, 13, 6);
+    c.translate(0, -p * 1.2); punta(c, T, 9, -10, -2, -9 - p, 3); pol(c, T, [[6, -13], [15, -12], [24, -5], [22, -1], [8, 1]]);
   } },
-  // Azul acero: el blindado, una coraza con cuerno.
-  blindado: { r: 17, color: 0x8098b5, ojos: 0xff6a4a, mirada: [14, -3], pintar(c, f) {
-    const p = PASO[f]; const T = C.acero; piso(c, 19, 7, 14); for (const x of [-10, 0, 10]) pata(c, C.carbon, x, 6, p * (x ? 3 : -3), 7, 5); c.translate(0, REBOTE[f] * 0.6);
-    orbe(c, C.carbon, 13, -1, 8); punta(c, C.crema, 17, -6, 10, -12, 4, 0.3); c.save(); c.beginPath(); c.moveTo(-20, 8); c.bezierCurveTo(-21, -26, 13, -27, 14, 8); c.closePath(); c.fillStyle = T[1]; c.fill(); c.clip(); c.fillStyle = T[0]; c.beginPath(); c.ellipse(-9, -11, 7, 9, 0.5, 0, 7); c.fill(); c.fillStyle = T[2]; c.fillRect(4, -40, 30, 60); c.restore();
+  // Azul acero: el blindado. Pesado: las tres patas en fila y la coraza que se hamaca.
+  blindado: { r: 17, color: 0x8098b5, ojos: 0xff6a4a, mirada: [14, -3], zancada: 0.6, pintar(c, f) {
+    const p = paso(f); const T = C.acero; piso(c, 19, 7, 14); [-10, 0, 10].forEach((x, i) => pierna(c, C.carbon, x, 6, f, i * 2.1, 3.4, 7, 5));
+    c.translate(0, rebote(f) * 0.55); inclinar(c, p * 0.04, 10);
+    orbe(c, C.carbon, 13, -1 + p * 0.8, 8); punta(c, C.crema, 17, -6 + p * 0.8, 10, -12, 4, 0.3); c.save(); c.beginPath(); c.moveTo(-20, 8); c.bezierCurveTo(-21, -26, 13, -27, 14, 8); c.closePath(); c.fillStyle = T[1]; c.fill(); c.clip(); c.fillStyle = T[0]; c.beginPath(); c.ellipse(-9, -11, 7, 9, 0.5, 0, 7); c.fill(); c.fillStyle = T[2]; c.fillRect(4, -40, 30, 60); c.restore();
     c.beginPath(); c.moveTo(-20, 8); c.bezierCurveTo(-21, -26, 13, -27, 14, 8); c.closePath(); borde(c, T[3]); c.beginPath(); c.moveTo(-3, -17); c.lineTo(-3, 8); borde(c, T[3], 2);
   } },
-  // Rojo: el explosivo, un globo a punto de reventar.
-  explosivo: { r: 14, color: 0xdb4230, ojos: 0xfff0a0, mirada: [6, -9], pintar(c, f) {
-    const p = PASO[f]; piso(c, 13, 5, 13); pata(c, C.carbon, -5, 5, -p * 4, 7); pata(c, C.carbon, 5, 5, p * 4, 7); c.translate(0, REBOTE[f]); luz(c, 0, -6, 26, '255,120,40', 0.35 + (f % 2) * 0.2); orbe(c, C.rojo, 0, -6, 14 + (f % 2) * 0.8);
-    pol(c, C.fuego, [[-7, -14], [-2, -7], [-6, -1], [-3, 4], [-9, 1], [-11, -6]], { luz: 0, sombra: 2, grosor: 1 }); barra(c, C.crema, [-1, -20], [3, -27], 2.5); orbe(c, C.fuego, 4, -29, 3.5 + (f % 2), 1.5); cap(c, C.carbon, 6, 1, 9, 3, 1, { luz: 0, sombra: 2, grosor: 1 });
+  // Rojo: el explosivo. Se balancea de lado a lado y late cada vez más hinchado.
+  explosivo: { r: 14, color: 0xdb4230, ojos: 0xfff0a0, mirada: [6, -9], zancada: 0.7, pintar(c, f) {
+    const p = paso(f); const l = late(f); piso(c, 13, 5, 13); pierna(c, C.carbon, -5, 5, f, 0, 4, 7); pierna(c, C.carbon, 5, 5, f, Math.PI, 4, 7);
+    c.translate(p * 1.3, rebote(f)); inclinar(c, p * 0.1); luz(c, 0, -6, 26, '255,120,40', 0.35 + l * 0.25); orbe(c, C.rojo, 0, -6, 14 + l * 1.1);
+    pol(c, C.fuego, [[-7, -14], [-2, -7], [-6, -1], [-3, 4], [-9, 1], [-11, -6]], { luz: 0, sombra: 2, grosor: 1 }); barra(c, C.crema, [-1, -20], [3 - p * 1.5, -27], 2.5); orbe(c, C.fuego, 4 - p * 1.5, -29, 3.2 + l * 1.4, 1.5); cap(c, C.carbon, 6, 1, 9, 3, 1, { luz: 0, sombra: 2, grosor: 1 });
   } },
-  // Violeta: el guardián.
-  jefe: { r: 30, color: 0x553680, ojos: 0xff4a34, mirada: [3, -33], pintar(c, f) {
-    const p = PASO[f]; const T = C.noche; piso(c, 30, 11, 15); c.translate(0, REBOTE[f] * 0.7); for (const l of [-1, 1]) punta(c, C.crema, l * 9, -40, l * 17, -20, 6, -l * 0.45);
-    pol(c, T, [[-28 - p, 16], [-20, -20], [-8, -30], [12, -30], [22, -20], [28 + p, 16], [18, 11], [9, 17], [0, 11], [-9, 17], [-18, 11]]); for (const l of [-1, 1]) { barra(c, T, [l * 19, -16], [l * 29, -1 + p * l * 2], 9); for (const k of [-4, 0, 4]) punta(c, C.crema, l * 30 + k, 2 + p * l * 2, k * 0.4, 12, 2.2); }
-    orbe(c, T, 2, -33, 13); pol(c, C.violeta, [[-6, -15], [2, -22], [10, -15], [2, 0]]); luz(c, 2, -12, 18, '190,130,255', 0.4);
+  // Violeta: el guardián. Flota: el manto ondea y los brazos cuelgan pesados.
+  jefe: { r: 30, color: 0x553680, ojos: 0xff4a34, mirada: [3, -33], zancada: 1.1, pintar(c, f) {
+    const p = paso(f); const q = Math.cos(fase(f)); const T = C.noche; piso(c, 30 - late(f) * 2, 11, 15); c.translate(0, -2 - late(f) * 2.2); for (const l of [-1, 1]) punta(c, C.crema, l * 9, -40, l * 17, -20, 6, -l * 0.45);
+    pol(c, T, [[-28 - p * 1.5, 16], [-20, -20], [-8, -30], [12, -30], [22, -20], [28 + p * 1.5, 16], [18 + q, 11 + p], [9 + p, 17 - q], [0, 11 + q], [-9 + p, 17 + p], [-18 - q, 11 - p]]); for (const l of [-1, 1]) { barra(c, T, [l * 19, -16], [l * 29, -1 + p * l * 2.5], 9); for (const k of [-4, 0, 4]) punta(c, C.crema, l * 30 + k, 2 + p * l * 2.5, k * 0.4, 12, 2.2); }
+    orbe(c, T, 2, -33 + q * 0.7, 13); pol(c, C.violeta, [[-6, -15], [2, -22], [10, -15], [2, 0]]); luz(c, 2, -12, 18, '190,130,255', 0.3 + late(f) * 0.25);
   } },
 };
 
 // La última, desde arriba: capa negra, máscara, astas y un eclipse detrás.
-CRIATURAS.ella = { r: 34, color: 0xff9d3c, ojos: 0xff5030, mirada: [0, -44], pintar(c, f) {
-  const p = PASO[f]; piso(c, 30, 11, 15); luz(c, 0, -44, 46, '255,150,60', 0.5); c.beginPath(); c.arc(0, -44, 25, 0, 7); borde(c, '#ff9d3c', 4);
+CRIATURAS.ella = { r: 34, color: 0xff9d3c, ojos: 0xff5030, mirada: [0, -44], zancada: 1.2, pintar(c, f) {
+  const p = paso(f); piso(c, 30, 11, 15); luz(c, 0, -44, 46, '255,150,60', 0.5); c.beginPath(); c.arc(0, -44, 25, 0, 7); borde(c, '#ff9d3c', 4);
   pol(c, ['#5a4478', '#2c1f3d', '#170f22', '#07040c'], [[-26 - p, 14], [-13, -26], [13, -26], [26 + p, 14], [15, 7], [8, 16], [0, 8], [-8, 16], [-15, 7]]);
   for (const l of [-1, 1]) { punta(c, C.crema, l * 7, -54, l * 13, -20, 3.5, -l * 0.4); punta(c, C.crema, l * 13, -62, l * 12, -5, 2.5, -l * 0.3); barra(c, ['#5a4478', '#2c1f3d', '#170f22', '#07040c'], [l * 13, -20], [l * 23, -6 + p * l], 6); }
   pol(c, C.crema, [[-9, -52], [9, -52], [8, -38], [0, -29], [-8, -38]]);
@@ -51,22 +73,22 @@ CRIATURAS.ella = { r: 34, color: 0xff9d3c, ojos: 0xff5030, mirada: [0, -44], pin
 const ESCAMA = ['#8f7cc9', '#4a3a78', '#291d4a', '#0b0618'];
 const MEMBRANA = ['#8a3a4e', '#5c2140', '#37122c', '#14060f'];
 export function pintarDragon(c, f, pose = 'paso') {
-  const p = pose === 'paso' ? PASO[f] : 0; const late = f % 2;
+  const p = pose === 'paso' ? paso(f) : 0; const pulso = late(f);
   piso(c, 40, 12, 15);
   if (pose === 'duerme') { // enroscado, con la cabeza sobre la cola
-    punta(c, ESCAMA, -20, 8, 58, 7, 8, 0.25); orbe(c, ESCAMA, -6, -6, 23 + late * 0.6); for (const [x, y] of [[-24, -20], [-14, -28], [-2, -31], [10, -27]]) punta(c, C.carbon, x, y + 4, x * 0.15, -10, 4);
+    punta(c, ESCAMA, -20, 8, 58, 7, 8, 0.25); orbe(c, ESCAMA, -6, -6, 23 + pulso * 0.8); for (const [x, y] of [[-24, -20], [-14, -28], [-2, -31], [10, -27]]) punta(c, C.carbon, x, y + 4, x * 0.15, -10, 4);
     pol(c, MEMBRANA, [[-26, 6], [-22, -20], [-6, -26], [8, -12], [4, 8], [-6, 0], [-14, 9]]); pol(c, ESCAMA, [[14, -2], [28, -5], [44, 3], [42, 9], [16, 11]]); for (const y of [-2, 1]) punta(c, C.crema, 20, y - 2, -12, -9, 3, 0.2);
     c.beginPath(); c.moveTo(29, 2); c.lineTo(35, 3); borde(c, '#0b0618', 2); return;
   }
-  const abre = pose === 'carga' ? 1 : 0.55 + late * 0.12;
+  const abre = pose === 'carga' ? 1 : 0.55 + pulso * 0.14;
   for (const l of [-1, 1]) { // alas
     const alza = -44 * abre; const x = l * 10 - 4;
     pol(c, MEMBRANA, [[x, -16], [x + l * 18, alza - 14], [x + l * 40, alza + 4], [x + l * 34, alza + 20], [x + l * 28, alza + 16], [x + l * 23, alza + 33], [x + l * 15, alza + 27], [x + l * 6, -4]]);
     barra(c, ESCAMA, [x, -14], [x + l * 18, alza - 14], 4); barra(c, ESCAMA, [x + l * 18, alza - 14], [x + l * 40, alza + 4], 3);
   }
   punta(c, ESCAMA, -16, 2, -34, -8 + p * 3, 8, 0.35);
-  for (const [x, s] of [[-13, 1], [9, -1]]) { pata(c, ESCAMA, x, 2, p * s * 6, 11, 8); for (const k of [-4, 0, 4]) punta(c, C.crema, x + p * s * 6 + k, 12, k * 0.3 + 1, 5, 1.6); }
-  c.translate(0, REBOTE[f] * 0.6);
+  for (const [x, s] of [[-13, 1], [9, -1]]) { pata(c, ESCAMA, x, 2, p * s * 6, 11 - Math.max(0, p * s) * 2.5, 8); for (const k of [-4, 0, 4]) punta(c, C.crema, x + p * s * 6 + k, 12, k * 0.3 + 1, 5, 1.6); }
+  c.translate(0, pose === 'paso' ? rebote(f) * 0.6 : -pulso);
   orbe(c, ESCAMA, -3, -9, 20); luz(c, 8, -7, 20, '255,120,40', pose === 'carga' ? 1 : 0.55); pol(c, C.fuego, [[4, -20], [15, -14], [15, 0], [6, 6], [9, -7]], { sombra: 2, grosor: 1.4 });
   for (const x of [-18, -10, -2]) punta(c, C.carbon, x, -25 + Math.abs(x + 8) * 0.4, -5, -10, 4);
   barra(c, ESCAMA, [6, -18], [18, -32], 12);
@@ -92,11 +114,11 @@ const TRAJE = [[null, C.marron], [C.rojo, C.marron], [C.azul, C.acero], [C.noche
 
 /** d: { etapa, clase, arma, armadura } con qué arma lleva y los grados de lo que lleva (0 = nada). `pose`: 'paso', 'golpe' o 'atado'. */
 export function pintarHeroe(c, d, f, pose = 'paso') {
-  const p = pose === 'paso' ? PASO[f] : 0; const t = TRAJES[d.traje]; const [capa, ropa] = t ? [C[t.capa], C[t.ropa]] : TRAJE[d.etapa]; const cuerpo = d.armadura ? GRADO[d.armadura - 1] : ropa; const hoja = d.arma ? GRADO[d.arma - 1] : C.gris;
+  const p = pose === 'paso' ? paso(f) : 0; const t = TRAJES[d.traje]; const [capa, ropa] = t ? [C[t.capa], C[t.ropa]] : TRAJE[d.etapa]; const cuerpo = d.armadura ? GRADO[d.armadura - 1] : ropa; const hoja = d.arma ? GRADO[d.arma - 1] : C.gris;
   if (pose !== 'vuelo') piso(c, 13, 5.5, 14); if (d.etapa === 4) luz(c, 0, -10, 32, '255,170,60', 0.35);
   if (pose === 'atado') barra(c, C.marron, [-1, 14], [-1, -30], 6);
   if (capa) pol(c, capa, [[-6, -12], [-15 - Math.abs(p) * 2, 11], [-8, 13], [1, 9], [5, -12]]);
-  pata(c, C.carbon, -4, 5, -p * 4.5, 8, 5.5); pata(c, C.carbon, 4, 5, p * 4.5, 8, 5.5); c.translate(0, pose === 'paso' ? REBOTE[f] : 0);
+  if (pose === 'paso') { pierna(c, C.carbon, -4, 5, f, Math.PI, 4.5, 8, 5.5); pierna(c, C.carbon, 4, 5, f, 0, 4.5, 8, 5.5); c.translate(0, rebote(f)); } else { pata(c, C.carbon, -4, 5, 0, 8, 5.5); pata(c, C.carbon, 4, 5, 0, 8, 5.5); }
   const arma = () => { if (pose === 'atado') return; c.save(); c.translate(10, -3); c.rotate(pose === 'golpe' ? (d.clase === 'arco' ? 0 : 1.35) : 0.25 + p * 0.08); ARMA[d.clase ?? 'espada'](c, hoja, d.etapa * 1.5); c.restore(); };
   if (pose !== 'golpe') arma();
   cap(c, cuerpo, 0, 7, 18, 20, 5); cap(c, C.carbon, 0, 4, 18, 4, 1, { luz: 0, sombra: 2, grosor: 1 }); if (d.armadura) for (const l of [-1, 1]) orbe(c, cuerpo, l * 9, -10, 4.500);
@@ -125,9 +147,9 @@ export function pintarAlas(c, f) {
 /** El zorro de fuego. `pose`: 'paso' o 'sentado'. */
 export function pintarZorro(c, f, pose, pelaje) {
   const { pelo, llama } = PELAJES[pelaje] ?? { pelo: 'naranja', llama: 'fuego' };
-  const p = PASO[f]; const T = C[pelo]; piso(c, 13, 4.500, 12); luz(c, -2, -2, 24, '255,140,40', 0.350);
+  const p = paso(f); const T = C[pelo]; piso(c, 13, 4.500, 12); luz(c, -2, -2, 24, '255,140,40', 0.350);
   const cola = (dx, dy) => { punta(c, T, -8, 1, dx, dy, 6, 0.450); punta(c, C[llama], -8 + dx * 0.450, 1 + dy * 0.550, dx * 0.550, dy * 0.450, 4, 0.350); };
   if (pose === 'sentado') { cola(-10, -17 + p * 1.500); pol(c, T, [[-9, 12], [-6, -4], [4, -7], [8, 12]]); }
-  else { cola(-17, -9 + p * 3); for (const [x, s] of [[-7, 1], [6, -1]]) { pata(c, C.carbon, x, 4, p * s * 6, 7, 3); pata(c, C.carbon, x + 3, 4, -p * s * 6, 7, 3); } c.translate(0, REBOTE[f]); cap(c, T, 0, 6, 22, 11, 5); }
+  else { cola(-17, -9 + p * 3); for (const [x, d] of [[-7, 0], [-4, 0.5], [6, 2.6], [9, 3.1]]) pierna(c, C.carbon, x, 4, f, d, 6, 7, 3); c.translate(0, rebote(f)); cap(c, T, 0, 6, 22, 11, 5); }
   const [x, y] = pose === 'sentado' ? [5, -11] : [11, -7]; for (const dx of [-5, 3]) punta(c, T, x + dx, y - 4, dx * 0.300, -11, 3.500); pol(c, T, [[x - 8, y - 5], [x + 6, y - 6], [x + 14, y + 3], [x + 4, y + 7], [x - 7, y + 4]], { sombra: 2 }); pol(c, C.crema, [[x + 4, y + 1], [x + 14, y + 3], [x + 4, y + 7], [x - 3, y + 5]], { luz: 0, sombra: 2, grosor: 1.200 }); ojo(c, x + 3, y - 1, 1.600, '#20120a'); ojo(c, x + 13.500, y + 3, 1.700, '#20120a');
 }

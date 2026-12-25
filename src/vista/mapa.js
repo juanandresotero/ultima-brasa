@@ -3,7 +3,7 @@ import { atributos } from '../reglas/atributos.js';
 import { construccionEn } from '../reglas/estado.js';
 import { radioLuz } from '../reglas/luz.js';
 import { barra, COLOR, figura, hacia, medio, poligono, T } from './base.js';
-import { CRIATURAS } from './criaturas.js';
+import { CRIATURAS, CUADROS } from './criaturas.js';
 import { dibujarCaidos } from './botin.js';
 import { dibujarBoca, dibujarCueva, dibujarSalida, efectoAliento, enElAire } from './cueva.js';
 import { animarConstruccion, animarYacimiento } from './dibujos.js';
@@ -28,7 +28,8 @@ export function crearLuz(escena) {
 
 /** `v.ver(x, y)` dice si una casilla entra en pantalla: lo que no se ve no se dibuja. */
 export function dibujar(capas, estado, v) {
-  const { bajo, obras, bichos, luces, frente, oscuridad, ambiente, modelos, criaturas } = capas;
+  const { bajo, obras, bichos, luces, frente, oscuridad, ambiente, modelos, criaturas, destellos } = capas;
+  destellos.clear();
   bajo.clear();
   obras.clear();
   bichos.clear();
@@ -37,7 +38,7 @@ export function dibujar(capas, estado, v) {
   modelos.empezar();
   for (const y of estado.yacimientos) {
     if (!ver(y.x, y.y) || construccionEn(estado, y.x, y.y)) continue;
-    modelos.hallado(y.tipo, y.x, y.y);
+    modelos.hallado(y.tipo, y.x, y.y, y.tipo === 'madera' && !v.lejos ? Math.sin(reloj * 1.3 + y.x * 0.7 + y.y * 0.4) * 0.022 : 0);
     animarYacimiento(obras, y, reloj);
   }
   for (const h of estado.hallazgos ?? []) if (h.visto && ver(h.x, h.y) && !construccionEn(estado, h.x, h.y)) modelos.hallado(h.que === 'altar' ? 'altar' : 'ruina', h.x, h.y);
@@ -46,7 +47,7 @@ export function dibujar(capas, estado, v) {
   ambiente.dibujar(estado, visibles, v);
   for (const s of estado.suelo ?? []) if (ver(s.x, s.y)) dibujarSuelo(bajo, s, estado, reloj);
   for (const c of visibles) {
-    modelos.construccion(estado, c, v.efectos.apuntado.get(c.id) ?? -Math.PI / 2);
+    modelos.construccion(estado, c, v.efectos.apuntado.get(c.id) ?? -Math.PI / 2, v.efectos.tiros.get(c.id));
     animarConstruccion(obras, c, v);
   }
   modelos.terminar();
@@ -60,7 +61,9 @@ export function dibujar(capas, estado, v) {
   }
   dibujarCaidos(frente, estado, v);
   criaturas.empezar();
+  v.efectos.censar(estado.enemigos);
   for (const e of estado.enemigos) if (ver(e.x, e.y)) dibujarEnemigo(criaturas, frente, estado, e, v);
+  for (const e of v.efectos.lista) if (e.clase === 'muerte' && ver(e.datos.x, e.datos.y)) dibujarCaida(criaturas, frente, e);
   if (estado.piedra && !estado.piedra.rota) dibujarPiedra(frente, estado.piedra, reloj);
   if (estado.portal) dibujarPortal(frente, estado.portal, reloj);
   for (const l of estado.lagrimas ?? []) if (!l.tomada && ver(l.x, l.y)) dibujarLagrima(frente, l, reloj);
@@ -72,7 +75,7 @@ export function dibujar(capas, estado, v) {
   criaturas.terminar();
   for (const b of estado.bolsas) if (ver(b.x, b.y)) dibujarBolsa(frente, b, reloj);
   for (const c of visibles) dibujarMedidores(frente, c);
-  for (const e of v.efectos.lista) EFECTOS[e.clase](frente, e.datos, e.edad / e.dura);
+  for (const e of v.efectos.lista) if (e.edad >= 0) EFECTOS[e.clase](e.clase === 'quemadura' ? bajo : frente, e.datos, e.edad / e.dura, destellos);
   if (estado.fase === 'dia') dibujarAmenaza(frente, estado, reloj);
   if (estado.heroe) dibujarSimbolos(frente, estado, v);
   if (v.elegida) dibujarSeleccion(frente, estado, v.elegida);
@@ -109,29 +112,79 @@ function dibujarLuces(grupo, estado, visibles, { oscuridad, reloj }) {
   }
 }
 
+const TAM_ENEMIGO = 1.1;
+const SEGUNDOS_GOLPE = 1; // cada cuánto pega un enemigo: al pegar, se abalanza
+
 function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos }) {
   if (e.tipo === 'dragon') return dibujarDragon(criaturas, frente, estado, e, { mezcla, reloj, efectos });
-  const { r, ojos, mirada, pintar } = CRIATURAS[e.tipo];
-  const x = medio(e.antesX + (e.x - e.antesX) * mezcla);
-  const y = medio(e.antesY + (e.y - e.antesY) * mezcla);
-  const camina = Math.hypot(e.x - e.antesX, e.y - e.antesY) > 0.002;
-  const lado = efectos.mirarA(e.id, camina ? e.x - e.antesX : 0, Math.sign(estado.nucleo.x - e.x) || 1);
-  const f = camina ? Math.floor(reloj * (e.tipo === 'rapido' ? 13 : 7) + e.id) % 4 : 0;
-  criaturas.criatura(`c-${e.tipo}-${f}`, (c) => pintar(c, f), x, y, lado);
-  dibujarOjos(frente, x + mirada[0] * lado, y + mirada[1], e.tipo === 'ella' ? (e.cargaHasta ? 8 : 4.5) : e.tipo === 'jefe' ? 3.4 : 1.9, ojos);
-  const alto = y - r * 2;
+  const { r, ojos, mirada, pintar, zancada } = CRIATURAS[e.tipo];
+  const [cx, cy] = [e.antesX + (e.x - e.antesX) * mezcla, e.antesY + (e.y - e.antesY) * mezcla];
+  const yo = efectos.cuerpo(e, cx, cy);
+  // El paso sale de lo que de verdad avanzó: los pies no patinan ni cuando se frena ni cuando el juego va rápido.
+  const avance = Math.hypot(cx - yo.x, cy - yo.y);
+  if (avance < 2) yo.paso = (yo.paso + (avance / zancada) * CUADROS) % CUADROS;
+  yo.quieto = avance > 0.0004 ? 0 : yo.quieto + 1;
+  const camina = yo.quieto < 5;
+  const lado = efectos.mirarA(e.id, camina ? cx - yo.x : 0, Math.sign(estado.nucleo.x - e.x) || 1);
+  if (e.vida < yo.vida - e.vidaMax * 0.012) yo.golpe = 0;
+  Object.assign(yo, { x: cx, y: cy, vida: e.vida });
+  const f = camina ? Math.floor(yo.paso) : 0;
+  // Gestos: brota del suelo al nacer, se aplasta y se enciende cuando le pegan, respira si está quieto y se abalanza al pegar.
+  const nace = Math.min(1, yo.nace / 0.5);
+  const dolor = Math.max(0, 1 - yo.golpe / 0.24);
+  const ataque = camina ? 0 : Math.sin(Math.max(0, Math.min(1, (SEGUNDOS_GOLPE - (e.golpeEn - estado.tiempo)) / 0.3)) * Math.PI);
+  const respira = camina ? 0 : Math.sin(reloj * 3 + e.id) * 0.025;
+  const helado = e.frenadoHasta > estado.tiempo;
+  const gesto = {
+    sx: 1 + dolor * 0.16 - respira * 0.6, sy: (1 - dolor * 0.14 + respira) * (0.25 + 0.75 * nace * (2 - nace)),
+    alfa: nace, blanco: yo.golpe < 0.07, tinte: helado ? 0xa9dcff : null, vuelco: lado * ataque * 0.16,
+  };
+  const x = medio(cx) + lado * ataque * 8;
+  const y = medio(cy);
+  const tam = CRIATURAS[e.tipo].tam ?? TAM_ENEMIGO;
+  criaturas.criatura(`c-${e.tipo}-${f}`, (c) => pintar(c, f), x, y, lado, tam, gesto);
+  if (nace > 0.6) dibujarOjos(frente, x + mirada[0] * lado * tam, y + mirada[1] * tam * gesto.sy, e.tipo === 'ella' ? (e.cargaHasta ? 8 : 4.5) : e.tipo === 'jefe' ? 3.4 : 1.9, ojos);
+  if (nace < 1) { // la tierra se abre donde sale
+    frente.fillStyle(0x0a0710, 0.6 * (1 - nace)).fillEllipse(x, y + 12, r * 2.6, r);
+    for (let i = 0; i < 5; i++) { const [px, py] = hacia(x, y + 10, -0.4 - i * 0.6, r * (0.6 + nace * 1.4)); frente.fillStyle(0x3a2c22, 1 - nace).fillCircle(px, py + nace * nace * 14, 2.6); }
+  }
+  const alto = y - r * 2 * tam;
   if (e.quietoHasta > estado.tiempo && e.nido) {
     const salto = Math.sin(reloj * 14) * 2;
     figura(frente, COLOR.mal, [x - 3, alto - 18 + salto], [x + 3, alto - 18 + salto], [x + 1.5, alto - 7 + salto], [x - 1.5, alto - 7 + salto]);
     frente.fillCircle(x, alto - 3 + salto, 2);
   }
-  if (e.frenadoHasta > estado.tiempo) frente.lineStyle(2, COLOR.hielo, 0.8).strokeEllipse(x, y + 11, r * 2.2, r * 0.9);
+  if (helado) {
+    frente.lineStyle(2, COLOR.hielo, 0.8).strokeEllipse(x, y + 11, r * 2.2, r * 0.9);
+    for (let i = 0; i < 3; i++) { const [px, py] = hacia(x, y + 11, reloj * 1.4 + i * 2.1, r * 1.1); frente.fillStyle(0xe4f9ff, 0.9).fillRect(px - 1.5, py * 0.45 + (y + 11) * 0.55 - 1.5, 3, 3); }
+  }
   if (e.marcaHasta > estado.tiempo) {
     frente.fillStyle(0x2c0a3c, 0.85).fillEllipse(x, alto - 11, 17, 9).fillStyle(0xf7c4ff).fillEllipse(x, alto - 11, 13, 6);
     frente.fillStyle(0x7b2b9c).fillCircle(x, alto - 11, 2.6);
   }
-  if (e.veneno) frente.fillStyle(0xe2579f).fillCircle(x + r, y - r, 3);
+  if (e.veneno) for (let i = 0; i < 3; i++) { const k = (reloj * 0.9 + i / 3) % 1; frente.fillStyle(0xe2579f, 0.9 * (1 - k)).fillCircle(x + Math.sin(i * 2.4 + reloj) * r * 0.7, y - r - k * 16, 2.6 * (1 - k * 0.5)); }
   if (e.vida < e.vidaMax) barra(frente, x, alto - 4, r * 1.6 + 6, e.vida / e.vidaMax, COLOR.mal);
+}
+
+/** El que cae: un fogonazo, se desploma y se deshace en humo negro con alguna brasa. */
+function dibujarCaida(criaturas, frente, { datos: d, edad, dura }) {
+  const t = edad / dura;
+  const criatura = CRIATURAS[d.que];
+  if (!criatura || d.que === 'dragon') return;
+  const [x, y] = [medio(d.x), medio(d.y)];
+  const cae = Math.min(1, t / 0.55);
+  if (cae < 1) criaturas.criatura(`c-${d.que}-${d.f ?? 0}`, (c) => criatura.pintar(c, d.f ?? 0), x, y, d.lado ?? 1, criatura.tam ?? TAM_ENEMIGO, {
+    sx: 1 + cae * 0.35, sy: 1 - cae * cae * 0.8, alfa: 1 - cae * cae, blanco: t < 0.1, tinte: 0x6a5a78, vuelco: -(d.lado ?? 1) * cae * 0.5,
+  });
+  const r = criatura.r;
+  for (let i = 0; i < 6; i++) { // humo que sube y se abre
+    const [px, py] = hacia(x, y - r * 0.5, i * 1.05 + d.x * 3, r * (0.3 + t * 0.9));
+    frente.fillStyle(0x120c18, 0.5 * (1 - t)).fillCircle(px, py - t * (18 + (i % 3) * 9), r * (0.35 + t * 0.5));
+  }
+  for (let i = 0; i < 5; i++) { // brasas que saltan y caen
+    const [vx, sube] = [Math.cos(i * 1.9 + d.y * 5) * (16 + i * 5), 34 + (i % 2) * 16];
+    frente.fillStyle(i % 2 ? criatura.color : COLOR.brasa, 1 - t).fillCircle(x + vx * t, y - 8 - sube * t + sube * 1.5 * t * t, 2.6 * (1 - t * 0.6));
+  }
 }
 
 function dibujarDragon(criaturas, frente, estado, e, { mezcla, reloj, efectos }) {
@@ -141,7 +194,7 @@ function dibujarDragon(criaturas, frente, estado, e, { mezcla, reloj, efectos })
   const y = aire?.y ?? medio(e.antesY + (e.y - e.antesY) * mezcla);
   const pose = e.dormida ? 'duerme' : e.carga ? 'carga' : 'paso';
   const lado = efectos.mirarA(e.id, e.dormida ? 1 : estado.heroe.x - e.x);
-  const f = Math.floor(reloj * (e.dormida ? 1 : 6)) % (e.dormida ? 2 : 4);
+  const f = Math.floor(reloj * (e.dormida ? 2 : 12)) % (e.dormida ? 4 : CUADROS);
   const alto = aire?.alto ?? 0;
   criaturas.criatura(`c-dragon-${pose}-${f}`, (c) => pintar(c, f, pose), x, y - alto, lado, tam);
   if (e.dormida) return;
@@ -184,19 +237,47 @@ const va = (d, t, arco = 0) => [medio(d.x + (d.ax - d.x) * t), medio(d.y + (d.ay
 const tramo = (g, a, b, ancho, color, claro, alfa) => { g.lineStyle(ancho * 2.6, color, 0.3 * alfa).lineBetween(...a, ...b); g.lineStyle(ancho, claro, alfa).lineBetween(...a, ...b); };
 const desde = (d, alto = 12) => [medio(d.x), medio(d.y) - alto];
 const hasta = (d) => [medio(d.ax), medio(d.ay)];
+/** Resplandor redondo en la capa que suma luz. */
+const halo = (luz, x, y, r, color, alfa) => { luz.fillStyle(color, alfa * 0.3).fillCircle(x, y, r); luz.fillStyle(color, alfa * 0.5).fillCircle(x, y, r * 0.55); };
+/** Esquirlas que saltan de un golpe: `k` va de 0 a 1. */
+function esquirlas(g, x, y, k, color, n = 6, largo = 12, giro = 0) {
+  for (let i = 0; i < n; i++) {
+    const a = i * (6.283 / n) + giro + (i % 2) * 0.3;
+    g.lineStyle(2.2 * (1 - k) + 0.4, color, 1 - k).lineBetween(...hacia(x, y, a, largo * k * 0.7 + 2), ...hacia(x, y, a, largo * (0.45 + k) + 2));
+  }
+}
+/** Fogonazo en la boca de la torre: dura el primer tercio del disparo. */
+function fogonazo(luz, d, t, color, alto = 12, largo = 16) {
+  if (t > 0.3) return;
+  const k = 1 - t / 0.3;
+  const a = Math.atan2(d.ay - d.y, d.ax - d.x);
+  const [x, y] = hacia(medio(d.x), medio(d.y) - alto, a, 15);
+  halo(luz, x, y, 13 * k + 4, color, k);
+  luz.fillStyle(0xfff6dd, k).fillTriangle(...hacia(x, y, a + 1.57, 4.5 * k), ...hacia(x, y, a - 1.57, 4.5 * k), ...hacia(x, y, a, largo * k + 4));
+}
+/** Lo que deja atrás algo que vuela: puntos cada vez más chicos y más apagados. */
+function estela(g, d, t, arco, color, grosor, pasos = 5, atraso = 0.06) {
+  for (let i = pasos; i >= 1; i--) g.fillStyle(color, 0.5 * (1 - i / (pasos + 1))).fillCircle(...va(d, Math.max(0, t - i * atraso), arco), grosor * (1 - i / (pasos + 2)));
+}
 /** Una explosión en cada punto, una detrás de otra. */
-function enCadena(g, d, t, pintarViaje) {
+function enCadena(g, d, t, luz, pintarViaje) {
   const n = d.puntos.length;
   d.puntos.forEach((p, i) => {
     const mio = t * (n + 1) - i * 0.8;
     const antes = d.puntos[i - 1] ?? d;
     if (mio > 0 && mio < 1) pintarViaje(antes, p, mio);
-    else if (mio >= 1 && mio < 2.4) EFECTOS.explosion(g, { ...p, radio: d.radio }, (mio - 1) / 1.4);
+    else if (mio >= 1 && mio < 2.4) EFECTOS.explosion(g, { ...p, radio: d.radio }, (mio - 1) / 1.4, luz);
   });
 }
 
 const EFECTOS = {
-  bala(g, d, t) { const [x, y] = va(d, t); g.lineStyle(2.2, 0xffe9a0).lineBetween(x, y, ...hacia(x, y, Math.atan2(d.ay - d.y, d.ax - d.x), 8)); },
+  bala(g, d, t, luz) {
+    fogonazo(luz, d, t, 0xffd27a, 12, 12);
+    const viaje = Math.min(1, t / 0.6);
+    const a = Math.atan2(d.ay - d.y, d.ax - d.x);
+    if (viaje < 1) { const [x, y] = va(d, viaje); tramo(g, hacia(x, y, a, -12), [x, y], 2.2, 0xffb45e, 0xfff3c4, 1); halo(luz, x, y, 6, 0xffd27a, 0.8); }
+    else esquirlas(g, ...hasta(d), (t - 0.6) / 0.4, 0xffe9a0, 4, 8, a);
+  },
   tajo(g, d, t) { for (const k of [0, 2.1, 4.2]) g.lineStyle(4 * (1 - t) + 1, 0xdbe8f5, 0.8 * (1 - t)).beginPath().arc(medio(d.x), medio(d.y), d.radio * T * (0.75 + t * 0.2), k + t * 3, k + t * 3 + 1.1).strokePath(); },
   viento(g, d, t) {
     for (let i = 0; i < 9; i++) for (const k of [0, 0.25]) {
@@ -205,84 +286,162 @@ const EFECTOS = {
     }
   },
   campana(g, d, t) { for (const k of [0, 0.18, 0.36]) { const f = (t - k) / (1 - k); if (f > 0) g.lineStyle(5 * (1 - f) + 0.6, 0xf3d49a, 0.8 * (1 - f)).strokeCircle(medio(d.x), medio(d.y), d.radio * T * f); } },
-  rebote: (g, d, t) => enCadena(g, d, t, (a, b, f) => { const [x, y] = va({ x: a.x, y: a.y, ax: b.x, ay: b.y }, f, 26); g.fillStyle(0x20262a).fillCircle(x, y, 7).fillStyle(0x9ca6ab).fillCircle(x - 1, y - 1, 5); }),
-  cohetes(g, d, t) {
+  rebote: (g, d, t, luz) => enCadena(g, d, t, luz, (a, b, f) => { const v = { x: a.x, y: a.y, ax: b.x, ay: b.y }; estela(g, v, f, 26, 0x9ca6ab, 6, 4); const [x, y] = va(v, f, 26); g.fillStyle(0x20262a).fillCircle(x, y, 7).fillStyle(0x9ca6ab).fillCircle(x - 1, y - 1, 5).fillStyle(0xe1e7e8).fillCircle(x - 2.2, y - 2.2, 1.8); }),
+  cohetes(g, d, t, luz) {
     d.puntos.forEach((p, i) => {
       const mio = t * 1.9 - i * 0.12;
       if (mio <= 0) return;
-      if (mio >= 1) { if (mio < 1.5) EFECTOS.explosion(g, { ...p, radio: d.radio }, (mio - 1) * 2); return; }
+      if (mio >= 1) { if (mio < 1.5) EFECTOS.explosion(g, { ...p, radio: d.radio }, (mio - 1) * 2, luz); return; }
       const [x, y] = va({ x: d.x, y: d.y, ax: p.x, ay: p.y }, mio, 40 + (i % 3) * 18);
       const [ux, uy] = va({ x: d.x, y: d.y, ax: p.x, ay: p.y }, Math.max(0, mio - 0.14), 40 + (i % 3) * 18);
+      estela(g, { x: d.x, y: d.y, ax: p.x, ay: p.y }, mio, 40 + (i % 3) * 18, 0x8a8480, 5, 5, 0.05);
       tramo(g, [ux, uy], [x, y], 2.6, 0xff7a78, 0xffe0c0, 1);
+      halo(luz, ux, uy, 8, 0xff9d3c, 0.9);
     });
   },
   prisma(g, d, t) { ['0xff6b5e', '0xffd24a', '0x5fe08a', '0x5aa8ff'].forEach((color, i) => { const a = Math.atan2(d.ay - d.y, d.ax - d.x) + 1.57; const s = (i - 1.5) * 2.6; const [ox, oy] = [Math.cos(a) * s, Math.sin(a) * s]; g.lineStyle(2.6, Number(color), 1 - t).lineBetween(medio(d.x) + ox, medio(d.y) - 14 + oy, medio(d.ax) + ox, medio(d.ay) + oy); }); },
-  haz: (g, d, t) => tramo(g, desde(d, 16), hasta(d), 3.2, 0xf7e94e, 0xfffde0, 1 - t * 0.6),
+  haz(g, d, t, luz) { tramo(g, desde(d, 16), hasta(d), 3.2, 0xf7e94e, 0xfffde0, 1 - t * 0.6); luz.lineStyle(9, 0xf7e94e, 0.3 * (1 - t)).lineBetween(...desde(d, 16), ...hasta(d)); halo(luz, ...hasta(d), 9 + t * 5, 0xfffde0, 1 - t); esquirlas(g, ...hasta(d), t, 0xfffde0, 4, 7, d.ax); },
   arpon(g, d, t) { const f = t < 0.4 ? t / 0.4 : 1 - (t - 0.4) / 0.6; const p = va(d, f); g.lineStyle(2, 0xb09c78).lineBetween(...desde(d), ...p); const a = Math.atan2(d.ay - d.y, d.ax - d.x); figura(g, 0xdbe8f5, hacia(...p, a, 10), hacia(...p, a + 2.4, 8), hacia(...p, a - 2.4, 8)); },
   filo(g, d, t) { const [x, y] = hasta(d); const k = Math.min(1, t * 2.4); tramo(g, [x - 16, y - 20], [x - 16 + 32 * k, y - 20 + 34 * k], 3.4 * (1 - t) + 0.6, 0xdb4230, 0xffffff, 1 - t); },
   cuervo(g, d, t) { const [x, y] = va(d, t, 22); const ala = Math.sin(t * 26) * 5; figura(g, 0x120822, [x - 9, y - ala], [x, y + 3], [x + 9, y - ala], [x, y - 2]); g.fillStyle(0xffd76a).fillCircle(x + 1, y, 1.2); },
   drena(g, d, t) { tramo(g, desde(d), hasta(d), 2, 0xb3214a, 0xff8fa3, 0.6 * (1 - t)); for (let i = 0; i < 4; i++) { const f = 1 - Math.min(1, t * 1.3 + i * 0.12); g.fillStyle(0xff5a7d, 0.9).fillCircle(...va(d, f), 2.8); } },
   marca(g, d, t) { const [x, y] = hasta(d); g.lineStyle(2.4, 0xf7c4ff, 1 - t).strokeCircle(x, y, 26 * (1 - t) + 8); tramo(g, desde(d, 17), [x, y], 1.4, 0xc353e6, 0xf7c4ff, 0.6 * (1 - t)); },
-  pocion(g, d, t) { const [x, y] = va(d, t, 12); g.fillStyle(0x263a06).fillCircle(x, y, 6).fillStyle(0xa8df3a).fillCircle(x, y, 4.4).fillStyle(0xefffa8).fillCircle(x - 1.4, y - 1.4, 1.5); },
-  brea(g, d, t) { const [x, y] = va(d, t, 24); g.fillStyle(0x0f0a07).fillCircle(x, y, 8).fillStyle(0xe58a1f).fillCircle(x - 1, y - 1, 3.6); },
+  pocion(g, d, t) { estela(g, d, t, 12, 0xa8df3a, 4, 4); const [x, y] = va(d, t, 12); g.fillStyle(0x263a06).fillCircle(x, y, 6).fillStyle(0xa8df3a).fillCircle(x, y, 4.4).fillStyle(0xefffa8).fillCircle(x - 1.4, y - 1.4, 1.5); },
+  brea(g, d, t) { estela(g, d, t, 24, 0x2c2119, 6, 4); const [x, y] = va(d, t, 24); g.fillStyle(0x0f0a07).fillCircle(x, y, 8).fillStyle(0xe58a1f).fillCircle(x - 1, y - 1, 3.6); },
   siembra(g, d, t) { const [x, y] = va(d, t, 16); g.fillStyle(0x20262a).fillCircle(x, y, 5.500).fillStyle(0xff4a3a).fillCircle(x, y, 2); },
   flechas(g, d, t) {
-    const x = d.x + (d.ax - d.x) * t;
-    const y = d.y + (d.ay - d.y) * t;
+    const viaje = Math.min(1, t / 0.55);
     const a = Math.atan2(d.ay - d.y, d.ax - d.x);
-    const [px, py] = hacia(medio(x), medio(y), a, 13);
-    g.lineStyle(2.5, 0xfff1cf).lineBetween(medio(x), medio(y), px, py);
+    if (viaje >= 1) return esquirlas(g, ...hasta(d), (t - 0.55) / 0.45, 0xfff1cf, 5, 9, a);
+    const [x, y] = va(d, viaje, 5);
+    g.lineStyle(3.4, 0xfff1cf, 0.22).lineBetween(...va(d, Math.max(0, viaje - 0.32), 5), x, y);
+    const [px, py] = hacia(x, y, a, 8);
+    const [qx, qy] = hacia(x, y, a, -8);
+    g.lineStyle(3, 0x2a1c10).lineBetween(qx, qy, px, py).lineStyle(1.5, 0xd9b98a).lineBetween(qx, qy, px, py);
+    figura(g, 0x20262a, hacia(px, py, a, 6.5), hacia(px, py, a + 2.4, 4.6), hacia(px, py, a - 2.4, 4.6));
+    figura(g, 0xe9eef2, hacia(px, py, a, 5), hacia(px, py, a + 2.4, 3.2), hacia(px, py, a - 2.4, 3.2));
+    for (const lado of [0.55, -0.55]) g.lineStyle(2, 0xd24a3a).lineBetween(qx, qy, ...hacia(qx, qy, a + Math.PI + lado, 5));
   },
-  canon(g, d, t) {
-    const [x, y] = [medio(d.x + (d.ax - d.x) * t), medio(d.y + (d.ay - d.y) * t)];
-    g.fillStyle(COLOR.brasa, 0.4).fillCircle(x, y, 8);
-    g.fillStyle(0x1b2022).fillCircle(x, y, 5);
+  canon(g, d, t, luz) {
+    fogonazo(luz, d, t, 0xffb45e, 14, 24);
+    const a = Math.atan2(d.ay - d.y, d.ax - d.x);
+    const boca = hacia(medio(d.x), medio(d.y) - 14, a, 17);
+    for (let i = 0; i < 3; i++) g.fillStyle(0x8a8580, 0.4 * (1 - t)).fillCircle(boca[0] + Math.cos(a + i - 1) * t * 15, boca[1] - t * 16 - i * 3, 4 + t * 9);
+    const viaje = Math.min(1, t / 0.6);
+    if (viaje >= 1) return;
+    estela(g, d, viaje, 16, 0x5a5652, 5.5, 5);
+    const [x, y] = va(d, viaje, 16);
+    halo(luz, x, y, 11, COLOR.brasa, 0.8);
+    g.fillStyle(0x0c0e10).fillCircle(x, y, 6).fillStyle(0x2c3338).fillCircle(x, y, 4.6).fillStyle(0x7d868b).fillCircle(x - 1.6, y - 1.6, 1.8);
   },
-  hielo(g, d, t) {
-    g.lineStyle(7, COLOR.hielo, 0.3 * (1 - t)).lineBetween(medio(d.x), medio(d.y) - 8, medio(d.ax), medio(d.ay));
-    g.lineStyle(2.5, 0xe4f9ff, 1 - t).lineBetween(medio(d.x), medio(d.y) - 8, medio(d.ax), medio(d.ay));
-  },
-  explosion(g, d, t) {
-    const r = d.radio * T * Math.sqrt(t);
-    g.fillStyle(COLOR.brasa, 0.45 * (1 - t)).fillCircle(medio(d.x), medio(d.y), r);
-    g.fillStyle(COLOR.claro, 0.5 * (1 - t)).fillCircle(medio(d.x), medio(d.y), r * 0.5);
-    g.lineStyle(3, 0xffe2a1, 1 - t).strokeCircle(medio(d.x), medio(d.y), r);
-  },
-  muerte(g, d, t) {
-    for (let i = 0; i < 7; i++) {
-      const [x, y] = hacia(medio(d.x), medio(d.y), i * 0.9 + d.x, 6 + 24 * t);
-      g.fillStyle(i % 2 ? CRIATURAS[d.que].color : 0x1a1418, 1 - t).fillCircle(x, y - t * 8, 5 * (1 - t));
+  hielo(g, d, t, luz) {
+    const [x0, y0] = desde(d, 8);
+    const [x1, y1] = hasta(d);
+    const a = Math.atan2(y1 - y0, x1 - x0);
+    const viaje = Math.min(1, t / 0.4);
+    const en = (k) => [x0 + (x1 - x0) * k, y0 + (y1 - y0) * k];
+    g.lineStyle(6, COLOR.hielo, 0.22 * (1 - t)).lineBetween(x0, y0, ...en(viaje));
+    if (viaje < 1) {
+      for (let i = 0; i < 3; i++) { // tres esquirlas de hielo en fila
+        const k = viaje - i * 0.14;
+        if (k <= 0) continue;
+        const [x, y] = en(k);
+        figura(g, 0x4aa9d8, hacia(x, y, a, 10 - i * 2), hacia(x, y, a + 2.5, 5.5), hacia(x, y, a + Math.PI, 4), hacia(x, y, a - 2.5, 5.5));
+        figura(g, 0xe4f9ff, hacia(x, y, a, 8 - i * 2), hacia(x, y, a + 2.5, 3.6), hacia(x, y, a + Math.PI, 2.5), hacia(x, y, a - 2.5, 3.6));
+        halo(luz, x, y, 8, COLOR.hielo, 0.6);
+      }
+      return;
+    }
+    const k = (t - 0.4) / 0.6; // la escarcha se abre en estrella donde pega
+    const r = 7 + 15 * Math.sqrt(k);
+    halo(luz, x1, y1, 18 * (1 - k) + 6, COLOR.hielo, 1 - k);
+    g.lineStyle(2.4 * (1 - k) + 0.5, 0xe4f9ff, 1 - k);
+    for (let i = 0; i < 6; i++) {
+      const b = i * 1.047 + 0.3;
+      g.lineBetween(x1, y1, ...hacia(x1, y1, b, r));
+      const [mx, my] = hacia(x1, y1, b, r * 0.6);
+      for (const lado of [0.75, -0.75]) g.lineBetween(mx, my, ...hacia(mx, my, b + lado, r * 0.32));
     }
   },
-  golpe(g, d, t) {
-    g.lineStyle(2, d.escudo ? COLOR.escudo : COLOR.mal, 1 - t).strokeRect(d.x * T + 2, d.y * T + 2, T - 4, T - 4);
+  explosion(g, d, t, luz) {
+    const [x, y] = [medio(d.x), medio(d.y)];
+    const R = d.radio * T;
+    const r = R * Math.sqrt(Math.min(1, t * 1.7));
+    if (t < 0.28) { // el fogonazo
+      const k = 1 - t / 0.28;
+      halo(luz, x, y, R * 1.35, 0xffc46b, k);
+      g.fillStyle(0xfff6dd, k).fillCircle(x, y, R * 0.42);
+    }
+    g.fillStyle(COLOR.brasa, 0.38 * (1 - t)).fillCircle(x, y, r);
+    g.lineStyle(4 * (1 - t) + 0.5, 0xffe2a1, 1 - t).strokeCircle(x, y, r);
+    for (let i = 0; i < 5; i++) { // el humo que queda
+      const k = Math.max(0, t - 0.12) / 0.88;
+      const [px, py] = hacia(x, y, i * 1.26 + d.y * 3, R * 0.42 * (0.5 + k));
+      g.fillStyle(0x2a2624, 0.42 * (1 - k)).fillCircle(px, py * 0.75 + y * 0.25 - k * 22, R * (0.2 + k * 0.3));
+    }
+    for (let i = 0; i < 8; i++) { // esquirlas que saltan y caen
+      const [vx, vy] = hacia(0, 0, i * 0.82 + d.x * 7, R * (0.75 + (i % 3) * 0.3));
+      g.fillStyle(i % 2 ? 0xffe2a1 : 0xff7a2a, 1 - t).fillCircle(x + vx * t, y + vy * t * 0.7 - 30 * t + 48 * t * t, 2.8 * (1 - t * 0.5));
+    }
   },
-  rayo(g, d, t) {
+  /** La tierra queda chamuscada un rato donde algo explotó. */
+  quemadura(g, d, t) {
+    const [x, y] = [medio(d.x), medio(d.y)];
+    const alfa = Math.min(1, (1 - t) * 3);
+    g.fillStyle(0x0b0907, 0.42 * alfa).fillEllipse(x, y + 3, d.radio * T * 1.5, d.radio * T * 1.05);
+    g.fillStyle(0x0b0907, 0.3 * alfa).fillEllipse(x + 3, y + 2, d.radio * T * 0.9, d.radio * T * 0.6);
+    if (t < 0.35) for (let i = 0; i < 4; i++) g.fillStyle(0xff8a2a, 0.8 * (1 - t / 0.35)).fillCircle(...hacia(x, y + 3, i * 1.7 + d.x, d.radio * T * 0.35), 1.6);
+  },
+  muerte() {}, // se dibuja con el cuerpo del que cae: ver dibujarCaida
+  golpe(g, d, t) {
+    const [x, y] = [medio(d.x), medio(d.y)];
+    const color = d.escudo ? COLOR.escudo : COLOR.mal;
+    if (d.escudo) g.lineStyle(3 * (1 - t) + 0.5, color, 1 - t).strokeEllipse(x, y - 6, 44 + t * 8, 50 + t * 8);
+    else g.lineStyle(2, color, (1 - t) * 0.8).strokeRect(d.x * T + 2, d.y * T + 2, T - 4, T - 4);
+    esquirlas(g, x, y - 6, t, d.escudo ? 0xd6ecff : 0xffd0a8, 5, 13, d.x + d.y);
+    for (let i = 0; i < 3; i++) g.fillStyle(0x8a8072, 0.45 * (1 - t)).fillCircle(x + (i - 1) * 11 * (0.4 + t), y + 10 - t * 9, 3 + t * 4);
+  },
+  rayo(g, d, t, luz) {
     let [px, py] = [medio(d.x), medio(d.y) - 27];
+    halo(luz, px, py, 15, 0x7fd4ff, 1 - t);
     for (const p of d.puntos) {
       const [qx, qy] = [medio(p.x), medio(p.y)];
       const largo = Math.hypot(qx - px, qy - py) || 1;
       let [ux, uy] = [px, py];
-      for (let i = 1; i <= 5; i++) {
-        const desvio = i === 5 ? 0 : Math.sin(i * 12.9 + p.x * 78.2 + Math.floor(t * 5) * 3.1) * 9;
-        const vx = px + ((qx - px) * i) / 5 - ((qy - py) / largo) * desvio;
-        const vy = py + ((qy - py) * i) / 5 + ((qx - px) / largo) * desvio;
-        g.lineStyle(6, 0x7fd4ff, 0.3 * (1 - t)).lineBetween(ux, uy, vx, vy);
+      for (let i = 1; i <= 6; i++) {
+        const desvio = i === 6 ? 0 : Math.sin(i * 12.9 + p.x * 78.2 + Math.floor(t * 6) * 3.1) * 10;
+        const vx = px + ((qx - px) * i) / 6 - ((qy - py) / largo) * desvio;
+        const vy = py + ((qy - py) * i) / 6 + ((qx - px) / largo) * desvio;
+        luz.lineStyle(11, 0x4f9dff, 0.28 * (1 - t)).lineBetween(ux, uy, vx, vy);
+        g.lineStyle(5, 0x7fd4ff, 0.45 * (1 - t)).lineBetween(ux, uy, vx, vy);
         g.lineStyle(2, 0xf2fbff, 1 - t).lineBetween(ux, uy, vx, vy);
+        // De cada quiebre sale una rama corta que no llega a nada.
+        if (i % 2 && i < 6) g.lineStyle(1.4, 0xbfe9ff, 0.8 * (1 - t)).lineBetween(vx, vy, ...hacia(vx, vy, Math.atan2(qy - py, qx - px) + (i % 4 === 1 ? 0.9 : -0.9), 12));
         [ux, uy] = [vx, vy];
       }
+      halo(luz, qx, qy, 16 * (1 - t) + 5, 0x9fe0ff, 1 - t);
+      esquirlas(g, qx, qy, t, 0xf2fbff, 5, 10, p.x * 3);
       [px, py] = [qx, qy];
     }
   },
-  fuego(g, d, t) {
-    const r = d.radio * T * (0.45 + t * 0.55);
-    g.fillStyle(COLOR.brasa, 0.2 * (1 - t)).fillCircle(medio(d.x), medio(d.y), r);
-    g.lineStyle(3, 0xffc46b, 0.7 * (1 - t)).strokeCircle(medio(d.x), medio(d.y), r);
+  fuego(g, d, t, luz) {
+    const [x, y] = [medio(d.x), medio(d.y)];
+    const r = d.radio * T * (0.35 + t * 0.65);
+    halo(luz, x, y, r, 0xff8a2a, 0.45 * (1 - t));
+    g.lineStyle(3, 0xffc46b, 0.5 * (1 - t)).strokeCircle(x, y, r);
+    for (let i = 0; i < 14; i++) { // un anillo de lenguas de fuego que se abre
+      const [px, py] = hacia(x, y, i * 0.449 + d.x, r);
+      const alto = (10 + (i % 3) * 6) * (1 - t);
+      figura(g, i % 2 ? 0xffab3d : 0xe0561c, [px - 4.5, py], [px + 4.5, py], [px + Math.sin(t * 9 + i) * 3, py - alto]);
+      if (i % 2) figura(g, 0xfff0b5, [px - 2, py], [px + 2, py], [px, py - alto * 0.5]);
+    }
   },
-  esporas(g, d, t) {
-    for (let i = 0; i < 8; i++) {
-      const [x, y] = hacia(medio(d.ax), medio(d.ay), i * 0.785 + d.ax, d.radio * T * Math.sqrt(t) * (0.4 + (i % 3) * 0.3));
-      g.fillStyle(0x9be04b, 0.45 * (1 - t)).fillCircle(x, y - t * 10, 9 * (1 - t * 0.5));
+  esporas(g, d, t, luz) {
+    const [x0, y0] = [medio(d.ax), medio(d.ay)];
+    halo(luz, x0, y0, d.radio * T * Math.sqrt(t), 0x9be04b, 0.35 * (1 - t));
+    for (let i = 0; i < 10; i++) {
+      const [x, y] = hacia(x0, y0, i * 0.63 + d.ax + t * (i % 2 ? 1.2 : -1.2), d.radio * T * Math.sqrt(t) * (0.35 + (i % 3) * 0.3));
+      g.fillStyle(i % 3 ? 0x9be04b : 0xe2579f, 0.5 * (1 - t)).fillCircle(x, y - t * 12, (8 - (i % 3) * 2) * (1 - t * 0.5));
     }
   },
   meteorito(g, d, t) {
@@ -463,6 +622,11 @@ function dibujarVistaPrevia(g, estado, { que, x, y, valida }) {
     for (const c of estado.construcciones) {
       if (CONSTRUCCIONES[c.tipo].familia !== 'muro') g.strokeCircle(medio(c.x), medio(c.y), MAPA.alcanceConstruir * T);
     }
+  }
+  // La cuadrícula aparece solo alrededor de donde vas a construir, y se pierde hacia afuera.
+  for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) {
+    const alfa = 0.24 * (1 - Math.hypot(i, j) / 4.6);
+    if (alfa > 0.01) g.lineStyle(1, 0xffe2a1, alfa).strokeRect((x + i) * T, (y + j) * T, T, T);
   }
   const color = valida ? COLOR.vida : COLOR.mal;
   g.fillStyle(color, 0.35).fillRect(x * T, y * T, T, T);

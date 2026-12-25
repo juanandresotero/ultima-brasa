@@ -187,8 +187,9 @@ export class Modelos {
     return clave;
   }
 
-  poner(clave, x, y, capa, giro = null, tam = 1, lado = 1) {
-    this.lista.push({ clave, x, y, capa, giro, tam, lado });
+  /** `gesto`: { sx, sy, alfa, blanco, tinte, vuelco } para lo que se aplasta, se enciende o se desvanece un momento. */
+  poner(clave, x, y, capa, giro = null, tam = 1, lado = 1, gesto = null) {
+    this.lista.push({ clave, x, y, capa, giro, tam, lado, gesto });
   }
 
   empezar() {
@@ -199,34 +200,40 @@ export class Modelos {
   // una, que obligaría a reordenar todo lo que hay en pantalla en cada cuadro.
   terminar() {
     this.lista.sort((a, b) => a.capa - b.capa);
-    this.lista.forEach(({ clave, x, y, giro, tam, lado }, k) => {
+    this.lista.forEach(({ clave, x, y, giro, tam, lado, gesto }, k) => {
       let imagen = this.imagenes[k];
       if (!imagen) this.grupo.add(imagen = this.imagenes[k] = this.escena.make.image({ key: clave, add: false }));
       if (imagen.texture.key !== clave) imagen.setTexture(clave);
-      imagen.setOrigin(HOJA.x / HOJA.ancho, giro === null ? HOJA.y / HOJA.alto : 0.5).setPosition(x, y).setRotation(giro ?? 0).setScale((lado * tam) / NITIDEZ, tam / NITIDEZ).setVisible(true);
+      imagen.setOrigin(HOJA.x / HOJA.ancho, giro === null ? HOJA.y / HOJA.alto : 0.5).setPosition(x, y).setRotation(giro ?? gesto?.vuelco ?? 0).setScale((lado * tam * (gesto?.sx ?? 1)) / NITIDEZ, (tam * (gesto?.sy ?? 1)) / NITIDEZ).setVisible(true);
+      if (gesto || imagen.conGesto) {
+        imagen.conGesto = Boolean(gesto);
+        imagen.setAlpha(gesto?.alfa ?? 1).setTint(gesto?.blanco ? 0xffffff : gesto?.tinte ?? 0xffffff).setTintMode(gesto?.blanco ? Phaser.TintModes.FILL : Phaser.TintModes.MULTIPLY);
+      }
     });
     for (let k = this.lista.length; k < this.imagenes.length; k++) this.imagenes[k].setVisible(false);
   }
 
   /** Algo que camina. `lado`: 1 mira a la derecha, -1 a la izquierda. */
-  criatura(clave, pintar, x, y, lado, tam = 1) {
-    this.poner(this.textura(clave, pintar), x, y, y, null, tam, lado);
+  criatura(clave, pintar, x, y, lado, tam = 1, gesto = null) {
+    this.poner(this.textura(clave, pintar), x, y, y, null, tam, lado, gesto);
   }
 
-  construccion(estado, c, angulo) {
+  /** `tiro`: segundos desde su último disparo; la pieza que apunta recula y el cuerpo se sacude. */
+  construccion(estado, c, angulo, tiro = 9) {
     const receta = RECETAS[c.tipo];
     const d = rasgos(estado, c);
     const clave = `m-${c.tipo}-${d.nivel}-${CONSTRUCCIONES[c.tipo].familia === 'mina' ? d.recurso : ''}-${d.union}-${d.rango}-${d.mut}`;
     const giro = receta.giro?.(d);
     const capa = c.y; // lo de más abajo tapa a lo de atrás
-    this.poner(this.textura(clave, (x) => receta.cuerpo(x, d)), medio(c.x), medio(c.y), capa);
-    if (giro) this.poner(this.textura(`${clave}-g`, (x) => giro.pintar(x), true), medio(c.x) + (giro.x ?? 0), medio(c.y) - giro.alto, capa + 0.1, angulo);
+    const culatazo = Math.max(0, 1 - tiro / 0.2);
+    this.poner(this.textura(clave, (x) => receta.cuerpo(x, d)), medio(c.x), medio(c.y), capa, null, 1, 1, culatazo ? { sx: 1 + culatazo * 0.05, sy: 1 - culatazo * 0.06 } : null);
+    if (giro) this.poner(this.textura(`${clave}-g`, (x) => giro.pintar(x), true), medio(c.x) + (giro.x ?? 0) - Math.cos(angulo) * culatazo * 5, medio(c.y) - giro.alto - Math.sin(angulo) * culatazo * 5, capa + 0.1, angulo);
   }
 
   /** Yacimientos, ruinas y demás. \`que\`: una clave de HALLADO. */
-  hallado(que, x, y) {
+  hallado(que, x, y, vaiven = 0) {
     const sal = Math.floor(fijo(x, y, 31) * 3);
-    this.poner(this.textura(`h-${que}-${sal}`, (c) => HALLADO[que](c, sal)), medio(x), medio(y), y);
+    this.poner(this.textura(`h-${que}-${sal}`, (c) => HALLADO[que](c, sal)), medio(x), medio(y), y, null, 1, 1, vaiven ? { vuelco: vaiven } : null);
   }
 
   /** Retrato quieto para botones y paneles. */

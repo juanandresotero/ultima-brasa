@@ -10,7 +10,7 @@ import { objetivo } from '../reglas/misiones.js';
 import { colorDe, pintarSimbolo, simboloDe } from './simbolos.js';
 import { biomaEn } from '../reglas/mundo.js';
 import { BIOMA_COLOR, fijo } from './base.js';
-import { CRIATURAS, pintarZorro } from './criaturas.js';
+import { CRIATURAS, CUADROS, pintarZorro } from './criaturas.js';
 import { GRADO_COLOR } from './heroe.js';
 import { Malla, tono } from './malla.js';
 import { ADORNOS_3D, ELLA_3D, ARMAS_3D, ESCUDO_3D, HALLADO_3D, RECETAS_3D, registrar } from './modelos3d.js';
@@ -325,7 +325,7 @@ export class Ojos extends Phaser.Scene {
       vistos.add(e.id);
       const { pintar, mirada, ojos, r } = CRIATURAS[e.tipo];
       const camina = Math.hypot(e.x - e.antesX, e.y - e.antesY) > 0.002;
-      const f = camina ? Math.floor(reloj * (e.tipo === 'rapido' ? 13 : 7) + e.id) % 4 : 0;
+      const f = camina ? Math.floor(reloj * (e.tipo === 'rapido' ? 26 : 14) + e.id) % CUADROS : 0;
       let b = this.bichos.get(e.id);
       if (!b) {
         b = { cuerpo: w.addBillboard(0, 0, 0, this.criatura(`c-${e.tipo}-0`, (c) => pintar(c, 0))).setSize(HOJA.ancho, HOJA.alto), ojos: w.addBillboard(0, 0, 0, 'mirada-3d').setSize(r / 38, r / 76).setTint(ojos).setLighting(false).setTransparent(), vida: w.addBillboard(0, 0, 0, '__WHITE').setLighting(false).setTint(0xff6b57), f: 0 };
@@ -359,7 +359,7 @@ export class Ojos extends Phaser.Scene {
     if (!esta) return;
     const [x, z] = pos(m);
     const pose = Math.hypot(m.x - m.antesX, m.y - m.antesY) > 0.008 ? 'paso' : 'sentado';
-    const f = Math.floor(reloj * (pose === 'paso' ? 12 : 3)) % 4;
+    const f = Math.floor(reloj * (pose === 'paso' ? 24 : 6)) % CUADROS;
     this.zorro.setTexture(this.criatura(`c-zorro-${m.pelaje ?? ''}-${pose}-${f}`, (c) => pintarZorro(c, f, pose, m.pelaje))).setPosition(x, -HOJA.bajo * 0.9, z);
     this.luzZorro.setPosition(x, 0.6, z);
   }

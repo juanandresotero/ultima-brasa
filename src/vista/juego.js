@@ -106,6 +106,7 @@ class Partida extends Phaser.Scene {
       sombra: this.add.rectangle(-4000, -4000, 16000, 16000, 0x0a1330).setOrigin(0).setAlpha(0).setDepth(3.5),
       luces: this.add.group(),
       frente: this.add.graphics().setDepth(7),
+      destellos: this.add.graphics().setDepth(7.05).setBlendMode(Phaser.BlendModes.ADD), // fogonazos y resplandores: suman luz
       oscuridad: new Oscuridad(this),
     };
     this.capas.ambiente = new Ambiente(this);
@@ -678,7 +679,7 @@ class Partida extends Phaser.Scene {
     this.capas.sombra.setAlpha(this.oscuridad * 0.55);
     this.capas.oscuridad.avanzar(this.estado, segundos);
     this.suelo.mostrar({ x0, y0, x1, y1 });
-    this.suelo.brillar(tiempo / 1000, ver);
+    this.suelo.animar(tiempo / 1000, ver, this.cameras.main.zoom < 0.62);
     this.capas.ambiente.avanzar(this.estado, segundos, ver);
     this.minimapa.avanzar(segundos, w);
     dibujar(this.capas, this.estado, {

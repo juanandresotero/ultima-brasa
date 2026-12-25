@@ -1,7 +1,7 @@
 const DURACION = {
-  flechas: 0.12, canon: 0.16, hielo: 0.22, rayo: 0.2, fuego: 0.3, esporas: 0.55,
-  bala: 0.09, tajo: 0.25, viento: 0.45, campana: 0.9, rebote: 0.6, cohetes: 0.55, prisma: 0.22, haz: 0.1, arpon: 0.35, filo: 0.25, cuervo: 0.35, drena: 0.35, marca: 0.4, pocion: 0.25, brea: 0.35, siembra: 0.4,
-  explosion: 0.35, muerte: 0.4, golpe: 0.18, nivel: 1.2, destruida: 0.6,
+  flechas: 0.26, canon: 0.3, hielo: 0.42, rayo: 0.24, fuego: 0.4, esporas: 0.6,
+  bala: 0.16, tajo: 0.25, viento: 0.45, campana: 0.9, rebote: 0.6, cohetes: 0.55, prisma: 0.22, haz: 0.1, arpon: 0.35, filo: 0.25, cuervo: 0.35, drena: 0.35, marca: 0.4, pocion: 0.25, brea: 0.35, siembra: 0.4,
+  explosion: 0.5, quemadura: 5, muerte: 0.7, golpe: 0.18, nivel: 1.2, destruida: 0.6,
   despertar: 1.4, hallazgo: 1.6, hoguera: 2.5, agotada: 1, meteorito: 1.1, regreso: 1.6, recogido: 0.9,
   espada: 0.16, poder: 0.6, heroeCae: 1.3, heroeLibre: 1.8, heroeVuelve: 1.2,
   poderNuevo: 1.6, portal: 2.5, portalCruzado: 2, viaje: 1, lagrima: 1.5, cofre: 1, guardia: 1.2, ellaDespierta: 1.8, ellaLlama: 1, ellaMira: 0.6,
@@ -21,6 +21,27 @@ export class Efectos {
     this.lista = [];
     this.apuntado = new Map(); // id de torre -> ángulo
     this.lados = new Map(); // id de criatura -> 1 si mira a la derecha, -1 a la izquierda
+    this.cuerpos = new Map(); // id de criatura -> lo que recuerda entre cuadros para moverse seguido
+    this.tiros = new Map(); // id de torre -> segundos desde su último disparo
+    this.mayorId = Infinity; // lo que nace después de esto, brota del suelo
+  }
+
+  /** Dónde venía una criatura, en qué paso iba y cuánta vida tenía. La primera vez se anota. */
+  cuerpo(e, x, y) {
+    let c = this.cuerpos.get(e.id);
+    if (!c) this.cuerpos.set(e.id, c = { x, y, vida: e.vida, paso: (e.id * 2.37) % 8, golpe: 9, nace: e.id > this.mayorId ? 0 : 9, quieto: 0 });
+    c.sinVer = 0;
+    return c;
+  }
+
+  /** Lo que apareció desde el cuadro anterior es nuevo, aunque todavía no se vea. */
+  censar(enemigos) {
+    let mayor = this.mayorId === Infinity ? 0 : this.mayorId;
+    for (const e of enemigos) {
+      if (e.id > this.mayorId) this.cuerpo(e, e.x, e.y);
+      if (e.id > mayor) mayor = e.id;
+    }
+    this.mayorId = mayor;
   }
 
   /** Hacia dónde mira algo. Si va casi derecho hacia arriba o abajo, sigue mirando como estaba. */
@@ -33,17 +54,38 @@ export class Efectos {
     for (const e of eventos) {
       if (e.tipo === 'disparo') {
         this.apuntado.set(e.id, Math.atan2(e.ay - e.y, e.ax - e.x));
+        this.tiros.set(e.id, 0);
         this.agregar(e.que, e);
-        if (e.que === 'canon') this.agregar('explosion', { x: e.ax, y: e.ay, radio: e.radio });
-      } else if (DURACION[e.tipo]) this.agregar(e.tipo, e);
+        // La bala tarda en llegar: la explosión espera a que caiga.
+        if (e.que === 'canon') this.estallar({ x: e.ax, y: e.ay, radio: e.radio }, DURACION.canon * 0.6);
+      } else if (e.tipo === 'muerte') this.agregar('muerte', { ...e, ...this.ultimoGesto(e) });
+      else if (e.tipo === 'explosion') this.estallar(e);
+      else if (DURACION[e.tipo]) this.agregar(e.tipo, e);
     }
   }
 
-  agregar(clase, datos) {
-    if (this.lista.length < MAXIMO) this.lista.push({ clase, datos, edad: 0, dura: DURACION[clase] });
+  /** `espera`: segundos hasta que empieza a verse. */
+  agregar(clase, datos, espera = 0) {
+    if (this.lista.length < MAXIMO) this.lista.push({ clase, datos, edad: -espera, dura: DURACION[clase] });
+  }
+
+  estallar(datos, espera = 0) {
+    this.agregar('explosion', datos, espera);
+    this.agregar('quemadura', datos, espera);
+  }
+
+  /** Hacia dónde miraba y en qué pose estaba el que acaba de caer, para que caiga así. */
+  ultimoGesto({ x, y }) {
+    for (const [id, c] of this.cuerpos) if (Math.abs(c.x - x) < 0.6 && Math.abs(c.y - y) < 0.6) return { lado: this.lados.get(id) ?? 1, f: Math.floor(c.paso) };
+    return { lado: 1, f: 0 };
   }
 
   avanzar(segundos) {
+    for (const [id, c] of this.cuerpos) {
+      c.golpe += segundos; c.nace += segundos; c.sinVer += segundos;
+      if (c.sinVer > 3) this.cuerpos.delete(id);
+    }
+    for (const [id, t] of this.tiros) (t > 1 ? this.tiros.delete(id) : this.tiros.set(id, t + segundos));
     for (const e of this.lista) e.edad += segundos;
     this.lista = this.lista.filter((e) => e.edad < e.dura);
   }

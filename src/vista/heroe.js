@@ -2,7 +2,7 @@
 import { EVOLUCIONES, HEROE } from '../datos.js';
 import { atributosHeroe, evolucion } from '../reglas/heroe.js';
 import { barra, COLOR, medio } from './base.js';
-import { pintarAlas, pintarHeroe, pintarZorro } from './criaturas.js';
+import { CUADROS, pintarAlas, pintarHeroe, pintarZorro } from './criaturas.js';
 
 const KI = 0x7fd4ff;
 /** Color de cada grado de equipo, del común al de estrella. */
@@ -42,7 +42,7 @@ export function dibujarHeroe({ bichos, criaturas, frente }, estado, { mezcla, re
     const batir = h.volando ? Math.floor(reloj * 10) % 4 : -1;
     criaturas.criatura(`c-alas-${batir}`, (c) => pintarAlas(c, batir), x, y - alto - 0.1, lado, 1 + d.etapa * 0.05);
   }
-  criaturas.criatura(...modelo(h.volando ? 'vuelo' : pega ? 'golpe' : 'paso', !h.volando && !pega && camina ? Math.floor(reloj * 9) % 4 : 0), x, y - alto, lado, 1 + d.etapa * 0.05);
+  criaturas.criatura(...modelo(h.volando ? 'vuelo' : pega ? 'golpe' : 'paso', !h.volando && !pega && camina ? Math.floor(reloj * 18) % CUADROS : 0), x, y - alto, lado, 1 + d.etapa * 0.05);
   if (h.desafioHasta > estado.tiempo) frente.lineStyle(2.5, COLOR.mal, 0.85).strokeCircle(x, y - 6, 26 + Math.sin(reloj * 8) * 2);
   if (h.pasoHasta > estado.tiempo) frente.lineStyle(2.5, 0xc58bff, 0.85).strokeCircle(x, y - 6, 26);
   const arriba = y - alto - (d.etapa === 4 ? 50 : 40);
@@ -90,7 +90,7 @@ export function dibujarMascota({ criaturas, frente }, estado, { mezcla, reloj, e
     frente.lineStyle(3, COLOR.brasa, 0.45 + Math.sin(reloj * 12) * 0.25).lineBetween(x, y - 4, medio(h.x), medio(h.y) - 6);
   }
   const pose = corre ? 'paso' : 'sentado';
-  const f = Math.floor(reloj * (corre ? 12 : 3)) % 4;
+  const f = Math.floor(reloj * (corre ? 24 : 6)) % CUADROS;
   criaturas.criatura(`c-zorro-${m.pelaje ?? ''}-${pose}-${f}`, (c) => pintarZorro(c, f, pose, m.pelaje), x, y, efectos.mirarA('mascota', Math.abs(vx) > 0.004 ? vx : estado.heroe.x - m.x), anima ? 1.15 : 1);
   if (corre || anima) {
     for (let k = 0; k < 3; k++) {
