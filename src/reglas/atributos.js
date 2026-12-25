@@ -44,8 +44,10 @@ function calcular({ tipo, recurso, progreso }) {
   });
 }
 
-export function habilidadesDe(tipo, progreso) {
-  return Object.values(habilidadesTipo(tipo) ?? {}).flat().filter((h) => progreso.habilidades.includes(h.id));
+/** Lo que ya sabe hacer. De un camino, los pasos a los que llegó. */
+export function habilidadesDe(tipo, { habilidades, nivel }) {
+  return Object.values(habilidadesTipo(tipo) ?? {}).flat().filter((h) => habilidades.includes(h.id))
+    .flatMap((h) => (h.pasos ? Object.entries(h.pasos).filter(([n]) => nivel >= n).map(([, paso]) => paso) : h));
 }
 
 /** Aplica un cambio que toca a varias construcciones y suma a su vida y escudo lo que creció el máximo. */

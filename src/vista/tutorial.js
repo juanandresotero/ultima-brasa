@@ -1,5 +1,4 @@
-// El tutorial: se ofrece la primera vez y queda en el menú. Cuenta la historia, cómo moverse, qué sube de nivel y la misión.
-import { guardarPerfil, perfil } from './perfil.js';
+// El tutorial: se ofrece al empezar cada partida nueva y queda en el menú. Cuenta la historia, cómo moverse, qué sube de nivel y la misión.
 import { sonar } from './sonido.js';
 import { ESCENAS, LUZ_BASE, META } from './tutorial-escenas.js';
 
@@ -18,7 +17,7 @@ const PAGINAS = [
   ['La oscuridad', 'mirar', 'Mirar el mundo', () => `${tactil() ? 'Arrastrá para recorrer el mapa y usá dos dedos para acercar.' : 'Arrastrá con el mouse o usá las flechas para recorrer el mapa.'} El mapita de la esquina muestra hacia dónde ir. Si algo te supera, poné pausa: con el juego quieto también se construye.`],
   ['Tu base', 'base', 'Minas, torres y faroles', 'Las minas van sobre árboles, rocas, hierro o cristales y no se agotan. Con eso construís torres para defenderte y faroles para llegar más lejos.'],
   ['Tu base', 'pelea', 'Las torres pelean solas', 'Cada una tiene lo suyo: unas pegan fuerte, otras frenan o golpean a varios. Combinalas y poné muros adelante. En Expansión empezás con dos, y cada hoguera desbloquea más.'],
-  ['Crecer', 'niveles', '1. Tus construcciones', 'Ganan experiencia con el uso y suben hasta el nivel 10. En los niveles 3, 6 y 9 elegís una habilidad. También podés mejorar cada una con cristal: tocala para ver sus opciones.'],
+  ['Crecer', 'niveles', '1. Tus construcciones', 'Ganan experiencia con el uso y suben hasta el nivel 10. En el nivel 3, muchas torres eligen uno de dos caminos, y es para siempre. Mirá todos con la T antes de decidir. También podés mejorar cada una con cristal: tocala para ver sus opciones.'],
   ['Crecer', 'arbol', '2. El árbol de Mejoras', () => `Se paga con cristal y vale para toda la base. Tiene tres ramas: Luz, Recursos y Pelea. ${tactil() ? 'Se abre con el botón de abajo a la derecha' : 'Se abre con la tecla <kbd>T</kbd>'}, y el número te dice cuántas cosas ya podés subir.`],
   ['Crecer', 'heroe', '3. El héroe', 'Sube de nivel peleando y tiene cinco formas. Encuentra armas y armaduras, y aprende un poder con cada hoguera que encendés. Ascua, su guardiana, lo acompaña.'],
   ['Crecer', 'brasas', '4. Lo que queda para siempre', 'Jugando ganás brasas, aunque pierdas. En la tienda del menú comprás torres nuevas, mutaciones, reliquias y ropa que sirven en todas las partidas.'],
@@ -50,21 +49,20 @@ class Fotos {
   }
 }
 
-/** `alJugar()`: la persona terminó y quiere empezar su primera partida. */
+/** `alJugar()`: terminó el tutorial que abrió desde el menú y quiere empezar una partida. */
 export class Tutorial {
   constructor(modelos, alJugar) {
     this.fotos = new Fotos(modelos);
     this.lienzo = $('tuto-lienzo');
     this.teclas = new Set();
     const cerrar = () => this.cerrar();
-    $('tuto-si').onclick = () => this.abrir();
-    $('tuto-no').onclick = cerrar;
-    $('tuto-saltar').onclick = cerrar;
+    $('tuto-si').onclick = () => this.abrir(this.alSeguir);
+    $('tuto-no').onclick = $('tuto-saltar').onclick = () => this.salir();
     $('tuto-atras').onclick = () => this.ir(this.pagina - 1);
     $('tuto-seguir').onclick = () => {
       if (this.pagina < PAGINAS.length - 1) return this.ir(this.pagina + 1);
-      cerrar();
-      alJugar();
+      this.alSeguir ??= alJugar;
+      this.salir();
     };
     $('tuto-menu').onclick = cerrar;
     $('tuto-capitulos').onclick = (e) => { const b = e.target.closest('button'); if (b) this.ir(PAGINAS.findIndex(([capitulo]) => capitulo === b.dataset.capitulo)); };
@@ -80,22 +78,17 @@ export class Tutorial {
     return !$('tutorial').hidden;
   }
 
-  /** Lo ofrece una sola vez, y solo a quien nunca jugó. */
-  ofrecer(guardadas) {
-    if (perfil.tutorial || guardadas.length || perfil.comprados.length || perfil.record || perfil.gano) return;
+  /** Lo ofrece antes de cada partida nueva. `alSeguir()` la empieza, con tutorial o sin él. */
+  preguntar(alSeguir) {
+    this.alSeguir = alSeguir;
     $('tuto-pregunta').hidden = false;
     $('tuto-si').focus({ preventScroll: true });
   }
 
-  recordar() {
+  /** `alSeguir`: la partida que está esperando; sin ella, se abrió desde el menú. */
+  abrir(alSeguir = null) {
+    this.alSeguir = alSeguir;
     $('tuto-pregunta').hidden = true;
-    if (perfil.tutorial) return;
-    perfil.tutorial = true;
-    guardarPerfil();
-  }
-
-  abrir() {
-    this.recordar();
     $('tutorial').hidden = false;
     this.ir(0);
     cancelAnimationFrame(this.pedido);
@@ -103,11 +96,18 @@ export class Tutorial {
     this.pedido = requestAnimationFrame((ahora) => this.cuadro(ahora));
   }
 
+  /** Vuelve al menú. */
   cerrar() {
-    this.recordar();
+    $('tuto-pregunta').hidden = true;
     $('tutorial').hidden = true;
     cancelAnimationFrame(this.pedido);
     this.teclas.clear();
+  }
+
+  /** Sigue con la partida que estaba esperando, si había una. */
+  salir() {
+    this.cerrar();
+    this.alSeguir?.();
   }
 
   ir(n) {
@@ -136,11 +136,11 @@ export class Tutorial {
 
   tecla(e) {
     const tecla = e.key.toLowerCase();
-    if (!$('tuto-pregunta').hidden && tecla === 'escape') return this.cerrar();
+    if (!$('tuto-pregunta').hidden && tecla === 'escape') { e.stopPropagation(); return this.cerrar(); }
     if (!this.abierto) return;
     const practica = this.escena === ESCENAS.moverse;
     if (practica && TECLAS[tecla]) { this.teclas.add(tecla); e.preventDefault(); }
-    else if (tecla === 'escape') this.cerrar();
+    else if (tecla === 'escape') this.salir();
     else if (tecla === 'arrowright') this.ir(this.pagina + 1);
     else if (tecla === 'arrowleft') this.ir(this.pagina - 1);
     else return;

@@ -168,6 +168,12 @@ function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos, 
     frente.fillStyle(0x2c0a3c, 0.85).fillEllipse(x, alto - 11, 17, 9).fillStyle(0xf7c4ff).fillEllipse(x, alto - 11, 13, 6);
     frente.fillStyle(0x7b2b9c).fillCircle(x, alto - 11, 2.6);
   }
+  if (e.congeladoHasta > estado.tiempo) {
+    const h = r * 1.5; // un bloque de hielo alrededor
+    frente.fillStyle(0xa8e6ff, 0.45).fillPoints([{ x: x - r, y: y + r }, { x: x - r * 1.25, y: y - r * 0.2 }, { x: x - r * 0.4, y: y - h }, { x: x + r * 0.7, y: y - h * 0.85 }, { x: x + r * 1.25, y }, { x: x + r, y: y + r }], true);
+    frente.lineStyle(2, 0xeafaff, 0.95).lineBetween(x - r * 0.4, y - h, x - r * 0.1, y + r * 0.4).lineBetween(x + r * 1.25, y, x - r * 0.1, y + r * 0.4);
+  }
+  if (e.arde) for (let i = 0; i < 4; i++) { const k = (reloj * 1.6 + i / 4) % 1; frente.fillStyle(k < 0.5 ? 0xffd45e : 0xf2541f, 1 - k).fillCircle(x + Math.sin(i * 2.1 + reloj * 4) * r * 0.7, y - k * (r + 18), 4.2 * (1 - k * 0.6)); }
   if (e.veneno) for (let i = 0; i < 3; i++) { const k = (reloj * 0.9 + i / 3) % 1; frente.fillStyle(0xe2579f, 0.9 * (1 - k)).fillCircle(x + Math.sin(i * 2.4 + reloj) * r * 0.7, y - r - k * 16, 2.6 * (1 - k * 0.5)); }
   if (e.tipo === 'eterna') {
     if (e.carga) marcarLugares(frente, e.carga, estado.tiempo);
@@ -317,7 +323,7 @@ const EFECTOS = {
       halo(luz, ux, uy, 8, 0xff9d3c, 0.9);
     });
   },
-  prisma(g, d, t) { ['0xff6b5e', '0xffd24a', '0x5fe08a', '0x5aa8ff'].forEach((color, i) => { const a = Math.atan2(d.ay - d.y, d.ax - d.x) + 1.57; const s = (i - 1.5) * 2.6; const [ox, oy] = [Math.cos(a) * s, Math.sin(a) * s]; g.lineStyle(2.6, Number(color), 1 - t).lineBetween(medio(d.x) + ox, medio(d.y) - 14 + oy, medio(d.ax) + ox, medio(d.ay) + oy); }); },
+  prisma(g, d, t) { for (const p of d.costados ?? []) g.lineStyle(4, 0xffe9bd, 0.7 * (1 - t)).lineBetween(medio(d.x), medio(d.y) - 14, medio(p.x), medio(p.y)); ['0xff6b5e', '0xffd24a', '0x5fe08a', '0x5aa8ff'].forEach((color, i) => { const a = Math.atan2(d.ay - d.y, d.ax - d.x) + 1.57; const s = (i - 1.5) * 2.6; const [ox, oy] = [Math.cos(a) * s, Math.sin(a) * s]; g.lineStyle(2.6, Number(color), 1 - t).lineBetween(medio(d.x) + ox, medio(d.y) - 14 + oy, medio(d.ax) + ox, medio(d.ay) + oy); }); },
   haz(g, d, t, luz) { tramo(g, desde(d, 16), hasta(d), 3.2, 0xf7e94e, 0xfffde0, 1 - t * 0.6); luz.lineStyle(9, 0xf7e94e, 0.3 * (1 - t)).lineBetween(...desde(d, 16), ...hasta(d)); halo(luz, ...hasta(d), 9 + t * 5, 0xfffde0, 1 - t); esquirlas(g, ...hasta(d), t, 0xfffde0, 4, 7, d.ax); },
   arpon(g, d, t) { const f = t < 0.4 ? t / 0.4 : 1 - (t - 0.4) / 0.6; const p = va(d, f); g.lineStyle(2, 0xb09c78).lineBetween(...desde(d), ...p); const a = Math.atan2(d.ay - d.y, d.ax - d.x); figura(g, 0xdbe8f5, hacia(...p, a, 10), hacia(...p, a + 2.4, 8), hacia(...p, a - 2.4, 8)); },
   filo(g, d, t) { const [x, y] = hasta(d); const k = Math.min(1, t * 2.4); tramo(g, [x - 16, y - 20], [x - 16 + 32 * k, y - 20 + 34 * k], 3.4 * (1 - t) + 0.6, 0xdb4230, 0xffffff, 1 - t); },
@@ -543,6 +549,8 @@ const EFECTOS = {
   animo: anillo(COLOR.brasa, 2.2),
   oleadaPiedra: anillo(COLOR.mal, 16),
   tandaPiedra: anillo(COLOR.mal, 11),
+  comboHielo(g, d, t, luz) { esquirlas(g, medio(d.x), medio(d.y), t, 0xd8f6ff, 9, 46, d.x); anillo(0x9fe8ff, 1.8)(g, d, t, luz); },
+  comboArde: anillo(0xff7a1a, 1.6),
   mareaAviso: anillo(COLOR.mal, 9),
   mareaSale: anillo(COLOR.mal, 14),
   oleadaVencida: anillo(COLOR.brasa, 14),

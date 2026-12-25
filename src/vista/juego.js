@@ -1,6 +1,6 @@
 import { CATEGORIAS, CONSTRUCCIONES, ENEMIGOS, EXPANSION, PASO, PODERES } from '../datos.js';
 import { migrarArbol } from '../reglas/arbol.js';
-import { actualizarMejoras } from '../reglas/mejoras.js';
+import { actualizarCaminos, actualizarMejoras } from '../reglas/mejoras.js';
 import { atributos } from '../reglas/atributos.js';
 import { peligro } from '../reglas/peligro.js';
 import { activo } from '../reglas/cueva.js';
@@ -37,17 +37,6 @@ import { Suelo } from './suelo.js';
 import { anotar } from './diario.js';
 import { TACTIL, Tactil } from './tactil.js';
 import { Viaje } from './viaje.js';
-
-/** Al brasero se le sumó una habilidad en el nivel 3: en partidas de antes se puede volver a elegir. */
-function actualizarHabilidades(estado) {
-  if (estado.reglas >= 2) return;
-  for (const p of new Set(estado.construcciones.filter((c) => c.tipo === 'brasero').map((c) => c.progreso))) {
-    const quedan = p.habilidades.filter((h) => !['t-carga', 't-aceite'].includes(h));
-    if (quedan.length === p.habilidades.length) continue;
-    p.habilidades = quedan;
-    p.pendientes.push(3);
-  }
-}
 
 /**
  * Antes no había límite de almacenamiento y en las partidas viejas sobran recursos de a miles.
@@ -263,7 +252,7 @@ class Partida extends Phaser.Scene {
   usar(estado) {
     if (gano(estado)) amanecer(estado); // la cerró después de ganar
     loDeDespues(estado);
-    actualizarHabilidades(estado);
+    actualizarCaminos(estado);
     const canje = cambiarSobrante(estado);
     const porFragmentos = cambiarFragmentos(estado);
     estado.suelo ??= [];
@@ -558,7 +547,7 @@ class Partida extends Phaser.Scene {
       else if (this.enCueva && ['x', 't', 'u', 'r', 'm'].includes(tecla)) this.interfaz.avisar('En la cueva el héroe está solo');
       else if (tecla === 'x') this.alternarVenta();
       else if (tecla === 't') this.interfaz.alternarArbol();
-      else if (tecla === 'u') this.interfaz.recordatorio.aceptar() || this.interfaz.alternarArbol(true);
+      else if (tecla === 'u') this.interfaz.alternarArbol(true);
       else if (tecla === 'b') this.cambiarCamara();
       else if (tecla === 'm') this.viaje.alternar();
       else if (tecla === 'z') this.ordenar({ tipo: 'volar' });

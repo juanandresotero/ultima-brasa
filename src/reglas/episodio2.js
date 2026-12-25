@@ -1,5 +1,5 @@
 // El episodio 2, "El final de la oscuridad": cómo se llega y con qué. El mapa está en camino.js.
-import { CONSTRUCCIONES, EPISODIO2 as E, EXPERIENCIA, FINAL, habilidadesTipo, HEROE, RASGOS } from '../datos.js';
+import { CONSTRUCCIONES, EPISODIO2 as E, FINAL, habilidadesTipo, HEROE, RASGOS } from '../datos.js';
 import { recalcular } from './arbol.js';
 import { atributos } from './atributos.js';
 import { crearEstado, crearProgreso, distancia, ritmoExpansion } from './estado.js';
@@ -37,7 +37,7 @@ export function cruzarAlFinal(viejo, semilla) {
 export function empezarAlFinal(semilla, opciones) {
   const { nivel, grado, brasas, obras } = E.veterano;
   const estado = crear(semilla, opciones);
-  for (const tipo of estado.equipo) estado.progresos[tipo] = { ...crearProgreso(estado.bonos, { compartido: true, ...ritmoExpansion(tipo) }), nivel: obras, pendientes: habilidadesTipo(tipo) ? EXPERIENCIA.nivelesHabilidad.filter((n) => n <= obras) : [] };
+  for (const tipo of estado.equipo) estado.progresos[tipo] = { ...crearProgreso(estado.bonos, { compartido: true, ...ritmoExpansion(tipo) }), nivel: obras, pendientes: Object.keys(habilidadesTipo(tipo) ?? {}).map(Number).filter((n) => n <= obras) };
   estado.recursos.cristal += E.veterano.cristal;
   const piezas = Object.fromEntries(Object.keys(HEROE.piezas).map((ranura) => [ranura, { ranura, grado, rasgo: Object.keys(RASGOS[ranura])[0], ...(ranura === 'arma' && { clase: 'espada' }) }]));
   return llegar(estado, { nivel, puntos: 0, piezas, mochila: [], brasas, logros: 0, alas: false });

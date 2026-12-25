@@ -1,6 +1,8 @@
 // Todos los números ajustables del juego viven acá; los de las torres, en datos-torres.js.
+import { CAMINOS } from './datos-caminos.js';
 import { TORRES } from './datos-torres.js';
 
+export { CAMINOS, COMBINACIONES } from './datos-caminos.js';
 export { MUTACIONES, nombreTorre, PRECIO_MUTACION, textoMutacion, TORRES } from './datos-torres.js';
 
 export const PASO = 1 / 30;
@@ -128,7 +130,6 @@ export const EXPERIENCIA = {
   radioReparto: 3,
   factorMuro: 0.25,
   puntosCristal: 4,
-  nivelesHabilidad: [3, 6, 9],
 };
 
 export const MEJORAS = {
@@ -159,48 +160,6 @@ export const MEJORAS_DE = {
 
 // mult: se suma al multiplicador del atributo. suma: se suma al valor final.
 export const HABILIDADES = {
-  flechas: {
-    3: [
-      { id: 'perforante', nombre: 'Perforante', texto: 'La flecha atraviesa y pega a otro enemigo cercano.', suma: { perfora: 1 } },
-      { id: 'doble', nombre: 'Disparo doble', texto: 'Dispara a 2 enemigos a la vez.', suma: { blancos: 1 } },
-    ],
-    6: [
-      { id: 'vista', nombre: 'Vista de águila', texto: '+1,5 de alcance.', suma: { alcance: 1.5 } },
-      { id: 'manos', nombre: 'Manos veloces', texto: '+30 % de cadencia.', mult: { cadencia: 0.3 } },
-    ],
-    9: [
-      { id: 'critico', nombre: 'Golpe crítico', texto: '20 % de probabilidad de triple daño.', suma: { critico: 0.2 } },
-      { id: 'veneno', nombre: 'Veneno', texto: '5 de daño por segundo durante 3 s.', suma: { veneno: 5 } },
-    ],
-  },
-  canon: {
-    3: [
-      { id: 'onda', nombre: 'Onda expansiva', texto: '+50 % de radio.', mult: { radio: 0.5 } },
-      { id: 'polvora', nombre: 'Pólvora pesada', texto: '+40 % de daño.', mult: { danio: 0.4 } },
-    ],
-    6: [
-      { id: 'rompe', nombre: 'Rompeblindaje', texto: 'Ignora el blindaje.', suma: { rompe: 1 } },
-      { id: 'aturde', nombre: 'Estruendo', texto: 'Aturde 0,5 s. No afecta al jefe.', suma: { aturde: 0.5 } },
-    ],
-    9: [
-      { id: 'metralla', nombre: 'Metralla', texto: 'Segundo golpe con la mitad del daño.', suma: { metralla: 0.5 } },
-      { id: 'recarga', nombre: 'Recarga rápida', texto: '+50 % de cadencia.', mult: { cadencia: 0.5 } },
-    ],
-  },
-  hielo: {
-    3: [
-      { id: 'escarcha', nombre: 'Escarcha', texto: 'Frena 60 % en vez de 40 %.', suma: { freno: 0.2 } },
-      { id: 'ventisca', nombre: 'Ventisca', texto: 'Afecta a todos a 1 casilla del blanco.', suma: { radio: 1 } },
-    ],
-    6: [
-      { id: 'viento', nombre: 'Viento polar', texto: '+1,5 de alcance.', suma: { alcance: 1.5 } },
-      { id: 'invierno', nombre: 'Invierno largo', texto: 'El frenado dura 2 s más.', suma: { frenoDura: 2 } },
-    ],
-    9: [
-      { id: 'congela', nombre: 'Congelar', texto: '15 % de probabilidad de congelar 1 s. No afecta al jefe.', suma: { congela: 0.15 } },
-      { id: 'fragil', nombre: 'Frágil', texto: 'Los frenados reciben 25 % más de daño.', suma: { fragil: 0.25 } },
-    ],
-  },
   mina: {
     3: [
       { id: 'veta', nombre: 'Veta rica', texto: '+25 % de producción.', mult: { produccion: 0.25 } },
@@ -375,13 +334,10 @@ export const HABILIDADES_TORRE = {
   ],
 };
 
-// El brasero suma una propia desde el nivel 3; el resto son las comunes.
-HABILIDADES.brasero = {
-  ...HABILIDADES_TORRE,
-  3: [{ id: 'fuego-manso', nombre: 'Fuego manso', texto: 'Los monstruos lo ignoran: pasan de largo y nunca lo atacan.', suma: { ignorado: 1 } }, ...HABILIDADES_TORRE[3]],
-};
+// Las torres con camino propio eligen una sola vez, en el nivel 3.
+for (const [tipo, caminos] of Object.entries(CAMINOS)) HABILIDADES[tipo] = { 3: caminos };
 
-/** Lista de habilidades de un tipo: la propia, la de su familia (minas, muros) o la común de torres. */
+/** Entre qué se elige en cada nivel: { nivel: [opciones] }. La lista propia del tipo, la de su familia (minas, muros) o la común de torres. */
 export function habilidadesTipo(tipo) {
   const { familia, torre } = CONSTRUCCIONES[tipo];
   return HABILIDADES[tipo] ?? HABILIDADES[familia] ?? (torre ? HABILIDADES_TORRE : undefined);

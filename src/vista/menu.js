@@ -24,7 +24,7 @@ const OPCIONES = { dificultad: DIFICULTADES, tamanio: MUNDOS };
 export class Menu {
   constructor(alElegir, alBorrar, iconos) {
     this.tienda = new Tienda(iconos);
-    this.tutorial = new Tutorial(iconos.modelos, () => this.nueva('expansion'));
+    this.tutorial = new Tutorial(iconos.modelos, () => this.nueva('expansion', undefined, false));
     this.alElegir = alElegir;
     this.alBorrar = alBorrar;
     this.guardadas = [];
@@ -82,7 +82,6 @@ export class Menu {
     this.rotulos();
     this.ver('principal');
     this.portada.mostrar();
-    this.tutorial.ofrecer(guardadas);
   }
 
   resumen(e) {
@@ -188,7 +187,7 @@ export class Menu {
   }
 
   /** Va al primer lugar libre de ese modo. Si están los tres ocupados, no pisa nada: manda a elegir cuál borrar. */
-  nueva(modo, episodio) {
+  nueva(modo, episodio, preguntar = true) {
     const lugar = this.lugarLibre(modo);
     if (lugar === undefined) {
       this.ver('partidas');
@@ -196,7 +195,9 @@ export class Menu {
       return;
     }
     const digitos = $('semilla').value.replace(/\D/g, '').slice(0, 9);
-    this.alElegir({ modo, lugar, episodio, semilla: digitos ? Number(digitos) : undefined });
+    const empezar = () => this.alElegir({ modo, lugar, episodio, semilla: digitos ? Number(digitos) : undefined });
+    if (preguntar) this.tutorial.preguntar(empezar);
+    else empezar();
   }
 
   ver(cual) {

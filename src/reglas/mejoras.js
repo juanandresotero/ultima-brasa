@@ -1,5 +1,5 @@
 // Todo lo que se puede mejorar durante la partida, junto: el árbol, cada tipo de construcción y las habilidades por elegir.
-import { ARBOL, CONSTRUCCIONES, MEJORAS, RAMAS } from '../datos.js';
+import { ARBOL, CAMINOS, CONSTRUCCIONES, MEJORAS, RAMAS } from '../datos.js';
 import { alcanzables, costoNodo, estadoNodo } from './arbol.js';
 import { atributos } from './atributos.js';
 import { alcanza, costoMejora, mejorasDe, rangoMejora } from './ordenes.js';
@@ -15,11 +15,29 @@ export function tiposConstruidos(estado) {
   return [...unaPorTipo.values()].sort((a, b) => lugar(a) - lugar(b));
 }
 
+const todosLosProgresos = (estado) => [...estado.construcciones, ...Object.entries(estado.progresos).map(([tipo, progreso]) => ({ tipo, progreso }))];
+
+function recortarVida(estado) {
+  for (const c of estado.construcciones) {
+    const a = atributos(c);
+    Object.assign(c, { vida: Math.min(c.vida, a.vidaMax), escudo: Math.min(c.escudo, a.escudoMax) });
+  }
+}
+
+/** Partidas de antes de los caminos: esas torres olvidan sus habilidades sueltas y vuelven a elegir. */
+export function actualizarCaminos(estado) {
+  for (const { tipo, progreso: p } of todosLosProgresos(estado)) {
+    if (!CAMINOS[tipo]) continue;
+    p.habilidades = p.habilidades.filter((id) => CAMINOS[tipo].some((c) => c.id === id));
+    p.pendientes = p.nivel >= 3 && !p.habilidades.length ? [3] : [];
+  }
+  recortarVida(estado);
+}
+
 /** Partidas de cuando todas tenían las mismas cuatro mejoras: devuelve el cristal de las que su tipo ya no usa. */
 export function actualizarMejoras(estado) {
-  const todas = [...estado.construcciones, ...Object.entries(estado.progresos).map(([tipo, progreso]) => ({ tipo, progreso }))];
   let vuelve = 0;
-  for (const c of new Map(todas.map((o) => [o.progreso, o])).values()) {
+  for (const c of new Map(todosLosProgresos(estado).map((o) => [o.progreso, o])).values()) {
     const { mejoras } = c.progreso;
     const propias = mejorasDe(c);
     for (const atributo of Object.keys(mejoras)) {
@@ -28,10 +46,7 @@ export function actualizarMejoras(estado) {
       delete mejoras[atributo];
     }
   }
-  if (vuelve) for (const c of estado.construcciones) {
-    const a = atributos(c);
-    Object.assign(c, { vida: Math.min(c.vida, a.vidaMax), escudo: Math.min(c.escudo, a.escudoMax) });
-  }
+  if (vuelve) recortarVida(estado);
   estado.recursos.cristal += vuelve;
   return vuelve;
 }
@@ -55,7 +70,7 @@ export function disponibles(estado) {
 
 /** Lo que conviene hacer primero: una habilidad gratis, un final del árbol o, si no, lo más barato. Null si no hay nada. */
 export function sugerida(estado, { pendientes, compras, nodos } = disponibles(estado)) {
-  if (pendientes.length) return { en: 'construcciones', costo: 0, ...pendientes[0] };
+  if (pendientes.length) return { en: 'caminos', costo: 0, ...pendientes[0] };
   const opciones = [
     ...Object.values(nodos).flat().map((nodo) => ({ en: ARBOL[nodo].rama, nodo, costo: costoNodo(estado, nodo), orden: ARBOL[nodo].final ? 0 : 2 })),
     ...compras.map(({ c, atributo, costo }) => ({ en: 'construcciones', c, atributo, costo, orden: atributo === 'fuerza' ? 1 : 3 })), // si cuestan lo mismo, primero pegar más

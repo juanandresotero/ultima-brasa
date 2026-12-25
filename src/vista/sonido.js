@@ -155,6 +155,8 @@ const SONIDOS = {
   golpeNucleo() { golpe(48, 0.9); metal(98, 0.8, 0.18); soplido(0.2, 500, 60, 0.5); },
   destruida() { soplido(0.5, 900, 60, 0.7); golpe(58, 0.6); [0.12, 0.22, 0.38].forEach((e) => soplido(0.07, alAzar(1200, 2400), 300, 0.25, { espera: e })); },
   renace() { SONIDOS.golpeNucleo(); soplido(2, 100, 3500, 0.5); acorde([110, 165, 220, 262], 2.4, 0.18, 0.15); },
+  comboHielo() { [0, 0.04, 0.09, 0.15].forEach((e) => metal(alAzar(1500, 2600), 0.22, 0.09, e)); soplido(0.18, 5200, 1400, 0.35); golpe(90, 0.4); },
+  comboArde() { soplido(0.45, 300, 2600, 0.45); golpe(70, 0.3); },
   explosion() { soplido(0.5, 1400, 45, 0.8); golpe(62, 0.7); },
 
   // Criaturas
@@ -300,7 +302,7 @@ export function sonar(nombre) {
 }
 
 const EN_TODOS_LADOS = 1e6;
-const PAUSA = { golpe: 0.16, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, espada: 0.08, destruida: 0.12, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
+const PAUSA = { golpe: 0.16, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, comboHielo: 0.12, comboArde: 0.15, espada: 0.08, destruida: 0.12, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
 const LEJOS_SE_OYE = new Set(['puerta', 'raices', 'eternaEspera', 'eternaDespierta', 'despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'tandaPiedra', 'mareaAviso', 'mareaSale', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
 
 function nombrar(e, estado) {

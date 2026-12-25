@@ -26,7 +26,7 @@ function sumar(estado, c, puntos, eventos) {
     p.puntos -= paraSubir(p);
     cambiarProgreso(estado, c, () => {
       p.nivel++;
-      if (X.nivelesHabilidad.includes(p.nivel)) p.pendientes.push(p.nivel);
+      if (habilidadesTipo(c.tipo)[p.nivel]) p.pendientes.push(p.nivel);
     });
     eventos.push({ tipo: 'nivel', id: c.id, x: c.x, y: c.y, nivel: p.nivel });
   }

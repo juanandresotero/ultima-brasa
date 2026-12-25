@@ -217,14 +217,12 @@ body:has(#construir .activo, #vender.activo) #dialogo { pointer-events: none; op
 #arbol-pestanias em { font-style: normal; font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--cristal); } #arbol-pestanias .activo em { color: inherit; }
 
 /* --- Mejoras de las construcciones --- */
-#arbol[data-rama=construcciones] #arbol-ramas { display: block; }
+#arbol:is([data-rama=construcciones], [data-rama=caminos]) #arbol-ramas { display: block; }
 .tipos-obra { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
 .tipo-obra { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 4px 7px; padding: 6px 7px 7px; background: #0e131a; box-shadow: inset 0 0 0 1px var(--filo); }
 .tipo-obra > .dibujo { width: 40px; height: 40px; } .tipo-obra > b { font-size: 14px; line-height: 1.1; } .tipo-obra > div { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 #arbol .tipo-obra button { display: grid; justify-items: center; gap: 2px; padding: 5px 0 4px; } .tipo-obra svg { width: 17px; height: 17px; fill: #6d747d; } .tipo-obra small { font-size: 12px; line-height: 1; color: #8b929b; }
 #arbol .tipo-obra .alcanza { box-shadow: inset 0 0 0 1px #6fe3e180; } .tipo-obra .alcanza svg { fill: var(--cristal); } .tipo-obra .alcanza small { color: var(--hueso); } .tipo-obra .completo svg { fill: var(--brasa); }
-.por-elegir { display: grid; grid-template-columns: 50px 1.1fr; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: center; gap: 8px; margin-bottom: 9px; padding: 8px 10px; background: #2a1c10; box-shadow: inset 0 0 0 1px var(--brasa); }
-.por-elegir .dibujo { width: 50px; height: 50px; } .por-elegir b { display: block; font-size: 15px; line-height: 1.15; } .por-elegir small { font-size: 12px; line-height: 1.2; color: #c9c3b2; } #arbol .por-elegir button { align-self: stretch; padding: 6px 10px; text-align: left; }
 #arbol-pestanias button { gap: 8px; } @media (max-width: 1100px) { #arbol-pestanias button { flex-wrap: wrap; } }
 @media (max-height: 700px) { #arbol { zoom: .82; max-height: 114vh; } } @media (max-height: 470px) { #arbol { zoom: .56; width: min(1010px, 168vw); max-height: 172vh; } }
 
@@ -342,8 +340,10 @@ body.con-ojos #t-botones { position: fixed; right: max(16px, env(safe-area-inset
 .tactil #personaje { zoom: .8; grid-template-columns: 330px 1fr 290px; gap: 26px; width: 120vw; max-height: 118vh; padding: 18px 24px; overflow: hidden; } .tactil #personaje > section { overflow-y: auto; } .tactil #personaje > section:last-child { grid-column: auto; }
 .tactil #per-poderes li { padding: 3px 0; } .tactil #per-cosas { position: relative; } .tactil #per-orden { position: absolute; top: 0; right: 118px; margin: 0; } .tactil #per-mochila-titulo small, .tactil .ficha .contra { display: none; } .tactil .casillero { aspect-ratio: 1.5; } .tactil .casillero svg:not(.candado) { width: auto; height: 84%; } .tactil .ficha { padding: 8px 12px; } .tactil #per-orden button, .tactil #personaje #per-romper { padding: 5px 8px; font-size: 12px; }
 @media (orientation: portrait) and (max-width: 1000px) { .tactil #girar { position: fixed; inset: 0; z-index: 99; display: grid; place-content: center; gap: 10px; text-align: center; font-size: 34px; color: #c9c3b2; background: #04060b; } .tactil #girar b { font: 700 90px/1 var(--gotica); color: var(--brasa); } }
-/* En la cueva no hay base: quedan el héroe, el mapa y la misión. */
-body.en-cueva :is(#recursos, #nucleo, #menu, #extras) { display: none !important; } body.en-cueva #centro { grid-column: 2; grid-template-columns: auto auto; gap: 18px; } body.en-cueva #controles { grid-column: 3; } body.en-cueva #reloj { padding-right: 18px; border-right: 1px solid #ffffff2b; }
+/* En la cueva no hay base: quedan el héroe, el mapa y, en dos renglones chicos pegados arriba, la misión y qué pasa con los monstruos. */
+body.en-cueva :is(#recursos, #nucleo, #menu, #extras, #reloj, #mision em) { display: none !important; } body.en-cueva #centro { grid-column: 2; display: block; margin-top: 18px; text-align: center; } body.en-cueva #controles { grid-column: 3; }
+body.en-cueva #barra::before { height: 74px; } body.en-cueva #detalle { font-size: 13px; color: #c9c3b2; }
+body.en-cueva #guia { top: 7px; } body.en-cueva #mision { gap: 7px; padding: 0 12px; } body.en-cueva #mision b { font-size: 17px; } body.en-cueva #mision .simbolo { width: 18px; height: 18px; } body.en-cueva #consejo { margin-top: 20px; }
 /* Qué versión es: arriba a la derecha, siempre. */
 #version { position: fixed; z-index: 90; top: 0; right: max(18px, env(safe-area-inset-right)); font-size: 12px; line-height: 12px; color: #d9d3c2; text-shadow: 0 1px 2px #000, 0 0 4px #000; pointer-events: none; } #version.vieja { color: var(--brasa); } .en-menu #version { top: 12px; font-size: 16px; line-height: 1; }
 
@@ -382,3 +382,18 @@ body.premiando :is(#barra, #menu, #guia, #heroe, #minimapa, #noticias, #dialogo,
 @keyframes alarma { from { box-shadow: 0 0 10px 2px #ff2a1a80; } to { box-shadow: 0 0 34px 13px #ff2a1acc; } }
 body:is(.en-menu, .premiando, .limpio) #alarmas { display: none; }
 @media (prefers-reduced-motion: reduce) { #alarmas button { animation: none; box-shadow: 0 0 24px 8px #ff2a1a99; } }
+
+/* --- Caminos: a la izquierda tus torres; a la derecha, todo lo que puede llegar a ser la que mirás --- */
+.mapa-caminos { display: grid; grid-template-columns: 226px 1fr; gap: 18px; } .mapa-caminos > nav { display: grid; align-content: start; gap: 4px; }
+.mapa-caminos nav button { display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 9px; padding: 4px 9px; text-align: left; } .mapa-caminos nav .dibujo { width: 34px; height: 34px; }
+.mapa-caminos nav b { display: block; font-size: 14px; line-height: 1.15; } .mapa-caminos nav small { font-size: 12px; line-height: 1.1; opacity: .75; }
+#arbol .mapa-caminos nav .espera:not(.activo) { box-shadow: inset 0 0 0 1px var(--brasa); } .mapa-caminos nav .espera small { font-weight: 600; opacity: 1; color: var(--brasa); } .mapa-caminos nav .activo small { color: inherit; } .mapa-caminos .candado .dibujo { filter: grayscale(1) brightness(.5); }
+.mapa-caminos header { display: grid; grid-template-columns: 62px auto 1fr; align-items: center; gap: 14px; } .mapa-caminos header .dibujo { width: 62px; height: 62px; } #arbol .mapa-caminos h3 { font-size: 30px; } .mapa-caminos header .medidor { justify-self: end; width: 180px; }
+.mapa-caminos small { color: #c9c3b2; } .mapa-caminos nav .activo small, .mapa-caminos nav .activo b { color: inherit; } .explica { margin: 6px 0 8px; font-size: 14px; color: #c9c3b2; }
+.ruta { display: grid; grid-template-columns: 178px 1fr; gap: 16px; margin-bottom: 8px; padding: 11px 14px; background: #0e131a; box-shadow: inset 0 0 0 1px var(--filo); } .ruta > div > b { display: block; font: 600 23px/1 var(--gotica); color: var(--hueso); } .ruta small { display: block; margin-top: 3px; font-size: 13px; line-height: 1.25; }
+.ruta em { display: inline-block; margin-top: 7px; font-size: 13px; font-style: normal; color: #8b929b; } #arbol .mapa-caminos .elegir { margin-top: 8px; padding: 6px 14px; font-weight: 600; color: #22150a; background: var(--brasa); } #arbol .mapa-caminos .elegir.seguro { color: #fff; background: #a83222; }
+.ruta ol { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; padding: 0; list-style: none; } .ruta li { position: relative; padding: 0 12px 0 0; } .ruta li::before { content: ''; position: absolute; top: 13px; left: 14px; right: 0; height: 2px; background: #333c47; } .ruta li:last-child::before { display: none; }
+.ruta li i { position: relative; display: grid; place-items: center; width: 28px; height: 28px; margin-bottom: 6px; font-style: normal; font-weight: 700; color: #aeb5bd; background: #1a222c; border-radius: 50%; box-shadow: 0 0 0 2px #333c47; } .ruta li b { display: block; font-size: 15px; line-height: 1.15; }
+.ruta.mio { background: #1c130b; box-shadow: inset 0 0 0 1px var(--brasa); } .ruta.mio em { color: var(--brasa); } .ruta .listo i { color: #22150a; background: var(--brasa); box-shadow: 0 0 12px #ff9d3c80; } .ruta .listo::before { background: var(--brasa); } .ruta.perdido, .suelta.perdido { opacity: .4; }
+.niveles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; } .niveles h4 { margin: 0 0 6px; font-size: 14px; } .suelta { margin-bottom: 8px; padding: 9px 12px; background: #0e131a; box-shadow: inset 0 0 0 1px var(--filo); } .suelta b { display: block; font-size: 15px; } .suelta small { display: block; font-size: 13px; line-height: 1.25; } .suelta.mio { background: #1c130b; box-shadow: inset 0 0 0 1px var(--brasa); }
+.combina { display: grid; grid-template-columns: 40px auto 40px 1fr; align-items: center; gap: 6px; padding: 8px 14px; background: linear-gradient(90deg, #12303a, transparent); } .combina .dibujo { width: 40px; height: 40px; } .combina span { font-size: 22px; font-weight: 700; color: var(--cristal); } .combina > div { padding-left: 8px; } .combina b { font-size: 15px; color: var(--cristal); } .combina small { display: block; font-size: 13px; line-height: 1.25; } .combina.falta .dibujo:last-of-type { filter: grayscale(1) brightness(.5); }

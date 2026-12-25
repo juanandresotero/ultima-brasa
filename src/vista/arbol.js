@@ -1,6 +1,7 @@
-import { ARBOL, RAMAS, RANGOS_PARA_FINAL } from '../datos.js';
+import { ARBOL, CONSTRUCCIONES, RAMAS, RANGOS_PARA_FINAL } from '../datos.js';
 import { alcanzables, costoNodo, estadoNodo, finalDe, previoDe, rangoDe, rangosEn } from '../reglas/arbol.js';
 import { cuantasEntran, disponibles, sugerida } from '../reglas/mejoras.js';
+import { htmlCaminos, porElegir, tiposConCamino } from './caminos.js';
 import { htmlConstrucciones, textoTienda } from './mejoras.js';
 
 const $ = (id) => document.getElementById(id);
@@ -39,32 +40,45 @@ const SIMBOLOS = {
 export const simbolo = (cual) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${SIMBOLOS[cual]}"/></svg>`;
 
 const FILA_MAESTROS = 1;
+const DE_EXPANSION = ['caminos', 'construcciones']; // en Oleadas cada torre crece por su lado y se ve en su panel
 
-/** Ventana de mejoras: las construcciones y las tres ramas del árbol, cada una en su pestaña. Cada fila del árbol es un camino que termina en un final. */
+/** Ventana de mejoras: los caminos, las construcciones y las tres ramas del árbol, cada una en su pestaña. Cada fila del árbol es un camino que termina en un final. */
 export class PantallaArbol {
   constructor(partida, html) {
     this.partida = partida;
     this.html = html;
     this.rama = 'luz';
+    this.camino = { tipo: null, confirma: null };
     $('arbol').addEventListener('click', (e) => {
-      const { rama, nodo, mejorar, elegir, nivel, id } = e.target.closest('[data-rama], [data-nodo], [data-mejorar], [data-elegir]')?.dataset ?? {};
+      const { rama, nodo, mejorar, verCamino, aprender, tipo, nivel, id } = e.target.closest('[data-rama], [data-nodo], [data-mejorar], [data-ver-camino], [data-aprender]')?.dataset ?? {};
       if (rama) this.rama = rama;
       else if (nodo) partida.ordenar({ tipo: 'arbol', nodo });
       else if (mejorar) partida.ordenar({ tipo: 'mejorar', id: Number(id), atributo: mejorar });
-      else if (elegir) partida.ordenar({ tipo: 'elegir', id: Number(id), nivel: Number(nivel), habilidad: elegir });
+      else if (verCamino) this.camino = { tipo: verCamino, confirma: null };
+      else if (aprender) this.aprender(aprender, tipo, Number(nivel));
     });
+  }
+
+  /** Se elige para siempre: hay que tocar dos veces. */
+  aprender(habilidad, tipo, nivel) {
+    if (this.camino.confirma !== habilidad) { this.camino.confirma = habilidad; return; }
+    this.camino.confirma = null;
+    const una = this.partida.estado.construcciones.find((c) => c.tipo === tipo);
+    if (una) this.partida.ordenar({ tipo: 'elegir', id: una.id, nivel, habilidad });
+    else this.partida.interfaz.avisar(`Construí ${CONSTRUCCIONES[tipo].nombre} para elegir`);
   }
 
   /** Al abrir va a donde hay algo para hacer. `donde`: una pestaña en particular. */
   abrirEn(estado, donde) {
     const cuantas = this.cuantas(estado, disponibles(estado));
     this.rama = donde ?? (cuantas[this.rama] ? this.rama : sugerida(estado)?.en ?? this.rama);
-    if (this.rama === 'construcciones' && estado.modo !== 'expansion') this.rama = 'luz';
+    if (DE_EXPANSION.includes(this.rama) && estado.modo !== 'expansion') this.rama = 'luz';
+    this.camino = { tipo: porElegir(estado) ?? (estado.equipo.includes(this.camino.tipo) ? this.camino.tipo : tiposConCamino(estado)[0]), confirma: null };
   }
 
   /** Cuántas se pueden subir en cada pestaña con el cristal que hay. */
   cuantas(estado, { pendientes, compras, nodos }) {
-    return { construcciones: pendientes.length + cuantasEntran(estado, compras.map((c) => c.costo)), ...Object.fromEntries(Object.entries(nodos).map(([rama, ids]) => [rama, cuantasEntran(estado, ids.map((id) => costoNodo(estado, id)))])) };
+    return { caminos: pendientes.length, construcciones: cuantasEntran(estado, compras.map((c) => c.costo)), ...Object.fromEntries(Object.entries(nodos).map(([rama, ids]) => [rama, cuantasEntran(estado, ids.map((id) => costoNodo(estado, id)))])) };
   }
 
   actualizar(estado) {
@@ -74,11 +88,16 @@ export class PantallaArbol {
     const cuantas = this.cuantas(estado, hay);
     $('arbol').dataset.rama = rama;
     this.html('arbol-cristal', `<i class="punto cristal"></i> ${Math.floor(estado.recursos.cristal)} de cristal`);
-    const pestanias = [...(estado.modo === 'expansion' ? [['construcciones', 'Construcciones']] : []), ...Object.entries(RAMAS).map(([id, { nombre }]) => [id, nombre])];
+    const pestanias = [...(estado.modo === 'expansion' ? [['caminos', 'Caminos'], ['construcciones', 'Cristal']] : []), ...Object.entries(RAMAS).map(([id, { nombre }]) => [id, nombre])];
     this.html('arbol-pestanias', pestanias.map(([id, nombre]) =>
-      `<button data-rama="${id}" class="${id === rama ? 'activo' : ''}" aria-pressed="${id === rama}"><b>${nombre}</b>${cuantas[id] ? `<em>${cuantas[id]} para subir</em>` : `<small>${id === 'construcciones' ? '' : this.avance(estado, id)}</small>`}</button>`).join(''));
+      `<button data-rama="${id}" class="${id === rama ? 'activo' : ''}" aria-pressed="${id === rama}"><b>${nombre}</b>${cuantas[id] ? `<em>${cuantas[id]} ${id === 'caminos' ? 'para elegir' : 'para subir'}</em>` : `<small>${DE_EXPANSION.includes(id) ? '' : this.avance(estado, id)}</small>`}</button>`).join(''));
+    if (rama === 'caminos') {
+      this.html('arbol-ramas', htmlCaminos(estado, this.camino, this.partida.iconos));
+      this.html('arbol-final', '');
+      return;
+    }
     if (rama === 'construcciones') {
-      this.html('arbol-ramas', htmlConstrucciones(estado, hay, this.partida.iconos, simbolo));
+      this.html('arbol-ramas', htmlConstrucciones(estado, this.partida.iconos, simbolo));
       this.html('arbol-final', textoTienda(estado));
       return;
     }

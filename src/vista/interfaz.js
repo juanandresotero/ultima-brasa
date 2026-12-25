@@ -178,6 +178,7 @@ export class Interfaz {
     const { orden, atributo, nivel, habilidad } = boton.dataset;
     if (orden === 'solapa') this.solapa = boton.dataset.solapa;
     else if (orden === 'cerrar') this.partida.soltar();
+    else if (orden === 'caminos') this.alternarArbol(true, 'caminos');
     else this.partida.ordenar({ tipo: orden, id: this.partida.elegida, atributo, nivel: Number(nivel), habilidad });
   }
 
@@ -308,7 +309,7 @@ export class Interfaz {
       }
       else if (e.tipo === 'nivel') {
         const c = porId(estado, e.id);
-        if (c && EXPERIENCIA.nivelesHabilidad.includes(e.nivel) && this.partida.enPrimera) this.noticia(`${CONSTRUCCIONES[c.tipo].nombre}: nivel ${e.nivel}`, 'Hay una habilidad para elegir en Mejoras. Vale para todas las de su tipo.');
+        if (c && habilidadesTipo(c.tipo)?.[e.nivel] && this.partida.enPrimera) this.noticia(`${CONSTRUCCIONES[c.tipo].nombre}: nivel ${e.nivel}`, 'Hay una habilidad para elegir en Mejoras. Vale para todas las de su tipo.');
       }
     }
   }
@@ -430,7 +431,7 @@ export class Interfaz {
       document.body.classList.remove('venganza');
       this.html('fase', CUEVAS[estado.cual ?? 'dragon'].nombre);
       this.html('llamas', '');
-      this.html('detalle', amo?.sigue ? `Despertó: ${ENEMIGOS[amo.tipo].nombre}` : siguen ? `${siguen} ${siguen === 1 ? 'te sigue' : 'te siguen'}` : amo ? `${ENEMIGOS[amo.tipo].nombre} duerme al fondo` : 'La cueva quedó en silencio');
+      this.html('detalle', amo?.sigue ? `Despertó: ${ENEMIGOS[amo.tipo].nombre}` : siguen ? `${siguen} ${siguen === 1 ? 'te sigue' : 'te siguen'}` : amo ? 'Duerme al fondo' : 'La cueva quedó en silencio');
     } else if (estado.modo === 'expansion') {
       const { hogueras } = estado;
       const enemigos = estado.enemigos.filter((e) => !e.dormida);
@@ -590,7 +591,7 @@ export class Interfaz {
       this.misionVista = estado.mision;
       this.misionHasta = performance.now() + MISION_GRANDE;
     }
-    $('mision').classList.toggle('grande', performance.now() < this.misionHasta);
+    $('mision').classList.toggle('grande', !estado.huella && performance.now() < this.misionHasta);
     if (m) $('mision').dataset.tip = `${m.nombre}|${m.texto} Tocá para ver dónde es.`;
     if (m) this.html('mision', `${simboloSVG(simboloDe(estado))}<em>Misión ${estado.mision} de ${lista.length}</em><b>${m.nombre}</b><small>${m.texto}</small>`);
   }
@@ -670,7 +671,7 @@ export class Interfaz {
       a.defensa && [a.defensa, 'defensa'],
     ].filter(Boolean).map(([n, que]) => `<span><b>${n}</b>${que}</span>`).join('');
     const opcion = (orden, datos, { nombre: titulo, texto: detalle }, traba = '') => `<button class="opcion" data-orden="${orden}" ${datos} ${traba}>${titulo}<small>${detalle}</small></button>`;
-    const elegir = p.pendientes.map((n) => `<h3>Elegí una, por llegar al nivel ${n}</h3><div class="opciones-panel">${lista[n].map((h) => opcion('elegir', `data-nivel="${n}" data-habilidad="${h.id}"`, h)).join('')}</div>`).join('');
+    const elegir = p.compartido && p.pendientes.length && estado.modo === 'expansion' ? '<h3>Tiene algo para elegir</h3><p>Miralo completo antes: es para siempre.</p><button class="opcion" data-orden="caminos">Ver sus caminos</button>' : p.pendientes.map((n) => `<h3>Elegí una, por llegar al nivel ${n}</h3><div class="opciones-panel">${lista[n].map((h) => opcion('elegir', `data-nivel="${n}" data-habilidad="${h.id}"`, h)).join('')}</div>`).join('');
     const sabidas = habilidadesDe(c.tipo, p)
       .map((h) => `<div class="sabida">${h.nombre}<small>${h.texto}</small></div>`).join('');
     const mejoras = mejorasDe(c).map((k) => {

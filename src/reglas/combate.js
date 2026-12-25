@@ -1,4 +1,4 @@
-import { CONSTRUCCIONES, ENEMIGOS, EXPANSION, PIEDRA } from '../datos.js';
+import { COMBINACIONES, CONSTRUCCIONES, ENEMIGOS, EXPANSION, PIEDRA } from '../datos.js';
 import { bono } from './arbol.js';
 import { atributos } from './atributos.js';
 import { auras } from './auras.js';
@@ -19,6 +19,8 @@ const CORTA_RACHA = 1.5; // segundos sin tirar para que el molinete o el espejo 
 const TOPE_ENFOQUE = 2; // el espejo llega a triple de daño
 const TOPE_ACELERA = 3; // el molinete, a cuatro veces la cadencia
 const ANCHO_PRISMA = 0.5;
+const APERTURA = 0.38; // radianes entre los rayos del prisma abierto
+const RADIO_REVIENTA = 1.5;
 const REPARTO_COHETES = 2.2;
 const RADIO_ZARZA = 3;
 const PISA_MINA = 0.6;
@@ -54,13 +56,13 @@ function renacer(estado, nucleo, { vidaMax, escudoMax }, eventos) {
   eventos.push({ tipo: 'renace', x: nucleo.x, y: nucleo.y });
 }
 
-export function daniarEnemigo(estado, e, cantidad, eventos, { fuente, ignoraBlindaje, remata = 0, botin = 0 } = {}) {
+export function daniarEnemigo(estado, e, cantidad, eventos, { fuente, ignoraBlindaje, remata = 0, botin = 0, gemas = 0, contraJefes = 0 } = {}) {
   const { jefe, propia, desdeTorres } = ENEMIGOS[e.tipo];
   if (e.vida <= 0 || e.dormida) return;
   if (propia && fuente) cantidad *= desdeTorres; // a Ella la vence el héroe: las torres apenas ayudan
   cantidad *= propia || iluminada(estado, Math.round(e.x), Math.round(e.y)) ? 1 + bono(estado, 'claridad') : EXPANSION.oscuridad.danioRecibido;
   if (e.tipo === 'eterna' && !estado.luzBase[Math.round(e.y) * estado.lado + Math.round(e.x)]) cantidad *= ENEMIGOS.eterna.aOscuras;
-  if (jefe) cantidad *= 1 + bono(estado, 'cazajefes');
+  if (jefe) cantidad *= 1 + bono(estado, 'cazajefes') + contraJefes;
   const blindaje = ignoraBlindaje ? 0 : ENEMIGOS[e.tipo].blindaje ?? 0;
   let danio = Math.max(Math.min(1, cantidad), cantidad - blindaje);
   if (e.fragil && e.frenadoHasta > estado.tiempo) danio *= 1 + e.fragil;
@@ -72,6 +74,7 @@ export function daniarEnemigo(estado, e, cantidad, eventos, { fuente, ignoraBlin
   if (e.vida <= 0) {
     estado.bajas++;
     if (bono(estado, 'cosecha') && azar(estado) < bono(estado, 'cosecha')) estado.recursos.cristal++;
+    if (gemas && azar(estado) < gemas) estado.recursos.cristal++;
     estado.recursos.madera += botin;
     estado.recursos.piedra += botin;
     eventos.push({ tipo: 'muerte', que: e.tipo, x: e.x, y: e.y });
@@ -120,7 +123,7 @@ const PREFIERE = {
 
 /** Tirar seguido suma: al molinete le acelera la cadencia; al espejo, que además pide el mismo blanco, le sube el daño. */
 function seguirRacha(estado, c, a, blanco) {
-  const sigue = c.racha && estado.tiempo - c.racha.en < CORTA_RACHA && (!a.enfoque || c.racha.id === blanco.id);
+  const sigue = c.racha && estado.tiempo - c.racha.en < Math.max(CORTA_RACHA, 1.5 / a.cadencia) && (!a.enfoque || c.racha.id === blanco.id);
   c.racha = { id: blanco.id, n: sigue ? c.racha.n + 1 : 0, en: estado.tiempo };
   if (a.acelera) a.cadencia *= 1 + Math.min(TOPE_ACELERA, c.racha.n * a.acelera);
   if (a.enfoque) a.danio *= 1 + Math.min(TOPE_ENFOQUE, c.racha.n * a.enfoque);
@@ -130,7 +133,7 @@ function elegirBlancos(estado, c, a, tipo) {
   // En Oleadas urge lo más cercano al Núcleo; en Expansión, lo más cercano a la torre.
   const n = estado.modo === 'expansion' ? c : estado.nucleo;
   const alcance = a.alcance * (iluminada(estado, c.x, c.y) ? 1 : EXPANSION.oscuridad.alcance);
-  const preferido = PREFIERE[tipo.prefiere]?.(estado, c);
+  const preferido = PREFIERE[a.enfoque ? 'mismo' : tipo.prefiere]?.(estado, c);
   const lejania = (e) => (e.x - n.x) ** 2 + (e.y - n.y) ** 2;
   const orden = preferido ? (p, q) => preferido(p) - preferido(q) || lejania(p) - lejania(q) : (p, q) => lejania(p) - lejania(q);
   return estado.enemigos
@@ -143,6 +146,27 @@ function envenenar(estado, e, a, c) {
   e.veneno = { danio: a.veneno, hasta: estado.tiempo + DURA_VENENO, fuente: c };
 }
 
+/** El fuego sobre el ácido: prende al mojado y a los que tenga pegados. No sigue pasando de uno a otro. */
+function prender(estado, c, x, eventos) {
+  const { danio, dura, radio } = COMBINACIONES.arde;
+  x.acidoHasta = 0;
+  for (const o of estado.enemigos) if (o.vida > 0 && !o.dormida && cerca(o, x, radio)) o.arde = { danio: danio * fuerzaDe(c), hasta: estado.tiempo + dura, fuente: c };
+  eventos.push({ tipo: 'comboArde', x: x.x, y: x.y });
+}
+
+/** El cañón sobre lo congelado: lo rompe y los pedazos lastiman a los de al lado. */
+function romperHielo(estado, c, a, x, eventos) {
+  const { suma, alrededor, radio } = COMBINACIONES.estallido;
+  x.congeladoHasta = 0;
+  const opciones = { fuente: c, ignoraBlindaje: true };
+  daniarEnemigo(estado, x, a.danio * suma, eventos, opciones);
+  for (const o of estado.enemigos) if (o !== x && cerca(o, x, radio)) daniarEnemigo(estado, o, a.danio * alrededor, eventos, opciones);
+  eventos.push({ tipo: 'comboHielo', x: x.x, y: x.y });
+}
+
+/** Cuánto más fuerte que recién hecha pega una torre: lo que suma por nivel y mejoras. */
+const fuerzaDe = (c) => atributos(c).danio / CONSTRUCCIONES[c.tipo].danio;
+
 /** Un golpe de torre con todo lo que trae: frío, marca, veneno, aturdir, empujar, chupar vida. */
 function alcanzar(estado, c, a, x, danio, eventos) {
   if (a.freno) {
@@ -151,18 +175,28 @@ function alcanzar(estado, c, a, x, danio, eventos) {
     x.fragil = Math.max(vigente ? x.fragil : 0, a.fragil ?? 0);
     x.frenadoHasta = Math.max(x.frenadoHasta, estado.tiempo + (a.frenoDura || 1.5));
   }
-  if (a.congela && azar(estado) < a.congela) aturdir(estado, x, 1);
+  if (a.congela && azar(estado) < a.congela) {
+    const dura = 1 + (a.congelaDura ?? 0);
+    if (aturdir(estado, x, dura)) x.congeladoHasta = estado.tiempo + dura;
+  }
   if (a.aturde && !(x.sordoHasta > estado.tiempo)) {
     aturdir(estado, x, a.aturde);
     if (a.sordera) x.sordoHasta = estado.tiempo + a.sordera;
   }
-  const opciones = { fuente: c, ignoraBlindaje: a.rompe, remata: a.remata, botin: a.botin };
+  const opciones = { fuente: c, ignoraBlindaje: a.rompe, remata: a.remata, botin: a.botin, gemas: a.gemas, contraJefes: a.contraJefes };
+  if (c.tipo === 'flechas' && x.aturdidoHasta > estado.tiempo) danio *= 1 + COMBINACIONES.blancoFacil.suma;
   const critico = a.critico && azar(estado) < a.critico;
   const antes = x.vida;
   daniarEnemigo(estado, x, danio * (critico ? 3 : 1), eventos, opciones);
   if (a.metralla) daniarEnemigo(estado, x, danio * a.metralla, eventos, opciones);
   if (a.drena) alimentar(estado, c, (antes - Math.max(0, x.vida)) * a.drena);
   if (a.veneno) envenenar(estado, x, a, c);
+  if (a.revienta && antes > 0 && x.vida <= 0) {
+    for (const o of estado.enemigos) if (o !== x && cerca(o, x, RADIO_REVIENTA)) daniarEnemigo(estado, o, a.danio * a.revienta, eventos, { fuente: c });
+    eventos.push({ tipo: 'explosion', x: x.x, y: x.y, radio: RADIO_REVIENTA * 0.7 });
+  }
+  if (c.tipo === 'alambique') x.acidoHasta = estado.tiempo + COMBINACIONES.arde.moja;
+  if (c.tipo === 'brasero' && x.acidoHasta > estado.tiempo) prender(estado, c, x, eventos);
   if (a.marca) {
     x.marca = Math.max(x.marcaHasta > estado.tiempo ? x.marca : 0, a.marca);
     x.marcaHasta = estado.tiempo + (a.marcaDura || 2);
@@ -203,6 +237,7 @@ function estallar(estado, c, a, centro, danio, eventos) {
 const punto = ({ x, y }) => ({ x, y });
 const enUno = (estado, c, a, e, eventos) => alcanzar(estado, c, a, e, a.danio, eventos);
 const enGrupo = (estado, c, a, e, eventos) => estallar(estado, c, a, punto(e), a.danio, eventos);
+const enUnoOGrupo = (...todo) => (todo[2].radio ? enGrupo : enUno)(...todo);
 /** A todos los que tenga alrededor. */
 function enRonda(estado, c, a, e, eventos) {
   for (const x of estado.enemigos) if (cerca(x, c, a.alcance)) alcanzar(estado, c, a, x, a.danio, eventos);
@@ -215,9 +250,22 @@ const DISPAROS = {
     const otros = a.perfora ? estado.enemigos.filter((o) => o !== e && o.vida > 0 && cerca(o, e, RADIO_PERFORAR)).slice(0, a.perfora) : [];
     for (const x of [e, ...otros]) alcanzar(estado, c, a, x, a.danio, eventos);
   },
-  bala: enUno, cuervo: enUno, arpon: enUno, filo: enUno, haz: enUno, drena: enUno, marca: enUno, pocion: enUno,
-  canon: enGrupo, esporas: enGrupo,
-  hielo: (...todo) => (todo[2].radio ? enGrupo : enUno)(...todo),
+  bala: enUno, cuervo: enUno, arpon: enUno, filo: enUno, haz: enUno, drena: enUno, marca: enUno,
+  esporas: enGrupo,
+
+  canon(estado, c, a, e, eventos) {
+    const centro = punto(e);
+    const helados = c.tipo === 'canon' ? estado.enemigos.filter((x) => x.vida > 0 && x.congeladoHasta > estado.tiempo && cerca(x, centro, a.radio)).slice(0, COMBINACIONES.estallido.maximo) : [];
+    estallar(estado, c, a, centro, a.danio, eventos);
+    for (const x of helados) romperHielo(estado, c, a, x, eventos);
+    for (let i = 0; i < (a.racimo ?? 0); i++) {
+      const angulo = ((i + 0.5) / a.racimo) * Math.PI * 2;
+      const p = { x: centro.x + Math.cos(angulo) * a.radio, y: centro.y + Math.sin(angulo) * a.radio };
+      estallar(estado, c, a, p, a.danio / 2, eventos);
+      eventos.push({ tipo: 'explosion', x: p.x, y: p.y, radio: a.radio * 0.7 });
+    }
+  },
+  hielo: enUnoOGrupo, pocion: enUnoOGrupo,
   fuego: enRonda, tajo: enRonda, viento: enRonda, campana: enRonda,
 
   // El rayo salta al enemigo más a mano, perdiendo fuerza en cada salto.
@@ -254,14 +302,21 @@ const DISPAROS = {
 
   // A todos los que estén sobre la línea, hasta el final del alcance.
   prisma(estado, c, a, e, eventos) {
-    const largo = distancia(e, c) || 1;
-    const [ux, uy] = [(e.x - c.x) / largo, (e.y - c.y) / largo];
-    for (const x of estado.enemigos) {
-      const [dx, dy] = [x.x - c.x, x.y - c.y];
-      const avance = dx * ux + dy * uy;
-      if (avance > 0 && avance <= a.alcance && Math.abs(dx * uy - dy * ux) <= ANCHO_PRISMA) alcanzar(estado, c, a, x, a.danio, eventos);
+    const angulo = Math.atan2(e.y - c.y, e.x - c.x);
+    const ancho = ANCHO_PRISMA + (a.ancho ?? 0);
+    const rayos = a.abanico ?? 0;
+    const puntas = [];
+    for (let i = -rayos; i <= rayos; i++) {
+      const [ux, uy] = [Math.cos(angulo + i * APERTURA), Math.sin(angulo + i * APERTURA)];
+      for (const x of estado.enemigos) {
+        const [dx, dy] = [x.x - c.x, x.y - c.y];
+        const avance = dx * ux + dy * uy;
+        if (avance > 0 && avance <= a.alcance && Math.abs(dx * uy - dy * ux) <= ancho) alcanzar(estado, c, a, x, i ? a.danio / 2 : a.enfoque && x !== e ? a.danio / 3 : a.danio, eventos); // concentrado, a los que solo cruza les hace un tercio
+      }
+      puntas.push({ x: c.x + ux * a.alcance, y: c.y + uy * a.alcance });
     }
-    return { ax: c.x + ux * a.alcance, ay: c.y + uy * a.alcance };
+    const [medio] = puntas.splice(rayos, 1);
+    return { ax: medio.x, ay: medio.y, costados: puntas };
   },
 
   brea(estado, c, a, e) {
@@ -308,17 +363,24 @@ export function pasoSuelo(estado, dt, eventos) {
   estado.suelo = estado.suelo.filter((s) => s.hasta > estado.tiempo);
 }
 
+/** Devuelve si le hizo efecto. */
 function aturdir(estado, e, segundos) {
-  if (ENEMIGOS[e.tipo].jefe) return;
+  if (ENEMIGOS[e.tipo].jefe) return false;
   if (e.marea) { // si no, unos pocos cañones la dejan clavada para siempre
-    if (estado.tiempo < (e.firmeHasta ?? 0)) return;
-    e.firmeHasta = estado.tiempo + segundos + PIEDRA.marea.firme;
+    if (estado.tiempo < (e.despiertaHasta ?? 0)) return false;
+    e.despiertaHasta = estado.tiempo + segundos + PIEDRA.marea.firme;
   }
   e.quietoHasta = Math.max(e.quietoHasta, estado.tiempo + segundos);
+  e.aturdidoHasta = Math.max(e.aturdidoHasta ?? 0, estado.tiempo + segundos);
+  return true;
 }
 
 export function pasoVeneno(estado, dt, eventos) {
   for (const e of estado.enemigos) {
+    if (e.arde) {
+      daniarEnemigo(estado, e, e.arde.danio * dt, eventos, { fuente: e.arde.fuente, ignoraBlindaje: true });
+      if (e.arde.hasta <= estado.tiempo) e.arde = null;
+    }
     if (!e.veneno) continue;
     daniarEnemigo(estado, e, e.veneno.danio * dt, eventos, { fuente: e.veneno.fuente, ignoraBlindaje: true });
     if (e.veneno.hasta <= estado.tiempo) e.veneno = null;
