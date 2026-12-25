@@ -1,4 +1,4 @@
-import { CUEVA, ENEMIGOS, FURIA, HEROE, PODERES } from '../datos.js';
+import { CUEVA, EMBOSCADA, ENEMIGOS, FURIA, HEROE, PODERES } from '../datos.js';
 import { bono } from './arbol.js';
 import { atributos } from './atributos.js';
 import { auras, enZona } from './auras.js';
@@ -7,7 +7,7 @@ import { bloqueada, construccionEn as loQueHay, distancia, indice } from './esta
 import { daniarHeroe, vivo } from './heroe.js';
 import { iluminada } from './luz.js';
 import { crearEnemigo } from './oleadas.js';
-import { rutas, rutasHacia } from './rutas.js';
+import { rutasAlAndar, rutasHacia } from './rutas.js';
 
 /** Lo que un monstruo ve en esa casilla: hay construcciones que aprenden a pasar inadvertidas. */
 function construccionEn(estado, x, y) {
@@ -44,7 +44,7 @@ export function pasoEnemigos(estado, dt, eventos) {
     const cx = Math.round(e.x);
     const cy = Math.round(e.y);
     const cazando = e.caza && !estado.piedra.rota && vivo(estado);
-    const sig = (cazando ? rutasHacia(estado, estado.piedra) : rutas(estado))[indice(estado, cx, cy)];
+    const sig = (cazando ? rutasHacia(estado, estado.piedra) : rutasAlAndar(estado))[indice(estado, cx, cy)];
     if (sig < 0) continue;
     const destino = { x: sig % estado.lado, y: Math.floor(sig / estado.lado) };
     // Blindados, explosivos y jefe atacan lo que tengan al lado; el resto, solo lo que les corta el paso.
@@ -69,7 +69,7 @@ function perseguir(estado, e, tipo, avance, eventos) {
   const h = vivo(estado);
   if (!h || h.volando) return false;
   const d = distancia(e, h);
-  const ve = h.desafioHasta > estado.tiempo ? PODERES.desafio.radio : h.vista ?? HEROE.vista;
+  const ve = e.acosa ? EMBOSCADA.ve : h.desafioHasta > estado.tiempo ? PODERES.desafio.radio : h.vista ?? HEROE.vista;
   if (d > (estado.huella && e.sigue ? CUEVA.pierde : ve)) return e.sigue = false;
   e.sigue = true;
   if (d > CUERPO_A_CUERPO) {

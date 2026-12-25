@@ -80,7 +80,7 @@ export class Menu {
     const dificultad = DIFICULTADES[e.dificultad].nombre.toLowerCase();
     if (e.modo !== 'expansion') return `Noche ${e.noche}${e.modo === 'oleadas' ? ` de ${RITMO.noches}` : ''}, ${dificultad}.`;
     const minutos = Math.max(1, Math.round(e.tiempo / 60));
-    return `${minutos} min, ${e.hogueras.filter((h) => h.encendida).length} de ${e.hogueras.length} hogueras, mundo ${MUNDOS[e.tamanio].nombre.toLowerCase()}, ${dificultad}, semilla ${e.semilla}.`;
+    return `${e.amanecio || e.fase === 'victoria' ? 'Ganada, con sol. ' : ''}${minutos} min, ${e.hogueras.filter((h) => h.encendida).length} de ${e.hogueras.length} hogueras, mundo ${MUNDOS[e.tamanio].nombre.toLowerCase()}, ${dificultad}, semilla ${e.semilla}.`;
   }
 
   /** En la entrada va la última que jugaste; el resto está en "Mis partidas". */

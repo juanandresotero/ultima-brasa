@@ -2,7 +2,7 @@ import { pintarHeroe, pintarZorro } from './criaturas.js';
 import { comoSeVe } from './heroe.js';
 
 const ALTAS = ['farolVigia', 'estandarte']; // necesitan más cielo
-const DETALLE = 3; // puntos por pixel, para que no se vean borrosos
+const DETALLE = 2; // puntos por pixel: con más, cada subida de nivel daba un tirón
 
 /** Fotos de las construcciones y del héroe, hechas con sus propios dibujos, para usar en botones y paneles. */
 export class Iconos {

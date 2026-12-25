@@ -1,7 +1,8 @@
-// Las alas de ceniza: aparecen una sola vez por partida, entre la segunda y la tercera hoguera, y dejan volar al héroe.
+// Las alas de ceniza dejan volar al héroe. Aparecen entre la segunda y la tercera hoguera. Si no las tomó, vuelven al cruzar
+// el portal: con sus ojos los muros le cortan el paso, y ahí es cuando más sirven.
 import { HEROE as H } from '../datos.js';
 import { bloqueada, construccionEn, distancia } from './estado.js';
-import { alLado } from './final.js';
+import { alLado, cruzoPortal } from './final.js';
 import { vivo } from './heroe.js';
 import { lugarOscuro } from './misiones.js';
 
@@ -10,6 +11,11 @@ const A = H.alas;
 /** Las hace aparecer, las entrega o las pierde: si se enciende la tercera hoguera antes de tomarlas, se apagan. */
 export function pasoAlas(estado, eventos) {
   const encendidas = estado.hogueras.filter((h) => h.encendidaEn !== undefined).length;
+  if (cruzoPortal(estado) && !estado.heroe.alas && (!estado.alas || estado.alas.perdida)) {
+    estado.alas = { ...lugarOscuro(estado, A.min, A.max), tomada: false, perdida: false, vuelven: true };
+    eventos.push({ tipo: 'alas', x: estado.alas.x, y: estado.alas.y, vuelven: true });
+    return;
+  }
   if (!estado.alas) {
     if (encendidas !== A.desde) return;
     estado.alas = { ...lugarOscuro(estado, A.min, A.max), tomada: false, perdida: false };
@@ -23,7 +29,7 @@ export function pasoAlas(estado, eventos) {
     alas.tomada = true;
     h.alas = true;
     eventos.push({ tipo: 'alasTomadas', x: alas.x, y: alas.y });
-  } else if (encendidas > A.desde) {
+  } else if (encendidas > A.desde && !alas.vuelven) {
     alas.perdida = true;
     eventos.push({ tipo: 'alasPerdidas', x: alas.x, y: alas.y });
   }

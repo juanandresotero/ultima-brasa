@@ -44,7 +44,8 @@ export function aparecer(estado) {
 
 /** Cuánto más fuerte que lo normal es un enemigo: por la dificultad y, en Expansión, por cada hoguera que ya se encendió. En la cueva no: ahí se miden con el nivel del héroe. */
 export function dureza(estado, tipo) {
-  const { enemigos, crece } = DIFICULTADES[estado.dificultad];
+  const { enemigos, crece, cueva } = DIFICULTADES[estado.dificultad];
+  if (estado.huella) return enemigos * cueva;
   return enemigos * (tipo === 'ella' ? 1 : 1 + crece * avance(estado)); // Ella ya está medida para el final
 }
 

@@ -7,7 +7,10 @@ let activo = leer() !== 'no';
 let nivel = 1; // qué tan fuerte sale lo que se está fabricando, según a qué distancia pasó
 let lado = 0; // de qué parlante: -1 izquierda, 1 derecha
 let voces = 0;
-const VOCES_MAX = 40; // más que esto a la vez es ruido, y pesa
+const VOCES_MAX = 22; // más que esto a la vez es ruido, y pesa
+const VOCES_LENTO = 7; // y cuando el juego viene lento, menos: si no, el audio se atrasa y se amontona
+const CUADRO_LENTO = 60; // milisegundos entre un cuadro y otro
+let cuadroAnterior = 0;
 const ultimo = {}; // cuándo sonó por última vez cada uno
 
 function leer() {
@@ -23,7 +26,7 @@ export function alternarSonido() {
 /** El equipo de sonido, compartido con la música. Se crea recién cuando hace falta. */
 export function audio() {
   if (!ctx) {
-    ctx = new AudioContext();
+    ctx = new AudioContext({ latencyHint: 'balanced' }); // con más aire no se corta en las peleas grandes
     salida = ctx.createGain();
     salida.gain.value = 0.35;
     salida.connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
@@ -160,6 +163,7 @@ const SONIDOS = {
   muerteBlindado() { metal(alAzar(150, 190), 0.4, 0.16); garganta(82, 44, 0.5, { boca: 340, ronca: 20, fuerza: 0.4 }); },
   muerteExplosivo() { [0, 0.06, 0.13].forEach((e) => nota(alAzar(180, 330), alAzar(400, 620), 0.07, { onda: 'sine', fuerza: 0.16, espera: e })); soplido(0.25, 900, 90, 0.35); },
   muerteJefe() { garganta(95, 28, 2.4, { boca: 420, ronca: 14, fuerza: 0.9 }); golpe(40, 0.9, 1.3); soplido(1.4, 600, 40, 0.6, { espera: 1.2 }); },
+  emboscada() { garganta(64, 40, 1.1, { boca: 420, ronca: 19, fuerza: 0.5 }); garganta(alAzar(90, 120), 60, 0.7, { boca: 620, fuerza: 0.3, espera: 0.4 }); },
   suelto() { garganta(70, 105, 0.7, { boca: 380, ronca: 22, fuerza: 0.25 }); },
   despertar() { garganta(70, 38, 1.5, { boca: 360, ronca: 17, fuerza: 0.65 }); nota(95, 42, 1.3, { onda: 'sawtooth', fuerza: 0.22 }); nota(101, 47, 1.3, { onda: 'sawtooth', fuerza: 0.18 }); },
   regreso() { [0, 0.35, 0.6].forEach((e, i) => garganta(90 - i * 14, 50, 0.7, { boca: 420, fuerza: 0.2, espera: e })); soplido(1.6, 900, 150, 0.2); },
@@ -302,6 +306,9 @@ function nombrar(e, estado) {
  * para que cien flechas no sean cien ruidos. `oido`: { x, y, alcance } en casillas.
  */
 export function sonarEventos(eventos, estado, oido) {
+  const ahora = performance.now();
+  const lento = ahora - cuadroAnterior > CUADRO_LENTO;
+  cuadroAnterior = ahora;
   if (!eventos.length || !preparar()) return;
   const clases = new Map(); // nombre -> la más cercana
   for (const e of eventos) {
@@ -311,7 +318,7 @@ export function sonarEventos(eventos, estado, oido) {
   }
   for (const [nombre, { d, dx }] of clases) {
     nivel = Math.max(LEJOS_SE_OYE.has(nombre) ? 0.6 : 0, Math.min(1, 1.5 - d / oido.alcance));
-    if (nivel < 0.05) continue;
+    if (nivel < 0.05 || (lento && voces > VOCES_LENTO && !LEJOS_SE_OYE.has(nombre))) continue;
     lado = Math.max(-0.8, Math.min(0.8, dx / oido.alcance));
     if (nombre.startsWith('tiro-')) uno(nombre, TIROS[nombre.slice(5)], 0.14);
     else uno(nombre, SONIDOS[nombre], PAUSA[nombre] ?? (nombre.startsWith('muerte') ? 0.14 : 0.05));
@@ -325,7 +332,7 @@ let antes = null;
 /** Lo que suena solo: ruidos en la oscuridad, los pasos del héroe, su respiración y la alarma del Núcleo. */
 export function ambientar(segundos, estado) {
   if (!activo || !ctx || ctx.state !== 'running') return;
-  if ((proximoRuido -= segundos) < 0) {
+  if (!estado.amanecio && (proximoRuido -= segundos) < 0) {
     const cerca = Math.min(1, estado.enemigos.length / 15);
     proximoRuido = alAzar(5, 14) * (1 - cerca * 0.5);
     [nivel, lado] = [alAzar(0.35, 0.9), alAzar(-0.9, 0.9)];

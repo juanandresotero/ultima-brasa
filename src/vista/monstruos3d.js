@@ -1,0 +1,98 @@
+// Los monstruos y el zorro con volumen, para la vista con los ojos del héroe. Miran hacia +x; una casilla mide 1.
+// Cada uno son piezas sueltas que se mueven: así caminan, y cien iguales se dibujan de una sola vez.
+import { PELAJES } from '../datos.js';
+import { Malla, tono } from './malla.js';
+import { C } from './plano.js';
+
+const T = Object.fromEntries(Object.entries(C).map(([k, v]) => [k, v[1]]));
+const { sin, cos, PI, abs } = Math;
+
+/** Cuerno, garra o cola: una fila de tubos cada vez más finos. */
+const curva = (m, puntos, grosor, tinte) => { for (let i = 1; i < puntos.length; i++) m.rollo(puntos[i - 1], puntos[i], grosor * (1 - (i - 1) / (puntos.length - 1)) + 0.004, grosor * (1 - i / (puntos.length - 1)) + 0.004, tinte, tinte, 8); };
+const pierna = (largo, r, tinte, pie = tinte) => (m) => { m.rollo([0, 0.02, 0], [0, -largo + 0.05, 0], r, r * 0.75, tinte); m.caja(r * 0.6, -largo, 0, r * 3, 0.07, r * 2.2, pie); };
+// Cómo se mueve cada parte: reciben el momento del paso (en radianes) y devuelven cuánto gira.
+const vaiven = (cuanto, desfase = 0, base = 0) => (f) => base + sin(f + desfase) * cuanto;
+
+// `piezas`: [dónde va, cómo se pinta, cómo gira al andar]. `brillo`: lo que alumbra solo (ojos, brasas), pegado al cuerpo.
+// `anda`: cuánto sube, se hamaca y se inclina el cuerpo. `ojos`: dónde, tamaño y color.
+export const MONSTRUOS_3D = {
+  comun: { sombra: 0.9, ojos: [0.27, 0.93, 0.075, 0.034, 0xffe07a], anda: (f) => [abs(cos(f)) * 0.03, sin(f) * 0.09, -0.1],
+    cuerpo(m) {
+      m.tronco(0, 0.34, 0, 0.2, 0.15, 0.4, T.noche, 9); for (let i = 0; i < 9; i++) { const a = i * 0.698; m.viga([cos(a) * 0.17, 0.42, sin(a) * 0.17], [cos(a) * 0.21, 0.26 - (i % 3) * 0.04, sin(a) * 0.21], 0.09, tono(T.noche, 0.8), 0.01); }
+      m.bola(0.02, 0.72, 0, 0.17, tono(T.noche, 1.15), 9, 0.7); m.bola(0.1, 0.91, 0, 0.2, T.musgo, 10, 0.98); m.bola(0.2, 0.83, 0, 0.11, T.musgo, 9, 0.75);
+      m.caja(0.29, 0.8, 0, 0.04, 0.035, 0.13, '#1a120f'); for (const z of [-0.04, 0.03]) m.caja(0.305, 0.82, z, 0.02, 0.025, 0.02, T.crema); m.caja(0.24, 0.98, 0, 0.09, 0.03, 0.24, tono(T.musgo, 0.7));
+      for (const l of [-1, 1]) m.bola(0.08, 0.92, l * 0.2, 0.05, tono(T.musgo, 0.85), 7); m.bola(-0.02, 1.06, 0.06, 0.05, tono(T.musgo, 0.65), 5);
+    },
+    piezas: [-1, 1].flatMap((l) => [
+      [[0.02, 0.68, l * 0.19], (m) => { m.rollo([0, 0, 0], [0.2, -0.05, 0], 0.055, 0.05, T.noche); m.rollo([0.18, -0.045, 0], [0.4, -0.02, 0], 0.045, 0.04, T.musgo); m.bola(0.43, -0.02, 0, 0.055, T.musgo, 8); for (const k of [-0.035, 0, 0.035]) m.viga([0.45, -0.02, k], [0.53, -0.06, k * 1.3], 0.025, tono(T.musgo, 0.8), 0.006); }, vaiven(0.16, l > 0 ? 0 : 2, 0.05)],
+      [[0, 0.36, l * 0.09], pierna(0.36, 0.06, T.carbon), vaiven(0.55, l > 0 ? 0 : PI)],
+    ]) },
+  rapido: { sombra: 1.15, ojos: [0.6, 0.6, 0.085, 0.032, 0xffc24a], anda: (f) => [abs(sin(f)) * 0.09, 0, sin(f) * 0.13],
+    cuerpo(m) {
+      m.rollo([-0.34, 0.44, 0], [0.24, 0.48, 0], 0.13, 0.18, T.ocre, T.ocre, 12); m.bola(-0.33, 0.44, 0, 0.135, T.ocre, 9); m.bola(0.24, 0.48, 0, 0.185, T.ocre, 10);
+      m.rollo([0.26, 0.52, 0], [0.45, 0.6, 0], 0.12, 0.1, T.ocre); m.bola(0.48, 0.6, 0, 0.135, T.ocre, 10, 0.9); m.rollo([0.5, 0.57, 0], [0.74, 0.52, 0], 0.09, 0.055, tono(T.ocre, 0.9)); m.bola(0.75, 0.535, 0, 0.032, '#1b1411', 7);
+      m.viga([0.52, 0.5, 0], [0.7, 0.45, 0], 0.07, tono(T.ocre, 0.6), 0.03); for (const z of [-0.045, 0.045]) for (const x of [0.6, 0.68]) m.viga([x, 0.52, z], [x + 0.01, 0.455, z], 0.022, T.crema, 0.003);
+      for (const l of [-1, 1]) m.viga([0.43, 0.68, l * 0.08], [0.36, 0.86, l * 0.12], 0.075, tono(T.ocre, 0.75), 0.005); for (let i = 0; i < 6; i++) m.viga([0.24 - i * 0.12, 0.62 - i * 0.018, 0], [0.15 - i * 0.12, 0.8 - i * 0.03, 0], 0.08, T.carbon, 0.004);
+    },
+    piezas: [[[-0.42, 0.5, 0], (m) => curva(m, [[0, 0, 0], [-0.16, 0.06, 0], [-0.28, 0.2, 0], [-0.32, 0.36, 0]], 0.05, tono(T.ocre, 0.85)), vaiven(0.3)],
+      ...[[-0.3, 0], [0.2, 2.6]].flatMap(([x, d]) => [-1, 1].map((l) => [[x, 0.4, l * 0.1], pierna(0.4, 0.05, tono(T.ocre, 0.8)), vaiven(0.8, d + l * 0.25)]))] },
+  blindado: { sombra: 1.5, ojos: [0.72, 0.42, 0.1, 0.036, 0xff6a4a], anda: (f) => [abs(sin(f)) * 0.025, sin(f) * 0.05, 0],
+    cuerpo(m) {
+      m.bola(0, 0.36, 0, 0.5, T.acero, 16, 0.92); for (const [x, k] of [[-0.24, 0.94], [0, 1.03], [0.24, 0.94]]) for (let i = 0; i < 10; i++) { const [a, b] = [(i / 10) * PI, ((i + 1) / 10) * PI]; const r = 0.5 * k; const p = (t) => [x, 0.36 + sin(t) * r * 0.92, cos(t) * r]; m.rollo(p(a), p(b), 0.035, 0.035, tono(T.acero, 0.55), undefined, 7); }
+      for (const x of [-0.12, 0.13]) for (const a of [0.6, 1.2, 1.94, 2.54]) m.bola(x, 0.36 + sin(a) * 0.47, cos(a) * 0.5, 0.032, T.crema, 7);
+      m.bola(0.52, 0.34, 0, 0.2, T.carbon, 10, 0.9); curva(m, [[0.66, 0.42, 0], [0.82, 0.52, 0], [0.92, 0.68, 0], [0.92, 0.86, 0]], 0.075, T.crema); for (const l of [-1, 1]) curva(m, [[0.6, 0.24, l * 0.1], [0.74, 0.2, l * 0.12], [0.82, 0.28, l * 0.1]], 0.04, T.crema);
+    },
+    piezas: [-0.28, 0, 0.28].flatMap((x, i) => [-1, 1].map((l) => [[x, 0.26, l * 0.34], pierna(0.26, 0.075, T.carbon), vaiven(0.4, i * 2.1 + (l > 0 ? 0 : PI))])) },
+  explosivo: { sombra: 1, ojos: [0.29, 0.68, 0.1, 0.045, 0xfff0a0], anda: (f) => [abs(cos(f)) * 0.04, sin(f) * 0.16, 0], late: 0.05,
+    cuerpo(m) { m.bola(0, 0.58, 0, 0.34, T.rojo, 14); m.tronco(0, 0.88, 0, 0.1, 0.08, 0.08, T.carbon, 9); curva(m, [[0, 0.95, 0], [0.03, 1.04, 0], [0.09, 1.1, 0.02]], 0.03, T.crema); m.caja(0.32, 0.5, 0, 0.05, 0.04, 0.17, '#1a0a08'); for (const l of [-1, 1]) m.caja(0.3, 0.75, l * 0.1, 0.06, 0.03, 0.11, tono(T.rojo, 0.5)); },
+    brillo(m) { m.bola(0.1, 1.12, 0.02, 0.055, '#ffd070', 8); for (const [a, b] of [[0.8, 0.5], [2.3, 0.7], [3.6, 0.45], [5.1, 0.6]]) { let p = [cos(a) * 0.335, 0.62, sin(a) * 0.335]; for (let k = 1; k < 4; k++) { const [g, y] = [a + (k % 2 ? 0.2 : -0.12), 0.62 - k * 0.09 * b * 2]; const r = Math.sqrt(Math.max(0.01, 0.342 ** 2 - (y - 0.58) ** 2)); const q = [cos(g) * r, y, sin(g) * r]; m.viga(p, q, 0.03, '#ff9d3c', 0.02); p = q; } } },
+    piezas: [-1, 1].map((l) => [[0, 0.28, l * 0.13], pierna(0.28, 0.06, T.carbon), vaiven(0.5, l > 0 ? 0 : PI)]) },
+  jefe: { sombra: 2.3, ojos: [0.36, 1.78, 0.1, 0.05, 0xff4a34], anda: (f) => [0.06 + sin(f * 2) * 0.04, sin(f) * 0.03, -0.06],
+    cuerpo(m) {
+      m.tronco(0, 0.12, 0, 0.62, 0.32, 1.1, T.noche, 16); for (let i = 0; i < 16; i++) { const a = i * 0.3927; m.viga([cos(a) * 0.55, 0.35, sin(a) * 0.55], [cos(a) * 0.68, 0.02 + (i % 3) * 0.05, sin(a) * 0.68], 0.2, tono(T.noche, i % 2 ? 0.75 : 0.95), 0.01); }
+      m.bola(0, 1.26, 0, 0.4, tono(T.noche, 1.1), 12, 0.62); for (const l of [-1, 1]) { m.bola(0, 1.3, l * 0.4, 0.2, tono(T.noche, 0.85), 10, 0.85); for (const k of [-0.08, 0.08]) m.viga([k, 1.4, l * 0.42], [k * 1.8, 1.66, l * 0.56], 0.09, T.crema, 0.004); }
+      m.bola(0.1, 1.7, 0, 0.27, T.noche, 12, 1.02); m.caja(0.3, 1.86, 0, 0.14, 0.05, 0.36, tono(T.noche, 0.6)); m.caja(0.33, 1.56, 0, 0.05, 0.05, 0.2, '#0c0612'); for (const z of [-0.08, -0.03, 0.03, 0.08]) m.viga([0.36, 1.61, z], [0.37, 1.55, z], 0.028, T.crema, 0.003);
+      for (const l of [-1, 1]) { curva(m, [[0.05, 1.86, l * 0.16], [0.02, 2.06, l * 0.34], [0.1, 2.28, l * 0.42], [0.26, 2.44, l * 0.36]], 0.085, T.crema); }
+    },
+    brillo(m) { m.cristal(0.35, 0.92, 0, 0.1, 0.36, '#c58bff'); },
+    piezas: [-1, 1].map((l) => [[0.05, 1.26, l * 0.46], (m) => { m.rollo([0, 0, 0], [0.12, -0.38, l * 0.12], 0.13, 0.1, T.noche); m.rollo([0.12, -0.36, l * 0.12], [0.4, -0.52, l * 0.08], 0.095, 0.075, tono(T.noche, 0.85)); m.bola(0.44, -0.54, l * 0.08, 0.1, tono(T.noche, 0.7), 9); for (const k of [-0.07, -0.02, 0.03, 0.08]) curva(m, [[0.48, -0.55, l * 0.08 + k], [0.6, -0.6, l * 0.08 + k * 1.5], [0.64, -0.72, l * 0.08 + k * 1.6]], 0.026, T.crema); }, vaiven(0.22, l > 0 ? 0 : PI)]) },
+};
+
+/** El zorro de fuego, con su pelaje. */
+export const zorro3D = (pelaje) => {
+  const { pelo, llama } = PELAJES[pelaje] ?? { pelo: 'naranja', llama: 'fuego' };
+  const [P, L] = [T[pelo], T[llama]];
+  return { sombra: 0.8, ojos: [0.44, 0.47, 0.062, 0.026, 0x20120a], anda: (f) => [abs(sin(f)) * 0.05, 0, sin(f) * 0.08],
+    cuerpo(m) { m.rollo([-0.22, 0.31, 0], [0.18, 0.33, 0], 0.1, 0.12, P, P, 12); m.bola(-0.22, 0.31, 0, 0.105, P, 9); m.bola(0.18, 0.33, 0, 0.125, P, 9); m.bola(0.22, 0.28, 0, 0.09, T.crema, 9); m.bola(0.34, 0.45, 0, 0.115, P, 10, 0.92); m.rollo([0.38, 0.42, 0], [0.54, 0.4, 0], 0.07, 0.025, T.crema); m.bola(0.55, 0.405, 0, 0.022, '#20120a', 7); for (const l of [-1, 1]) { m.viga([0.31, 0.52, l * 0.07], [0.29, 0.68, l * 0.1], 0.08, P, 0.004); m.viga([0.325, 0.53, l * 0.07], [0.305, 0.63, l * 0.092], 0.045, '#3a1a10', 0.004); } },
+    piezas: [[[-0.3, 0.34, 0], (m) => { m.rollo([0, 0, 0], [-0.16, 0.08, 0], 0.045, 0.09, P); m.rollo([-0.16, 0.08, 0], [-0.32, 0.2, 0], 0.09, 0.075, P); m.rollo([-0.32, 0.2, 0], [-0.42, 0.34, 0], 0.075, 0.005, L); }, vaiven(0.25)],
+      ...[[-0.2, 0], [0.16, 2.6]].flatMap(([x, d]) => [-1, 1].map((l) => [[x, 0.27, l * 0.065], pierna(0.27, 0.035, T.carbon), vaiven(0.7, d + l * 0.25)]))] };
+};
+
+/** Arma uno en el mundo 3D: un contenedor con todas sus piezas. Las formas se registran una sola vez. */
+export function crearMonstruo(mundo, clave, receta, formas) {
+  const forma = (parte, pintar) => {
+    const id = `mon-${clave}-${parte}`;
+    if (!formas.has(id)) { const m = new Malla(); pintar(m); formas.set(id, m.crear(mundo, id)); }
+    return mundo.addMesh(0, 0, 0, formas.get(id), parte === 'ojos' || parte === 'brillo' ? undefined : 'materia-3d');
+  };
+  const caja = mundo.addContainer(0, 0, 0);
+  const cuerpo = forma('cuerpo', receta.cuerpo);
+  const partes = receta.piezas.map(([en, pintar, gira], i) => ({ malla: forma(`p${i}`, pintar).setPosition(...en), gira }));
+  const [x, y, z, r, tinte] = receta.ojos;
+  const ojos = forma('ojos', (m) => { for (const l of [-1, 1]) m.bola(x, y, l * z, r, '#ffffff', 7); }).setTint(tinte).setLighting(false).setGlow(tinte > 0x400000 ? 0.7 : 0);
+  const brillo = receta.brillo && forma('brillo', receta.brillo).setLighting(false).setGlow(0.7);
+  // El cuerpo va en su propia caja: se hamaca sin mover las piernas.
+  const tronco = mundo.addContainer(0, 0, 0);
+  tronco.add([cuerpo, ojos, ...(brillo ? [brillo] : [])]);
+  caja.add([tronco, ...partes.map((p) => p.malla)]);
+  const sombra = mundo.addDecal(0, 0.014, 0, 0, 1, 0, receta.sombra, 'sombra-3d');
+  return { caja, tronco, partes, sombra, receta, pieles: [cuerpo, ...partes.map((p) => p.malla)], destruir() { caja.destroy(); sombra.destroy(); } };
+}
+
+/** Pone al monstruo en la pose de ese momento del paso. `anda`: de 0 (quieto) a 1. */
+export function posar({ tronco, partes, receta }, fase, anda) {
+  const [sube, hamaca, inclina] = receta.anda(fase);
+  tronco.setPosition(0, sube * anda, 0).setRotation(hamaca * anda, 0, inclina * (0.4 + 0.6 * anda));
+  if (receta.late) { const k = 1 + sin(fase * 2) * receta.late; tronco.setScale(k, k, k); }
+  for (const { malla, gira } of partes) malla.setRotation(0, 0, gira(fase) * (0.25 + 0.75 * anda));
+}

@@ -8,9 +8,16 @@ const DIAGONAL = Math.SQRT2;
 /** Para cada casilla, cuál es la siguiente en el camino más barato a su meta: el Núcleo o, en Expansión, la luz más cercana. */
 export function rutas(estado) {
   if (estado.rutas?.version !== estado.versionMapa) {
-    estado.rutas = { version: estado.versionMapa, siguiente: calcular(estado) };
+    estado.rutas = { version: estado.versionMapa, en: estado.tiempo, siguiente: calcular(estado) };
   }
   return estado.rutas.siguiente;
+}
+
+const DEMORA = 0.5; // segundos
+/** Las mismas, para los que caminan: en una pelea caen muchas construcciones seguidas, y no hace falta repensar todo con cada una. */
+export function rutasAlAndar(estado) {
+  const { rutas: r } = estado;
+  return r && r.version !== estado.versionMapa && estado.tiempo - r.en < DEMORA ? r.siguiente : rutas(estado);
 }
 
 /** Lo mismo, pero hacia un punto cualquiera. Se guarda en el propio punto. */

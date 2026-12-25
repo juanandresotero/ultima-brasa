@@ -7,6 +7,7 @@ import { pasoSuelo, pasoTorres, pasoVeneno } from './combate.js';
 import { activo, pasoCueva, pasoEntrada } from './cueva.js';
 import { pasoEnemigos } from './enemigos.js';
 import { construccionEn, quitarConstruccion, tope, yacimientoEn } from './estado.js';
+import { pasoEmboscada } from './emboscada.js';
 import { pasoExpansion } from './expansion.js';
 import { ganarExperiencia } from './experiencia.js';
 import { pasoFinal } from './final.js';
@@ -61,6 +62,7 @@ function paso(estado, dt, eventos) {
     pasoMascota(estado, dt, eventos);
     pasoMisiones(estado, eventos);
     pasoExpansion(estado, eventos);
+    pasoEmboscada(estado, dt, eventos);
     pasoFinal(estado, dt, eventos);
   } else aparecer(estado);
   pasoEnemigos(estado, dt, eventos);

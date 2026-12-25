@@ -23,7 +23,7 @@ export class Oscuridad {
     this.ojos = [];
     this.destellos = [];
     this.version = -1;
-    if (estado.modo !== 'expansion') return;
+    if (estado.modo !== 'expansion' || estado.amanecio) return; // volvió el sol: no hay nada que tapar
     const { textures, add } = this.escena;
     if (textures.exists('manto')) textures.remove('manto');
     this.lienzo = textures.createCanvas('manto', estado.lado * PX, estado.lado * PX);

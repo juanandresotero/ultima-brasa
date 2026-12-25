@@ -24,6 +24,12 @@ function iluminarHuella(estado) {
 export function iluminar(estado) {
   if (estado.huella) return iluminarHuella(estado);
   const { luz, lado } = estado;
+  if (estado.amanecio) { // ya no queda nada a oscuras
+    luz.fill(1);
+    estado.luzBase.fill(1);
+    estado.versionLuz++;
+    return;
+  }
   luz.fill(0);
   for (const c of fuentesDeLuz(estado)) {
     const r = radioLuz(estado, c.tipo);

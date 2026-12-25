@@ -37,15 +37,17 @@ export function pasoExpansion(estado, eventos) {
 }
 
 /** ¿Alguna luz llega hasta ese punto, con `extra` casillas de margen? */
-const alcanzado = (estado, luces, punto, extra) => luces.some((c) => distancia(c, punto) <= radioLuz(estado, c.tipo) + extra);
+const alcanzado = (luces, { x, y }, extra) => { for (const c of luces) if ((c.x - x) ** 2 + (c.y - y) ** 2 <= (c.radio + extra) ** 2) return true; return false; };
+/** Las luces con su radio ya calculado: esto se revisa en cada paso que da el héroe. */
+const conRadio = (estado) => fuentesDeLuz(estado).map((c) => ({ x: c.x, y: c.y, radio: radioLuz(estado, c.tipo) }));
 /** Lo mismo, contando también la luz que lleva el héroe. */
 function visto(estado, luces, punto, extra) {
   const h = vivo(estado);
-  return alcanzado(estado, luces, punto, extra) || Boolean(h && distancia(h, punto) <= h.luz + extra);
+  return alcanzado(luces, punto, extra) || Boolean(h && distancia(h, punto) <= h.luz + extra);
 }
 
 function despertarNidos(estado, eventos) {
-  const luces = fuentesDeLuz(estado);
+  const luces = conRadio(estado);
   for (const nido of estado.nidos) {
     if (nido.despierto || !visto(estado, luces, nido, X.nidos.avisa)) continue;
     nido.despierto = true;
@@ -69,8 +71,8 @@ function refuerzos(estado, { miembros }) {
 
 // Un nido vencido que queda a oscuras un rato vuelve a llenarse: lo que no defendés, lo perdés.
 function volverNidos(estado, eventos) {
-  if (bono(estado, 'paz')) return;
-  const luces = fuentesDeLuz(estado);
+  if (bono(estado, 'paz') || estado.amanecio) return;
+  const luces = conRadio(estado);
   const peleando = new Set(estado.enemigos.map((e) => e.nido));
   let volvio = false;
   for (const nido of estado.nidos) {
@@ -92,6 +94,7 @@ function volverNidos(estado, eventos) {
 function descubrir(estado, eventos) {
   for (const h of estado.hallazgos) {
     if (h.visto || !iluminada(estado, h.x, h.y)) continue;
+    if (estado.amanecio && !(vivo(estado) && distancia(estado.heroe, h) < 6)) continue; // con sol se ve todo: hay que ir hasta ahí
     h.visto = true;
     h.texto = PREMIOS[h.que](estado, h, eventos);
     eventos.push({ tipo: 'hallazgo', que: h.que, x: h.x, y: h.y, texto: h.texto, relato: h.relato });
@@ -165,8 +168,8 @@ function encenderHogueras(estado, eventos) {
 
 /** Nidos dormidos lo bastante cerca de alguna luz como para mandar bichos. */
 function acechando(estado) {
-  const luces = fuentesDeLuz(estado);
-  return estado.nidos.filter((n) => !n.despierto && alcanzado(estado, luces, n, F.alcance));
+  const luces = conRadio(estado);
+  return estado.nidos.filter((n) => !n.despierto && alcanzado(luces, n, F.alcance));
 }
 
 const cuantos = (nidos) => nidos.reduce((s, n) => s + n.miembros.length, 0);

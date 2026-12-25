@@ -231,7 +231,7 @@ export class Suelo {
 }
 
 /** Caminos del núcleo a cada hoguera (o a los cuatro bordes en Oleadas): serpentean y están cortados a trechos. */
-function trazarCaminos(estado) {
+export function trazarCaminos(estado) {
   const { lado, nucleo: a, terreno } = estado;
   const destinos = estado.modo === 'expansion' ? estado.hogueras ?? [] : [[a.x, 1], [a.x, lado - 2], [1, a.y], [lado - 2, a.y]].map(([x, y]) => ({ x, y }));
   return destinos.map((b, k) => {

@@ -259,6 +259,10 @@ export class Interfaz {
       else if (e.tipo === 'oleadaVencida') { this.noticia('Resististe la venganza', `Te dio: ${e.texto}.`); this.hablar('El héroe', 'Se fueron… Aguantamos todo lo que tenía. Ya nada sostiene a la oscuridad: encendamos las hogueras que faltan.'); }
       else if (e.tipo === 'piedraAviso') this.noticia('La piedra tiembla', 'Los que estaban cerca vienen a defenderla.', { mal: true });
       else if (e.tipo === 'piedraRota') this.noticia('Rompiste la piedra oscura', `Te dio: ${e.texto}.`);
+      else if (e.tipo === 'emboscada' && !this.explicoEmboscada) {
+        this.explicoEmboscada = true;
+        this.noticia('La oscuridad te encontró', 'Mientras estés lejos de tu luz van a seguir saliendo a buscarte.', { mal: true });
+      }
       else if (e.tipo === 'heroeCae' && this.partida.enCueva) continue; // al salir se cuenta todo junto
       else if (e.tipo === 'heroeCae') this.noticia('Tu héroe cayó', `${e.bolsa ? 'Su equipo quedó donde cayó: vas a tener que ir a buscarlo. ' : ''}Conserva su nivel y vuelve al Núcleo en ${HEROE.revive} segundos.`, { mal: true });
       else if (e.tipo === 'heroeVuelve') this.noticia('Tu héroe volvió', 'Está de nuevo junto al Núcleo.');
@@ -272,12 +276,16 @@ export class Interfaz {
         this.noticia(`La brasa le enseñó: ${p.nombre}`, `Poder nuevo con la tecla ${p.tecla.toUpperCase()}. ${p.texto}`);
         this.hablar('El héroe', `Esta brasa me enseñó algo: ${p.nombre}. Usalo con la tecla ${p.tecla.toUpperCase()}. ${p.texto}`);
       }
+      else if (e.tipo === 'alas' && e.vuelven) {
+        this.noticia('Volvieron las alas de ceniza', 'Están marcadas en dorado en el mapa. Con ellas el héroe pasa por encima de muros y montes (Z). Ahora no se apagan.');
+        this.hablar('El héroe', 'Con mis ojos los muros me cortan el paso… pero siento otra vez esas alas. Están marcadas en el mapa: llevame y vamos a poder volar.');
+      }
       else if (e.tipo === 'alas') {
-        this.noticia('Alas de ceniza', 'Cayeron en la oscuridad: están marcadas en dorado en el mapa. Hay unas solas, y se apagan si encendés la tercera hoguera antes de tomarlas.');
+        this.noticia('Alas de ceniza', 'Cayeron en la oscuridad: están marcadas en dorado en el mapa. Se apagan si encendés la tercera hoguera antes de tomarlas.');
         this.hablar('El héroe', 'Algo con alas cayó allá afuera… Con eso podría volar. Llevame antes de encender la próxima hoguera, o se van a apagar.');
       }
       else if (e.tipo === 'alasTomadas') this.noticia('Ahora tu héroe vuela', `Con la Z despega y baja. Pasa por encima de todo y nadie de a pie lo alcanza, pero gasta ki y arriba no usa la espada. Al bajar, golpea alrededor.`);
-      else if (e.tipo === 'alasPerdidas') this.noticia('Las alas se apagaron', 'La tercera hoguera ardió antes de que las tomaras. En esta partida ya no hay otras.', { mal: true });
+      else if (e.tipo === 'alasPerdidas') this.noticia('Las alas se apagaron', 'La tercera hoguera ardió antes de que las tomaras. Puede que vuelvan más adelante.', { mal: true });
       else if (e.tipo === 'agotada') this.noticia('Veta agotada', 'Esa mina dorada ya dio todo.');
       else if (e.tipo === 'meteorito') this.noticia('Cayó un meteorito', e.cerca ? 'Dentro de tu luz: tocalo para recogerlo.' : 'Lejos, en la oscuridad. Va a quedar ahí hasta que llegues con tu luz.');
       else if (e.tipo === 'regreso') this.noticia('La oscuridad recuperó una zona', `${e.cantidad} criaturas volvieron a su lugar.`, { mal: true });
@@ -305,14 +313,14 @@ export class Interfaz {
     volver = this.partida.enfocar(hoguera, this.premios.hueco());
   }
 
-  cartel(titulo, texto, boton) {
+  cartel(titulo, texto, boton, accion = () => this.partida.empezar({ modo: this.partida.estado.modo })) {
     $('cartel-titulo').textContent = titulo;
     $('cartel-texto').innerHTML = texto;
     $('cartel-boton').textContent = boton;
     $('cartel').hidden = false;
     $('cartel-boton').onclick = () => {
       $('cartel').hidden = true;
-      this.partida.empezar({ modo: this.partida.estado.modo });
+      accion();
     };
     $('cartel-menu').onclick = () => {
       $('cartel').hidden = true;
@@ -322,12 +330,14 @@ export class Interfaz {
 
   fin(estado) {
     const gano = estado.fase === 'victoria';
+    const sigue = gano && estado.modo === 'expansion';
     const mejor = Math.max(...estado.construcciones.map((c) => c.progreso.nivel), 1);
     this.cartel(gano ? (estado.modo === 'expansion' ? 'Volvió el sol' : 'La brasa sigue viva') : 'La brasa se apagó', `
       <p>${this.resumen(estado, gano)}</p>
       <p>Enemigos vencidos: ${estado.bajas}. Nivel más alto: ${mejor}.</p>
       <p>Semilla de este mundo: ${estado.semilla}.</p>
-      <p>Brasas ganadas en esta sesión: ${this.partida.ganadas}. Tenés ${perfil.brasas} para la tienda.</p>`, 'Jugar de nuevo');
+      <p>Brasas ganadas en esta sesión: ${this.partida.ganadas}. Tenés ${perfil.brasas} para la tienda.</p>
+      ${sigue ? '<p>Tu mundo quedó guardado: podés seguir ahora o más tarde, desde el menú.</p>' : ''}`, ...(sigue ? ['Seguir en este mundo', () => this.partida.seguirConSol()] : ['Jugar de nuevo']));
   }
 
   resumen(estado, gano) {
@@ -395,7 +405,7 @@ export class Interfaz {
       document.body.classList.toggle('venganza', Boolean(v));
       this.html('fase', !v ? `Hogueras ${arden} de ${hogueras.length}` : v.tanda ? `Tanda ${v.tanda} de ${v.de}` : `Llegan en ${v.faltan} s`);
       this.html('llamas', hogueras.map((_, i) => `<i class="${i < arden ? 'arde' : ''}"></i>`).join(''));
-      this.html('detalle', v && !v.tanda ? 'Prepará la base: atacan por todos lados' : enemigos.length ? `${enemigos.length} enemigos afuera` : estado.acechan ? `Acechan ${estado.acechan} cerca de tu luz` : 'La oscuridad espera');
+      this.html('detalle', v && !v.tanda ? 'Prepará la base: atacan por todos lados' : enemigos.length ? `${enemigos.length} enemigos afuera` : estado.acechan ? `Acechan ${estado.acechan} cerca de tu luz` : estado.amanecio ? 'Volvió el sol' : 'La oscuridad espera');
     } else {
       this.html('llamas', '');
       const quedan = estado.enemigos.length + estado.porAparecer.length;

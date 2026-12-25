@@ -31,10 +31,12 @@ export class Minimapa {
     this.lienzo.width = this.lienzo.height = estado.lado * ESCALA;
     this.fondo = new OffscreenCanvas(estado.lado, estado.lado);
     this.version = -1;
-    this.colores = Array.from({ length: estado.lado ** 2 }, (_, i) => {
-      if (estado.terreno[i] === 2) return [43, 100, 112];
-      if (estado.terreno[i] === 1) return estado.huella ? [34, 52, 46] : [120, 128, 134];
-      return BIOMA_COLOR[biomaEn(estado, i % estado.lado, Math.floor(i / estado.lado))].map((c) => c * 1.25);
+    this.datos = null;
+    const punto = ([r, g, b]) => ((255 << 24) | (Math.min(255, b) << 16) | (Math.min(255, g) << 8) | Math.min(255, r)) >>> 0;
+    this.colores = Uint32Array.from({ length: estado.lado ** 2 }, (_, i) => {
+      if (estado.terreno[i] === 2) return punto([43, 100, 112]);
+      if (estado.terreno[i] === 1) return punto(estado.huella ? [34, 52, 46] : [120, 128, 134]);
+      return punto(BIOMA_COLOR[biomaEn(estado, i % estado.lado, Math.floor(i / estado.lado))].map((c) => c * 1.25));
     });
   }
 
@@ -94,11 +96,9 @@ export class Minimapa {
     const { estado, colores } = this;
     this.version = estado.versionLuz;
     const ctx = this.fondo.getContext('2d');
-    const datos = ctx.createImageData(estado.lado, estado.lado);
-    for (let i = 0; i < colores.length; i++) {
-      const brillo = estado.luz[i] ? 1 : 0;
-      datos.data.set([colores[i][0] * brillo, colores[i][1] * brillo, colores[i][2] * brillo, brillo ? 255 : 0], i * 4);
-    }
+    const datos = this.datos ??= ctx.createImageData(estado.lado, estado.lado);
+    const puntos = new Uint32Array(datos.data.buffer); // de a un número por punto: se rehace en cada paso del héroe
+    for (let i = 0; i < colores.length; i++) puntos[i] = estado.luz[i] ? colores[i] : 0;
     ctx.putImageData(datos, 0, 0);
   }
 }

@@ -9,6 +9,7 @@ import { agregarMascota } from '../reglas/mascota.js';
 import { iluminada } from '../reglas/luz.js';
 import { actualizarMisiones, agregarMisiones, venganza } from '../reglas/misiones.js';
 import { devolucion, ejecutar, impedimento, reemplaza } from '../reglas/ordenes.js';
+import { amanecer, gano } from '../reglas/amanecer.js';
 import { avanzar, terminada } from '../reglas/simulacion.js';
 import { CASILLA, medio } from './base.js';
 import { Ambiente } from './ambiente.js';
@@ -155,7 +156,7 @@ class Partida extends Phaser.Scene {
     this.rumbo = '';
     if (this.enPrimera) {
       this.soltar();
-      this.ojos.abrir(this.estado, (clave, pintar) => this.capas.criaturas.textura(clave, pintar));
+      this.ojos.abrir(this.estado);
       this.mando.abrir(heroe.mirando);
     } else {
       this.ojos.cerrar();
@@ -209,19 +210,29 @@ class Partida extends Phaser.Scene {
     this.menu.mostrar(await cargarTodas().catch(() => []));
   }
 
-  /** Guarda la partida en curso; si ya terminó, borra la guardada. `avisar`: lo pidió la persona. */
+  /** Guarda la partida en curso. Si se perdió, borra la guardada; si se ganó en Expansión, queda para seguir. `avisar`: lo pidió la persona. */
   async guardarAhora(avisar = false) {
     if (!this.mundo.tiempo) return; // todavía no se jugó nada
     this.sinGuardar = 0;
     try {
-      await (terminada(this.mundo) ? borrar(this.mundo) : guardar(this.mundo));
+      await (terminada(this.mundo) && !gano(this.mundo) ? borrar(this.mundo) : guardar(this.mundo));
       if (avisar) this.interfaz.avisar('Partida guardada. La encontrás en "Mis partidas".', true);
     } catch {
       this.interfaz.avisar('No se pudo guardar la partida en este navegador');
     }
   }
 
+  /** Después de ganar: el mismo mundo, con sol. */
+  seguirConSol() {
+    amanecer(this.mundo);
+    this.mostrarMapa();
+    this.velocidad = 1;
+    this.interfaz.noticia('Volvió el sol', 'Ya no queda oscuridad ni nada que salga de ella. Construí donde quieras y buscá lo que te faltó encontrar.');
+    this.guardarAhora();
+  }
+
   usar(estado) {
+    if (gano(estado)) amanecer(estado); // la cerró después de ganar
     actualizarHabilidades(estado);
     const canje = cambiarSobrante(estado);
     const porFragmentos = cambiarFragmentos(estado);

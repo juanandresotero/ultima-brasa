@@ -8,22 +8,26 @@ import { iluminada } from '../reglas/luz.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { objetivo } from '../reglas/misiones.js';
 import { colorDe, pintarSimbolo, simboloDe } from './simbolos.js';
-import { biomaEn } from '../reglas/mundo.js';
-import { BIOMA_COLOR, fijo } from './base.js';
-import { CRIATURAS, CUADROS, pintarZorro } from './criaturas.js';
+import { fijo } from './base.js';
 import { GRADO_COLOR } from './heroe.js';
 import { Malla, tono } from './malla.js';
-import { ADORNOS_3D, ELLA_3D, ARMAS_3D, ESCUDO_3D, HALLADO_3D, RECETAS_3D, registrar } from './modelos3d.js';
+import { crearMonstruo, MONSTRUOS_3D, posar, zorro3D } from './monstruos3d.js';
+import { ELLA_3D, ARMAS_3D, ESCUDO_3D, HALLADO_3D, RECETAS_3D, registrar } from './modelos3d.js';
+import { Terreno3D } from './terreno3d.js';
 import { forma } from './torres.js';
 
 const ALTURA = 0.95; // de los ojos
-const TROZO = 16;
-const LEJOS = 46; // donde la niebla ya tapa todo
-const HOJA = { ancho: 2.7, alto: 3.1, bajo: 0.62 }; // tamaño, en casillas, de los dibujos de criaturas
+const LEJOS = 40; // donde la niebla ya tapa todo
+const LUCES = 26; // cuántas se prenden a la vez: las más cercanas
+const LUZ_LEJOS = 30;
+const MONSTRUOS = 70; // cuántos se dibujan a la vez: los más cercanos
+const DETALLE = { min: 0.5, max: 1, paso: 0.125, lento: 1 / 38, rapido: 1 / 56, cada: 0.6, espera: 15 };
+const NACEN = 4; // monstruos que se arman por cuadro: si aparece una horda, no da un tirón
+const POLVO_MAX = 14; // estallidos de partículas por cuadro // resolución que se adapta a la computadora
+const TROZO_CULL = 32;
 const REVISAR = 0.4; // segundos entre revisiones de lo que hay en el mapa
 const ALCANCE_MANO = 6; // hasta dónde se construye
 const LUZ_DE = { farolSanador: 0x9be87a, farolHelado: 0x9fe4ff, farolGuerra: 0xff7a55 };
-const BIOMA_ROCA = { pradera: 0x7d867b, bosque: 0x75695a, montania: 0x808793, pantano: 0x5f7a70 };
 
 export class Ojos extends Phaser.Scene {
   constructor() {
@@ -31,16 +35,35 @@ export class Ojos extends Phaser.Scene {
   }
 
   create() {
-    this.scale.on('resize', ({ width, height }) => this.mundo?.setPosition(width / 2, height / 2).resize(width, height));
+    this.scale.on('resize', () => this.ajustar());
   }
 
   get puede() {
     return this.renderer.type === Phaser.WEBGL && Boolean(this.add.world3D);
   }
 
-  /** `criatura(clave, pintar)` devuelve la textura de un bicho: es la misma que se usa desde arriba. */
-  abrir(estado, criatura) {
-    this.criatura = criatura;
+  /** Tamaño del dibujo según `detalle`: con menos puntos la computadora trabaja menos, y se estira a la pantalla. */
+  ajustar() {
+    if (!this.mundo) return;
+    const { width, height } = this.scale;
+    this.mundo.setPosition(width / 2, height / 2).resize(Math.round(width * this.detalle), Math.round(height * this.detalle)).setDisplaySize(width, height);
+  }
+
+  /** Si viene lento baja la resolución; si sobra, la sube. Después de bajar espera un rato, para no ir y venir. */
+  cuidarRitmo(segundos) {
+    this.cuadros = (this.cuadros ?? 0) + 1;
+    this.pasado = (this.pasado ?? 0) + segundos;
+    this.sinSubir = Math.max(0, (this.sinSubir ?? 0) - segundos);
+    if (this.pasado < DETALLE.cada) return;
+    const cuadro = this.pasado / this.cuadros;
+    this.cuadros = this.pasado = 0;
+    const antes = this.detalle;
+    if (cuadro > DETALLE.lento) { this.detalle = Math.max(DETALLE.min, antes - DETALLE.paso * (cuadro > DETALLE.lento * 1.7 ? 2 : 1)); this.sinSubir = DETALLE.espera; }
+    else if (cuadro < DETALLE.rapido && !this.sinSubir) this.detalle = Math.min(DETALLE.max, antes + DETALLE.paso);
+    if (this.detalle !== antes) this.ajustar();
+  }
+
+  abrir(estado) {
     if (this.estado !== estado) this.armar(estado);
     this.mundo.setVisible(true);
     this.scene.bringToTop();
@@ -63,12 +86,15 @@ export class Ojos extends Phaser.Scene {
     this.estado = estado;
     const { width, height } = this.scale;
     const w = this.mundo = this.add.world3D(width / 2, height / 2, width, height);
-    w.setAmbientColor(0x2b3550).setDirectionalLight(-0.5, -1, -0.35, 0x7f93c8, 0.45).setBackgroundColor(0x0a0e18).setFog(0x0b101c, 9, LEJOS);
+    w.setAmbientColor(0x343f5e).setDirectionalLight(-0.5, -1, -0.35, 0x93a6da, 0.6).setBackgroundColor(0x0a0e18).setFog(0x0b101c, 8, LEJOS);
+    w.setCulling(TROZO_CULL); // no dibuja lo que queda fuera de la cámara
+    this.detalle ??= DETALLE.max;
     w.camera.setPerspective(74, 0.03, 120);
     w.setTiledLights();
-    w.setGlow(0.9);
-    if (!this.textures.exists('cielo-3d')) pintarCielo(this.textures);
-    w.setSky('cielo-3d');
+    const cielo = estado.amanecio ? 'cielo-sol-3d' : 'cielo-3d';
+    if (!this.textures.exists(cielo)) (estado.amanecio ? pintarCieloConSol : pintarCielo)(this.textures, cielo);
+    w.setSky(cielo);
+    if (estado.amanecio) w.setAmbientColor(0x8f9ab4).setDirectionalLight(-0.5, -0.8, -0.35, 0xffe6b8, 0.85).setBackgroundColor(0xc9d6df).setFog(0xc9d2d4, 14, LEJOS);
     this.modelos = new Map();
     this.portalPuesto = false;
     this.piezas = new Map();
@@ -77,14 +103,16 @@ export class Ojos extends Phaser.Scene {
     this.sacude = 0;
     this.golpe = 1;
     this.versionMapa = -1;
-    this.crearSuelo(estado);
-    this.trozos = this.crearTrozos(estado);
-    this.linterna = w.addLight(0, 1.2, 0, 6, 0xffb070, 1.3);
+    this.terreno = new Terreno3D(w, this.textures, estado);
+    this.entrando = true; // la primera vez puede tardar un poco más: la pantalla recién aparece
+    this.formas = new Map(); // las de los monstruos, ya registradas
+    this.linterna = w.addLight(0, 1.2, 0, 6, 0xffc890, 1.05);
+    this.ajustar();
     this.crearManos();
     this.crearElla();
     this.crearPortal();
     this.balas = Array.from({ length: 16 }, () => ({ malla: w.addSphere(0, 0, 0, 0.2, null, null, 8).setTint(0xff7a4a).setLighting(false).setGlow(1).setVisible(false), luz: w.addLight(0, 0, 0, 4, 0xff6a3a, 0) }));
-    this.zorro = w.addBillboard(0, 0, 0, this.criatura('c-zorro--sentado-0', (c) => pintarZorro(c, 0, 'sentado'))).setSize(HOJA.ancho * 0.9, HOJA.alto * 0.9).setVisible(false);
+    this.zorro = null;
     this.luzZorro = w.addLight(0, 0.6, 0, 3.5, 0xff8a30, 0);
     this.fantasma = w.addBox(0, 0.5, 0, 1.02, 1, 1.02).setLighting(false).setTransparent().setAlpha(0.35).setVisible(false);
     this.guia = w.addBox(0, 20, 0, 0.35, 40, 0.35).setTint(0xffa040).setLighting(false).setTransparent().setAlpha(0.3).setVisible(false);
@@ -99,61 +127,6 @@ export class Ojos extends Phaser.Scene {
     };
   }
 
-  // ---------- El terreno ----------
-  crearSuelo(estado) {
-    const { lado } = estado;
-    if (this.textures.exists('suelo-3d')) this.textures.remove('suelo-3d');
-    const LADO = 2048;
-    const lienzo = this.textures.createCanvas('suelo-3d', LADO, LADO);
-    const c = lienzo.getContext();
-    const chico = new OffscreenCanvas(lado, lado);
-    const p = chico.getContext('2d');
-    const datos = p.createImageData(lado, lado);
-    for (let i = 0; i < lado * lado; i++) {
-      const [x, y] = [i % lado, Math.floor(i / lado)];
-      const f = 1.35 + fijo(x, y, 40) * 0.25;
-      datos.data.set([...BIOMA_COLOR[biomaEn(estado, x, y)].map((k) => k * f), 255], i * 4);
-    }
-    p.putImageData(datos, 0, 0);
-    c.imageSmoothingEnabled = true;
-    c.drawImage(chico, 0, 0, LADO, LADO);
-    // Grano: manchas chicas claras y oscuras para que el piso no se vea liso al mirar de cerca.
-    for (let k = 0; k < 52000; k++) {
-      const [a, b, s] = [fijo(k, 1, 50), fijo(k, 2, 51), fijo(k, 3, 52)];
-      c.fillStyle = s < 0.6 ? `rgba(8,12,10,${0.08 + s * 0.2})` : `rgba(235,235,190,${(s - 0.55) * 0.22})`;
-      c.fillRect(a * LADO, b * LADO, 2 + s * 7, 2 + fijo(k, 4, 53) * 5);
-    }
-    lienzo.refresh();
-    this.mundo.addPlane(lado / 2 - 0.5, 0, lado / 2 - 0.5, lado, lado, 'suelo-3d');
-  }
-
-  crearTrozos(estado) {
-    const n = Math.ceil(estado.lado / TROZO);
-    const ocupadas = new Set([...estado.yacimientos, ...estado.hallazgos, ...estado.hogueras, estado.nucleo].map((v) => v.y * estado.lado + v.x));
-    const trozos = [];
-    for (let j = 0; j < n; j++) {
-      for (let i = 0; i < n; i++) {
-        const [tierra, agua] = [new Malla(), new Malla()];
-        for (let y = j * TROZO; y < Math.min(estado.lado, (j + 1) * TROZO); y++) {
-          for (let x = i * TROZO; x < Math.min(estado.lado, (i + 1) * TROZO); x++) {
-            const t = estado.terreno[y * estado.lado + x];
-            if (t === 1) monte(tierra, estado, x, y);
-            else if (t === 2) agua.cara([[x - 0.5, 0.03, y - 0.5], [x + 0.5, 0.03, y - 0.5], [x + 0.5, 0.03, y + 0.5], [x - 0.5, 0.03, y + 0.5]], fijo(x, y, 60) < 0.5 ? 0x24596a : 0x2a6474, [x, -1, y]);
-            else if (!ocupadas.has(y * estado.lado + x) && fijo(x, y, 2) < 0.24) {
-              const lista = ADORNOS_3D[biomaEn(estado, x, y)];
-              lista[Math.floor(fijo(x, y, 3) * lista.length)](tierra, x + (fijo(x, y, 5) - 0.5) * 0.7, y + (fijo(x, y, 6) - 0.5) * 0.7, 0.7 + fijo(x, y, 4) * 0.6);
-            }
-          }
-        }
-        const mallas = [];
-        if (tierra.crear(this.mundo, `tierra-${i}-${j}`)) mallas.push(this.mundo.addMesh(0, 0, 0, `tierra-${i}-${j}`));
-        if (agua.crear(this.mundo, `agua-${i}-${j}`)) mallas.push(this.mundo.addMesh(0, 0, 0, `agua-${i}-${j}`).setReflection(0.35));
-        trozos.push({ x: (i + 0.5) * TROZO, y: (j + 0.5) * TROZO, mallas });
-      }
-    }
-    return trozos;
-  }
-
   // ---------- Lo que hay en el mapa ----------
   modelo(clave, receta, d) {
     if (!this.modelos.has(clave)) this.modelos.set(clave, registrar(this.mundo, clave, receta, d));
@@ -163,7 +136,9 @@ export class Ojos extends Phaser.Scene {
   /** Compara lo dibujado con lo que tendría que haber y cambia solo la diferencia. */
   revisar(estado) {
     const quiero = new Map();
-    const poner = (id, clave, receta, { x, y }, mas = {}) => quiero.set(id, { clave, receta, x, y, ...mas });
+    const { x: hx, y: hy } = this.aca;
+    // Solo lo que está cerca: el resto lo tapa la niebla.
+    const poner = (id, clave, receta, { x, y }, mas = {}) => { if ((x - hx) ** 2 + (y - hy) ** 2 < (LEJOS + 3) ** 2) quiero.set(id, { clave, receta, x, y, ...mas }); };
     for (const c of estado.construcciones) {
       const { nivel } = c.progreso;
       const mut = estado.mutaciones?.[c.tipo] ?? 0;
@@ -190,16 +165,21 @@ export class Ojos extends Phaser.Scene {
       else { for (const m of p.mallas) m.destroy(); if (p.luz) this.mundo.removeLight(p.luz); this.piezas.delete(id); }
     }
     for (const [id, q] of quiero) this.piezas.set(id, this.crearPieza(q));
+    // Cada luz prendida la paga todo lo que toca: quedan las más cercanas.
+    const luces = [...this.piezas.values()].filter((p) => p.luz).map((p) => ({ luz: p.luz, d: Math.hypot(p.luz.x - hx, p.luz.z - hy) })).sort((a, b) => a.d - b.d);
+    luces.forEach(({ luz, d }, i) => luz.setVisible(i < LUCES * this.detalle ** 1.5 && d < LUZ_LEJOS));
   }
 
   crearPieza({ clave, receta, x, y, d, tam = 1, torre, luz, giro = 0 }) {
     const w = this.mundo;
     const g = this.modelo(clave, receta, d);
     const mallas = [];
-    const poner = (parte, alto = 0) => { const m = w.addMesh(x, alto * tam, y, parte).setScale(tam, tam, tam).setRotation(0, giro, 0); mallas.push(m); return m; };
-    if (g.cuerpo) poner(g.cuerpo);
+    const poner = (parte, alto = 0) => { const m = w.addMesh(x, alto * tam, y, parte, 'materia-3d').setScale(tam, tam, tam).setRotation(0, giro, 0); mallas.push(m); return m; };
+    if (g.cuerpo) { poner(g.cuerpo); mallas.push(w.addDecal(x, 0.012, y, 0, 1, 0, 1.9, 'sombra-3d')); }
     if (g.brillo) poner(g.brillo).setLighting(false).setGlow(0.6);
     const gira = g.giro && poner(g.giro, g.alto);
+    // El resplandor es una mancha de luz: el del motor obligaba a dibujar todo dos veces.
+    if (luz) mallas.push(w.addBillboard(x, luz[3], y, 'luz').setOrigin(0.5, 0.5).setUpright(false).setSize(1.7, 1.7).setTint(luz[0]).setAlpha(0.4).setLighting(false).setBlendMode('ADD'));
     return { clave, tam, mallas, gira, torre, alto: g.alto * tam, luz: luz ? w.addLight(x, luz[3], y, luz[1], luz[0], luz[2]) : null };
   }
 
@@ -222,10 +202,15 @@ export class Ojos extends Phaser.Scene {
     this.puesto = puesto;
     for (const caja of [this.hojaEspada, this.brazo]) for (const m of [...caja.children]) m.destroy();
     const tinte = (g, base) => (g ? GRADO_COLOR[g - 1] : base);
-    const pieza = (clave, armar) => { if (!this.modelos.has(clave)) { const m = new Malla(); armar(m); this.modelos.set(clave, m.crear(this.mundo, clave)); } return this.mundo.addMesh(0, 0, 0, this.modelos.get(clave)); };
-    const mano = (m, z) => { m.bola(0, 0.09, z, 0.075, tinte(guantes, 0x6b4a30), 7); m.viga([0, 0.04, z], [-0.02, -0.45, z * 1.5], 0.13, tono(tinte(guantes, 0x6b4a30), 0.7)); };
+    const pieza = (clave, armar) => { if (!this.modelos.has(clave)) { const m = new Malla(); armar(m); this.modelos.set(clave, m.crear(this.mundo, clave)); } return this.mundo.addMesh(0, 0, 0, this.modelos.get(clave), 'materia-3d').setTint(0xb4aca4); };
+    const cuero = tinte(guantes, 0x6b4a30);
+    // Puño cerrado con sus dedos, muñequera y antebrazo.
+    const mano = (m, z) => {
+      m.bola(0, 0.08, z, 0.078, cuero, 9); for (let k = 0; k < 4; k++) m.rollo([0.055, 0.02 + k * 0.042, z - 0.05], [0.055, 0.02 + k * 0.042, z + 0.045], 0.026, 0.024, tono(cuero, 0.92 + (k % 2) * 0.12)); m.rollo([-0.05, 0.14, z + 0.03], [0.03, 0.17, z + 0.05], 0.028, 0.022, cuero);
+      m.rollo([0, 0.02, z], [-0.02, -0.12, z * 1.2], 0.082, 0.092, tono(cuero, 0.6)); m.rollo([-0.02, -0.12, z * 1.2], [-0.05, -0.6, z * 1.5 - 0.08], 0.075, 0.115, '#4c4238');
+    };
     this.hojaEspada.add(pieza(`${clase}-${arma}-${guantes}`, (m) => { ARMAS_3D[clase](m, tinte(arma, 0xc4ccd2)); mano(m, 0); }).setScale(0.31, 0.31, 0.31).setRotation(0, Math.PI / 2, 0));
-    this.brazo.add(pieza(`escudo-${escudo}`, (m) => ESCUDO_3D(m, tinte(escudo, 0x8a5a30))).setScale(0.3, 0.3, 0.3).setRotation(0, Math.PI / 2, 0));
+    this.brazo.add(pieza(`escudo-${escudo}`, (m) => ESCUDO_3D(m, tinte(escudo, 0x8a5a30))).setScale(0.23, 0.23, 0.23).setRotation(0, Math.PI / 2, 0));
   }
 
   crearElla() {
@@ -234,7 +219,7 @@ export class Ojos extends Phaser.Scene {
     this.halo = w.addMesh(0, 0, 0, g.brillo).setLighting(false).setGlow(1);
     this.ojo = w.addSphere(0.42, 3.02, 0, 0.1, null, null, 10).setTint(0xff5030).setLighting(false).setGlow(1);
     this.cuerpoElla = w.addContainer(0, 0, 0);
-    this.cuerpoElla.add([w.addMesh(0, 0, 0, g.cuerpo), this.halo, this.ojo]);
+    this.cuerpoElla.add([w.addMesh(0, 0, 0, g.cuerpo, 'materia-3d'), this.halo, this.ojo]);
     this.cuerpoElla.setVisible(false);
     this.luzElla = w.addLight(0, 2.5, 0, 14, 0xff7030, 0);
     this.rayo = w.addBox(0, 0, 0, 1, 1, 1).setTint(0xffe0b0).setLighting(false).setGlow(1).setVisible(false);
@@ -246,7 +231,7 @@ export class Ojos extends Phaser.Scene {
     const base = this.modelo('portal', HALLADO_3D.portal);
     this.aros = [aro('aro-1', 1.35, 0.1, '#ffb347'), aro('aro-2', 1.1, 0.06, '#c58bff')];
     this.velo = w.addBillboard(0, 0, 0, 'luz').setOrigin(0.5, 0.5).setSize(2.5, 2.7).setTint(0xb58cff).setLighting(false).setBlendMode('ADD');
-    this.puerta = [w.addMesh(0, 0, 0, base.cuerpo), ...this.aros, this.velo];
+    this.puerta = [w.addMesh(0, 0, 0, base.cuerpo, 'materia-3d'), ...this.aros, this.velo];
     this.luzPortal = w.addLight(0, 1.6, 0, 9, 0xc58bff, 0);
     for (const m of this.puerta) m.setVisible(false);
   }
@@ -255,6 +240,7 @@ export class Ojos extends Phaser.Scene {
   /** `mira`: { giro, alto } hacia dónde se mira. `obra`: { x, y, valida } o null: lo que se está por construir. */
   avanzar(segundos, reloj, mira, obra, apuntado) {
     const { estado, mundo: w } = this;
+    if (segundos) this.cuidarRitmo(segundos);
     const h = estado.heroe;
     const mezcla = Math.min(1, estado.sobrante / PASO);
     const pos = (o) => [o.antesX + (o.x - o.antesX) * mezcla, o.antesY + (o.y - o.antesY) * mezcla];
@@ -273,18 +259,21 @@ export class Ojos extends Phaser.Scene {
     this.giro = mira.giro;
     this.linterna.setPosition(x, 1.5, z).setRadius(caido ? 2 : 4 + h.luz * 1.5);
 
+    if (this.terreno.preparar(x, z, LEJOS, this.entrando ? 400 : 2)) this.falta = 0;
+    this.entrando = false;
     if ((this.falta -= segundos) <= 0 || this.versionMapa !== estado.versionMapa) {
       this.falta = REVISAR;
       this.versionMapa = estado.versionMapa;
       this.revisar(estado);
-      for (const t of this.trozos) for (const m of t.mallas) m.setVisible(Math.hypot(t.x - x, t.y - z) < LEJOS + TROZO * 0.75);
+      this.terreno.mostrar(x, z, LEJOS);
       this.verAcecho(estado);
     }
     for (const p of this.piezas.values()) {
       if (p.gira && apuntado.has(p.torre)) p.gira.rotationY = -apuntado.get(p.torre);
     }
+    this.terreno.correr(reloj);
     this.moverManos(h, segundos, mira, caido);
-    this.moverBichos(estado, pos, reloj, { x, z });
+    this.moverBichos(estado, pos, reloj, { x, z }, segundos);
     this.moverElla(estado, h, pos, reloj);
     this.moverPortal(estado, reloj);
     this.fantasma.setVisible(Boolean(obra));
@@ -317,50 +306,77 @@ export class Ojos extends Phaser.Scene {
     this.brazo.setPosition(-0.23 + k * 0.17, -0.27 - paso + k * 0.15, -0.36 + k * 0.03).setRotation(0, 0.5 - k * 0.45, 0);
   }
 
-  moverBichos(estado, pos, reloj, aca) {
+  moverBichos(estado, pos, reloj, aca, segundos) {
     const w = this.mundo;
-    const vistos = new Set();
+    const cerca = [];
     for (const e of estado.enemigos) {
-      if (e.tipo === 'ella' || Math.hypot(e.x - aca.x, e.y - aca.z) > LEJOS) continue;
+      if (!MONSTRUOS_3D[e.tipo]) continue; // Ella tiene su propio dibujo
+      const d = Math.hypot(e.x - aca.x, e.y - aca.z);
+      if (d < LEJOS) cerca.push({ e, d });
+    }
+    // Si la computadora viene justa, se dibujan los más cercanos y nada más.
+    const entran = Math.round(MONSTRUOS * this.detalle ** 1.5);
+    if (cerca.length > entran) cerca.sort((a, b) => a.d - b.d).length = entran;
+    let nacen = 0;
+    const vistos = new Set();
+    for (const { e, d } of cerca) {
+      if (!this.bichos.has(e.id) && nacen++ >= NACEN) continue;
       vistos.add(e.id);
-      const { pintar, mirada, ojos, r } = CRIATURAS[e.tipo];
-      const camina = Math.hypot(e.x - e.antesX, e.y - e.antesY) > 0.002;
-      const f = camina ? Math.floor(reloj * (e.tipo === 'rapido' ? 26 : 14) + e.id) % CUADROS : 0;
+      const receta = MONSTRUOS_3D[e.tipo];
+      const [x, z] = pos(e);
       let b = this.bichos.get(e.id);
       if (!b) {
-        b = { cuerpo: w.addBillboard(0, 0, 0, this.criatura(`c-${e.tipo}-0`, (c) => pintar(c, 0))).setSize(HOJA.ancho, HOJA.alto), ojos: w.addBillboard(0, 0, 0, 'mirada-3d').setSize(r / 38, r / 76).setTint(ojos).setLighting(false).setTransparent(), vida: w.addBillboard(0, 0, 0, '__WHITE').setLighting(false).setTint(0xff6b57), f: 0 };
+        b = { ...crearMonstruo(w, e.tipo, receta, this.formas), vida: null, fase: e.id % 6.3, anda: 0, x, z, tenia: e.vida, dolor: 0, giro: Math.atan2(aca.z - z, aca.x - x), tinte: 0xffffff, nace: 0 };
         this.bichos.set(e.id, b);
       }
-      if (b.f !== f) b.cuerpo.setTexture(this.criatura(`c-${e.tipo}-${f}`, (c) => pintar(c, f)));
-      b.f = f;
-      const [x, z] = pos(e);
-      // Mira hacia donde va, visto desde el héroe.
-      const lado = (e.x - e.antesX) * -Math.sin(this.giro ?? 0) + (e.y - e.antesY) * Math.cos(this.giro ?? 0);
-      if (Math.abs(lado) > 0.004) b.lado = Math.sign(lado);
-      b.cuerpo.setPosition(x, -HOJA.bajo, z).setFlip((b.lado ?? 1) < 0, false).setTint(e.frenadoHasta > estado.tiempo ? 0x9fdcff : e.veneno ? 0xc0ffb0 : 0xffffff);
-      // Los ojos van apenas delante del cuerpo, del lado del héroe.
-      const d = Math.hypot(aca.x - x, aca.z - z) || 1;
-      const [ux, uz] = [(aca.x - x) / d, (aca.z - z) / d];
-      const corre = (mirada[0] / 40) * (b.lado ?? 1);
-      b.ojos.setPosition(x + ux * 0.12 - uz * corre * -1, 0.3 - mirada[1] / 40, z + uz * 0.12 + ux * corre * -1);
+      const avance = Math.hypot(x - b.x, z - b.z);
+      // El paso sale de lo que avanzó: los pies no patinan.
+      b.fase += Math.min(1, avance) * PASOS_POR_CASILLA[e.tipo];
+      b.anda += ((avance > 0.001 ? 1 : 0) - b.anda) * Math.min(1, segundos * 8);
+      const hacia = avance > 0.004 ? Math.atan2(z - b.z, x - b.x) : d < 2.5 ? Math.atan2(aca.z - z, aca.x - x) : b.giro;
+      b.giro += Math.atan2(Math.sin(hacia - b.giro), Math.cos(hacia - b.giro)) * Math.min(1, segundos * 7);
+      if (e.vida < b.tenia - e.vidaMax * 0.01) b.dolor = 1;
+      b.dolor = Math.max(0, b.dolor - segundos * 5);
+      b.nace = Math.min(1, b.nace + segundos * 2.5);
+      Object.assign(b, { x, z, tenia: e.vida });
+      // Al pegar se abalanza.
+      const ataca = b.anda > 0.5 ? 0 : Math.sin(Math.max(0, Math.min(1, (1 - (e.golpeEn - estado.tiempo)) / 0.3)) * Math.PI);
+      const [cx, cz] = [Math.cos(b.giro), Math.sin(b.giro)];
+      const k = 1 - b.dolor * 0.12;
+      b.caja.setPosition(x + cx * (ataca * 0.25 - b.dolor * 0.1), (b.nace - 1) * 1.1, z + cz * (ataca * 0.25 - b.dolor * 0.1)).setRotation(0, -b.giro, 0).setScale(1 + b.dolor * 0.1, k, 1 + b.dolor * 0.1);
+      b.sombra.setPosition(x, 0.014, z);
+      if (d < 26 || this.turno % 3 === e.id % 3) posar(b, b.fase + (b.anda < 0.1 ? reloj * 1.5 : 0), Math.max(b.anda, ataca * 0.6));
+      const tinte = b.dolor > 0.4 ? 0xff9a88 : e.frenadoHasta > estado.tiempo ? 0x9fdcff : e.veneno ? 0xc0ffb0 : 0xffffff;
+      if (tinte !== b.tinte) { b.tinte = tinte; for (const m of b.pieles) m.setTint(tinte); }
       const herido = e.vida < e.vidaMax && d < 16;
-      b.vida.setVisible(herido);
-      if (herido) b.vida.setPosition(x, 0.5 + r / 17, z).setSize(Math.max(0.02, (e.vida / e.vidaMax) * r / 18), 0.06);
+      if (herido) {
+        b.vida ??= w.addBillboard(0, 0, 0, '__WHITE').setLighting(false).setTint(0xff6b57);
+        b.vida.setPosition(x, e.tipo === 'jefe' ? 2.65 : 1.3, z).setSize(Math.max(0.02, (e.vida / e.vidaMax) * (e.tipo === 'jefe' ? 1.4 : 0.7)), 0.05);
+      } else if (b.vida) { b.vida.destroy(); b.vida = null; }
     }
+    this.turno = (this.turno ?? 0) + 1;
     for (const [id, b] of this.bichos) {
       if (vistos.has(id)) continue;
-      b.cuerpo.destroy(); b.ojos.destroy(); b.vida.destroy();
+      b.destruir(); b.vida?.destroy();
       this.bichos.delete(id);
     }
+    this.moverZorro(estado, pos, reloj, segundos);
+  }
+
+  moverZorro(estado, pos, reloj, segundos) {
     const m = estado.mascota;
-    const esta = Boolean(m?.anunciada);
-    this.zorro.setVisible(esta);
-    this.luzZorro.setIntensity(esta ? 1.1 : 0);
-    if (!esta) return;
+    this.luzZorro.setIntensity(m?.anunciada ? 1.1 : 0);
+    if (!m?.anunciada) return;
     const [x, z] = pos(m);
-    const pose = Math.hypot(m.x - m.antesX, m.y - m.antesY) > 0.008 ? 'paso' : 'sentado';
-    const f = Math.floor(reloj * (pose === 'paso' ? 24 : 6)) % CUADROS;
-    this.zorro.setTexture(this.criatura(`c-zorro-${m.pelaje ?? ''}-${pose}-${f}`, (c) => pintarZorro(c, f, pose, m.pelaje))).setPosition(x, -HOJA.bajo * 0.9, z);
+    const o = this.zorro ??= { ...crearMonstruo(this.mundo, 'zorro', zorro3D(m.pelaje), this.formas), fase: 0, anda: 0, giro: 0, x, z };
+    const avance = Math.hypot(x - o.x, z - o.z);
+    o.fase += Math.min(1, avance) * 7;
+    o.anda += ((avance > 0.002 ? 1 : 0) - o.anda) * Math.min(1, segundos * 8);
+    if (avance > 0.004) { const g = Math.atan2(z - o.z, x - o.x); o.giro += Math.atan2(Math.sin(g - o.giro), Math.cos(g - o.giro)) * Math.min(1, segundos * 8); }
+    Object.assign(o, { x, z });
+    o.caja.setPosition(x, 0, z).setRotation(0, -o.giro, 0);
+    o.sombra.setPosition(x, 0.014, z);
+    posar(o, o.fase + (o.anda < 0.1 ? reloj * 2 : 0), o.anda);
     this.luzZorro.setPosition(x, 0.6, z);
   }
 
@@ -436,7 +452,7 @@ export class Ojos extends Phaser.Scene {
 
   // ---------- Efectos ----------
   efecto(dura, mallas, paso) {
-    if (this.efectos.length > 120) { for (const m of mallas) m.destroy(); return; }
+    if (this.efectos.length > 60) { for (const m of mallas) m.destroy(); return; }
     this.efectos.push({ edad: 0, dura, mallas, paso });
     paso(0);
   }
@@ -475,13 +491,16 @@ export class Ojos extends Phaser.Scene {
   recibir(eventos) {
     if (!this.aca) return;
     const { polvos } = this;
+    let van = 0;
     for (const e of eventos) {
-      if (e.x !== undefined && Math.hypot(e.x - this.aca.x, e.y - this.aca.y) > LEJOS) continue;
+      if (e.x !== undefined && Math.hypot(e.x - this.aca.x, e.y - this.aca.y) > (e.tipo === 'disparo' ? 24 : LEJOS)) continue;
+      if (['disparo', 'muerte', 'explosion', 'destruida'].includes(e.tipo) && ++van > POLVO_MAX) continue;
       EFECTOS[e.tipo]?.(this, e, polvos);
     }
   }
 }
 
+const PASOS_POR_CASILLA = { comun: 7, rapido: 4.2, blindado: 9, explosivo: 8, jefe: 4.5 }; // radianes de paso por casilla que avanzan
 const DE_PODER = { destello: 0xffe2a1, lanza: 0xffd27a, desafio: 0xff6b57, paso: 0xc58bff, amanecer: 0xff9d3c };
 // Grosor, color y duración de los disparos que en primera persona son una línea.
 const RAYOS = { prisma: [0.09, 0xddd8f2, 0.2], haz: [0.06, 0xf7e94e, 0.12], arpon: [0.05, 0xdbe8f5, 0.3], filo: [0.12, 0xffffff, 0.15], cuervo: [0.05, 0x553680, 0.25], drena: [0.05, 0xff5a7d, 0.25], marca: [0.03, 0xc353e6, 0.3], pocion: [0.06, 0xa8df3a, 0.2] };
@@ -524,23 +543,20 @@ const EFECTOS = {
   ellaMira(o, e, p) { o.linea([e.x, 3, e.y], [e.ax, 0.9, e.ay], e.cubierto ? 0.35 : 0.7, 0xffd8a0, 0.5); p.fuego.explode(60, e.ax, 0.9, e.ay); o.sacude = e.cubierto ? 0.8 : 1.8; },
 };
 
-/** Una casilla de monte: pared de roca en los bordes, para que tape la vista, y pico en el medio. */
-function monte(m, estado, x, y) {
-  const es = (a, b) => !dentro(estado, a, b) || estado.terreno[b * estado.lado + a] === 1;
-  // Las esquinas se calculan por punto del mapa, así las casillas vecinas coinciden.
-  const alto = (a, b) => (es(a - 1, b - 1) && es(a, b - 1) && es(a - 1, b) && es(a, b) ? 1.9 : 1.25) + fijo(a, b, 80) * 0.75;
-  const corre = (a, b, s) => (fijo(a, b, s) - 0.5) * 0.24;
-  const punto = (a, b) => [a - 0.5 + corre(a, b, 81), alto(a, b), b - 0.5 + corre(a, b, 82)];
-  const tinte = tono(BIOMA_ROCA[biomaEn(estado, x, y)], 0.8 + fijo(x, y, 83) * 0.35);
-  const e = [punto(x, y), punto(x + 1, y), punto(x + 1, y + 1), punto(x, y + 1)];
-  const pico = [x + corre(x, y, 84) * 2, 1.9 + fijo(x, y, 85) * 1.9, y + corre(x, y, 86) * 2];
-  const centro = [x, 0, y];
-  const lados = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-  for (let i = 0; i < 4; i++) {
-    const [a, b] = [e[i], e[(i + 1) % 4]];
-    m.tri(a, b, pico, tono(tinte, 1 + i * 0.06), centro);
-    if (!es(x + lados[i][0], y + lados[i][1])) m.cara([[a[0], 0, a[2]], [b[0], 0, b[2]], b, a], tono(tinte, 0.72), centro);
-  }
+/** El cielo cuando vuelve el sol: celeste, con nubes y el sol donde estaba el eclipse. */
+function pintarCieloConSol(texturas, clave) {
+  const lienzo = texturas.createCanvas(clave, 2048, 1024);
+  const c = lienzo.getContext();
+  const g = c.createLinearGradient(0, 0, 0, 1024);
+  for (const [t, k] of [[0, '#3f7fb8'], [0.32, '#7fb4d6'], [0.47, '#f0dcb4'], [0.51, '#c9d2d4'], [1, '#c9d2d4']]) g.addColorStop(t, k);
+  c.fillStyle = g;
+  c.fillRect(0, 0, 2048, 1024);
+  const mancha = (x, y, rx, ry, rgb, alfa) => { c.save(); c.translate(x, y); c.scale(rx, ry); const d = c.createRadialGradient(0, 0, 0, 0, 0, 1); d.addColorStop(0, `rgba(${rgb},${alfa})`); d.addColorStop(1, `rgba(${rgb},0)`); c.fillStyle = d; c.fillRect(-1, -1, 2, 2); c.restore(); };
+  for (let i = 0; i < 34; i++) for (let k = 0; k < 6; k++) mancha(80 + fijo(i, 1) * 1880 + (fijo(i, k, 2) - 0.5) * 180, 170 + fijo(i, 3) * 270 + (fijo(i, k, 4) - 0.5) * 26, 50 + fijo(i, k, 5) * 70, 14 + fijo(i, k, 6) * 20, '255,250,240', 0.3);
+  mancha(1024, 330, 330, 330, '255,226,160', 0.8);
+  mancha(1024, 330, 70, 70, '255,252,235', 1);
+  mancha(1024, 330, 56, 56, '255,252,235', 1);
+  lienzo.refresh();
 }
 
 /** Cielo de un mundo sin sol: estrellas, bruma y el eclipse. */
