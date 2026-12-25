@@ -109,7 +109,7 @@ export class Personaje {
   detalle(h) {
     const deMochila = typeof this.mirando === 'number';
     const p = deMochila ? h.mochila[this.mirando] : h.piezas[this.mirando];
-    if (!p) return `<p class="ayuda">${h.mochila.length ? 'Tocá una pieza para verla. Con doble clic se la pone.' : 'Todavía no hay nada guardado. Las piezas las sueltan los enemigos que vence él, y también aparecen en ruinas y hogueras: mejores cuanto más lejos.'} Si el héroe cae, todo queda en el lugar hasta que vayas a buscarlo.</p>`;
+    if (!p) return `<p class="ayuda">${h.mochila.length ? 'Tocá una pieza para verla. Con doble clic se la pone.' : 'Todavía no hay nada guardado. Las piezas las sueltan los enemigos que él lastima, más seguido si los vence solo: quedan en el piso y las agarrás tocándolas de cerca. También aparecen en ruinas y hogueras: mejores cuanto más lejos.'} Si el héroe cae, todo queda en el lugar hasta que vayas a buscarlo.</p>`;
     const puesta = h.piezas[p.ranura];
     const rasgo = rasgoDe(p);
     const dif = deMochila ? cuanto(p) - (puesta ? cuanto(puesta) : 0) : 0;

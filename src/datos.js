@@ -459,9 +459,11 @@ export const HEROE = {
   // Equipo: nombre y cuánto suma cada grado (al daño, a la vida y al ki).
   piezas: { arma: ['Espada', 0.25], armadura: ['Armadura', 0.3], amuleto: ['Amuleto', 0.3], casco: ['Casco', 0.12], guantes: ['Guantes', 0.1], rodilleras: ['Rodilleras', 0.05], botas: ['Botas', 0.05], escudo: ['Escudo', 0.07] },
   piezasDelMundo: ['arma', 'armadura', 'amuleto', 'botas'], // en ruinas y hogueras. Los enemigos sueltan cualquiera
-  // Lo que deja cada enemigo que vence él, no las torres. pieza: probabilidad de equipo. mejor: de que salga un grado más alto.
+  // Lo que deja cada enemigo al que él lastimó, lo remate quien lo remate. pieza: probabilidad de equipo, que se multiplica
+  // por `ayudo` si apenas lo tocó y sube hasta `solo` si le sacó toda la vida. mejor: de que salga un grado más alto.
   botin: {
     pieza: { comun: 0.09, rapido: 0.08, blindado: 0.24, explosivo: 0.16, jefe: 1, ella: 0, dragon: 0 }, mejor: 0.2, piezasDeJefe: 3,
+    ayudo: 1.35, solo: 2, alcanza: 2.2, enPiso: 40, // desde cuántas casillas lo agarra, y cuántas piezas quedan tiradas a la vez
     esencia: 0.3, cura: 0.1, ki: 0.15, // vida y ki que devuelve, como parte del máximo
     cristal: 0.25, cuantoCristal: 4,
   },
@@ -542,7 +544,7 @@ export const CUEVA = {
   radioGuarida: 7.5, arbolesSueltos: 260, manada: 6,
   luz: 3.5, dura: 240,
   nivelesPorNivel: 8, // los monstruos se miden con el héroe: un nivel más cada tantos suyos
-  botin: 3.5, magica: 0.02, magicasDelDragon: 2, // cuántas veces más sueltan equipo, y la suerte de que sea mágico
+  botin: 2, magica: 0.02, magicasDelDragon: 2, // cuántas veces más sueltan equipo, y la suerte de que sea mágico
   verCaer: 2.5, revive: 10, despedida: 2.5,
 };
 

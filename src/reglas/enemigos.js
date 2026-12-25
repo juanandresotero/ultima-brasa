@@ -115,6 +115,7 @@ function mover(estado, e, destino, paso) {
 
 function explotar(estado, e, tipo, eventos) {
   e.vida = 0;
+  e.delHeroe = 0; // llegó a explotar: no deja nada
   eventos.push({ tipo: 'explosion', x: e.x, y: e.y, radio: tipo.radio });
   const danio = tipo.danio * e.fuerza * furia(estado);
   for (const c of [...estado.construcciones]) {

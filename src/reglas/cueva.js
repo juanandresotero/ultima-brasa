@@ -5,7 +5,7 @@ import { atributos } from './atributos.js';
 import { azar, entero } from './azar.js';
 import { bloqueada, crearMapaVacio, distancia, indice } from './estado.js';
 import { alLado } from './final.js';
-import { daniarHeroe, darMagica, vivo } from './heroe.js';
+import { crearMagica, daniarHeroe, darMagica, dejarCaer, vivo } from './heroe.js';
 import { iluminar } from './luz.js';
 import { crearEnemigo } from './oleadas.js';
 
@@ -70,6 +70,7 @@ function salir(mundo, eventos) {
   Object.assign(cueva, { adentro: false, lista: false, vencida: mapa.chispas?.tomadas ?? false });
   mudar(h, mundo.mascota, mundo, boca);
   if (cayo) h.muertoHasta = mundo.tiempo + C.revive;
+  if (cueva.vencida) for (const c of mapa.caidos) dejarCaer(mundo, c.pieza, boca, eventos); // lo que no juntó sale con él
   if (cueva.vencida) cueva.mapa = null; // no se vuelve: así la partida guardada pesa menos
   iluminar(mundo);
   eventos.push({ tipo: 'saleCueva', ...boca, cayo, vencida: cueva.vencida });
@@ -98,8 +99,9 @@ export function pasoCueva(mundo, dt, eventos) {
   if (dragon) pasoDragon(mapa, dragon, h, dt, eventos);
   else if (!chispas) {
     mapa.chispas = { ...mapa.guarida, tomadas: false };
-    const texto = Array.from({ length: C.magicasDelDragon }, () => darMagica(mapa)).join(' y ');
-    eventos.push({ tipo: 'dragonVencido', ...mapa.guarida, texto });
+    // A los costados de las chispas, para que se vean.
+    for (let i = 0; i < C.magicasDelDragon; i++) dejarCaer(mapa, crearMagica(mapa), { x: mapa.guarida.x + (i % 2 ? 2 : -2), y: mapa.guarida.y + 1 }, eventos);
+    eventos.push({ tipo: 'dragonVencido', ...mapa.guarida });
   } else if (!chispas.tomadas && distancia(h, chispas) < C.toca) {
     chispas.tomadas = true;
     mapa.saleEn = mapa.tiempo + C.despedida;

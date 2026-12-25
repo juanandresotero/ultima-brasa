@@ -3,6 +3,7 @@
 import { CONSTRUCCIONES, HEROE, PASO } from '../datos.js';
 import { construccionEn, dentro } from '../reglas/estado.js';
 import { ella } from '../reglas/final.js';
+import { esMagica } from '../reglas/heroe.js';
 import { iluminada } from '../reglas/luz.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { objetivo } from '../reglas/misiones.js';
@@ -174,6 +175,7 @@ export class Ojos extends Phaser.Scene {
     for (const h of estado.hogueras) if (!h.encendida) suelto('apagada', h);
     for (const s of estado.suelo ?? []) suelto(s.que === 'mina' ? 'minaPuesta' : 'charco', s);
     for (const m of estado.meteoritos) suelto('meteorito', m, [0xc58bff, 4, 1.2, 0.6]);
+    for (const c of estado.caidos) suelto(esMagica(c.pieza) ? 'caidoMagico' : 'caido', c, [esMagica(c.pieza) ? 0x7df0ff : 0xffe2a1, 2.5, 0.9, 0.6]);
     for (const b of estado.bolsas) suelto('bolsa', b, [0xe8b64a, 3, 1, 0.6]);
     if (alasSueltas(estado)) suelto('alas', estado.alas, [0xff9d3c, 7, 1.8, 1]);
     for (const c of estado.cofres ?? []) suelto(c.abierto ? 'cofreAbierto' : 'cofre', c, !c.abierto && [0xffb445, 3.5, 1, 0.6], 'cofre');

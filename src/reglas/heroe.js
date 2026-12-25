@@ -193,27 +193,35 @@ function pegar(estado, h, e, cantidad, eventos) {
   const antes = e.vida;
   daniarEnemigo(estado, e, cantidad, eventos);
   const hecho = antes - Math.max(0, e.vida);
+  e.delHeroe = (e.delHeroe ?? 0) + hecho;
+  if (antes > 0 && e.vida <= 0) e.remato = true;
   const { robo, vidaMax } = atributosHeroe(h);
   if (robo) h.vida = Math.min(vidaMax, h.vida + hecho * robo);
   const vale = H.experiencia[e.tipo] * (1 + H.experienciaPorNivel * (e.nivel - 1));
   ganarPuntos(estado, h, (hecho / e.vidaMax) * vale, eventos);
-  if (antes > 0 && e.vida <= 0) soltar(estado, h, e, eventos);
 }
 
-/** Lo que deja un enemigo vencido por él: equipo, cristal o esencia, que lo cura y le devuelve ki. */
-function soltar(estado, h, { tipo, x, y }, eventos) {
+/** Los que murieron en este paso y él había lastimado dejan algo, aunque los haya rematado una torre. */
+export function dejarBotin(estado, eventos) {
+  for (const e of estado.enemigos) if (e.vida <= 0 && e.delHeroe > 0) soltar(estado, estado.heroe, e, eventos);
+}
+
+/** Equipo, que cae al piso; o, si lo remató él, cristal o esencia, que lo cura y le devuelve ki. */
+function soltar(estado, h, { tipo, x, y, delHeroe, vidaMax: vida, remato }, eventos) {
   const B = H.botin;
   const lugar = { x: Math.round(x), y: Math.round(y) };
   const { jefe } = ENEMIGOS[tipo];
+  const suerte = B.ayudo + (B.solo - B.ayudo) * Math.min(1, delHeroe / vida);
   if (estado.huella && !jefe && azar(estado) < CUEVA.magica) {
-    eventos.push({ tipo: 'botin', que: 'pieza', ...lugar, texto: darMagica(estado) });
-  } else if (azar(estado) < B.pieza[tipo] * (estado.huella ? CUEVA.botin : 1)) {
+    dejarCaer(estado, crearMagica(estado), lugar, eventos);
+  } else if (azar(estado) < B.pieza[tipo] * suerte * (estado.huella ? CUEVA.botin : 1)) {
     for (let i = 0; i < (jefe ? B.piezasDeJefe : 1); i++) {
       const minimo = 1 + (jefe ? 1 : 0) + (azar(estado) < B.mejor ? 1 : 0);
       const ranura = RANURAS[entero(estado, 0, RANURAS.length - 1)];
-      eventos.push({ tipo: 'botin', que: 'pieza', ...lugar, orden: i, texto: darPieza(estado, lugar, { ranura, minimo }) });
+      dejarCaer(estado, crearPieza(estado, lugar, { ranura, minimo }), lugar, eventos);
     }
-  } else if (azar(estado) < B.esencia) {
+  } else if (!remato) return;
+  else if (azar(estado) < B.esencia) {
     const { vidaMax, kiMax } = atributosHeroe(h);
     h.vida = Math.min(vidaMax, h.vida + vidaMax * B.cura);
     h.ki = Math.min(kiMax, h.ki + kiMax * B.ki);
@@ -397,24 +405,64 @@ function recogerBolsas(estado, h, eventos) {
   }
 }
 
-/** Aparece una pieza de equipo con un rasgo al azar: mejor cuanto más lejos del Núcleo. Devuelve cómo contarlo. */
-export function darPieza(estado, lugar, { ranura = H.piezasDelMundo[entero(estado, 0, H.piezasDelMundo.length - 1)], minimo = 1 } = {}) {
-  const grado = Math.min(H.grados.length, minimo + Math.floor(distancia(lugar, estado.nucleo) / H.casillasPorGrado));
-  const rasgos = Object.keys(RASGOS[ranura]).filter((r) => !RASGOS[ranura][r].magica);
-  const pieza = { ranura, grado, rasgo: rasgos[entero(estado, 0, rasgos.length - 1)] };
-  const nombre = `${nombrePieza(pieza)} (${rasgoDe(pieza).nombre})`;
-  if (!estado.heroe) return desarmada(estado, pieza);
+/** Una pieza queda en el piso, en `lugar` o en una casilla de al lado si ahí ya hay otra o está el héroe, que la taparía. */
+export function dejarCaer(estado, pieza, lugar, eventos) {
+  const cerca = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].map(([dx, dy]) => ({ x: lugar.x + dx, y: lugar.y + dy }));
+  const tapada = (p) => vivo(estado) && distancia(p, estado.heroe) < 0.8;
+  const libre = cerca.find((p) => !tapada(p) && dentro(estado, p.x, p.y) && !bloqueada(estado, p.x, p.y) && !estado.caidos.some((c) => c.x === p.x && c.y === p.y)) ?? lugar;
+  if (estado.caidos.length >= H.botin.enPiso) { // se pierde la más vieja, nunca una mágica
+    const vieja = estado.caidos.findIndex((c) => !esMagica(c.pieza));
+    if (vieja >= 0) estado.caidos.splice(vieja, 1);
+  }
+  estado.caidos.push({ id: estado.proximoId++, x: libre.x, y: libre.y, pieza });
+  eventos.push({ tipo: 'botin', que: 'pieza', x: libre.x, y: libre.y, magica: esMagica(pieza), texto: nombrePieza(pieza) });
+}
+
+/** La pieza tirada más cercana a ese punto, si hay alguna a mano. */
+export const caidoEn = (estado, p, radio = 0.8) => estado.caidos.filter((c) => distancia(c, p) <= radio).sort((a, b) => distancia(a, p) - distancia(b, p))[0] ?? null;
+export const alcanzaCaido = (estado, c) => Boolean(vivo(estado)) && distancia(estado.heroe, c) <= H.botin.alcanza;
+
+/** El héroe levanta una pieza del piso, si está cerca. */
+export function agarrar(estado, id) {
+  const c = estado.caidos.find((o) => o.id === id);
+  if (!c) return { ok: false, motivo: 'Eso ya no está' };
+  if (!vivo(estado)) return { ok: false, motivo: 'Tu héroe está caído' };
+  if (!alcanzaCaido(estado, c)) return { ok: false, motivo: 'Está lejos: acercá al héroe para agarrarlo' };
+  estado.caidos = estado.caidos.filter((o) => o !== c);
+  return { ok: true, texto: entregar(estado, c.pieza) };
+}
+
+/** Aparece una pieza y va directo al héroe. Devuelve cómo contarlo. */
+export function darPieza(estado, lugar, opciones) {
+  const pieza = crearPieza(estado, lugar, opciones);
+  return estado.heroe ? entregar(estado, pieza) : desarmada(estado, pieza);
+}
+
+function entregar(estado, pieza) {
+  const nombre = esMagica(pieza) ? nombrePieza(pieza) : `${nombrePieza(pieza)} (${rasgoDe(pieza).nombre})`;
   return { puesta: `${nombre}, ya puesta`, guardada: `${nombre}, en la mochila`, llena: `${nombre}, sin lugar` }[guardarPieza(estado, estado.heroe, pieza)];
 }
 
+/** Una pieza de equipo con un rasgo al azar: mejor cuanto más lejos del Núcleo. */
+function crearPieza(estado, lugar, { ranura = H.piezasDelMundo[entero(estado, 0, H.piezasDelMundo.length - 1)], minimo = 1 } = {}) {
+  const grado = Math.min(H.grados.length, minimo + Math.floor(distancia(lugar, estado.nucleo) / H.casillasPorGrado));
+  const rasgos = Object.keys(RASGOS[ranura]).filter((r) => !RASGOS[ranura][r].magica);
+  return { ranura, grado, rasgo: rasgos[entero(estado, 0, rasgos.length - 1)] };
+}
+
 /** Una pieza mágica que todavía no salió en esta cueva. Si ya salieron todas, equipo común del mejor. */
-export function darMagica(estado) {
+export function crearMagica(estado) {
   const quedan = RANURAS.filter((r) => !estado.magicas.includes(r));
-  if (!quedan.length) return darPieza(estado, estado.heroe, { minimo: H.grados.length });
+  if (!quedan.length) return crearPieza(estado, estado.heroe, { minimo: H.grados.length });
   const ranura = quedan[entero(estado, 0, quedan.length - 1)];
   estado.magicas.push(ranura);
-  const pieza = { ranura, grado: H.grados.length, rasgo: 'magica' };
-  guardarPieza(estado, estado.heroe, pieza);
+  return { ranura, grado: H.grados.length, rasgo: 'magica' };
+}
+
+/** La mágica de un cofre va directo al héroe. */
+export function darMagica(estado) {
+  const pieza = crearMagica(estado);
+  entregar(estado, pieza);
   return nombrePieza(pieza);
 }
 

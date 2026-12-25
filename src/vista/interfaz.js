@@ -1,7 +1,7 @@
 import { BIOMAS, CATEGORIAS, CONSTRUCCIONES, EXPANSION, EXPERIENCIA, HALLAZGOS, habilidadesTipo, HEROE, MASCOTA, MEJORAS, MISIONES, nombreTorre, PIEDRA, PODERES, RITMO } from '../datos.js';
 import { atributos, habilidadesDe } from '../reglas/atributos.js';
 import { furia } from '../reglas/enemigos.js';
-import { atributosHeroe, comoSeAprende, evolucion, evolucionTrabada, paraSubirHeroe, poderesDe } from '../reglas/heroe.js';
+import { alcanzaCaido, atributosHeroe, comoSeAprende, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, poderesDe, rasgoDe } from '../reglas/heroe.js';
 import { construccionEn, dentro, meteoritoEn, porId, tope, yacimientoEn } from '../reglas/estado.js';
 import { iluminada } from '../reglas/luz.js';
 import { faltanChispas } from '../reglas/cueva.js';
@@ -228,11 +228,11 @@ export class Interfaz {
       else if (e.tipo === 'mision' && e.numero === 5) this.hablar('El héroe', `Se rompió… y la oscuridad lo sintió. Tenemos ${PIEDRA.venganza.demora} segundos antes de que lleguen, por todos lados. ¡Volvamos a la base! Repará todo y poné torres donde falten.`);
       else if (e.tipo === 'cueva') this.hablar('El héroe', 'La última hoguera es distinta: no le alcanza con tu luz. Necesita las chispas de un dragón, y sé dónde duerme uno. Te marqué la entrada de la cueva. Ahí tus torres no llegan: tengo que ir yo. Mientras esté adentro, afuera no pasa nada.');
       else if (e.tipo === 'faltanChispas') this.noticia('Esta hoguera no enciende', 'Le faltan las chispas del dragón de las tinieblas. Primero hay que vencerlo en su cueva.', { mal: true });
-      else if (e.tipo === 'entraCueva') this.noticia('El bosque del dragón', 'Por donde pasás queda luz, y se apaga muy despacio. Los monstruos solo te ven si te acercás. Sueltan mucho equipo, y los cofres guardan piezas mágicas.');
+      else if (e.tipo === 'entraCueva') this.noticia('El bosque del dragón', 'Por donde pasás queda luz, y se apaga muy despacio. Los monstruos solo te ven si te acercás. Sueltan mucho equipo: tocalo de cerca para agarrarlo. Los cofres guardan piezas mágicas.');
       else if (e.tipo === 'dragonDespierta') this.noticia('El dragón despertó', 'Lo que se pinta en el piso es donde va a pegar: salí de ahí antes de que se llene. Si te alejás mucho, vuelve a dormirse y se cura.', { mal: true });
       else if (e.tipo === 'dragonLlama') this.noticia('El dragón llamó a los suyos', 'Vienen a defenderlo.', { mal: true });
       else if (e.tipo === 'cofreMagico') this.noticia('Pieza mágica', `${e.texto}. Con la I ves qué hace.`);
-      else if (e.tipo === 'dragonVencido') this.noticia('Venciste al dragón de las tinieblas', `Te dejó: ${e.texto}. Sus chispas quedaron en el piso: tomalas.`);
+      else if (e.tipo === 'dragonVencido') this.noticia('Venciste al dragón de las tinieblas', 'Dejó dos piezas mágicas en el piso: tocalas de cerca para agarrarlas. Después tomá sus chispas.');
       else if (e.tipo === 'chispas') this.hablar('El héroe', 'Queman, pero no lastiman. Con esto sí: llevame a la última hoguera. Vamos a encenderla.');
       else if (e.tipo === 'saleCueva' && !e.vencida) this.noticia(e.cayo ? 'La cueva te escupió' : 'Saliste de la cueva', e.cayo ? 'El héroe vuelve al Núcleo en unos segundos. Su equipo lo espera en la entrada de la cueva. Los monstruos que venció no vuelven.' : 'Podés volver a entrar cuando quieras: los monstruos que venciste no vuelven.');
       else if (e.tipo === 'portal') this.hablar('El héroe', 'Todas arden… y se abrió algo al lado de la última. Un portal. No se cierra. Creo que me está esperando a mí: llevame.');
@@ -252,7 +252,10 @@ export class Interfaz {
       else if (e.tipo === 'heroeCae' && this.partida.enCueva) continue; // al salir se cuenta todo junto
       else if (e.tipo === 'heroeCae') this.noticia('Tu héroe cayó', `${e.bolsa ? 'Su equipo quedó donde cayó: vas a tener que ir a buscarlo. ' : ''}Conserva su nivel y vuelve al Núcleo en ${HEROE.revive} segundos.`, { mal: true });
       else if (e.tipo === 'heroeVuelve') this.noticia('Tu héroe volvió', 'Está de nuevo junto al Núcleo.');
-      else if (e.tipo === 'bolsa') this.noticia('Recuperaste tu equipo', 'El héroe volvió a ponerse lo que había perdido.');
+      else if (e.tipo === 'botin' && e.que === 'pieza' && !this.explicoBotin) {
+        this.explicoBotin = true;
+        this.noticia('Cayó equipo', 'Es el contorno de luz que quedó en el piso. Acercá al héroe y tocalo para agarrarlo.');
+      } else if (e.tipo === 'bolsa') this.noticia('Recuperaste tu equipo', 'El héroe volvió a ponerse lo que había perdido.');
       else if (e.tipo === 'nivelHeroe' && e.evolucion) this.noticia(`Tu héroe evolucionó: ${e.evolucion}`, 'Es más fuerte, y se le nota.');
       else if (e.tipo === 'poderNuevo') {
         const p = PODERES[e.id];
@@ -465,6 +468,8 @@ export class Interfaz {
       if (estado.chispas && !estado.chispas.tomadas && aca(estado.chispas)) return 'Las chispas del dragón: tomalas para poder encender la última hoguera.';
     }
     if (estado.cueva && aca(estado.cueva)) return estado.cueva.vencida ? 'La cueva del dragón: ya no queda nada adentro.' : 'La cueva del dragón: acercá al héroe para que entre. Va solo, y la base lo espera en pausa.';
+    const caido = this.partida.caidoBajoMouse();
+    if (caido) return `${nombrePieza(caido.pieza)}: ${rasgoDe(caido.pieza).texto} ${alcanzaCaido(estado, caido) ? 'Tocalo para agarrarlo.' : 'Acercá al héroe para poder agarrarlo.'}`;
     if (estado.bolsas.some(aca)) return 'El equipo de tu héroe: llevalo hasta acá para recuperarlo.';
     if (estado.heroe?.cautivo && aca(estado.heroe)) return 'Alguien está atado ahí. Llevá la luz de tu base hasta él y vencé a sus guardias para liberarlo.';
     if (alasSueltas(estado) && aca(estado.alas)) return 'Alas de ceniza: llevá al héroe hasta acá para que pueda volar. Se apagan si encendés la tercera hoguera.';

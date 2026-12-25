@@ -5,6 +5,7 @@ import { radioLuz } from '../reglas/luz.js';
 import { objetivo } from '../reglas/misiones.js';
 import { barra, COLOR, figura, hacia, medio, poligono, T } from './base.js';
 import { CRIATURAS } from './criaturas.js';
+import { dibujarCaidos } from './botin.js';
 import { dibujarBoca, dibujarCueva, dibujarSalida, efectoAliento, enElAire } from './cueva.js';
 import { animarConstruccion, animarYacimiento } from './dibujos.js';
 import { alasSueltas } from '../reglas/vuelo.js';
@@ -57,6 +58,7 @@ export function dibujar(capas, estado, v) {
     if (ver(estado.entrada.x, estado.entrada.y)) dibujarSalida(obras, estado.entrada, reloj);
     dibujarCueva(frente, estado, v);
   }
+  dibujarCaidos(frente, estado, v);
   criaturas.empezar();
   for (const e of estado.enemigos) if (ver(e.x, e.y)) dibujarEnemigo(criaturas, frente, estado, e, v);
   if (estado.piedra && !estado.piedra.rota) dibujarPiedra(frente, estado.piedra, reloj);

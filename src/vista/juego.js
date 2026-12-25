@@ -3,7 +3,7 @@ import { migrarArbol } from '../reglas/arbol.js';
 import { atributos } from '../reglas/atributos.js';
 import { activo } from '../reglas/cueva.js';
 import { construccionEn, crearEstado, dentro, meteoritoEn, porId, ritmoExpansion, tope, yacimientoEn } from '../reglas/estado.js';
-import { actualizarEquipo, actualizarPoderes, vivo } from '../reglas/heroe.js';
+import { actualizarEquipo, actualizarPoderes, alcanzaCaido, caidoEn, esMagica, vivo } from '../reglas/heroe.js';
 import { agregarMascota } from '../reglas/mascota.js';
 import { iluminada } from '../reglas/luz.js';
 import { actualizarMisiones, agregarMisiones, venganza } from '../reglas/misiones.js';
@@ -220,6 +220,8 @@ class Partida extends Phaser.Scene {
     const canje = cambiarSobrante(estado);
     const porFragmentos = cambiarFragmentos(estado);
     estado.suelo ??= [];
+    estado.caidos ??= [];
+    if (estado.cueva?.mapa) estado.cueva.mapa.caidos ??= [];
     actualizarRitmo(estado);
     const cristal = migrarArbol(estado);
     actualizarMisiones(estado);
@@ -306,6 +308,25 @@ class Partida extends Phaser.Scene {
     if (r.brasas) this.ganadas += ganar(r.brasas, this.estado.dificultad);
   }
 
+  /** La pieza tirada que está bajo el mouse. De lejos se le da más margen, para que no cueste acertarle. */
+  caidoBajoMouse(puntero = this.input.activePointer) {
+    const cam = this.cameras.main;
+    const p = cam.getWorldPoint(puntero.x, puntero.y);
+    return caidoEn(this.estado, { x: p.x / CASILLA - 0.5, y: p.y / CASILLA - 0.5 }, Math.max(0.8, (TACTIL ? 34 : 22) / cam.zoom / CASILLA));
+  }
+
+  agarrar({ id, x, y, pieza }) {
+    const r = ejecutar(this.estado, { tipo: 'agarrar', id });
+    if (!r.ok) {
+      sonar('error');
+      return this.interfaz.avisar(r.motivo);
+    }
+    sonar('bolsa');
+    this.efectos.agregar('recogido', { x, y });
+    this.rotulos.decir(medio(x), medio(y) - 16, r.texto, { color: esMagica(pieza) ? TINTA.magia : TINTA.hallazgo, dura: 3.2, tam: 15 });
+    if (this.enPrimera) this.interfaz.avisar(r.texto, true);
+  }
+
   elegirObra(que) {
     sonar('elegir');
     this.obra = this.obra === que ? null : que;
@@ -385,7 +406,9 @@ class Partida extends Phaser.Scene {
       if (!a || a.movio || !a.mueve) return;
       if (p.rightButtonReleased()) return this.soltar();
       const { x, y } = this.casillaBajo(p);
-      if (meteoritoEn(this.estado, x, y)) this.recoger(x, y);
+      const caido = this.caidoBajoMouse(p);
+      if (caido && (alcanzaCaido(this.estado, caido) || !construccionEn(this.estado, x, y))) this.agarrar(caido);
+      else if (meteoritoEn(this.estado, x, y)) this.recoger(x, y);
       else this.elegida = construccionEn(this.estado, x, y)?.id ?? null;
     });
     this.input.on('wheel', (p, sobre, dx, dy) => {
@@ -529,7 +552,6 @@ class Partida extends Phaser.Scene {
       else if (e.tipo === 'hallazgo') this.rotulos.decir(medio(e.x), medio(e.y) - 14, e.texto, { color: TINTA.hallazgo, dura: 4, tam: 16 });
       else if (e.tipo === 'botin') this.mostrarBotin(e);
       else if (e.tipo === 'cofreMagico') this.rotulos.decir(medio(e.x), medio(e.y) - 26, e.texto, { color: TINTA.magia, dura: 4, tam: 19 });
-      else if (e.tipo === 'dragonVencido') this.rotulos.decir(medio(e.x), medio(e.y) - 60, e.texto, { color: TINTA.magia, dura: 5.5, tam: 19 });
       else if (e.tipo === 'bolsa') this.efectos.agregar('recogido', e);
       else if (e.tipo === 'nivel' && e.nivel % 3 === 0) this.rotulos.decir(medio(e.x), medio(e.y) - 22, `Nivel ${e.nivel}`, { color: TINTA.brasas });
     }
@@ -560,13 +582,11 @@ class Partida extends Phaser.Scene {
     return { x: w.centerX / CASILLA, y: w.centerY / CASILLA, alcance: w.width / CASILLA / 2 };
   }
 
-  /** Lo que soltó un enemigo flota donde cayó. */
-  mostrarBotin({ que, x, y, texto, orden = 0 }) {
-    const pieza = que === 'pieza';
-    if (pieza) this.efectos.agregar('recogido', { x, y });
-    const color = pieza ? TINTA.hallazgo : que === 'esencia' ? '#a6e58f' : TINTA.cristal;
-    this.rotulos.decir(medio(x), medio(y) - 16 - orden * 18, texto, { color, dura: pieza ? 3.2 : 1.4, tam: pieza ? 15 : 12 });
-    if (pieza && this.enPrimera) this.interfaz.avisar(texto, true);
+  /** Lo que soltó un enemigo flota donde cayó. El equipo común no se nombra: su contorno ya se ve en el piso. */
+  mostrarBotin({ que, x, y, texto, magica }) {
+    if (que === 'pieza' && !magica) return;
+    const color = magica ? TINTA.magia : que === 'esencia' ? '#a6e58f' : TINTA.cristal;
+    this.rotulos.decir(medio(x), medio(y) - (magica ? 30 : 16), texto, { color, dura: magica ? 3 : 1.4, tam: magica ? 16 : 12 });
   }
 
   // Las brasas no son de la partida: van al perfil, que queda entre partidas.
@@ -640,6 +660,7 @@ class Partida extends Phaser.Scene {
       oscuridad: this.oscuridad,
       elegida: porId(this.estado, this.elegida),
       vistaPrevia: this.vistaPrevia(),
+      apuntado: TACTIL ? null : this.caidoBajoMouse(),
       venta: this.vendiendo && this.cursor ? construccionEn(this.estado, this.cursor.x, this.cursor.y) : null,
       efectos: this.efectos,
     });
@@ -665,11 +686,13 @@ class Partida extends Phaser.Scene {
     mando.mostrar(estado);
   }
 
-  /** Con sus ojos, los meteoritos se juntan pasando por al lado. */
+  /** Con sus ojos no hay mouse para tocar: los meteoritos y el equipo se juntan pasando por al lado. */
   levantar() {
     const h = vivo(this.estado);
     const m = h && this.estado.meteoritos.find((o) => Math.hypot(o.x - h.x, o.y - h.y) < 1.1);
     if (m && iluminada(this.estado, m.x, m.y)) this.recoger(m.x, m.y);
+    const caido = h && caidoEn(this.estado, h, 1.1);
+    if (caido) this.agarrar(caido);
   }
 
   vistaPrevia() {

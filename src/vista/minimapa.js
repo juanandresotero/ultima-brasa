@@ -2,6 +2,7 @@ import { CONSTRUCCIONES } from '../datos.js';
 import { objetivo } from '../reglas/misiones.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { biomaEn } from '../reglas/mundo.js';
+import { esMagica } from '../reglas/heroe.js';
 import { iluminada } from '../reglas/luz.js';
 import { BIOMA_COLOR, CASILLA } from './base.js';
 
@@ -53,6 +54,7 @@ export class Minimapa {
       punto(h.x, h.y, 2, h.encendida ? '#ffe2a1' : '#0a0d14');
     }
     for (const m of estado.meteoritos) punto(m.x, m.y, 2.2, '#c58bff');
+    for (const c of estado.caidos) punto(c.x, c.y, 1.4, esMagica(c.pieza) ? '#7df0ff' : '#ffe2a1');
     for (const b of estado.bolsas) punto(b.x, b.y, 2.4, '#e8b64a');
     if (estado.cueva && !estado.cueva.vencida) punto(estado.cueva.x, estado.cueva.y, 3.2, '#9a5cff');
     if (estado.huella) {

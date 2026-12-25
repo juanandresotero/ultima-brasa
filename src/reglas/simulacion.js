@@ -10,7 +10,7 @@ import { construccionEn, quitarConstruccion, tope, yacimientoEn } from './estado
 import { pasoExpansion } from './expansion.js';
 import { ganarExperiencia } from './experiencia.js';
 import { pasoFinal } from './final.js';
-import { pasoHeroe } from './heroe.js';
+import { dejarBotin, pasoHeroe } from './heroe.js';
 import { iluminada } from './luz.js';
 import { pasoMascota } from './mascota.js';
 import { pasoMisiones } from './misiones.js';
@@ -43,6 +43,7 @@ function pasoAdentro(mundo, dt, eventos) {
   pasoHeroe(mapa, dt, eventos);
   pasoMascota(mapa, dt, eventos);
   pasoEnemigos(mapa, dt, eventos);
+  dejarBotin(mapa, eventos);
   mapa.enemigos = mapa.enemigos.filter((e) => e.vida > 0);
   pasoCueva(mundo, dt, eventos);
 }
@@ -70,6 +71,7 @@ function paso(estado, dt, eventos) {
   pasoTorres(estado, dt, eventos);
   pasoSuelo(estado, dt, eventos);
   pasoVeneno(estado, dt, eventos);
+  dejarBotin(estado, eventos);
   estado.enemigos = estado.enemigos.filter((e) => e.vida > 0);
   if (estado.fase === 'noche' && !estado.enemigos.length && !estado.porAparecer.length) terminarNoche(estado, eventos);
 }

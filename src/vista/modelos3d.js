@@ -97,6 +97,8 @@ export const HALLADO_3D = {
   minaPuesta: { cuerpo: (m) => { m.tronco(0, 0, 0, 0.24, 0.16, 0.1, CARBON); }, brillo: (m) => m.bola(0, 0.12, 0, 0.05, '#ff4a3a', 5) },
   charco: { cuerpo: (m) => { m.tronco(0, 0.01, 0, 1.3, 1.25, 0.02, '#17100b', 12); enRonda(5, 0.7, (x, z) => m.bola(x, 0.03, z, 0.1, '#e58a1f', 6, 0.4)); } },
   meteorito: { cuerpo: (m) => m.bola(0, 0.18, 0, 0.32, '#3b3150', 6, 0.8), brillo: (m) => m.cristal(0, 0.3, 0, 0.13, 0.45, '#c58bff') },
+  caido: { brillo(m) { m.cristal(0, 0.25, 0, 0.12, 0.5, '#ffe2a1'); enRonda(6, 0.3, (x, z) => m.bola(x, 0.03, z, 0.04, '#ffe2a1', 5)); } },
+  caidoMagico: { brillo(m) { m.cristal(0, 0.25, 0, 0.16, 0.75, '#7df0ff'); enRonda(8, 0.36, (x, z) => m.bola(x, 0.03, z, 0.05, '#7df0ff', 5)); } },
   bolsa: { cuerpo(m) { m.bola(0, 0.18, 0, 0.24, MARRON, 7, 0.85); m.tronco(0, 0.34, 0, 0.08, 0.15, 0.14, ORO, 6); } },
   cofre: { cuerpo(m) { m.caja(0, 0, 0, 0.5, 0.3, 0.72, MARRON); m.prisma([[-0.25, 0.3, -0.36], [0.25, 0.3, -0.36], [0.25, 0.3, 0.36], [-0.25, 0.3, 0.36]], [[-0.14, 0.48, -0.36], [0.14, 0.48, -0.36], [0.14, 0.48, 0.36], [-0.14, 0.48, 0.36]], tono(MARRON, 0.85)); for (const z of [-0.26, 0.26]) m.caja(0, 0, z, 0.53, 0.32, 0.06, ORO); }, brillo: (m) => { m.caja(0.26, 0.2, 0, 0.05, 0.16, 0.14, LLAMA); m.caja(-0.26, 0.2, 0, 0.05, 0.16, 0.14, LLAMA); } },
   cofreAbierto: { cuerpo(m) { m.caja(0, 0, 0, 0.5, 0.3, 0.72, tono(MARRON, 0.7), '#140c06'); m.caja(-0.3, 0.28, 0, 0.08, 0.4, 0.72, tono(MARRON, 0.7)); } },

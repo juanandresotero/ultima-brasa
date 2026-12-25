@@ -41,6 +41,7 @@ export const crearMapaVacio = (lado) => ({
   luz: new Uint8Array(lado ** 2),
   luzBase: new Uint8Array(lado ** 2), // la de las construcciones, sin la del héroe
   bolsas: [], // equipo que el héroe dejó al caer
+  caidos: [], // piezas que soltaron los enemigos y esperan en el piso
   versionLuz: 0,
   versionMapa: 0,
   enemigos: [],
