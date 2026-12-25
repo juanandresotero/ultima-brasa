@@ -8,7 +8,7 @@ import { abrirTorres } from './desbloqueo.js';
 import { aprenderPoder, crearPieza, darPieza, entregarPieza, vivo } from './heroe.js';
 import { fuentesDeLuz, iluminada, radioLuz } from './luz.js';
 import { lejania, nivelEn, sortear } from './mundo.js';
-import { crearEnemigo } from './oleadas.js';
+import { crearEnemigo, multitud } from './oleadas.js';
 
 const F = X.filtraciones;
 const M = X.meteoritos;
@@ -50,13 +50,21 @@ function despertarNidos(estado, eventos) {
     if (nido.despierto || !visto(estado, luces, nido, X.nidos.avisa)) continue;
     nido.despierto = true;
     nido.oscuroDesde = null;
-    for (const m of nido.miembros) {
+    const salen = [...nido.miembros, ...refuerzos(estado, nido)];
+    for (const m of salen) {
       const e = crearEnemigo(estado, m.tipo, m.x, m.y, nivelEn(estado, m.x, m.y));
       e.nido = nido.id;
       e.quietoHasta = estado.tiempo + X.nidos.espera;
     }
-    eventos.push({ tipo: 'despertar', x: nido.x, y: nido.y, cantidad: nido.miembros.length, jefe: nido.miembros[0].tipo === 'jefe' });
+    eventos.push({ tipo: 'despertar', x: nido.x, y: nido.y, cantidad: salen.length, jefe: nido.miembros[0].tipo === 'jefe' });
   }
+}
+
+/** Los que se suman al nido según la dificultad: repiten a los que ya viven ahí, menos al guardián. */
+function refuerzos(estado, { miembros }) {
+  const comunes = miembros.filter((m) => m.tipo !== 'jefe');
+  const mas = Math.round(comunes.length * (multitud(estado) - 1));
+  return Array.from({ length: mas }, () => comunes[entero(estado, 0, comunes.length - 1)]);
 }
 
 // Un nido vencido que queda a oscuras un rato vuelve a llenarse: lo que no defendés, lo perdés.
@@ -174,7 +182,7 @@ function filtrar(estado, eventos) {
   const { x, y } = nido.miembros[entero(estado, 0, nido.miembros.length - 1)];
   crearEnemigo(estado, sortear(estado, F.tipos), x, y, nivelEn(estado, x, y));
   eventos.push({ tipo: 'suelto', x, y });
-  return Math.max(F.minimo, F.ritmo / total) * (1 + bono(estado, 'vigilia'));
+  return (Math.max(F.minimo, F.ritmo / total) / multitud(estado)) * (1 + bono(estado, 'vigilia'));
 }
 
 // La mitad cae dentro de tu luz y la otra mitad afuera, para tentarte a ir a buscarlos.

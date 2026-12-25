@@ -4,6 +4,7 @@ import { daniarEnemigo } from './combate.js';
 import { bloqueada, construccionEn, dentro, distancia } from './estado.js';
 import { iluminar } from './luz.js';
 import { golpearPiedra } from './misiones.js';
+import { multitud } from './oleadas.js';
 import { pasoVuelo } from './vuelo.js';
 
 const RANURAS = Object.keys(H.piezas);
@@ -209,7 +210,7 @@ function pegar(estado, h, e, cantidad, eventos) {
   if (antes > 0 && e.vida <= 0) e.remato = true;
   const { robo, vidaMax } = atributosHeroe(h);
   if (robo) h.vida = Math.min(vidaMax, h.vida + hecho * robo);
-  const vale = H.experiencia[e.tipo] * (1 + H.experienciaPorNivel * (e.nivel - 1));
+  const vale = H.experiencia[e.tipo] * (1 + H.experienciaPorNivel * (e.nivel - 1)) / (ENEMIGOS[e.tipo].jefe ? 1 : multitud(estado));
   ganarPuntos(estado, h, (hecho / e.vidaMax) * vale, eventos);
 }
 
@@ -226,7 +227,7 @@ function soltar(estado, h, { tipo, x, y, delHeroe, vidaMax: vida, remato }, even
   const suerte = B.ayudo + (B.solo - B.ayudo) * Math.min(1, delHeroe / vida);
   if (estado.huella && !jefe && azar(estado) < CUEVA.magica) {
     dejarCaer(estado, crearMagica(estado), lugar, eventos);
-  } else if (azar(estado) < B.pieza[tipo] * suerte * (estado.huella ? CUEVA.botin : 1)) {
+  } else if (azar(estado) < (B.pieza[tipo] * suerte * (estado.huella ? CUEVA.botin : 1)) / (jefe ? 1 : multitud(estado))) {
     for (let i = 0; i < (jefe ? B.piezasDeJefe : 1); i++) {
       const minimo = 1 + (jefe ? 1 : 0) + (azar(estado) < B.mejor ? 1 : 0);
       const ranura = RANURAS[entero(estado, 0, RANURAS.length - 1)];

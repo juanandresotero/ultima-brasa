@@ -42,9 +42,21 @@ export function aparecer(estado) {
   }
 }
 
+/** Cuánto más fuerte que lo normal es un enemigo: por la dificultad y, en Expansión, por cada hoguera que ya se encendió. En la cueva no: ahí se miden con el nivel del héroe. */
+export function dureza(estado, tipo) {
+  const { enemigos, crece } = DIFICULTADES[estado.dificultad];
+  return enemigos * (tipo === 'ella' ? 1 : 1 + crece * avance(estado)); // Ella ya está medida para el final
+}
+
+/** Qué parte de las hogueras se encendió alguna vez, de 0 a 1. */
+const avance = ({ hogueras }) => (hogueras?.length ? hogueras.filter((h) => h.encendidaEn !== undefined).length / hogueras.length : 0);
+
+/** Cuántos enemigos más hay por la dificultad. Lo que el héroe aprende y encuentra se reparte entre todos: más enemigos son más riesgo, no más premio. */
+export const multitud = (estado) => (estado.modo === 'expansion' && !estado.huella ? DIFICULTADES[estado.dificultad].cantidad : 1);
+
 export function crearEnemigo(estado, tipo, x, y, nivel = estado.noche) {
   const expansion = estado.modo === 'expansion';
-  const duro = DIFICULTADES[estado.dificultad].enemigos;
+  const duro = dureza(estado, tipo);
   const vida = duro * ENEMIGOS[tipo].vida * (1 + (expansion ? EXPANSION.peligro.vidaPorNivel : OLEADAS.vidaPorNoche) * (nivel - 1));
   const e = {
     id: estado.proximoId++, tipo, x, y, antesX: x, antesY: y, vida, vidaMax: vida, nivel,

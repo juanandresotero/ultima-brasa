@@ -202,16 +202,37 @@ body:has(#construir .activo, #vender.activo) #dialogo { pointer-events: none; op
 #arbol { --tono: var(--brasa); position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; width: min(1010px, 96vw); max-height: 94vh; overflow: auto; padding: 18px 30px 18px; }
 #arbol[data-rama=recursos] { --tono: #a5d672; } #arbol[data-rama=pelea] { --tono: #ff6d57; }
 #arbol h2 { margin: 0; font: 700 44px/1 var(--gotica); color: var(--brasa); } #arbol > p { margin: 2px 0 12px; color: #c9c3b2; } #arbol-cristal { margin-left: 10px; white-space: nowrap; font-weight: 600; color: var(--cristal); }
-#arbol-pestanias { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } #arbol-pestanias button { display: flex; align-items: baseline; justify-content: space-between; padding: 8px 16px; } #arbol-pestanias b { font: 600 26px/1 var(--gotica); } #arbol-pestanias small { opacity: .75; }
+#arbol-pestanias { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; } #arbol-pestanias button { display: flex; align-items: baseline; justify-content: space-between; padding: 8px 16px; } #arbol-pestanias b { font: 600 26px/1 var(--gotica); } #arbol-pestanias small { opacity: .75; }
 #arbol #arbol-pestanias button.activo { color: #14100a; background: var(--tono); }
 #arbol-ramas { display: grid; grid-template-columns: 92px 1fr; align-items: center; margin-top: 12px; } #arbol-ramas h3 { margin: 0; font: 600 21px/1.05 var(--gotica); color: var(--hueso); }
-.camino { display: grid; grid-template-columns: repeat(6, 1fr); } #arbol > #arbol-final { margin: 8px 0 0; font-size: 14px; }
+.camino { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); } #arbol > #arbol-final { margin: 8px 0 0; font-size: 14px; }
 #arbol .nodo { position: relative; display: grid; justify-items: center; gap: 3px; padding: 5px 2px 7px; background: none; box-shadow: none; } .nodo b { font-size: 14px; line-height: 1.1; text-align: center; }
 .nodo .hexa { position: relative; z-index: 1; width: 60px; height: 66px; padding: 2px; background: #3a414b; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); transition: transform .15s; } .nodo .hexa > span { display: grid; place-items: center; width: 100%; height: 100%; background: #10151c; clip-path: inherit; }
 .nodo svg { width: 27px; height: 27px; fill: #8b929b; } .nodo .dibujo { width: 58px; height: 58px; margin-top: -6px; } .nodo small { display: flex; gap: 3px; height: 5px; } .nodo small i { width: 9px; height: 5px; background: #ffffff26; transform: skewX(-20deg); } .nodo small i.lleno { background: var(--tono); }
 .nodo.lazo::before { content: ''; position: absolute; top: 37px; right: calc(50% + 30px); width: calc(100% - 60px); height: 2px; background: #ffffff24; } .nodo.lazo.vivo::before { background: var(--tono); }
 .nodo.libre .hexa { background: var(--cristal); } .nodo.libre svg { fill: #e8fffd; } .nodo.tiene .hexa { background: var(--tono); } .nodo.tiene svg { fill: var(--tono); } .nodo.completo .hexa > span { background: var(--tono); } .nodo.completo svg { fill: #14100a; }
 .nodo.bloqueado b { color: #8b929b; } .nodo.bloqueado .dibujo { filter: grayscale(1) brightness(.6); } .nodo.final .hexa { width: 70px; height: 77px; margin: -5px 0; } .nodo.final svg { width: 34px; height: 34px; } #arbol .nodo:hover .hexa { transform: scale(1.08); }
+
+.nodo.final { grid-column: 6; }
+#arbol-pestanias em { font-style: normal; font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--cristal); } #arbol-pestanias .activo em { color: inherit; }
+
+/* --- Mejoras de las construcciones --- */
+#arbol[data-rama=construcciones] #arbol-ramas { display: block; }
+.tipos-obra { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+.tipo-obra { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 4px 7px; padding: 6px 7px 7px; background: #0e131a; box-shadow: inset 0 0 0 1px var(--filo); }
+.tipo-obra > .dibujo { width: 40px; height: 40px; } .tipo-obra > b { font-size: 14px; line-height: 1.1; } .tipo-obra > div { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+#arbol .tipo-obra button { display: grid; justify-items: center; gap: 2px; padding: 5px 0 4px; } .tipo-obra svg { width: 17px; height: 17px; fill: #6d747d; } .tipo-obra small { font-size: 12px; line-height: 1; color: #8b929b; }
+#arbol .tipo-obra .alcanza { box-shadow: inset 0 0 0 1px #6fe3e180; } .tipo-obra .alcanza svg { fill: var(--cristal); } .tipo-obra .alcanza small { color: var(--hueso); } .tipo-obra .completo svg { fill: var(--brasa); }
+.por-elegir { display: grid; grid-template-columns: 50px 1.1fr; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: center; gap: 8px; margin-bottom: 9px; padding: 8px 10px; background: #2a1c10; box-shadow: inset 0 0 0 1px var(--brasa); }
+.por-elegir .dibujo { width: 50px; height: 50px; } .por-elegir b { display: block; font-size: 15px; line-height: 1.15; } .por-elegir small { font-size: 12px; line-height: 1.2; color: #c9c3b2; } #arbol .por-elegir button { align-self: stretch; padding: 6px 10px; text-align: left; }
+#arbol-pestanias button { gap: 8px; } @media (max-width: 1100px) { #arbol-pestanias button { flex-wrap: wrap; } }
+@media (max-height: 700px) { #arbol { zoom: .82; max-height: 114vh; } } @media (max-height: 470px) { #arbol { zoom: .56; width: min(1010px, 168vw); max-height: 172vh; } }
+
+/* --- Recordatorio de mejoras --- */
+#acciones #ver-arbol.gratis { color: #22150a; background: var(--brasa); animation: avisar 1.8s infinite; } #acciones #ver-arbol.gratis b { color: #22150a; }
+#recordar { position: fixed; right: 18px; bottom: 74px; z-index: 4; width: 250px; padding: 9px 14px 10px; text-align: left; background: #0b0f16f2; border: 0; border-radius: 0; box-shadow: inset 0 2px var(--cristal), inset 0 0 0 1px var(--filo), 0 8px 24px #0009; }
+#recordar b { display: block; font-size: 15px; line-height: 1.15; color: var(--hueso); } #recordar small { font-size: 13px; line-height: 1.2; color: #c9c3b2; } #recordar:hover { background: #1a222c; }
+body:is(.limpio, .premiando, .en-menu) #recordar, body:has(:is(#panel, #personaje, #viaje):not([hidden])) #recordar { display: none; }
 
 /* --- Primera persona --- */
 #ojos { display: none; position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #000, 0 0 10px #000; }

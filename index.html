@@ -79,8 +79,8 @@
   <aside id="panel" class="placa" hidden></aside>
   <aside id="arbol" class="placa" hidden>
     <button class="cerrar" aria-label="Cerrar">x</button>
-    <h2>Árbol de mejoras</h2>
-    <p>Vale para toda tu base, lo ya construido y lo que construyas. <span id="arbol-cristal"></span></p>
+    <h2>Mejoras</h2>
+    <p>Se pagan con cristal y valen para lo ya construido y lo que construyas. <span id="arbol-cristal"></span></p>
     <div id="arbol-pestanias"></div>
     <div id="arbol-ramas"></div>
     <p id="arbol-final"></p>
@@ -130,11 +130,12 @@
   <div id="girar"><b>Girá el teléfono</b><span>El juego va acostado.</span></div>
   <canvas id="minimapa" data-tip="Mapa|Tocá para mover la cámara." hidden></canvas>
 
+  <button id="recordar" hidden></button>
   <footer id="menu">
     <div id="construir"></div>
     <div id="acciones">
       <button id="habilidades" aria-label="Elegir habilidad" data-tip="Elegir habilidad|Hay construcciones que aprendieron algo. Tocá para ir a la próxima." hidden></button>
-      <button id="ver-arbol" aria-label="Árbol de mejoras" data-tip="Árbol de mejoras (T)|Mejoras para toda la base en tres ramas: Luz, Recursos y Pelea."></button>
+      <button id="ver-arbol" aria-label="Mejoras" data-tip="Mejoras (T)|Todo lo que podés subir, en un solo lugar. El número es lo que ya podés hacer."></button>
       <button id="vender" aria-label="Vender" data-tip="Vender (X)|Tocá o arrastrá por encima de varias. Devuelve la mitad."></button>
       <button id="reparar" aria-label="Reparar todo" data-tip="Reparar todo (R)|Arregla lo dañado, si te alcanzan los recursos."></button>
       <button id="adelantar" aria-label="Adelantar la noche" data-tip="Adelantar la noche (N)|Te da recursos por los segundos que faltan."></button>
@@ -220,11 +221,11 @@
           <dt>Recursos</dt>
           <dd>Lo que construís está en tres grupos: Luz, Recursos y Pelea. Las minas van sobre árboles, rocas, hierro y cristales, y no se agotan nunca; lo que tiene límite es cuánto podés guardar, y sube con cada hoguera. Arriba ves cuánto rinde cada recurso por minuto. Las vetas con aro dorado rinden cuatro veces más, pero se terminan. Los meteoritos traen regalos: tocalos cuando estén en tu luz.</dd>
           <dt>Crecer</dt>
-          <dd>Las construcciones suben de nivel y eligen habilidades. El árbol de mejoras (T) se paga con cristal y vale para toda la base. En la tienda, cada torre tiene además cinco mutaciones que quedan para siempre.</dd>
+          <dd>Las construcciones suben de nivel y eligen habilidades. En Mejoras (T) está todo junto: tus construcciones y las tres ramas del árbol. Se pagan con cristal y valen para toda la base. En la tienda, cada torre tiene además cinco mutaciones que quedan para siempre.</dd>
           <dt>Tienda</dt>
           <dd>Jugando ganás brasas. En la tienda comprás construcciones, reliquias que ayudan toda la partida, comienzos y ropa, y elegís qué llevar.</dd>
           <dt>Teclas</dt>
-          <dd><kbd>WASD</kbd> héroe, <kbd>Q</kbd> <kbd>E</kbd> <kbd>F</kbd> <kbd>C</kbd> <kbd>V</kbd> poderes, <kbd>Z</kbd> volar (con las alas), <kbd>1</kbd> a <kbd>0</kbd> construir, <kbd>Espacio</kbd> pausa, <kbd>T</kbd> árbol, <kbd>I</kbd> equipo del héroe, <kbd>G</kbd> poderes automáticos, <kbd>B</kbd> cambiar de cámara y <kbd>M</kbd> viajar (después del portal), <kbd>X</kbd> vender varias, <kbd>R</kbd> reparar todo, <kbd>H</kbd> ocultar la interfaz, <kbd>Esc</kbd> soltar, flechas o arrastrar para mover la cámara, rueda para acercar.</dd>
+          <dd><kbd>WASD</kbd> héroe, <kbd>Q</kbd> <kbd>E</kbd> <kbd>F</kbd> <kbd>C</kbd> <kbd>V</kbd> poderes, <kbd>Z</kbd> volar (con las alas), <kbd>1</kbd> a <kbd>0</kbd> construir, <kbd>Espacio</kbd> pausa, <kbd>T</kbd> mejoras, <kbd>I</kbd> equipo del héroe, <kbd>G</kbd> poderes automáticos, <kbd>B</kbd> cambiar de cámara y <kbd>M</kbd> viajar (después del portal), <kbd>X</kbd> vender varias, <kbd>R</kbd> reparar todo, <kbd>H</kbd> ocultar la interfaz, <kbd>Esc</kbd> soltar, flechas o arrastrar para mover la cámara, rueda para acercar.</dd>
         </dl>
         <button class="volver" data-ver="principal">Volver</button>
       </section>

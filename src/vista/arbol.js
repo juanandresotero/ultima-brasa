@@ -1,5 +1,7 @@
 import { ARBOL, RAMAS, RANGOS_PARA_FINAL } from '../datos.js';
-import { costoNodo, estadoNodo, nodosDe, previoDe, rangoDe, rangosEn } from '../reglas/arbol.js';
+import { alcanzables, costoNodo, estadoNodo, finalDe, previoDe, rangoDe, rangosEn } from '../reglas/arbol.js';
+import { disponibles, sugerida } from '../reglas/mejoras.js';
+import { htmlConstrucciones, textoTienda } from './mejoras.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -36,34 +38,73 @@ const SIMBOLOS = {
 /** Un símbolo de la grilla, listo para poner en la página. */
 export const simbolo = (cual) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${SIMBOLOS[cual]}"/></svg>`;
 
-/** Pantalla del árbol: tres ramas en pestañas; cada fila es un camino que termina en un final. */
+/** Ventana de mejoras: las construcciones y las tres ramas del árbol, cada una en su pestaña. Cada fila del árbol es un camino que termina en un final. */
 export class PantallaArbol {
   constructor(partida, html) {
     this.partida = partida;
     this.html = html;
     this.rama = 'luz';
     $('arbol').addEventListener('click', (e) => {
-      const { rama, nodo } = e.target.closest('[data-rama], [data-nodo]')?.dataset ?? {};
+      const { rama, nodo, mejorar, elegir, nivel, id } = e.target.closest('[data-rama], [data-nodo], [data-mejorar], [data-elegir]')?.dataset ?? {};
       if (rama) this.rama = rama;
       else if (nodo) partida.ordenar({ tipo: 'arbol', nodo });
+      else if (mejorar) partida.ordenar({ tipo: 'mejorar', id: Number(id), atributo: mejorar });
+      else if (elegir) partida.ordenar({ tipo: 'elegir', id: Number(id), nivel: Number(nivel), habilidad: elegir });
     });
+  }
+
+  /** Al abrir va a donde hay algo para hacer. `donde`: una pestaña en particular. */
+  abrirEn(estado, donde) {
+    const cuantas = this.cuantas(disponibles(estado));
+    this.rama = donde ?? (cuantas[this.rama] ? this.rama : sugerida(estado)?.en ?? this.rama);
+    if (this.rama === 'construcciones' && estado.modo !== 'expansion') this.rama = 'luz';
+  }
+
+  cuantas({ pendientes, compras, nodos }) {
+    return { construcciones: pendientes.length + compras.length, ...Object.fromEntries(Object.entries(nodos).map(([rama, ids]) => [rama, ids.length])) };
   }
 
   actualizar(estado) {
     if ($('arbol').hidden) return;
     const { rama } = this;
+    const hay = disponibles(estado);
+    const cuantas = this.cuantas(hay);
     $('arbol').dataset.rama = rama;
     this.html('arbol-cristal', `<i class="punto cristal"></i> ${Math.floor(estado.recursos.cristal)} de cristal`);
-    this.html('arbol-pestanias', Object.entries(RAMAS).map(([id, { nombre }]) =>
-      `<button data-rama="${id}" class="${id === rama ? 'activo' : ''}" aria-pressed="${id === rama}"><b>${nombre}</b><small>${rangosEn(estado, id)} ${rangosEn(estado, id) === 1 ? 'mejora' : 'mejoras'}</small></button>`).join(''));
-    const nodos = nodosDe(estado, rama);
-    const filas = [...new Set(nodos.map((id) => ARBOL[id].lugar[1]))].sort();
-    this.html('arbol-ramas', filas.map((fila) => {
-      const suyos = nodos.filter((id) => ARBOL[id].lugar[1] === fila);
-      return `<h3>${RAMAS[rama].caminos[fila]}</h3><div class="camino">${suyos.map((id) => this.nodo(estado, id)).join('')}</div>`;
-    }).join(''));
+    const pestanias = [...(estado.modo === 'expansion' ? [['construcciones', 'Construcciones']] : []), ...Object.entries(RAMAS).map(([id, { nombre }]) => [id, nombre])];
+    this.html('arbol-pestanias', pestanias.map(([id, nombre]) =>
+      `<button data-rama="${id}" class="${id === rama ? 'activo' : ''}" aria-pressed="${id === rama}"><b>${nombre}</b>${cuantas[id] ? `<em>${cuantas[id]} para subir</em>` : `<small>${id === 'construcciones' ? '' : this.avance(estado, id)}</small>`}</button>`).join(''));
+    if (rama === 'construcciones') {
+      this.html('arbol-ramas', htmlConstrucciones(estado, hay, this.partida.iconos, simbolo));
+      this.html('arbol-final', textoTienda(estado));
+      return;
+    }
+    this.html('arbol-ramas', this.filas(estado, rama).map(([fila, ids]) =>
+      `<h3>${RAMAS[rama].caminos[fila]}</h3><div class="camino">${ids.map((id) => this.nodo(estado, id)).join('')}</div>`).join(''));
     const faltan = RANGOS_PARA_FINAL - rangosEn(estado, rama);
-    this.html('arbol-final', faltan > 0 ? `Los finales, a la derecha, se abren con ${RANGOS_PARA_FINAL} mejoras en esta rama: te faltan ${faltan}. Podés elegir uno solo.` : 'Podés elegir un solo final en esta rama. No se puede cambiar después.');
+    const elegido = finalDe(estado, rama);
+    this.html('arbol-final', elegido ? `Tu final en esta rama es ${ARBOL[elegido].nombre}. Entra uno solo.`
+      : faltan > 0 ? `Los finales, a la derecha, se abren con ${RANGOS_PARA_FINAL} mejoras en esta rama: te faltan ${faltan}. Podés elegir uno solo.` : 'Podés elegir un solo final en esta rama, y no se puede cambiar después: los otros desaparecen.');
+  }
+
+  /** Cuánto lleva de lo que puede llegar a tener. De los finales sin elegir cuenta uno. */
+  avance(estado, rama) {
+    const ids = alcanzables(estado, rama);
+    const total = ids.reduce((t, id) => t + (ARBOL[id].final ? 0 : ARBOL[id].rangos ?? 1), ids.some((id) => ARBOL[id].final) ? 1 : 0);
+    const lleva = rangosEn(estado, rama);
+    return lleva >= total ? 'Completa' : `${lleva} de ${total}`;
+  }
+
+  /** Los caminos que tienen algo. Los maestros van en una sola fila cuando entran. */
+  filas(estado, rama) {
+    const filas = Map.groupBy(alcanzables(estado, rama), (id) => ARBOL[id].lugar[1]);
+    if (rama === 'pelea' && filas.has(1) && filas.has(2) && filas.get(1).length + filas.get(2).length <= 6) {
+      filas.set(1, [...filas.get(1), ...filas.get(2)]);
+      filas.delete(2);
+    }
+    if (rama === 'pelea' && !filas.has(1) && filas.has(2)) { filas.set(1, filas.get(2)); filas.delete(2); }
+    for (const ids of filas.values()) ids.sort((a, b) => Boolean(ARBOL[a].final) - Boolean(ARBOL[b].final));
+    return [...filas].sort(([a], [b]) => a - b);
   }
 
   nodo(estado, id) {

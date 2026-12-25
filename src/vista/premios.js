@@ -4,6 +4,7 @@ import { proximasTorres } from '../reglas/desbloqueo.js';
 import { tope } from '../reglas/estado.js';
 import { laminaPieza } from './laminas.js';
 import { sonar } from './sonido.js';
+import { disponibles } from '../reglas/mejoras.js';
 import { TACTIL } from './tactil.js';
 
 const $ = (id) => document.getElementById(id);
@@ -66,10 +67,12 @@ export class Premios {
   }
 
   cambios(estado) {
+    const { total } = disponibles(estado);
     const proximas = proximasTorres(estado).map((t) => CONSTRUCCIONES[t].nombre);
     return [
       `Ahora entran <b>${tope(estado)}</b> de cada recurso (+${EXPANSION.almacen.porHoguera})`,
       'La hoguera ilumina una zona grande: ya podés construir ahí',
+      total ? `Tenés <b>${total}</b> ${total === 1 ? 'mejora' : 'mejoras'} para subir: están todas en el botón Mejoras` : '',
       proximas.length ? `La próxima hoguera desbloquea: <b>${lista(proximas)}</b>` : '',
     ].filter(Boolean);
   }

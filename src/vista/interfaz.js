@@ -11,23 +11,18 @@ import { TACTIL } from './tactil.js';
 import { objetivo, venganza } from '../reglas/misiones.js';
 import { simboloDe, simboloSVG } from './simbolos.js';
 import { alasSueltas } from '../reglas/vuelo.js';
-import { estadoNodo, nodosDe } from '../reglas/arbol.js';
+import { disponibles } from '../reglas/mejoras.js';
 import { paraSubir } from '../reglas/experiencia.js';
 import { aceptaMejora, alcanza, costoConstruir, costoMejora, costoEn, costoReparar, reemplaza } from '../reglas/ordenes.js';
 import { perfil } from './perfil.js';
 import { CANDADO, Personaje } from './personaje.js';
 import { PantallaArbol } from './arbol.js';
+import { ATRIBUTOS, Recordatorio } from './mejoras.js';
 import { Premios } from './premios.js';
 
 const $ = (id) => document.getElementById(id);
 const RECURSOS = { madera: 'Madera', piedra: 'Piedra', hierro: 'Hierro', cristal: 'Cristal' };
 const BORDES = ['norte', 'este', 'sur', 'oeste'];
-const ATRIBUTOS = {
-  fuerza: ['Fuerza', (c) => (c.recurso ? '+15 % de producción' : '+15 % de daño')],
-  defensa: ['Defensa', () => '-1 por golpe recibido'],
-  vida: ['Vida', () => '+20 % de vida'],
-  escudo: ['Escudo', () => '+25, se recarga solo'],
-};
 const DURA_NOTICIA = 8000;
 const MISION_GRANDE = 9000; // milisegundos que una misión nueva se muestra completa
 const DURA_CHARLA = 18000;
@@ -52,6 +47,7 @@ export class Interfaz {
     this.arbol = new PantallaArbol(partida, (id, contenido) => this.html(id, contenido));
     this.personaje = new Personaje(partida, (id, contenido) => this.html(id, contenido));
     this.premios = new Premios(partida);
+    this.recordatorio = new Recordatorio((donde) => this.alternarArbol(true, donde));
     this.nuevas = {}; // torre recién desbloqueada -> hasta cuándo brilla su botón
     $('tiempo').onclick = (e) => {
       const b = e.target.closest('[data-velocidad]');
@@ -159,8 +155,11 @@ export class Interfaz {
     this.senialar(null);
   }
 
-  alternarArbol(abrir = $('arbol').hidden) {
+  /** `donde`: la pestaña que se abre. Si falta, la que tenga algo para hacer. */
+  alternarArbol(abrir = $('arbol').hidden, donde) {
     $('arbol').hidden = !abrir;
+    if (abrir) this.arbol.abrirEn(this.partida.estado, donde);
+    if (abrir) this.recordatorio.posponer(this.partida.estado);
     if (abrir) this.personaje.alternar(false);
     this.senialar(null);
     if (abrir) this.partida.soltar(); // el árbol y el panel de una construcción no entran juntos
@@ -288,7 +287,7 @@ export class Interfaz {
       }
       else if (e.tipo === 'nivel') {
         const c = porId(estado, e.id);
-        if (c && EXPERIENCIA.nivelesHabilidad.includes(e.nivel)) this.noticia(`${CONSTRUCCIONES[c.tipo].nombre}: nivel ${e.nivel}`, 'Hay una habilidad para elegir. Vale para todas las de su tipo.');
+        if (c && EXPERIENCIA.nivelesHabilidad.includes(e.nivel)) this.noticia(`${CONSTRUCCIONES[c.tipo].nombre}: nivel ${e.nivel}`, 'Hay una habilidad para elegir en Mejoras. Vale para todas las de su tipo.');
       }
     }
   }
@@ -428,11 +427,12 @@ export class Interfaz {
     this.html('adelantar', dia ? `<b>+${redondo(estado.restante)}</b>` : '');
     const progresos = new Set(estado.construcciones.map((c) => c.progreso));
     const pendientes = [...progresos].reduce((n, p) => n + p.pendientes.length, 0);
-    $('habilidades').hidden = !pendientes;
+    $('habilidades').hidden = !pendientes || estado.modo === 'expansion'; // en Expansión se eligen en la ventana de mejoras
     this.html('habilidades', `<b>${pendientes}</b>`);
-    const hay = nodosDe(estado).some((id) => estadoNodo(estado, id).es === 'libre');
-    $('ver-arbol').classList.toggle('hay', hay);
-    this.html('ver-arbol', hay ? '<b>+</b>' : '');
+    const hay = disponibles(estado);
+    $('ver-arbol').classList.toggle('gratis', hay.pendientes.length > 0);
+    this.html('ver-arbol', hay.total ? `<b>${hay.total > 9 ? '9+' : hay.total}</b>` : '');
+    if (!this.premios.abierta && $('arbol').hidden) this.recordatorio.actualizar(estado, hay);
   }
 
   botonObra(estado, t, i) {

@@ -22,6 +22,18 @@ export function previoDe(estado, id) {
   return pide;
 }
 
+/** El final que ya eligió en esa rama, si eligió. Entra uno solo. */
+export const finalDe = (estado, rama) => Object.keys(estado.arbol).find((id) => ARBOL[id].final && ARBOL[id].rama === rama);
+
+/** Los que ya tiene o puede llegar a tener: sin los maestros de torres que no lleva ni los finales que descartó al elegir otro. */
+export function alcanzables(estado, rama) {
+  return nodosDe(estado, rama).filter((id) => {
+    const n = ARBOL[id];
+    if (rangoDe(estado, id)) return true;
+    return !(n.torre && !estado.equipo.includes(n.torre)) && !(n.final && finalDe(estado, n.rama));
+  });
+}
+
 /** Cada rango cuesta más que el anterior. */
 export function costoNodo(estado, id) {
   const { lugar: [columna] } = ARBOL[id];
@@ -35,7 +47,7 @@ function traba(estado, id) {
   if (torre && !estado.equipo.includes(torre)) return `Se compra en la tienda: ${CONSTRUCCIONES[torre].nombre}`;
   if (pide && !rangoDe(estado, pide)) return `Primero necesitás: ${ARBOL[pide].nombre}`;
   if (!final) return null;
-  const otro = Object.keys(estado.arbol).find((o) => ARBOL[o].final && ARBOL[o].rama === rama && o !== id);
+  const otro = finalDe(estado, rama);
   if (otro) return `Ya elegiste ${ARBOL[otro].nombre}: entra un solo final por rama`;
   const faltan = RANGOS_PARA_FINAL - rangosEn(estado, rama);
   return faltan > 0 ? `Te faltan ${faltan} mejoras en ${RAMAS[rama].nombre}` : null;

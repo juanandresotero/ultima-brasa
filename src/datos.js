@@ -420,10 +420,12 @@ export const ARBOL = {
   bastion: { rama: 'pelea', lugar: [5, 3], pide: 'cantera', final: true, icono: 'muro', nombre: 'Bastión', texto: 'Todo lo construido recibe 20 % menos de daño.', general: { bastion: 0.2 } },
 };
 
+// enemigos: cuánto se multiplican su vida y su daño. En Expansión, además: `cantidad`, cuántos más salen de cada nido y se
+// cuelan; `crece`, cuánto más fuertes se hacen entre la primera hoguera y la última, porque el héroe y la base también crecen.
 export const DIFICULTADES = {
-  facil: { nombre: 'Tranquilo', enemigos: 0.8, brasas: 0.7 },
-  normal: { nombre: 'Normal', enemigos: 1.15, brasas: 1 },
-  dificil: { nombre: 'Brutal', enemigos: 1.6, brasas: 1.5 },
+  facil: { nombre: 'Tranquilo', enemigos: 0.8, brasas: 0.7, cantidad: 1, crece: 0.3 },
+  normal: { nombre: 'Normal', enemigos: 1.15, brasas: 1, cantidad: 1.5, crece: 1 },
+  dificil: { nombre: 'Brutal', enemigos: 1.6, brasas: 1.5, cantidad: 1.8, crece: 1.5 },
 };
 
 // primera: a cuántas casillas del Núcleo queda la hoguera más cercana. Sin eso, todas quedan lejos por igual.
