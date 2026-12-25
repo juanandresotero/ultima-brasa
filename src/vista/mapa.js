@@ -1,4 +1,4 @@
-import { CONSTRUCCIONES, HEROE, MAPA } from '../datos.js';
+import { CONSTRUCCIONES, HEROE, MAPA, PODERES } from '../datos.js';
 import { atributos } from '../reglas/atributos.js';
 import { construccionEn } from '../reglas/estado.js';
 import { radioLuz } from '../reglas/luz.js';
@@ -299,15 +299,29 @@ const EFECTOS = {
     }
   },
   espada(g, d, t) {
+    if (d.con === 'arco') { // la flecha: un trazo corto que vuela hasta el blanco
+      if (d.ax === undefined) return;
+      const en = (k) => [medio(d.x) + (medio(d.ax) - medio(d.x)) * k, medio(d.y) + (medio(d.ay) - medio(d.y)) * k];
+      const va = Math.min(1, t * 2);
+      g.lineStyle(3.5, 0xfff1cf, t < 0.5 ? 1 : 2 - t * 2).lineBetween(...en(Math.max(0, va - 0.25)), ...en(va));
+      return;
+    }
     g.lineStyle(5 * (1 - t) + 1, 0xfff1cf, 1 - t).beginPath();
-    g.arc(medio(d.x), medio(d.y), 34, d.angulo - 1.1 + t * 0.5, d.angulo + 1.1);
+    g.arc(medio(d.x), medio(d.y), Math.max(24, (d.alcance ?? 1.7) * 20), d.angulo - 1.1 + t * 0.5, d.angulo + 1.1);
     g.strokePath();
   },
   poder(g, d, t) {
     const [x, y] = [medio(d.x), medio(d.y)];
-    const color = { destello: COLOR.claro, embestida: 0xffb658, desafio: COLOR.mal, paso: 0xc58bff, amanecer: COLOR.brasa }[d.id];
-    if (d.id === 'embestida') {
-      g.lineStyle(16 * (1 - t) + 1, color, 0.6 * (1 - t)).lineBetween(medio(d.desde.x), medio(d.desde.y), x, y);
+    const color = { destello: COLOR.claro, lanza: 0xffd27a, desafio: COLOR.mal, paso: 0xc58bff, amanecer: COLOR.brasa }[d.id];
+    if (d.id === 'lanza') {
+      // Una punta de luz que sale del héroe y se afina mientras se apaga.
+      const { largo } = PODERES.lanza;
+      const [ux, uy] = [Math.cos(d.angulo), Math.sin(d.angulo)];
+      const punta = largo * T * Math.min(1, t * 5);
+      for (const [grueso, tono, fuerza] of [[24, color, 0.3], [13, color, 0.6], [5, 0xffffff, 1]]) {
+        const medioAncho = grueso * (1 - t);
+        g.fillStyle(tono, fuerza * (1 - t)).fillTriangle(x - uy * medioAncho, y + ux * medioAncho, x + uy * medioAncho, y - ux * medioAncho, x + ux * punta, y + uy * punta);
+      }
       return;
     }
     const r = (d.radio ?? 1.6) * T * Math.sqrt(t);

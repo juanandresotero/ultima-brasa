@@ -29,7 +29,7 @@ export class Iconos {
   /** Retrato del héroe con su evolución y lo que lleva puesto. */
   heroe(h) {
     const d = comoSeVe(h);
-    const clase = `dib-heroe-${d.etapa}-${d.arma}-${d.armadura}-${d.traje ?? 'n'}`;
+    const clase = `dib-heroe-${d.etapa}-${d.clase}-${d.arma}-${d.armadura}-${d.traje ?? 'n'}`;
     if (this.listos.has(clase)) return clase;
     const lienzo = document.createElement('canvas');
     lienzo.width = lienzo.height = 240;

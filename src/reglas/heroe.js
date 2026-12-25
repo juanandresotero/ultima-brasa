@@ -1,4 +1,4 @@
-import { AUTOMATICO as A, CONSTRUCCIONES, CUEVA, ENEMIGOS, EVOLUCIONES, HEROE as H, PODERES, RASGOS } from '../datos.js';
+import { ARMAS, AUTOMATICO as A, CONSTRUCCIONES, CUEVA, ENEMIGOS, EVOLUCIONES, HEROE as H, PODERES, RASGOS } from '../datos.js';
 import { azar, entero } from './azar.js';
 import { daniarEnemigo } from './combate.js';
 import { bloqueada, construccionEn, dentro, distancia } from './estado.js';
@@ -9,8 +9,6 @@ import { pasoVuelo } from './vuelo.js';
 const RANURAS = Object.keys(H.piezas);
 const sinPiezas = () => Object.fromEntries(RANURAS.map((r) => [r, null]));
 const AL_LADO = 1.1; // a esta distancia recoge su bolsa
-const PASO_EMBESTIDA = 0.5;
-const ANCHO_EMBESTIDA = 1.3;
 const TREGUA = 4; // segundos sin recibir golpes antes de empezar a curarse
 
 /** Arranca cautivo en la prisión del mundo: hay que iluminarlo y vencer a su guardia para poder usarlo. */
@@ -26,9 +24,13 @@ export function crearHeroe({ prision: { x, y, nido }, bonos }) {
   };
 }
 
-/** Pone al día partidas guardadas de cuando el equipo era solo un número por ranura. */
+/** Pone al día partidas guardadas de versiones anteriores: poderes que ya no están y equipo de cuando era solo un número por ranura. */
 export function actualizarEquipo(estado) {
   const h = estado.heroe;
+  if (!PODERES[h.pedido]) h.pedido = null; // pudo quedar pedido un poder que ya no existe
+  // Lo mágico es siempre del nivel más alto, también lo que salió cuando había menos niveles.
+  const sueltas = [estado, estado.cueva?.mapa].filter(Boolean).flatMap((m) => [...(m.caidos ?? []).map((c) => c.pieza), ...(m.bolsas ?? []).flatMap((b) => (h.mochila ? b.piezas : []))]);
+  for (const p of [...sueltas, ...(h.mochila ?? []), ...Object.values(h.piezas)]) if (p?.rasgo && esMagica(p)) p.grado = H.grados.length;
   if (h.mochila) return;
   const aPieza = (piezas) => (ranura) => (piezas[ranura] ? { ranura, grado: piezas[ranura], rasgo: Object.keys(RASGOS[ranura])[0] } : null);
   h.piezas = Object.fromEntries(RANURAS.map((r) => [r, aPieza(h.piezas)(r)]));
@@ -68,14 +70,22 @@ export function actualizarPoderes(estado) {
   h.brasas = Math.max(prendidas.length, EVOLUCIONES.filter((e) => e.nivel <= h.nivel).length);
 }
 export const esMagica = (pieza) => Boolean(rasgoDe(pieza).magica);
-export const nombrePieza = (pieza) => (esMagica(pieza) ? rasgoDe(pieza).nombre : `${H.piezas[pieza.ranura][0]} ${H.grados[pieza.grado - 1]}`);
+export const nombrePieza = (pieza) => (esMagica(pieza) ? rasgoDe(pieza).nombre : `${pieza.ranura === 'arma' ? armaDe(pieza).nombre : H.piezas[pieza.ranura][0]} ${H.grados[pieza.grado - 1]}`);
 export const rasgoDe = ({ ranura, rasgo }) => RASGOS[ranura][rasgo];
+/** Los rasgos de una pieza: uno, o dos si es rara. */
+export const rasgosDe = (pieza) => [pieza.rasgo, pieza.rasgo2].filter(Boolean).map((r) => RASGOS[pieza.ranura][r]);
+export const esRara = (pieza) => Boolean(pieza.rasgo2);
+/** Qué arma es. Las de partidas viejas, y pelear sin nada, cuentan como espada. */
+export const armaDe = (pieza) => ARMAS[pieza?.clase ?? 'espada'];
+/** Cuántas veces suma lo suyo una pieza de ese nivel. */
+export const valorGrado = (grado) => Math.min(grado, H.gradoPleno) + Math.max(0, grado - H.gradoPleno) / 2;
 
 /** Todo lo que vale el héroe ahora: nivel, equipo con sus rasgos, ki y el ánimo de su mascota. */
 export function atributosHeroe(h) {
   const n = h.nivel - 1;
-  const con = (ranura) => 1 + H.piezas[ranura][1] * (h.piezas[ranura]?.grado ?? 0);
-  const rasgo = (k) => RANURAS.reduce((t, r) => t + (h.piezas[r] ? rasgoDe(h.piezas[r])[k] ?? 0 : 0), 0);
+  const con = (ranura) => 1 + H.piezas[ranura][1] * valorGrado(h.piezas[ranura]?.grado ?? 0);
+  const arma = armaDe(h.piezas.arma);
+  const rasgo = (k) => RANURAS.reduce((t, r) => t + (h.piezas[r] ? rasgosDe(h.piezas[r]).reduce((s, x) => s + (x[k] ?? 0), 0) : 0), 0);
   const don = (k) => h.bonos?.general[k] ?? 0;
   // La oscuridad le quita una parte de cada cosa; el árbol le devuelve algo de lo que pierde.
   const enSombra = (k) => (h.enSombra ? 1 + (H.sombra[k] - 1) * (1 - don('heroeSombra')) : 1);
@@ -86,16 +96,18 @@ export function atributosHeroe(h) {
     kiMax,
     luzMax: H.luzInicial + (H.luzMax - H.luzInicial) * crecio + don('heroeLuz') + rasgo('luz'),
     fuerza: (1 + H.porNivel.danio * n) * con('arma') * con('guantes') * (1 + rasgo('danio')) * (1 + (H.fuerzaPorKi * h.ki) / kiMax) * (1 + h.animo) * enSombra('fuerza'),
-    cadencia: H.espada.cadencia * (1 + rasgo('cadencia')),
-    alcance: H.espada.alcance + rasgo('largo'),
+    golpe: H.espada.danio * arma.danio, // solo para el arma: `fuerza` también vale para los poderes
+    cadencia: H.espada.cadencia * arma.cadencia * (1 + rasgo('cadencia')),
+    alcance: H.espada.alcance + arma.alcance + rasgo('largo'),
+    blancos: arma.blancos + rasgo('blancos'),
     velocidad: H.velocidad * con('rodilleras') * con('botas') * (h.volando ? H.alas.velocidad : 1) * (1 + rasgo('velocidad')) * enSombra('velocidad'),
     curaEnLuz: H.curaEnLuz * (1 + rasgo('cura')),
     kiEnLuz: H.kiEnLuz * (1 + rasgo('recargaKi')),
-    kiEnSombra: H.kiEnSombra * (1 + rasgo('gastoKi')) * (1 - don('heroeKi')),
+    kiEnSombra: H.kiEnSombra * Math.max(0.2, 1 + rasgo('gastoKi')) * (1 - don('heroeKi')),
     dolor: enSombra('dolor'),
-    espera: 1 + rasgo('espera'),
+    espera: Math.max(0.4, 1 + rasgo('espera')),
     bloqueo: Math.min(0.95, H.bloqueo + con('escudo') - 1 + rasgo('bloqueo')),
-    vista: H.vista * (1 - rasgo('sigilo')), // desde dónde lo descubren
+    vista: H.vista * Math.max(0.3, 1 - rasgo('sigilo')), // desde dónde lo descubren
     robo: rasgo('robo'),
     espinas: rasgo('espinas'),
   };
@@ -218,7 +230,7 @@ function soltar(estado, h, { tipo, x, y, delHeroe, vidaMax: vida, remato }, even
     for (let i = 0; i < (jefe ? B.piezasDeJefe : 1); i++) {
       const minimo = 1 + (jefe ? 1 : 0) + (azar(estado) < B.mejor ? 1 : 0);
       const ranura = RANURAS[entero(estado, 0, RANURAS.length - 1)];
-      dejarCaer(estado, crearPieza(estado, lugar, { ranura, minimo }), lugar, eventos);
+      dejarCaer(estado, crearPieza(estado, lugar, { ranura, minimo, rara: jefe ? H.raraDeJefe : H.rara }), lugar, eventos);
     }
   } else if (!remato) return;
   else if (azar(estado) < B.esencia) {
@@ -268,10 +280,11 @@ const desvio = (h, p) => Math.abs(Math.atan2(Math.sin(Math.atan2(p.y - h.y, p.x 
 
 function golpear(estado, h, eventos) {
   if (h.volando || estado.tiempo < h.golpeEn || (h.primera && (!h.ataca || h.cubre))) return;
-  const { danio, blancos } = H.espada;
-  const { cadencia, fuerza, ...a } = atributosHeroe(h);
+  const { cadencia, fuerza, golpe, blancos, ...a } = atributosHeroe(h);
+  const arma = armaDe(h.piezas.arma);
+  const danio = golpe;
   const alcance = a.alcance + (h.primera ? H.primera.alcance : 0);
-  const cerca = alrededor(estado, h, alcance).filter((e) => !h.primera || desvio(h, e) <= H.primera.angulo).sort((p, q) => distancia(p, h) - distancia(q, h)).slice(0, blancos);
+  const cerca = alrededor(estado, h, alcance).filter((e) => !h.primera || desvio(h, e) <= (arma.angulo ?? H.primera.angulo)).sort((p, q) => distancia(p, h) - distancia(q, h)).slice(0, blancos);
   // Primero los enemigos; si no hay ninguno a mano, la piedra oscura.
   const p = estado.piedra;
   const pegaPiedra = !cerca.length && p && !p.rota && distancia(p, h) <= alcance;
@@ -279,9 +292,12 @@ function golpear(estado, h, eventos) {
   const blanco = cerca[0] ?? p;
   h.golpeEn = estado.tiempo + 1 / cadencia;
   if (!h.primera) h.mirando = Math.atan2(blanco.y - h.y, blanco.x - h.x);
-  for (const e of cerca) pegar(estado, h, e, danio * fuerza, eventos);
+  for (const e of cerca) {
+    pegar(estado, h, e, danio * fuerza, eventos);
+    if (arma.aturde && !ENEMIGOS[e.tipo].jefe) e.quietoHasta = Math.max(e.quietoHasta, estado.tiempo + arma.aturde);
+  }
   if (pegaPiedra) golpearPiedra(estado, danio * fuerza, eventos);
-  eventos.push({ tipo: 'espada', x: h.x, y: h.y, angulo: h.mirando, pega: cerca.length > 0 || pegaPiedra });
+  eventos.push({ tipo: 'espada', x: h.x, y: h.y, angulo: h.mirando, pega: cerca.length > 0 || pegaPiedra, con: h.piezas.arma?.clase, alcance: a.alcance, ...(blanco && { ax: blanco.x, ay: blanco.y }) });
 }
 
 /** Valida un poder y lo deja pedido: sale en el paso siguiente, así sus efectos se ven y se cuentan. */
@@ -310,23 +326,25 @@ function decidir(estado, h, a, enCasa) {
     amanecer: () => puedePagar('amanecer') && valen(cerca(PODERES.amanecer.radio * 0.8), A.amanecer),
     desafio: () => puedePagar('desafio') && valen(cerca(3), A.desafio),
     destello: () => puedePagar('destello') && (valen(cerca(PODERES.destello.radio), A.destello) || (mal && cerca(PODERES.destello.radio).length > 0)),
-    embestida: () => puedePagar('embestida') && embestidaSegura(estado, h),
   };
   Object.keys(quiere).some((id) => quiere[id]() && pedirPoder(estado, id).ok);
 }
 
-// La embestida lo mueve: por su cuenta solo la usa si atraviesa a varios y termina dentro de la luz de la base.
-function embestidaSegura(estado, h) {
-  const { largo } = PODERES.embestida;
+/** Hacia dónde sale la lanza: al enemigo más cercano. En primera persona, o si no hay ninguno a tiro, hacia donde mira. */
+function apuntar(estado, h, largo) {
+  if (h.primera) return h.mirando;
+  const [blanco] = alrededor(estado, h, largo).sort((p, q) => distancia(p, h) - distancia(q, h));
+  return blanco ? Math.atan2(blanco.y - h.y, blanco.x - h.x) : h.mirando;
+}
+
+/** Los enemigos que toca una línea recta que sale del héroe hacia donde mira. */
+function enLinea(estado, h, { largo, ancho }) {
   const [ux, uy] = [Math.cos(h.mirando), Math.sin(h.mirando)];
-  const [x, y] = [Math.round(h.x + ux * largo), Math.round(h.y + uy * largo)];
-  if (bloqueada(estado, x, y) || !estado.luzBase[y * estado.lado + x]) return false;
-  const enCamino = estado.enemigos.filter((e) => {
-    const [dx, dy] = [e.x - h.x, e.y - h.y];
+  return estado.enemigos.filter((e) => {
+    const [dx, dy, cuerpo] = [e.x - h.x, e.y - h.y, ENEMIGOS[e.tipo].cuerpo ?? 0];
     const adelante = dx * ux + dy * uy;
-    return e.vida > 0 && adelante > 0 && adelante < largo + 1 && Math.abs(dy * ux - dx * uy) <= ANCHO_EMBESTIDA;
+    return e.vida > 0 && adelante > -cuerpo && adelante <= largo + cuerpo && Math.abs(dy * ux - dx * uy) <= ancho + cuerpo;
   });
-  return enCamino.length >= A.embestida;
 }
 
 function lanzar(estado, h, eventos) {
@@ -337,21 +355,11 @@ function lanzar(estado, h, eventos) {
   h.ki -= p.ki;
   h.listo[id] = estado.tiempo + p.espera * espera;
   h.ultimoPoder = estado.tiempo;
-  const desde = { x: h.x, y: h.y };
   if (id === 'destello') {
     for (const e of alrededor(estado, h, p.radio)) pegar(estado, h, e, p.danio * fuerza, eventos);
-  } else if (id === 'embestida') {
-    const [ux, uy] = [Math.cos(h.mirando) * PASO_EMBESTIDA, Math.sin(h.mirando) * PASO_EMBESTIDA];
-    const tocados = new Set();
-    for (let hecho = 0; hecho < p.largo && !bloqueada(estado, Math.round(h.x + ux), Math.round(h.y + uy)); hecho += PASO_EMBESTIDA) {
-      h.x += ux;
-      h.y += uy;
-      for (const e of alrededor(estado, h, ANCHO_EMBESTIDA)) {
-        if (tocados.has(e)) continue;
-        tocados.add(e);
-        pegar(estado, h, e, p.danio * fuerza, eventos);
-      }
-    }
+  } else if (id === 'lanza') {
+    h.mirando = apuntar(estado, h, p.largo);
+    for (const e of enLinea(estado, h, p)) pegar(estado, h, e, p.danio * fuerza, eventos);
   } else if (id === 'desafio') h.desafioHasta = estado.tiempo + p.dura;
   else if (id === 'paso') h.pasoHasta = estado.tiempo + p.dura;
   else if (id === 'amanecer') {
@@ -360,7 +368,7 @@ function lanzar(estado, h, eventos) {
       if (!ENEMIGOS[e.tipo].jefe) e.quietoHasta = Math.max(e.quietoHasta, estado.tiempo + p.aturde);
     }
   }
-  eventos.push({ tipo: 'poder', id, x: h.x, y: h.y, desde, radio: p.radio });
+  eventos.push({ tipo: 'poder', id, x: h.x, y: h.y, angulo: h.mirando, radio: p.radio });
 }
 
 /** Un enemigo le pega al héroe. El escudo frena una parte, y mucho más si se cubre mirando hacia el golpe. `desde`: de dónde vino. */
@@ -439,15 +447,19 @@ export function darPieza(estado, lugar, opciones) {
 }
 
 function entregar(estado, pieza) {
-  const nombre = esMagica(pieza) ? nombrePieza(pieza) : `${nombrePieza(pieza)} (${rasgoDe(pieza).nombre})`;
+  const nombre = esMagica(pieza) ? nombrePieza(pieza) : `${nombrePieza(pieza)} (${rasgosDe(pieza).map((r) => r.nombre).join(' y ')})`;
   return { puesta: `${nombre}, ya puesta`, guardada: `${nombre}, en la mochila`, llena: `${nombre}, sin lugar` }[guardarPieza(estado, estado.heroe, pieza)];
 }
 
-/** Una pieza de equipo con un rasgo al azar: mejor cuanto más lejos del Núcleo. */
-function crearPieza(estado, lugar, { ranura = H.piezasDelMundo[entero(estado, 0, H.piezasDelMundo.length - 1)], minimo = 1 } = {}) {
+/** Una pieza de equipo con uno o dos rasgos al azar: mejor cuanto más lejos del Núcleo. */
+function crearPieza(estado, lugar, { ranura = H.piezasDelMundo[entero(estado, 0, H.piezasDelMundo.length - 1)], minimo = 1, rara = H.rara } = {}) {
   const grado = Math.min(H.grados.length, minimo + Math.floor(distancia(lugar, estado.nucleo) / H.casillasPorGrado));
   const rasgos = Object.keys(RASGOS[ranura]).filter((r) => !RASGOS[ranura][r].magica);
-  return { ranura, grado, rasgo: rasgos[entero(estado, 0, rasgos.length - 1)] };
+  const [rasgo] = rasgos.splice(entero(estado, 0, rasgos.length - 1), 1);
+  const pieza = { ranura, grado, rasgo };
+  if (azar(estado) < rara) pieza.rasgo2 = rasgos[entero(estado, 0, rasgos.length - 1)];
+  if (ranura === 'arma') pieza.clase = Object.keys(ARMAS)[entero(estado, 0, Object.keys(ARMAS).length - 1)];
+  return pieza;
 }
 
 /** Una pieza mágica que todavía no salió en esta cueva. Si ya salieron todas, equipo común del mejor. */
@@ -521,12 +533,15 @@ export function equipar(estado, indice) {
   return { ok: true };
 }
 
-/** Rompe de una vez todo lo que no mejora el grado de lo que lleva puesto. */
+/** Rompe de una vez lo que no mejora lo que lleva puesto. Respeta lo mágico, lo raro y las armas de otro tipo del mismo nivel. */
 export function desarmarPeores(estado) {
   const h = estado.heroe;
-  const sobra = (p) => !esMagica(p) && p.grado <= (h.piezas[p.ranura]?.grado ?? 0);
+  const sobra = (p) => {
+    const { grado = 0, clase } = h.piezas[p.ranura] ?? {};
+    return !esMagica(p) && !esRara(p) && (p.grado < grado || (p.grado === grado && (p.clase ?? 'espada') === (clase ?? 'espada')));
+  };
   const peores = h?.mochila.filter(sobra) ?? [];
-  if (!peores.length) return { ok: false, motivo: 'Todo lo de la mochila es mejor que lo puesto' };
+  if (!peores.length) return { ok: false, motivo: 'No hay nada que sobre en la mochila' };
   h.mochila = h.mochila.filter((p) => !sobra(p));
   for (const p of peores) desarmada(estado, p);
   return { ok: true, texto: `+${peores.reduce((t, p) => t + cristalDe(p), 0)} cristal` };

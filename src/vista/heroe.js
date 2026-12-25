@@ -5,12 +5,12 @@ import { barra, COLOR, medio } from './base.js';
 import { pintarAlas, pintarHeroe, pintarZorro } from './criaturas.js';
 
 const KI = 0x7fd4ff;
-/** Color de cada grado de equipo, del común al de brasa. */
-export const GRADO_COLOR = [0xb9a98c, 0xaab4b8, 0xdfe6ea, 0xc58bff, 0xff9d3c];
+/** Color de cada grado de equipo, del común al de estrella. */
+export const GRADO_COLOR = [0xb9a98c, 0xaab4b8, 0xdfe6ea, 0xc58bff, 0xff9d3c, 0x8fb0ff, 0xffe14a, 0xff7ab8];
 const AURA = [0xffb658, 0xffb658, 0xffc46b, 0xc58bff, 0xff9d3c];
 
 export const comoSeVe = ({ nivel, piezas, traje }) => ({
-  traje,
+  traje, clase: piezas.arma?.clase ?? 'espada',
   etapa: EVOLUCIONES.indexOf(evolucion({ nivel })), arma: piezas.arma?.grado ?? 0, armadura: piezas.armadura?.grado ?? 0,
 });
 const lugar = (o, mezcla) => [medio(o.antesX + (o.x - o.antesX) * mezcla), medio(o.antesY + (o.y - o.antesY) * mezcla)];
@@ -20,7 +20,7 @@ export function dibujarHeroe({ bichos, criaturas, frente }, estado, { mezcla, re
   if (!h || h.muertoHasta) return;
   const [x, y] = lugar(h, mezcla);
   const d = comoSeVe(h);
-  const modelo = (pose, f) => [`c-heroe-${d.etapa}-${d.arma}-${d.armadura}-${d.traje ?? ''}-${pose}-${f}`, (c) => pintarHeroe(c, d, f, pose)];
+  const modelo = (pose, f) => [`c-heroe-${d.etapa}-${d.clase}-${d.arma}-${d.armadura}-${d.traje ?? ''}-${pose}-${f}`, (c) => pintarHeroe(c, d, f, pose)];
   if (h.cautivo) {
     criaturas.criatura(...modelo('atado', 0), x, y, 1);
     const late = 0.5 + Math.sin(reloj * 2) * 0.5; // su brasa late apenas: se alcanza a ver desde la oscuridad

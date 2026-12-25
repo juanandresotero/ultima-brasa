@@ -77,19 +77,28 @@ export function pintarDragon(c, f, pose = 'paso') {
 }
 CRIATURAS.dragon = { r: 40, tam: 1.75, color: 0x4a3a78, ojos: 0xff8a2a, mirada: [27, -38], pintar: pintarDragon };
 
-const GRADO = [C.marron, C.gris, C.acero, C.violeta, C.oro];
+const GRADO = [C.marron, C.gris, C.acero, C.violeta, C.oro, C.azul, C.limon, C.rosa];
+// Cada arma en la mano: el puño en (0, 0) y la punta hacia arriba. `s`: cuánto la alarga la evolución.
+const ARMA = {
+  espada(c, T, s) { pol(c, T, [[-2.8, -3], [-2.8, -21 - s], [0, -26 - s], [2.8, -21 - s], [2.8, -3]], { sombra: 0.5, luz: 0 }); cap(c, C.oro, 0, 0, 11, 4, 1); barra(c, C.marron, [0, 1], [0, 5], 2.5); },
+  daga(c, T, s) { pol(c, T, [[-3, -3], [-3, -10 - s], [1, -16 - s], [3, -9], [3, -3]], { sombra: 0.5, luz: 0 }); cap(c, C.oro, 0, 0, 9, 3.5, 1); barra(c, C.marron, [0, 1], [0, 5], 2.5); },
+  hacha(c, T, s) { barra(c, C.marron, [0, 7], [0, -23 - s], 2.6); pol(c, T, [[1, -22 - s], [8, -27 - s], [12, -18 - s], [8, -9 - s], [1, -14 - s]], { sombra: 0.6, luz: 0 }); punta(c, T, -1, -18 - s, -7, 0, 3); },
+  pica(c, T, s) { barra(c, C.marron, [0, 12], [0, -26 - s], 2.2); pol(c, T, [[-3.5, -26 - s], [0, -39 - s], [3.5, -26 - s], [0, -22 - s]], { sombra: 0.5, luz: 0 }); },
+  mazo(c, T, s) { barra(c, C.marron, [0, 7], [0, -16 - s], 3); cap(c, T, 0, -21 - s, 18, 12, 2); cap(c, C.oro, 0, -21 - s, 4, 13, 1, { luz: 0 }); },
+  arco(c, T, s) { c.beginPath(); c.moveTo(-3, -19 - s); c.lineTo(-3, 17 + s); borde(c, '#fff6dd', 1); c.beginPath(); c.moveTo(-3, -19 - s); c.quadraticCurveTo(15, -1, -3, 17 + s); borde(c, T[3], 6); borde(c, T[1], 3.2); cap(c, C.marron, 6, -1, 4.500, 8, 1); },
+};
 // Capa y ropa de cada evolución.
 const TRAJE = [[null, C.marron], [C.rojo, C.marron], [C.azul, C.acero], [C.noche, C.violeta], [C.naranja, C.oro]];
 
-/** d: { etapa, arma, armadura } con los grados de lo que lleva (0 = nada). `pose`: 'paso', 'golpe' o 'atado'. */
+/** d: { etapa, clase, arma, armadura } con qué arma lleva y los grados de lo que lleva (0 = nada). `pose`: 'paso', 'golpe' o 'atado'. */
 export function pintarHeroe(c, d, f, pose = 'paso') {
   const p = pose === 'paso' ? PASO[f] : 0; const t = TRAJES[d.traje]; const [capa, ropa] = t ? [C[t.capa], C[t.ropa]] : TRAJE[d.etapa]; const cuerpo = d.armadura ? GRADO[d.armadura - 1] : ropa; const hoja = d.arma ? GRADO[d.arma - 1] : C.gris;
   if (pose !== 'vuelo') piso(c, 13, 5.5, 14); if (d.etapa === 4) luz(c, 0, -10, 32, '255,170,60', 0.35);
   if (pose === 'atado') barra(c, C.marron, [-1, 14], [-1, -30], 6);
   if (capa) pol(c, capa, [[-6, -12], [-15 - Math.abs(p) * 2, 11], [-8, 13], [1, 9], [5, -12]]);
   pata(c, C.carbon, -4, 5, -p * 4.5, 8, 5.5); pata(c, C.carbon, 4, 5, p * 4.5, 8, 5.5); c.translate(0, pose === 'paso' ? REBOTE[f] : 0);
-  const espada = () => { if (pose === 'atado') return; c.save(); c.translate(10, -3); c.rotate(pose === 'golpe' ? 1.35 : 0.25 + p * 0.08); pol(c, hoja, [[-2.8, -3], [-2.8, -21 - d.etapa * 1.5], [0, -26 - d.etapa * 1.5], [2.8, -21 - d.etapa * 1.5], [2.8, -3]], { sombra: 0.5, luz: 0 }); cap(c, C.oro, 0, 0, 11, 4, 1); barra(c, C.marron, [0, 1], [0, 5], 2.5); c.restore(); };
-  if (pose !== 'golpe') espada();
+  const arma = () => { if (pose === 'atado') return; c.save(); c.translate(10, -3); c.rotate(pose === 'golpe' ? (d.clase === 'arco' ? 0 : 1.35) : 0.25 + p * 0.08); ARMA[d.clase ?? 'espada'](c, hoja, d.etapa * 1.5); c.restore(); };
+  if (pose !== 'golpe') arma();
   cap(c, cuerpo, 0, 7, 18, 20, 5); cap(c, C.carbon, 0, 4, 18, 4, 1, { luz: 0, sombra: 2, grosor: 1 }); if (d.armadura) for (const l of [-1, 1]) orbe(c, cuerpo, l * 9, -10, 4.500);
   // Con capucha la cara asoma adentro; sin ella, lleva el pelo corto.
   if (d.etapa >= 2) { orbe(c, capa, 0, -20, 11); orbe(c, C.piel, 4, -18, 7, 1.500); } else orbe(c, C.piel, 1, -19, 9);
@@ -98,7 +107,7 @@ export function pintarHeroe(c, d, f, pose = 'paso') {
   if (pose === 'atado') { for (const x of [2, 7]) { c.beginPath(); c.moveTo(x - 1.500, -18); c.lineTo(x + 1.500, -18); borde(c, C.piel[3], 1.500); } for (const y of [-6, 0]) { c.beginPath(); c.moveTo(-10, y); c.lineTo(10, y); borde(c, C.crema[3], 4.500); borde(c, C.crema[1], 2.600); } return; }
   for (const x of [3, 7.500]) ojo(c, x, -18, 1.500, d.etapa >= 3 ? '#ffffff' : '#20120a');
   const E = d.etapa >= 4 ? C.oro : d.etapa >= 2 ? C.gris : C.marron; pol(c, E, [[-15, -8], [-8, -10], [-1, -8], [-2, 3], [-8, 9], [-14, 3]]); cris(c, d.etapa >= 3 ? C.violeta : C.fuego, -8, 4, 6, 10);
-  if (pose === 'golpe') espada();
+  if (pose === 'golpe') arma();
 }
 
 /** Alas de ceniza y brasa. `f`: -1 plegadas; de 0 a 3, el aleteo. */

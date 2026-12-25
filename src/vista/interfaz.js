@@ -1,7 +1,7 @@
 import { BIOMAS, CATEGORIAS, CONSTRUCCIONES, EXPANSION, EXPERIENCIA, HALLAZGOS, habilidadesTipo, HEROE, MASCOTA, MEJORAS, MISIONES, nombreTorre, PIEDRA, PODERES, RITMO } from '../datos.js';
 import { atributos, habilidadesDe } from '../reglas/atributos.js';
 import { furia } from '../reglas/enemigos.js';
-import { alcanzaCaido, atributosHeroe, comoSeAprende, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, poderesDe, rasgoDe } from '../reglas/heroe.js';
+import { alcanzaCaido, atributosHeroe, comoSeAprende, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, poderesDe, rasgosDe } from '../reglas/heroe.js';
 import { construccionEn, dentro, meteoritoEn, porId, tope, yacimientoEn } from '../reglas/estado.js';
 import { iluminada } from '../reglas/luz.js';
 import { faltanChispas } from '../reglas/cueva.js';
@@ -221,7 +221,7 @@ export class Interfaz {
     for (const e of eventos) {
       if (e.tipo === 'hallazgo') this.noticia(`Encontraste: ${HALLAZGOS[e.que].nombre}`, `${HALLAZGOS[e.que].texto} Te dio: ${e.texto}.`, { relato: e.relato });
       else if (e.tipo === 'hoguera') this.noticia('Hoguera encendida', `Vuelve la luz a la región: ${BIOMAS[e.bioma].nombre}.`);
-      else if (e.tipo === 'heroeLibre') this.noticia('Liberaste al héroe', 'Movelo con WASD: la cámara lo sigue. Su ki es su fuerza y su luz; en la oscuridad lo va perdiendo. Pega solo con la espada y tira poderes con Q. Con la I ves su equipo, y con la G decide solo cuándo usar los poderes.');
+      else if (e.tipo === 'heroeLibre') this.noticia('Liberaste al héroe', 'Movelo con WASD: la cámara lo sigue. Su ki es su fuerza y su luz; en la oscuridad lo va perdiendo. Pega solo con su arma y tira poderes con Q. Con la I ves su equipo, y con la G decide solo cuándo usar los poderes.');
       else if (e.tipo === 'pideMascota') this.hablar('El héroe', `Gracias por soltarme. Pero no estoy completo: me falta ${MASCOTA.nombre}, mi guardiana, un zorro de fuego. Nos separaron cuando me atraparon. Puedo sentir dónde está: te la marqué en el mapa. Llevame hasta ella.`);
       else if (e.tipo === 'mascotaLibre') this.hablar('El héroe', `¡${MASCOTA.nombre}! Sabía que seguías viva. Ahora viene con nosotros: cuando me veas perdiendo una pelea, ella me va a dar fuerza. Llevemos la luz hasta una hoguera.`);
       else if (e.tipo === 'mision' && e.numero === 4) this.hablar('El héroe', 'Con esa hoguera la oscuridad se asustó: puso una piedra negra para sostenerse. Te la marqué. Solo yo puedo romperla, pero cuando se rompa va a caernos encima todo lo que hay ahí afuera, por todos lados y durante minutos. Reforzá la base entera antes de llevarme.');
@@ -470,7 +470,7 @@ export class Interfaz {
     }
     if (estado.cueva && aca(estado.cueva)) return estado.cueva.vencida ? 'La cueva del dragón: ya no queda nada adentro.' : 'La cueva del dragón: acercá al héroe para que entre. Va solo, y la base lo espera en pausa.';
     const caido = this.partida.caidoBajoMouse();
-    if (caido) return `${nombrePieza(caido.pieza)}: ${rasgoDe(caido.pieza).texto} ${alcanzaCaido(estado, caido) ? 'Tocalo para agarrarlo.' : 'Acercá al héroe para poder agarrarlo.'}`;
+    if (caido) return `${nombrePieza(caido.pieza)}: ${rasgosDe(caido.pieza).map((r) => r.texto).join(' ')} ${alcanzaCaido(estado, caido) ? 'Tocalo para agarrarlo.' : 'Acercá al héroe para poder agarrarlo.'}`;
     if (estado.bolsas.some(aca)) return 'El equipo de tu héroe: llevalo hasta acá para recuperarlo.';
     if (estado.heroe?.cautivo && aca(estado.heroe)) return 'Alguien está atado ahí. Llevá la luz de tu base hasta él y vencé a sus guardias para liberarlo.';
     if (alasSueltas(estado) && aca(estado.alas)) return 'Alas de ceniza: llevá al héroe hasta acá para que pueda volar. Se apagan si encendés la tercera hoguera.';

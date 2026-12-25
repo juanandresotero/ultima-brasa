@@ -471,56 +471,93 @@ export const HEROE = {
   },
   // Volar gasta ki por segundo. Nadie de a pie lo alcanza, pero arriba no usa la espada; al bajar golpea alrededor.
   alas: { desde: 2, min: 5, max: 16, toca: 1.2, velocidad: 1.6, ki: 3, kiMinimo: 15, golpe: { radio: 2.6, danio: 70, despuesDe: 1.5 } },
-  grados: ['común', 'de hierro', 'de acero', 'de runas', 'de brasa'],
+  // Hasta `gradoPleno` cada nivel suma entero; los de más arriba, la mitad.
+  grados: ['común', 'de hierro', 'de acero', 'de runas', 'de brasa', 'de luna', 'de sol', 'de estrella'], gradoPleno: 5,
+  rara: 0.15, raraDeJefe: 0.4, // probabilidad de que una pieza traiga dos rasgos en vez de uno
   casillasPorGrado: 14, // cuanto más lejos del Núcleo aparece una pieza, mejor es
   piezaEnRuina: 0.4,
-  mochila: 12, cristalPorGrado: 10, // lugares, y lo que da desarmar una pieza
+  mochila: 32, cristalPorGrado: 10, // lugares, y lo que da desarmar una pieza
 };
 
-// Cada pieza trae un rasgo al azar. Los números suman un porcentaje, salvo `largo` (casillas).
+// Qué arma es. `danio` y `cadencia` multiplican a la espada; `alcance` se le suma, en casillas. Solo cuentan para
+// sus golpes, no para los poderes. `aturde`: segundos que deja quieto al que golpea, salvo a los jefes.
+export const ARMAS = {
+  espada: { nombre: 'Espada', texto: 'Pareja en todo.', danio: 1, cadencia: 1, alcance: 0, blancos: 3 },
+  daga: { nombre: 'Daga', texto: 'Rapidísima, contra uno solo y de muy cerca.', danio: 0.75, cadencia: 1.7, alcance: -0.2, blancos: 1 },
+  hacha: { nombre: 'Hacha', texto: 'Lenta, pero barre a muchos juntos.', danio: 1.25, cadencia: 0.75, alcance: 0, blancos: 6 },
+  pica: { nombre: 'Pica', texto: 'Pega antes de que lleguen.', danio: 1, cadencia: 0.9, alcance: 0.9, blancos: 2 },
+  mazo: { nombre: 'Mazo', texto: 'Muy lento, pega durísimo y deja quieto al que golpea.', danio: 1.9, cadencia: 0.5, alcance: 0, blancos: 2, aturde: 0.6 },
+  arco: { nombre: 'Arco', texto: 'Tira de lejos, a uno por vez y con menos fuerza.', danio: 0.8, cadencia: 0.95, alcance: 3.3, blancos: 1, angulo: 0.3 },
+};
+
+// Cada pieza trae un rasgo al azar; las raras, dos. Los números suman un porcentaje, salvo `largo` y `luz` (casillas) y `blancos` (enemigos).
 export const RASGOS = {
   arma: {
     voraz: { nombre: 'Voraz', texto: 'Cura el 6 % del daño que hace.', robo: 0.06 },
     veloz: { nombre: 'Veloz', texto: '+25 % de golpes por segundo.', cadencia: 0.25 },
     larga: { nombre: 'Larga', texto: 'Llega media casilla más lejos.', largo: 0.5 },
     pesada: { nombre: 'Pesada', texto: '+35 % de daño, pero 15 % menos de golpes.', danio: 0.35, cadencia: -0.15 },
+    certera: { nombre: 'Certera', texto: '+18 % de daño.', danio: 0.18 },
+    barredora: { nombre: 'Barredora', texto: 'Golpea a 2 enemigos más.', blancos: 2 },
+    ardiente: { nombre: 'Ardiente', texto: '+10 % de daño e ilumina media casilla más.', danio: 0.1, luz: 0.5 },
   },
   armadura: {
     recia: { nombre: 'Recia', texto: '+25 % de vida.', vida: 0.25 },
     espinosa: { nombre: 'Espinosa', texto: 'Devuelve el 40 % de cada golpe.', espinas: 0.4 },
     ligera: { nombre: 'Ligera', texto: 'Camina 15 % más rápido.', velocidad: 0.15 },
     bendita: { nombre: 'Bendita', texto: 'En la luz se cura el doble.', cura: 1 },
+    templada: { nombre: 'Templada', texto: '+15 % de vida y camina 6 % más rápido.', vida: 0.15, velocidad: 0.06 },
+    insondable: { nombre: 'Insondable', texto: 'La oscuridad le gasta 20 % menos de ki.', gastoKi: -0.2 },
+    feroz: { nombre: 'Feroz', texto: '+12 % de daño.', danio: 0.12 },
   },
   amuleto: {
     profundo: { nombre: 'Profundo', texto: 'La oscuridad le gasta 30 % menos de ki.', gastoKi: -0.3 },
     sereno: { nombre: 'Sereno', texto: 'Recupera ki 50 % más rápido.', recargaKi: 0.5 },
     agudo: { nombre: 'Agudo', texto: 'Los poderes se recargan 20 % antes.', espera: -0.2 },
     vasto: { nombre: 'Vasto', texto: '+25 % de ki.', ki: 0.25 },
+    radiante: { nombre: 'Radiante', texto: 'Ilumina 1 casilla más.', luz: 1 },
+    iracundo: { nombre: 'Iracundo', texto: '+15 % de daño.', danio: 0.15 },
+    vital: { nombre: 'Vital', texto: '+15 % de vida.', vida: 0.15 },
   },
   casco: {
     lucido: { nombre: 'Lúcido', texto: '+15 % de ki.', ki: 0.15 },
     duro: { nombre: 'Duro', texto: '+12 % de vida.', vida: 0.12 },
     vigia: { nombre: 'Vigía', texto: 'Ilumina 1 casilla más.', luz: 1 },
+    astuto: { nombre: 'Astuto', texto: 'Los poderes se recargan 10 % antes.', espera: -0.1 },
+    fiero: { nombre: 'Fiero', texto: '+10 % de daño.', danio: 0.1 },
+    callado: { nombre: 'Callado', texto: 'Los enemigos lo descubren recién desde 15 % más cerca.', sigilo: 0.15 },
   },
   guantes: {
     agiles: { nombre: 'Ágiles', texto: '+15 % de golpes por segundo.', cadencia: 0.15 },
     firmes: { nombre: 'Firmes', texto: '+15 % de daño.', danio: 0.15 },
     avidos: { nombre: 'Ávidos', texto: 'Curan el 4 % del daño que hace.', robo: 0.04 },
+    largos: { nombre: 'Largos', texto: 'Llega un tercio de casilla más lejos.', largo: 0.33 },
+    diestros: { nombre: 'Diestros', texto: 'Los poderes se recargan 10 % antes.', espera: -0.1 },
+    punzantes: { nombre: 'Punzantes', texto: 'Devuelven el 20 % de cada golpe.', espinas: 0.2 },
   },
   rodilleras: {
     veloces: { nombre: 'Veloces', texto: 'Camina 10 % más rápido.', velocidad: 0.1 },
     sombrias: { nombre: 'Sombrías', texto: 'La oscuridad le gasta 20 % menos de ki.', gastoKi: -0.2 },
     benditas: { nombre: 'Benditas', texto: 'En la luz se cura 50 % más.', cura: 0.5 },
+    recias: { nombre: 'Recias', texto: '+10 % de vida.', vida: 0.1 },
+    tenaces: { nombre: 'Tenaces', texto: 'Recupera ki 20 % más rápido.', recargaKi: 0.2 },
+    punzantes: { nombre: 'Con púas', texto: 'Devuelven el 20 % de cada golpe.', espinas: 0.2 },
   },
   botas: {
     aladas: { nombre: 'Livianas', texto: 'Camina 12 % más rápido.', velocidad: 0.12 },
     calladas: { nombre: 'Calladas', texto: 'Los enemigos lo descubren recién desde 35 % más cerca.', sigilo: 0.35 },
     ascuas: { nombre: 'De ascuas', texto: 'Dejan luz: ilumina media casilla más y gasta 10 % menos de ki.', luz: 0.5, gastoKi: -0.1 },
+    firmes: { nombre: 'Firmes', texto: '+10 % de vida.', vida: 0.1 },
+    batalla: { nombre: 'De batalla', texto: '+8 % de daño y +8 % de golpes por segundo.', danio: 0.08, cadencia: 0.08 },
+    hondas: { nombre: 'Hondas', texto: '+12 % de ki.', ki: 0.12 },
   },
   escudo: {
     macizo: { nombre: 'Macizo', texto: 'Al cubrirse frena 10 % más.', bloqueo: 0.1 },
     espejo: { nombre: 'Espejo', texto: 'Devuelve el 30 % de cada golpe.', espinas: 0.3 },
     sagrado: { nombre: 'Sagrado', texto: 'Recupera ki 30 % más rápido.', recargaKi: 0.3 },
+    vital: { nombre: 'Vital', texto: '+12 % de vida.', vida: 0.12 },
+    luminoso: { nombre: 'Luminoso', texto: 'Ilumina 1 casilla más.', luz: 1 },
+    liviano: { nombre: 'Liviano', texto: 'Camina 8 % más rápido.', velocidad: 0.08 },
   },
 };
 
@@ -586,12 +623,12 @@ export const MASCOTA = {
   vidaBaja: 0.5, fuerza: 0.6, dura: 7, espera: 25, // con menos de media vida: +60 % de daño por 7 s, cada 25 s
 };
 
-// Criterio del héroe cuando usa los poderes por su cuenta.
+// Criterio del héroe cuando usa los poderes por su cuenta. La Lanza de luz no está: es siempre a mano.
 export const AUTOMATICO = {
   pausa: 0.8, // segundos entre un poder y otro
   reserva: 0.35, // en la oscuridad guarda esta parte del ki, salvo que esté mal
   vidaBaja: 0.4,
-  destello: 2, embestida: 2, desafio: 3, amanecer: 5, // enemigos que justifican cada uno; un jefe alcanza solo
+  destello: 2, desafio: 3, amanecer: 5, // enemigos que justifican cada uno; un jefe alcanza solo
   kiParaPaso: 0.45, // con menos ki que esto y a oscuras, se cubre con Paso oscuro
 };
 
@@ -608,7 +645,7 @@ export const EVOLUCIONES = [
 // En el orden en que se aprenden: uno con cada hoguera que se enciende y, si faltan, con las lágrimas de sol.
 export const PODERES = {
   destello: { tecla: 'q', nombre: 'Destello', texto: 'Golpea a todo lo que tenés alrededor.', ki: 20, espera: 6, radio: 2.5, danio: 60 },
-  embestida: { tecla: 'e', nombre: 'Embestida', texto: 'Cargás hacia donde mirás y atravesás a los enemigos.', ki: 25, espera: 8, largo: 5, danio: 90 },
+  lanza: { tecla: 'e', nombre: 'Lanza de luz', texto: 'Un rayo hacia el enemigo más cercano, que atraviesa a todos los que estén en línea. Siempre la tirás vos: en automático no sale.', ki: 25, espera: 8, largo: 7, ancho: 0.9, danio: 90 },
   desafio: { tecla: 'f', nombre: 'Desafío', texto: 'Los enemigos de más lejos vienen por vos, y recibís la mitad de daño.', ki: 30, espera: 20, radio: 8, dura: 6 },
   paso: { tecla: 'c', nombre: 'Paso oscuro', texto: 'Por un rato la oscuridad no te gasta ki.', ki: 20, espera: 25, dura: 12 },
   amanecer: { tecla: 'v', nombre: 'Amanecer', texto: 'Estallás en luz: quema y aturde a todo lo que tenés cerca.', ki: 60, espera: 45, radio: 6, danio: 250, aturde: 2 },

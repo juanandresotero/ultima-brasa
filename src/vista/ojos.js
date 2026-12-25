@@ -1,6 +1,6 @@
 // El mismo mundo, visto con los ojos del héroe. Solo dibuja: las reglas y la partida siguen siendo las de siempre.
 // Una casilla mide 1. x del mapa es x acá; y del mapa es z; la altura es y.
-import { CONSTRUCCIONES, HEROE, PASO } from '../datos.js';
+import { CONSTRUCCIONES, HEROE, PASO, PODERES } from '../datos.js';
 import { construccionEn, dentro } from '../reglas/estado.js';
 import { ella } from '../reglas/final.js';
 import { esMagica } from '../reglas/heroe.js';
@@ -12,7 +12,7 @@ import { BIOMA_COLOR, fijo } from './base.js';
 import { CRIATURAS, pintarZorro } from './criaturas.js';
 import { GRADO_COLOR } from './heroe.js';
 import { Malla, tono } from './malla.js';
-import { ADORNOS_3D, ELLA_3D, ESCUDO_3D, ESPADA_3D, HALLADO_3D, RECETAS_3D, registrar } from './modelos3d.js';
+import { ADORNOS_3D, ELLA_3D, ARMAS_3D, ESCUDO_3D, HALLADO_3D, RECETAS_3D, registrar } from './modelos3d.js';
 import { forma } from './torres.js';
 
 const ALTURA = 0.95; // de los ojos
@@ -210,17 +210,18 @@ export class Ojos extends Phaser.Scene {
     this.manos.add([this.hojaEspada, this.brazo]);
   }
 
-  /** La espada y el escudo toman el color del grado de lo que lleva puesto. */
+  /** El arma y el escudo toman el color del grado de lo que lleva puesto. */
   vestir(h) {
     const [arma, escudo, guantes] = ['arma', 'escudo', 'guantes'].map((r) => h.piezas[r]?.grado ?? 0);
-    const puesto = `${arma}-${escudo}-${guantes}`;
+    const clase = h.piezas.arma?.clase ?? 'espada';
+    const puesto = `${clase}-${arma}-${escudo}-${guantes}`;
     if (puesto === this.puesto) return;
     this.puesto = puesto;
     for (const caja of [this.hojaEspada, this.brazo]) for (const m of [...caja.children]) m.destroy();
     const tinte = (g, base) => (g ? GRADO_COLOR[g - 1] : base);
     const pieza = (clave, armar) => { if (!this.modelos.has(clave)) { const m = new Malla(); armar(m); this.modelos.set(clave, m.crear(this.mundo, clave)); } return this.mundo.addMesh(0, 0, 0, this.modelos.get(clave)); };
     const mano = (m, z) => { m.bola(0, 0.09, z, 0.075, tinte(guantes, 0x6b4a30), 7); m.viga([0, 0.04, z], [-0.02, -0.45, z * 1.5], 0.13, tono(tinte(guantes, 0x6b4a30), 0.7)); };
-    this.hojaEspada.add(pieza(`espada-${arma}-${guantes}`, (m) => { ESPADA_3D(m, tinte(arma, 0xc4ccd2)); mano(m, 0); }).setScale(0.31, 0.31, 0.31).setRotation(0, Math.PI / 2, 0));
+    this.hojaEspada.add(pieza(`${clase}-${arma}-${guantes}`, (m) => { ARMAS_3D[clase](m, tinte(arma, 0xc4ccd2)); mano(m, 0); }).setScale(0.31, 0.31, 0.31).setRotation(0, Math.PI / 2, 0));
     this.brazo.add(pieza(`escudo-${escudo}`, (m) => ESCUDO_3D(m, tinte(escudo, 0x8a5a30))).setScale(0.3, 0.3, 0.3).setRotation(0, Math.PI / 2, 0));
   }
 
@@ -456,7 +457,7 @@ export class Ojos extends Phaser.Scene {
   }
 }
 
-const DE_PODER = { destello: 0xffe2a1, embestida: 0xffb658, desafio: 0xff6b57, paso: 0xc58bff, amanecer: 0xff9d3c };
+const DE_PODER = { destello: 0xffe2a1, lanza: 0xffd27a, desafio: 0xff6b57, paso: 0xc58bff, amanecer: 0xff9d3c };
 // Grosor, color y duración de los disparos que en primera persona son una línea.
 const RAYOS = { prisma: [0.09, 0xddd8f2, 0.2], haz: [0.06, 0xf7e94e, 0.12], arpon: [0.05, 0xdbe8f5, 0.3], filo: [0.12, 0xffffff, 0.15], cuervo: [0.05, 0x553680, 0.25], drena: [0.05, 0xff5a7d, 0.25], marca: [0.03, 0xc353e6, 0.3], pocion: [0.06, 0xa8df3a, 0.2] };
 const EFECTOS = {
@@ -475,8 +476,17 @@ const EFECTOS = {
   explosion(o, e, p) { p.fuego.explode(40, e.x, 0.5, e.y); o.onda(e.x, e.y, e.radio, 0xff9d3c); o.sacude = Math.max(o.sacude, 0.8); },
   muerte(o, e, p) { if (e.que === 'ella') { p.claro.explode(200, e.x, 2, e.y); p.fuego.explode(200, e.x, 2, e.y); o.onda(e.x, e.y, 25, 0xffe2a1, 3); o.sacude = 2; } else p.sombra.explode(14, e.x, 0.6, e.y); },
   destruida(o, e, p) { p.claro.explode(16, e.x, 0.6, e.y); },
-  espada(o, e, p) { o.golpe = 0; if (e.pega) { p.sangre.explode(9, e.x + Math.cos(e.angulo) * 1.1, 0.8, e.y + Math.sin(e.angulo) * 1.1); o.sacude = Math.max(o.sacude, 0.35); } },
-  poder(o, e, p) { o.onda(e.x, e.y, e.radio ?? 1.6, DE_PODER[e.id], 0.7); if (e.id === 'amanecer' || e.id === 'destello') p.claro.explode(50, e.x, 0.8, e.y); },
+  espada(o, e, p) { o.golpe = 0; if (e.con === 'arco') { const [a, l] = [e.angulo, e.pega ? Math.hypot(e.ax - e.x, e.ay - e.y) : e.alcance]; const [ux, uy] = [Math.cos(a), Math.sin(a)]; o.linea([e.x + ux * 0.5, 0.75, e.y + uy * 0.5], e.pega ? [e.ax, 0.6, e.ay] : [e.x + ux * l, 0.6, e.y + uy * l], 0.035, 0xfff1cf, 0.15); if (e.pega) p.sangre.explode(9, e.ax, 0.7, e.ay); return; } if (e.pega) { p.sangre.explode(9, e.x + Math.cos(e.angulo) * 1.1, 0.8, e.y + Math.sin(e.angulo) * 1.1); o.sacude = Math.max(o.sacude, 0.35); } },
+  poder(o, e, p) {
+    if (e.id === 'lanza') {
+      const { largo } = PODERES.lanza;
+      const [ux, uy] = [Math.cos(e.angulo), Math.sin(e.angulo)];
+      o.linea([e.x + ux * 0.6, 0.7, e.y + uy * 0.6], [e.x + ux * largo, 0.7, e.y + uy * largo], 0.16, DE_PODER.lanza, 0.35);
+      for (let i = 1; i <= largo; i++) p.claro.explode(5, e.x + ux * i, 0.7, e.y + uy * i);
+      return;
+    }
+    o.onda(e.x, e.y, e.radio ?? 1.6, DE_PODER[e.id], 0.7); if (e.id === 'amanecer' || e.id === 'destello') p.claro.explode(50, e.x, 0.8, e.y);
+  },
   golpeHeroe(o, e) { o.sacude = Math.max(o.sacude, e.cubierto ? 0.4 : 0.9); },
   hoguera(o, e, p) { p.fuego.explode(80, e.x, 1, e.y); },
   lagrima(o, e, p) { p.claro.explode(90, e.x, 1, e.y); o.onda(e.x, e.y, 5, 0xffe27a, 1.2); },

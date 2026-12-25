@@ -9,6 +9,11 @@ const NUCLEO = 0xfffaf0;
 // Siluetas en una grilla de 32, centradas en 0. Cada una es una o más líneas; `true` al final la cierra.
 const SILUETAS = {
   arma: [[[0, -15], [4, -10], [3, 5], [-3, 5], [-4, -10], true], [[-8, 5], [8, 5]], [[0, 5], [0, 14]]],
+  daga: [[[0, -11], [4, -5], [3, 4], [-3, 4], [-4, -5], true], [[-7, 4], [7, 4]], [[0, 4], [0, 11]]],
+  hacha: [[[-3, -14], [-3, 14]], [[-3, -11], [5, -14], [10, -5], [5, 4], [-3, 0]]],
+  pica: [[[0, -15], [4, -8], [0, -2], [-4, -8], true], [[0, -2], [0, 15]]],
+  mazo: [[[-10, -13], [10, -13], [10, -3], [-10, -3], true], [[0, -3], [0, 14]]],
+  arco: [[[-5, -14], [4, -9], [8, 0], [4, 9], [-5, 14], true]],
   armadura: [[[-6, -12], [-13, -8], [-11, 0], [-8, -1], [-8, 13], [8, 13], [8, -1], [11, 0], [13, -8], [6, -12], [0, -7], true]],
   amuleto: [[[-11, -13], [-7, -3], [0, 1], [7, -3], [11, -13]], [[0, 1], [6, 7], [0, 14], [-6, 7], true]],
   casco: [[[-11, 11], [-11, -3], [-6, -11], [0, -13], [6, -11], [11, -3], [11, 11], [4, 11], [4, 1], [-4, 1], [-4, 11], true]],
@@ -35,7 +40,7 @@ export function dibujarCaidos(g, estado, { reloj, ver, apuntado }) {
     if (alcanza) g.lineStyle(2, color, 0.55 + late * 0.35).strokeEllipse(x, piso, 42, 15);
     const s = c === apuntado ? 1.25 : 1;
     const fuerte = alcanza || c === apuntado ? 1 : 0.7;
-    for (const linea of SILUETAS[c.pieza.ranura]) {
+    for (const linea of (SILUETAS[c.pieza.clase] ?? SILUETAS[c.pieza.ranura])) {
       const cerrada = linea.at(-1) === true;
       const puntos = (cerrada ? linea.slice(0, -1) : linea).map(([px, py]) => ({ x: x + px * s, y: y + py * s }));
       for (const [ancho, tinte, alfa] of [[8, color, 0.16], [4.5, color, 0.4], [1.8, NUCLEO, 0.95]]) g.lineStyle(ancho, tinte, alfa * fuerte).strokePoints(puntos, cerrada, cerrada);

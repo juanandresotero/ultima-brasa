@@ -166,6 +166,8 @@ const SONIDOS = {
   gruniido() { garganta(alAzar(55, 85), alAzar(38, 60), alAzar(0.5, 1.1), { boca: alAzar(280, 480), ronca: alAzar(16, 26), fuerza: 0.4 }); },
 
   // El héroe
+  flecha() { nota(320, 150, 0.09, { fuerza: 0.12 }); soplido(0.14, 2600, 5200, 0.1, { paso: 'bandpass', q: 3 }); },
+  mazazo() { golpe(85, 0.4); soplido(0.14, 1800, 400, 0.16, { paso: 'bandpass', q: 2 }); },
   espada() { soplido(0.09, 4200, 900, 0.16, { paso: 'bandpass', q: 2 }); },
   paso() { golpe(alAzar(62, 78), 0.16); soplido(0.05, alAzar(700, 1100), 250, 0.12); },
   aletazo() { soplido(0.28, 260, 900, 0.3, { paso: 'bandpass', q: 1.2 }); },
@@ -291,6 +293,7 @@ function nombrar(e, estado) {
   if (e.tipo === 'fin') return e.fase;
   if (e.tipo === 'muerte') return `muerte${e.que[0].toUpperCase()}${e.que.slice(1)}`;
   if (e.tipo === 'golpe') return e.x === estado.nucleo.x && e.y === estado.nucleo.y ? 'golpeNucleo' : e.escudo ? 'golpeEscudo' : 'golpe';
+  if (e.tipo === 'espada') return { arco: 'flecha', mazo: 'mazazo' }[e.con] ?? 'espada';
   return e.tipo;
 }
 
