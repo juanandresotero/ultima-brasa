@@ -17,6 +17,8 @@ function leer() {
     const p = { ...nuevo(), ...JSON.parse(localStorage.getItem(CLAVE)) };
     p.equipo = p.equipo.filter((t) => CONSTRUCCIONES[t] && !CONSTRUCCIONES[t].retirado); // por si cambió el catálogo
     p.puesto = p.puesto.filter((id) => claseDe(id));
+    const van = {}; // si ahora entran menos de una clase, quedan las primeras; las otras siguen compradas
+    p.equipo = p.equipo.filter((t) => { const c = claseDe(t); van[c] = (van[c] ?? 0) + 1; return van[c] <= CUPOS[c]; });
     for (const t of FIJOS) if (!p.equipo.includes(t)) p.equipo.push(t);
     return p;
   } catch {

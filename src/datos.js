@@ -56,7 +56,7 @@ export const CONSTRUCCIONES = {
 };
 
 // Cuántos tipos de cada familia entran en el equipo que llevás a una partida.
-export const CUPOS = { mina: 2, muro: 2, torre: 8, apoyo: 2, farol: 3, reliquia: 3, comienzo: 1, traje: 1, pelaje: 1 };
+export const CUPOS = { mina: 2, muro: 2, torre: 6, apoyo: 2, farol: 3, reliquia: 3, comienzo: 1, traje: 1, pelaje: 1 };
 
 // Reliquias de la tienda: mejoras chicas para toda la partida. Se escriben igual que los nodos de ARBOL.
 export const RELIQUIAS = {
@@ -108,7 +108,8 @@ export const FAMILIAS = { mina: 'Minas', deposito: 'Depósitos', muro: 'Muros', 
 export const CATEGORIAS = {
   luz: { nombre: 'Luz', familias: ['farol'] },
   recursos: { nombre: 'Recursos', familias: ['mina'] },
-  pelea: { nombre: 'Pelea', familias: ['torre', 'apoyo', 'muro'] },
+  pelea: { nombre: 'Torres de pelea', familias: ['torre'], lugares: CUPOS.torre }, // muestra también los lugares libres
+  defensa: { nombre: 'Defensa', familias: ['apoyo', 'muro'] },
 };
 export const EQUIPO_BASE = Object.keys(CONSTRUCCIONES).filter((t) => CONSTRUCCIONES[t].familia && !CONSTRUCCIONES[t].precio && !CONSTRUCCIONES[t].retirado);
 
@@ -261,7 +262,7 @@ export const EXPANSION = {
   oscuridad: { danioRecibido: 0.6, alcance: 0.6 },
   vetaRica: { probabilidad: 0.14, desde: 20, cantidad: 600, factor: 4 },
   // El héroe espera atado a esta fracción del camino hacia una hoguera, con guardias.
-  prision: { camino: 0.45, guardias: 6 },
+  prision: { camino: 0.45, haciaPrimera: 0.6, guardias: 6 },
   // Cada construcción del mismo tipo encarece la siguiente: poco al principio, mucho cuando amontonás.
   // Precio = 1 + n * suave + (n / dureza)³. Con 20 sale el doble; con 60, seis veces; con 100, dieciséis; con 150, cuarenta y cinco.
   encarece: { suave: 0.045, dureza: 45 },
@@ -424,9 +425,10 @@ export const DIFICULTADES = {
   dificil: { nombre: 'Brutal', enemigos: 1.6, brasas: 1.5 },
 };
 
+// primera: a cuántas casillas del Núcleo queda la hoguera más cercana. Sin eso, todas quedan lejos por igual.
 export const MUNDOS = {
   chico: { nombre: 'Chico', lado: 128, hogueras: 3 },
-  grande: { nombre: 'Grande', lado: 192, hogueras: 5 },
+  grande: { nombre: 'Grande', lado: 192, hogueras: 5, primera: 35 },
 };
 
 // Brasas: lo que ganás jugando y gastás en la tienda. Quedan entre partidas.

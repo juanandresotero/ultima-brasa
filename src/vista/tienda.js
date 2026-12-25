@@ -8,7 +8,7 @@ import { sonar } from './sonido.js';
 
 const $ = (id) => document.getElementById(id);
 const TEMAS = {
-  torres: { nombre: 'Torres', icono: 'mira', clases: ['torre'], texto: 'Llevás ocho por partida. Cada una tiene cinco mutaciones.' },
+  torres: { nombre: 'Torres', icono: 'mira', clases: ['torre'], texto: 'Llevás hasta seis por partida. Cada una tiene cinco mutaciones.' },
   defensa: { nombre: 'Defensa', icono: 'muro', clases: ['muro', 'apoyo'] },
   luz: { nombre: 'Minas y luz', icono: 'llama', clases: ['mina', 'farol'] },
   reliquias: { nombre: 'Reliquias', icono: 'gema', clases: ['reliquia'], texto: 'Ayudan toda la partida. Entran tres a la vez.' },

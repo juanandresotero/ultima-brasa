@@ -1,4 +1,5 @@
 import { DIFICULTADES, MUNDOS, RITMO } from '../datos.js';
+import { textoDiario } from './diario.js';
 import { LUGARES, MODOS_GUARDADOS } from './guardado.js';
 import { alternarMusica, musicaActiva } from './musica.js';
 import { guardarPerfil, perfil } from './perfil.js';
@@ -42,6 +43,7 @@ export class Menu {
       else if (d.jugar) this.nueva(d.jugar);
       else if (d.ver) this.ver(d.ver);
       else if (d.opcion) this.elegirOpcion(d.opcion, d.valor);
+      else if (b.id === 'copiar-diario') this.copiarDiario();
       else if (b.id === 'ajuste-sonido') { alternarSonido(); this.rotulos(); sonar('farol'); }
       else if (b.id === 'ajuste-musica') { alternarMusica(); this.rotulos(); }
       else if (b.id === 'ajuste-pantalla') this.pantalla();
@@ -92,6 +94,17 @@ export class Menu {
     $('partidas-aviso').textContent = aviso;
     $('partidas').innerHTML = MODOS_GUARDADOS.map((modo) => `<div><h3>${MODOS[modo][0]}</h3>${
       Array.from({ length: LUGARES }, (_, i) => this.puesto(modo, i)).join('')}</div>`).join('');
+  }
+
+  async copiarDiario() {
+    const texto = textoDiario();
+    if (!texto) return this.listarPartidas('Todavía no hay nada anotado: jugá un rato y volvé.');
+    try {
+      await navigator.clipboard.writeText(texto);
+      this.listarPartidas('Diario copiado. Pegalo donde lo quieras mandar.');
+    } catch {
+      this.listarPartidas('El navegador no dejó copiar. Probá de nuevo.');
+    }
   }
 
   puesto(modo, i) {

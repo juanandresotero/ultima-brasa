@@ -90,13 +90,15 @@ function crearTerreno(estado) {
   return accesible;
 }
 
-// Una hoguera por rumbo, repartidas en ronda, a unos tres cuartos del camino al borde.
+// Una hoguera por rumbo, repartidas en ronda, a unos tres cuartos del camino al borde. En el mundo grande la primera
+// queda mucho más cerca: así los poderes, la piedra y lo que sigue no tardan media partida en aparecer.
 function crearHogueras(estado, libre, usar) {
-  const cuantas = MUNDOS[estado.tamanio].hogueras;
+  const { hogueras: cuantas, primera } = MUNDOS[estado.tamanio];
   const r = radioMundo(estado);
   const { nucleo } = estado;
   for (let h = 0; h < cuantas; h++) {
     const rumbo = estado.giro + (h / cuantas) * Math.PI * 2;
+    const [cerca, lejos] = primera && h === 0 ? [primera - 3, primera + 3] : [r * 0.7, r * 0.82];
     let lugares = [];
     for (let ancho = 0.6; !lugares.length; ancho *= 2) {
       for (let y = 0; y < estado.lado; y++) {
@@ -104,7 +106,7 @@ function crearHogueras(estado, libre, usar) {
           const d = lejania(estado, x, y);
           const a = Math.atan2(y - nucleo.y, x - nucleo.x) - rumbo;
           const desvio = Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
-          if (d >= r * 0.7 && d <= r * 0.82 && desvio <= (Math.PI / cuantas) * ancho && libre(x, y)) lugares.push({ x, y });
+          if (d >= cerca && d <= lejos && desvio <= (Math.PI / cuantas) * ancho && libre(x, y)) lugares.push({ x, y });
         }
       }
     }
@@ -205,11 +207,12 @@ function crearNidos(estado, libre) {
     agregar(x, y, muchos(x, y, n));
   }
 
-  // El héroe: atado a mitad de camino de una hoguera cualquiera, con su guardia alrededor.
-  const meta = estado.hogueras[entero(estado, 0, estado.hogueras.length - 1)];
+  // El héroe: atado camino a una hoguera cualquiera, o a la primera si hay una cerca, con su guardia alrededor.
+  const cualquiera = estado.hogueras[entero(estado, 0, estado.hogueras.length - 1)];
+  const [meta, camino] = MUNDOS[estado.tamanio].primera ? [estado.hogueras[0], X.prision.haciaPrimera] : [cualquiera, X.prision.camino];
   const { nucleo } = estado;
-  const mx = Math.round(nucleo.x + (meta.x - nucleo.x) * X.prision.camino);
-  const my = Math.round(nucleo.y + (meta.y - nucleo.y) * X.prision.camino);
+  const mx = Math.round(nucleo.x + (meta.x - nucleo.x) * camino);
+  const my = Math.round(nucleo.y + (meta.y - nucleo.y) * camino);
   let lugar = null;
   for (let r = 0; !lugar; r++) {
     for (let dy = -r; dy <= r && !lugar; dy++) for (let dx = -r; dx <= r && !lugar; dx++) if (libre(mx + dx, my + dy)) lugar = { x: mx + dx, y: my + dy };

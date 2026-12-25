@@ -390,11 +390,12 @@ export class Interfaz {
 
   menu(estado) {
     const { obras } = this.partida;
-    this.html('construir', Object.entries(CATEGORIAS).map(([id, { nombre, familias }]) => {
+    this.html('construir', Object.entries(CATEGORIAS).map(([id, { nombre, familias, lugares = 0 }]) => {
       const suyas = obras.filter((t) => familias.includes(CONSTRUCCIONES[t].familia));
       if (!suyas.length) return '';
+      const libres = '<i class="libre" data-tip="Lugar libre|Entran seis torres de pelea. Se eligen en la Tienda, desde el menú."></i>'.repeat(Math.max(0, lugares - suyas.length));
       return `<section class="categoria ${id}"><h4 aria-label="${nombre}" data-tip="${nombre}"></h4>${
-        suyas.map((t) => this.botonObra(estado, t, obras.indexOf(t))).join('')}</section>`;
+        suyas.map((t) => this.botonObra(estado, t, obras.indexOf(t))).join('')}${libres}</section>`;
     }).join(''));
     const dia = estado.fase === 'dia';
     $('vender').classList.toggle('activo', this.partida.vendiendo);

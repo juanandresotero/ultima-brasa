@@ -28,6 +28,7 @@ import { brasasDe, equipoOrdenado, ganar, guardarPerfil, llevados, perfil } from
 import { Rotulos } from './rotulos.js';
 import { ambientar, sonar, sonarEventos } from './sonido.js';
 import { Suelo } from './suelo.js';
+import { anotar } from './diario.js';
 import { TACTIL, Tactil } from './tactil.js';
 import { Viaje } from './viaje.js';
 
@@ -530,6 +531,7 @@ class Partida extends Phaser.Scene {
 
   simular(segundos) {
     const eventos = avanzar(this.mundo, segundos);
+    anotar(this.mundo, eventos);
     // Entró a la cueva o salió: lo que pasó antes fue en el otro mapa y acá no se dibuja.
     const cambio = activo(this.mundo) !== this.estado;
     if (cambio) {

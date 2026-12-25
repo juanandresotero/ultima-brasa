@@ -140,6 +140,7 @@ body:has(#construir .activo, #vender.activo) #dialogo { pointer-events: none; op
 .categoria { --tono: #ffb347; --m: var(--m-llama); --t: 46px; display: flex; align-items: center; gap: 3px; padding: 4px 5px 4px 0; background: #1c1108e0; box-shadow: inset 0 0 0 1px #ffb34755; border-radius: 26px 26px 7px 7px; }
 .categoria.recursos { --tono: #a5d672; --m: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%3E%3Cpath%20d%3D'M3%207C8%202%2016%202%2021%207l-1%202c-2-1.500-4-2.400-6-2.800V22h-4V6.200C8%206.600%206%207.500%204%209z'%2F%3E%3C%2Fsvg%3E"); background: repeating-linear-gradient(90deg, #35281799 0 22px, #2a1f1299 22px 24px), #241a0fe0; box-shadow: inset 0 0 0 2px #5b452a; border-radius: 3px; }
 .categoria.pelea { --tono: #ff6d57; --m: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%3E%3Cpath%20d%3D'M2%202h4l12%2012%202-1%201%202-2.500%201.500L22%2020l-2%202-3.500-3.500L15%2021l-2-1%201-2L2%206zM22%202h-4l-4.500%204.500%204%204L22%206zM8.500%2011.500%206%2014l-2-1-1%202%202.500%201.500L2%2020l2%202%203.500-3.500L9%2021l2-1-1-2%202.500-2.500z'%2F%3E%3C%2Fsvg%3E"); background: linear-gradient(160deg, #46201ce0, #1b1214e0 55%); box-shadow: inset 0 2px #ff6d57aa; border-radius: 0; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 9px 100%, 0 calc(100% - 9px)); }
+.categoria.defensa { --tono: #a9b6c2; --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l9 3c.5 8-2.500 13.500-9 17C5.500 18.500 2.500 13 3 5z'/%3E%3C/svg%3E"); background: #14181ee0; box-shadow: inset 0 0 0 1px #a9b6c244; border-radius: 3px; }
 .categoria h4 { align-self: stretch; width: 26px; margin: 0 0 0 5px; background: var(--tono); -webkit-mask: var(--m) center / 19px no-repeat; mask: var(--m) center / 19px no-repeat; pointer-events: auto; }
 .obra { position: relative; z-index: 0; width: var(--t); height: calc(var(--t) + 4px); padding: 0; }
 #menu .obra, #menu .obra:hover { background: none; box-shadow: none; }
@@ -148,7 +149,9 @@ body:has(#construir .activo, #vender.activo) #dialogo { pointer-events: none; op
 .luz .obra::before, .luz .obra::after { border-radius: 24px 24px 5px 5px; } .luz .obra::after { background: radial-gradient(circle at 50% 38%, #7a4a16, #26160a 70%); } .luz .obra.activo::after { background: radial-gradient(circle at 50% 38%, #ffc46b, #a65a17 75%); }
 .recursos .obra::after { background: linear-gradient(#0000 48%, #0005 48% 52%, #0000 52%), linear-gradient(#4d3a22, #33251a); } .recursos .obra.activo::after { background: linear-gradient(#7d9c48, #4a6426); }
 .pelea .obra::before, .pelea .obra::after { clip-path: polygon(0 0, 100% 0, 100% 80%, 50% 100%, 0 80%); } .pelea .obra::after { background: linear-gradient(115deg, #3b434d, #1d2128 50%, #262b33); } .pelea .obra.activo::after { background: linear-gradient(115deg, #b83e2b, #6b2017 50%, #8a2b1d); }
-.pelea .ladrillo:not(.activo)::after { background: linear-gradient(#0000, #0008), repeating-linear-gradient(0deg, #15110f 0 1.5px, transparent 1.5px 11px), repeating-linear-gradient(90deg, #15110f 0 1.5px, transparent 1.5px 15px), #54483f; }
+.defensa .obra::after { background: linear-gradient(115deg, #3b434d, #1d2128 50%, #262b33); } .defensa .obra.activo::after { background: linear-gradient(115deg, #7f8f9f, #465260); }
+.libre { width: var(--t); height: calc(var(--t) + 4px); background: #ff6d572b; clip-path: polygon(0 0, 100% 0, 100% 80%, 50% 100%, 0 80%); pointer-events: auto; } .tactil .libre { display: none; }
+.defensa .ladrillo:not(.activo)::after { background: linear-gradient(#0000, #0008), repeating-linear-gradient(0deg, #15110f 0 1.5px, transparent 1.5px 11px), repeating-linear-gradient(90deg, #15110f 0 1.5px, transparent 1.5px 15px), #54483f; }
 .obra .dibujo { width: 100%; height: 100%; filter: drop-shadow(0 2px 2px #0009); transition: transform .15s; }
 .obra:hover .dibujo, .obra.activo .dibujo { transform: translateY(-3px) scale(1.14); }
 .obra kbd { position: absolute; left: 1px; top: -4px; z-index: 1; min-width: 13px; font-size: 10px; line-height: 13px; text-align: center; color: #fff; background: #0a0c10; box-shadow: 0 0 0 1px var(--tono); border-radius: 3px; }
@@ -295,7 +298,9 @@ body.con-ojos #t-botones { position: fixed; right: max(16px, env(safe-area-inset
 #t-botones button { width: 72px; height: 72px; padding: 0; border: 0; border-radius: 50%; font-weight: 600; font-size: 14px; background: #0a0d13b3; box-shadow: inset 0 0 0 2px #ff9d3c80; touch-action: none; } #t-botones #t-atacar { width: 96px; height: 96px; font-size: 18px; color: #22150a; background: radial-gradient(circle at 40% 35%, #ffd98f, #e07a26); }
 .tactil :is(#ojos-teclas, .categoria button b, #consejo, #ajuste-pantalla) { display: none; }
 .tactil #minimapa { left: auto; right: max(14px, env(safe-area-inset-right)); bottom: auto; top: 86px; width: 108px; height: 108px; } .tactil body.con-ojos #minimapa { top: 14px; }
-.tactil #minimapa:not([hidden]) ~ #menu { left: 180px; right: 14px; justify-content: space-between; } .tactil .categoria { --t: 45px; }
+.tactil #minimapa:not([hidden]) ~ #menu { left: 180px; right: 14px; justify-content: space-between; } .tactil .categoria { --t: 45px; flex: none; }
+/* Con el equipo lleno la barra no entra en un celular: se desliza con el dedo. */
+.tactil #construir { min-width: 0; justify-content: safe center; padding-top: 6px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; pointer-events: auto; }
 .tactil #acciones button { width: 48px; height: 53px; }
 .tactil #heroe { bottom: auto; top: 88px; left: max(14px, env(safe-area-inset-left)); }
 .tactil #heroe .icono { width: 40px; height: 40px; } .tactil #heroe .icono::before { inset: 7px; } .tactil #heroe-portal button { padding: 9px 6px; }
