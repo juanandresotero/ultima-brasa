@@ -82,8 +82,8 @@ body.noche #detalle { color: var(--mal); }
 #mision:hover:not(:disabled) { background: none; } #mision:hover b { color: #fff; }
 #mision { display: flex; align-items: baseline; gap: 10px; }
 #mision em { font-style: normal; font-size: 13px; color: var(--brasa); } #mision b { font: 600 21px/1.1 var(--gotica); color: var(--hueso); transition: color .15s; } #mision small { display: none; font-size: 13px; color: #c9c3b2; }
-.simbolo { width: 26px; height: 26px; align-self: center; vertical-align: middle; } #mision.grande { position: relative; } #mision.grande .simbolo { position: absolute; left: -24px; top: 0; width: 52px; height: 52px; filter: drop-shadow(0 0 8px #ff9d3c80); } #brujula .simbolo { width: 20px; height: 20px; margin: -4px 5px -2px 0; background: #140c0a; border-radius: 50%; }
-#mision.grande { display: block; } #mision.grande b { display: block; font: 700 29px/1.05 var(--gotica); } #mision.grande small { display: inline; }
+.simbolo { order: -1; width: 26px; height: 26px; align-self: center; vertical-align: middle; } #mision.grande { position: relative; } #mision.grande .simbolo { display: inline-block; width: 38px; height: 38px; margin: 0 8px 4px 0; filter: drop-shadow(0 0 8px #ff9d3c80); } #brujula .simbolo { width: 20px; height: 20px; margin: -4px 5px -2px 0; background: #140c0a; border-radius: 50%; }
+#mision.grande { display: block; } #mision.grande em { display: block; } #mision.grande b { display: inline; vertical-align: middle; font: 700 29px/1.05 var(--gotica); } #mision.grande small { display: block; }
 #consejo { margin: 0; padding: 5px 40px; text-align: center; font-size: 15px; background: linear-gradient(90deg, transparent, #04060bd1 18%, #04060bd1 82%, transparent); }
 #consejo:empty { display: none; }
 #aviso { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); margin: 0; padding: 7px 44px; pointer-events: none; font-size: 16px; color: #ffd9d2; background: linear-gradient(90deg, transparent, #6d1a0ff0 20%, #6d1a0ff0 80%, transparent); opacity: 0; transition: opacity .2s; }
@@ -345,7 +345,7 @@ body.en-cueva :is(#recursos, #nucleo, #menu, #extras, #reloj, #mision em) { disp
 body.en-cueva #barra::before { height: 74px; } body.en-cueva #detalle { font-size: 13px; color: #c9c3b2; }
 body.en-cueva #guia { top: 7px; } body.en-cueva #mision { gap: 7px; padding: 0 12px; } body.en-cueva #mision b { font-size: 17px; } body.en-cueva #mision .simbolo { width: 18px; height: 18px; } body.en-cueva #consejo { margin-top: 20px; }
 /* Qué versión es: arriba a la derecha, siempre. */
-#version { position: fixed; z-index: 90; top: 0; right: max(18px, env(safe-area-inset-right)); font-size: 12px; line-height: 12px; color: #d9d3c2; text-shadow: 0 1px 2px #000, 0 0 4px #000; pointer-events: none; } #version.vieja { color: var(--brasa); } .en-menu #version { top: 12px; font-size: 16px; line-height: 1; }
+#version { position: fixed; z-index: 90; top: 0; right: max(18px, env(safe-area-inset-right)); font-size: 12px; line-height: 12px; color: #d9d3c2; text-shadow: 0 1px 2px #000, 0 0 4px #000; pointer-events: none; } #version.vieja { color: var(--brasa); } .en-menu #version { top: 12px; font-size: 16px; line-height: 1; } .en-menu:has(#tienda:not([hidden])) #version { top: 4px; font-size: 12px; }
 
 /* Torres que todavía no abrió ninguna hoguera, y las recién abiertas. */
 .obra.trabada .dibujo { filter: grayscale(1) brightness(.28); transform: none !important; }

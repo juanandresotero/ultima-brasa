@@ -135,11 +135,13 @@ export class Menu {
     const { partidas, perfil: p, fecha } = this.copia;
     this.listarPartidas(`Copia del ${new Date(fecha).toLocaleDateString('es')}: ${partidas.length} ${partidas.length === 1 ? 'partida' : 'partidas'} y ${p.brasas} brasas. Reemplaza todo lo que tenés ahora: ${this.guardadas.length} partidas y ${perfil.brasas} brasas.`);
     $('subir-copia').textContent = '¿Seguro? Tocá otra vez para reemplazar';
+    $('subir-copia').classList.add('seguro');
   }
 
   olvidarCopia() {
     this.copia = null;
     $('subir-copia').textContent = 'Cargar una copia';
+    $('subir-copia').classList.remove('seguro');
   }
 
   async copiarDiario() {
@@ -235,6 +237,8 @@ export class Menu {
   rotulos() {
     $('ajuste-sonido').textContent = sonidoActivo() ? 'Sonido: sí' : 'Sonido: no';
     $('ajuste-musica').textContent = musicaActiva() ? 'Música: sí' : 'Música: no';
+    $('ajuste-sonido').classList.toggle('apagado', !sonidoActivo());
+    $('ajuste-musica').classList.toggle('apagado', !musicaActiva());
     $('ajuste-pantalla').textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa';
   }
 

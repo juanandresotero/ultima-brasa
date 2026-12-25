@@ -587,18 +587,45 @@ function dibujarPiedra(g, p, reloj) {
   if (p.vida < p.vidaMax) barra(g, x, y - 46, 44, p.vida / p.vidaMax, COLOR.mal);
 }
 
-/** Dos aros que giran sobre un velo violeta. */
-/** `oscuro`: el que lleva al episodio 2, negro y rojo. */
+/** Un arco de piedra con un remolino adentro, bastante más alto que el héroe. `oscuro`: el que lleva al episodio 2, negro y rojo. */
 function dibujarPortal(g, p, reloj, oscuro = false) {
-  const [halo, fondo, centro, aro, filo] = oscuro ? [0xff4a34, 0x050208, 0xff6b4a, 0x8f1f10, 0xffb39a] : [0xc58bff, 0x2a1448, 0xe4d2ff, 0xffb347, 0xffe9bd];
-  const [x, y] = [medio(p.x), medio(p.y) - 14];
-  g.fillStyle(0x000000, 0.4).fillEllipse(x, y + 40, 60, 16);
-  g.fillStyle(halo, 0.14 + Math.sin(reloj * 3) * 0.04).fillEllipse(x, y, 92, 112);
-  g.fillStyle(fondo, 0.95).fillEllipse(x, y, 50, 72);
-  g.fillStyle(centro, oscuro ? 0.3 : 0.55).fillEllipse(x, y, 22 + Math.sin(reloj * 2) * 6, 42 + Math.sin(reloj * 2) * 8);
-  g.lineStyle(6, aro).strokeEllipse(x, y, 56, 80);
-  g.lineStyle(2.5, filo).strokeEllipse(x, y, 56, 80);
-  for (let i = 0; i < 6; i++) { const a = reloj * 0.8 + i * 1.047; poligono(g, filo, x + Math.cos(a) * 28, y + Math.sin(a) * 40, 5, 4, a); }
+  const [halo, fondo, velo, luz] = oscuro ? [0xff4a34, 0x0a0204, 0x8f1f10, 0xffb39a] : [0xc58bff, 0x1b0b36, 0x7b3fd0, 0xf3e6ff];
+  const [x, piso] = [medio(p.x), medio(p.y) + 20];
+  const y = piso - 62; // el centro del remolino
+  const [rx, ry] = [33, 52];
+  const pulso = Math.sin(reloj * 2.2);
+  g.fillStyle(0x000000, 0.45).fillEllipse(x, piso + 3, 124, 26);
+  for (const [k, alfa] of [[1.9, 0.07], [1.5, 0.1]]) g.fillStyle(halo, alfa + pulso * 0.02).fillEllipse(x, y, rx * 2 * k, ry * 2 * k * 0.86);
+  // Escalones y arco, de bloques sueltos: se ven viejos.
+  g.fillStyle(0x1d1a24).fillRect(x - 58, piso - 9, 116, 12).fillStyle(0x6d6878).fillRect(x - 56, piso - 9, 112, 6);
+  g.fillStyle(0x1d1a24).fillRect(x - 49, piso - 17, 98, 9).fillStyle(0x8a8496).fillRect(x - 47, piso - 16, 94, 5);
+  const BLOQUES = 15;
+  for (let i = 0; i < BLOQUES; i++) {
+    const [a, b] = [i, i + 0.9].map((n) => Math.PI * (0.8 + (n / BLOQUES) * 1.4));
+    const clave = i === (BLOQUES - 1) / 2; // la piedra de arriba, más grande
+    const en = (t, k) => [x + Math.cos(t) * (rx + k), y + Math.sin(t) * (ry + k)];
+    const grueso = clave ? 24 : 15 + (i % 3) * 2;
+    figura(g, 0x1d1a24, en(a - 0.02, 0), en(a - 0.02, grueso + 2), en(b + 0.02, grueso + 2), en(b + 0.02, 0));
+    figura(g, clave ? 0xb9b2c6 : [0x77718a, 0x8a8496, 0x6d6878][i % 3], en(a, 3), en(a, grueso), en(b, grueso), en(b, 3));
+  }
+  poligono(g, halo, x, y - ry - 13, 6 + pulso, 4, 0); // una gema en la clave
+  g.fillStyle(luz).fillCircle(x, y - ry - 13, 2);
+  // El remolino: brazos que giran hacia adentro.
+  g.fillStyle(fondo).fillEllipse(x, y, rx * 2 + 5, ry * 2 + 5);
+  for (let brazo = 0; brazo < 4; brazo++) {
+    for (let i = 0; i < 13; i++) {
+      const k = 1 - i / 13;
+      const a = brazo * (Math.PI / 2) + i * 0.33 + reloj * 1.5;
+      g.fillStyle(i > 8 ? luz : i > 4 ? halo : velo, 0.3 + (1 - k) * 0.5).fillEllipse(x + Math.cos(a) * rx * k * 0.86, y + Math.sin(a) * ry * k * 0.86, 4 + k * 12, 6 + k * 15);
+    }
+  }
+  g.fillStyle(luz, 0.85).fillEllipse(x, y, 11 + pulso * 3, 18 + pulso * 4);
+  g.lineStyle(2.5, halo, 0.9).strokeEllipse(x, y, rx * 2 + 4, ry * 2 + 4);
+  for (let i = 0; i < 9; i++) { // motas que el portal se va tragando
+    const k = 1 - ((reloj * 0.35 + i / 9) % 1);
+    const a = i * 2.4 + (1 - k) * 2;
+    g.fillStyle(luz, 1 - k * 0.8).fillCircle(x + Math.cos(a) * (12 + k * 62), y + Math.sin(a) * (16 + k * 66), 2.4 * k + 0.6);
+  }
 }
 
 function dibujarLagrima(g, l, reloj) {

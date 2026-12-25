@@ -189,11 +189,13 @@
         <h2>Mis partidas</h2>
         <p id="partidas-aviso" role="status"></p>
         <div id="partidas"></div>
-        <button class="volver" data-ver="principal">Volver</button>
-        <button class="volver" id="bajar-copia">Guardar una copia en un archivo</button>
-        <button class="volver" id="subir-copia">Cargar una copia</button>
-        <input type="file" id="archivo-copia" accept=".brasa" hidden>
-        <button class="volver" id="copiar-diario">Copiar el diario de mis partidas</button>
+        <div class="pie-partidas">
+          <button class="volver" data-ver="principal">Volver</button>
+          <button class="volver" id="bajar-copia">Guardar una copia</button>
+          <button class="volver" id="subir-copia">Cargar una copia</button>
+          <button class="volver" id="copiar-diario">Copiar el diario</button>
+          <input type="file" id="archivo-copia" accept=".brasa" hidden>
+        </div>
       </section>
 
       <section data-seccion="nueva" hidden>

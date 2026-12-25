@@ -593,7 +593,7 @@ export class Interfaz {
     }
     $('mision').classList.toggle('grande', !estado.huella && performance.now() < this.misionHasta);
     if (m) $('mision').dataset.tip = `${m.nombre}|${m.texto} Tocá para ver dónde es.`;
-    if (m) this.html('mision', `${simboloSVG(simboloDe(estado))}<em>Misión ${estado.mision} de ${lista.length}</em><b>${m.nombre}</b><small>${m.texto}</small>`);
+    if (m) this.html('mision', `<em>Misión ${estado.mision} de ${lista.length}</em>${simboloSVG(simboloDe(estado))}<b>${m.nombre}</b><small>${m.texto}</small>`);
   }
 
   heroe(estado) {

@@ -18,7 +18,7 @@ const SIMBOLOS = {
   piedra: { color: 0xff6b57, luz: [[[-10, 15], [-12, -2], [-4, -17], [5, -10], [11, 0], [10, 15]]], hueco: [[[-3, -13], [1, -4], [-3, 3], [3, 15], [0, 15], [-7, 3], [-3, -4]], [[1, -4], [8, 1], [0, 0]]] },
   dragon: { color: 0xb48cff, luz: [espejo([0, -8], [6, -7], [14, -17], [14, -3], [9, 4], [5, 15], [0, 16])], hueco: [[[-9, -2], [-2, 3], [-7, 4]], [[9, -2], [2, 3], [7, 4]], ovalo(-2.2, 11, 1.2, 1.6, 6), ovalo(2.2, 11, 1.2, 1.6, 6)] },
   chispas: { color: 0xffe2a1, luz: [espejo([0, -17], [4, -4], [14, 0], [4, 4], [0, 17])], hueco: [] },
-  portal: { color: 0xd3a8ff, luz: [ovalo(0, 0, 12, 17, 20)], hueco: [ovalo(0, 0, 7, 11.5, 16)] },
+  portal: { color: 0xd3a8ff, luz: [espejo([0, -17], [6, -15.5], [10.5, -11], [12, -5], [12, 11], [16, 11], [16, 17], [0, 17])], hueco: [espejo([0, -11.5], [4, -10], [6.5, -6], [6.5, 11], [0, 11]), [[-12, 11], [12, 11], [12, 12.3], [-12, 12.3]]] },
   lagrima: { color: 0xffe27a, luz: [espejo([0, -17], [6, -5], [10, 4], [8, 11], [4, 15], [0, 16])], hueco: [[[-6, 4], [-4, 4], [-2, 10], [-4, 11]]] },
   ella: { color: 0xff5a45, luz: [espejo([0, -10], [8, -7], [17, 0], [8, 7], [0, 10])], hueco: [ovalo(0, 0, 3, 8.5)] },
 };
@@ -95,6 +95,10 @@ export function dibujarSimbolos(g, estado, { ver, vista: w, reloj }) {
   const [x, y] = [medio(meta.x), medio(meta.y)];
   const late = (reloj * 0.55) % 1;
   const flota = Math.sin(reloj * 2.2) * 4 * s;
+  if (que === 'portal' && ver(meta.x, meta.y)) { // ya se ve y es enorme: un símbolo igual encima solo lo tapa
+    g.lineStyle(3 * s, color, 0.9 * (1 - late)).strokeEllipse(x, y + 20, 110 + late * 120, (110 + late * 120) * 0.3);
+    return;
+  }
   if (x >= w.x && x <= w.right && y >= w.y + 90 * z && y <= w.bottom + 40 * z) {
     const alto = y - 78 * s + flota;
     columna(g, x, y + 8, color, 230 * s, 1);
