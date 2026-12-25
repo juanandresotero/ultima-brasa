@@ -1,0 +1,194 @@
+// El tutorial: se ofrece la primera vez y queda en el menú. Cuenta la historia, cómo moverse, qué sube de nivel y la misión.
+import { guardarPerfil, perfil } from './perfil.js';
+import { sonar } from './sonido.js';
+import { ESCENAS, LUZ_BASE, META } from './tutorial-escenas.js';
+
+const $ = (id) => document.getElementById(id);
+const tactil = () => document.documentElement.classList.contains('tactil');
+const VELOCIDAD = 105; // de la práctica, en puntos por segundo
+const NITIDEZ_MAX = 1.5;
+
+const PAGINAS = [
+  ['La historia', 'sol', 'El sol no se puso. Se apagó.', 'Fue una tarde cualquiera. Algo tapó el sol, y la noche que cayó no terminó nunca más.'],
+  ['La historia', 'hogueras', 'Las hogueras se apagaron', 'Eran las grandes luces que mantenían vivo al mundo. Se fueron apagando una por una, y de la oscuridad salieron cosas que la luz no dejaba entrar.'],
+  ['La historia', 'nucleo', 'Queda una sola brasa', 'Se llama Núcleo y está a tu cuidado. Alrededor vas a construir tu base. <b>Si el Núcleo cae, perdés.</b>'],
+  ['La historia', 'atado', 'Alguien sigue vivo', 'Hay un héroe atado en la oscuridad. Tu primera misión es llevar la luz hasta él y vencer a sus guardias. Desde ahí, lo manejás vos.'],
+  ['La oscuridad', 'oscuridad', 'La oscuridad está habitada', 'Solo podés construir donde hay luz. Un farol ilumina una zona nueva, pero <b>despierta a todo lo que dormía ahí</b>. Por eso, primero las torres y después el farol.'],
+  ['La oscuridad', 'moverse', 'Probá: mové al héroe', () => `${tactil() ? 'Arrastrá el dedo hacia donde quieras ir' : 'Usá las teclas <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>'} y juntá las tres brasas. La barra celeste es su <b>ki</b>, que es su fuerza y su luz: en lo oscuro se gasta y camina más lento; en la luz de tu base se recarga.`],
+  ['La oscuridad', 'mirar', 'Mirar el mundo', () => `${tactil() ? 'Arrastrá para recorrer el mapa y usá dos dedos para acercar.' : 'Arrastrá con el mouse o usá las flechas para recorrer el mapa.'} El mapita de la esquina muestra hacia dónde ir. Si algo te supera, poné pausa: con el juego quieto también se construye.`],
+  ['Tu base', 'base', 'Minas, torres y faroles', 'Las minas van sobre árboles, rocas, hierro o cristales y no se agotan. Con eso construís torres para defenderte y faroles para llegar más lejos.'],
+  ['Tu base', 'pelea', 'Las torres pelean solas', 'Cada una tiene lo suyo: unas pegan fuerte, otras frenan o golpean a varios. Combinalas y poné muros adelante. En Expansión empezás con dos, y cada hoguera desbloquea más.'],
+  ['Crecer', 'niveles', '1. Tus construcciones', 'Ganan experiencia con el uso y suben hasta el nivel 10. En los niveles 3, 6 y 9 elegís una habilidad. También podés mejorar cada una con cristal: tocala para ver sus opciones.'],
+  ['Crecer', 'arbol', '2. El árbol de Mejoras', () => `Se paga con cristal y vale para toda la base. Tiene tres ramas: Luz, Recursos y Pelea. ${tactil() ? 'Se abre con el botón de abajo a la derecha' : 'Se abre con la tecla <kbd>T</kbd>'}, y el número te dice cuántas cosas ya podés subir.`],
+  ['Crecer', 'heroe', '3. El héroe', 'Sube de nivel peleando y tiene cinco formas. Encuentra armas y armaduras, y aprende un poder con cada hoguera que encendés. Ascua, su guardiana, lo acompaña.'],
+  ['Crecer', 'brasas', '4. Lo que queda para siempre', 'Jugando ganás brasas, aunque pierdas. En la tienda del menú comprás torres nuevas, mutaciones, reliquias y ropa que sirven en todas las partidas.'],
+  ['La misión', 'camino', 'Tu camino', 'Vas de una misión a la otra, a tu ritmo. Cada una tiene su símbolo de luz: lo vas a ver en la oscuridad, en el mapa y arriba a la izquierda, con lo que hay que hacer.'],
+  ['La misión', 'vuelve', 'Volvé a encender el mundo', 'Encendé todas las hogueras, cruzá el portal y encontrá a la que apagó el sol. Empezá con una mina sobre los árboles más cercanos: el juego te va guiando.'],
+];
+const CAPITULOS = [...new Set(PAGINAS.map(([capitulo]) => capitulo))];
+const TECLAS = { w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0], arrowup: [0, -1], arrowdown: [0, 1], arrowleft: [-1, 0], arrowright: [1, 0] };
+
+/** Guarda cada construcción ya dibujada: hacerlas de cero en cada cuadro es lento. */
+class Fotos {
+  constructor(modelos) {
+    this.modelos = modelos;
+    this.listas = new Map();
+  }
+
+  poner(c, tipo, { nivel = 1, recurso = null } = {}) {
+    const clave = `${tipo}-${nivel}-${recurso}`;
+    if (!this.listas.has(clave)) {
+      const lienzo = document.createElement('canvas');
+      lienzo.width = lienzo.height = 480;
+      const k = lienzo.getContext('2d');
+      k.scale(4, 4);
+      k.translate(60, 90);
+      this.modelos.retrato(k, tipo, { nivel, recurso });
+      this.listas.set(clave, lienzo);
+    }
+    c.drawImage(this.listas.get(clave), -60, -90, 120, 120);
+  }
+}
+
+/** `alJugar()`: la persona terminó y quiere empezar su primera partida. */
+export class Tutorial {
+  constructor(modelos, alJugar) {
+    this.fotos = new Fotos(modelos);
+    this.lienzo = $('tuto-lienzo');
+    this.teclas = new Set();
+    const cerrar = () => this.cerrar();
+    $('tuto-si').onclick = () => this.abrir();
+    $('tuto-no').onclick = cerrar;
+    $('tuto-saltar').onclick = cerrar;
+    $('tuto-atras').onclick = () => this.ir(this.pagina - 1);
+    $('tuto-seguir').onclick = () => {
+      if (this.pagina < PAGINAS.length - 1) return this.ir(this.pagina + 1);
+      cerrar();
+      alJugar();
+    };
+    $('tuto-menu').onclick = cerrar;
+    $('tuto-capitulos').onclick = (e) => { const b = e.target.closest('button'); if (b) this.ir(PAGINAS.findIndex(([capitulo]) => capitulo === b.dataset.capitulo)); };
+    addEventListener('keydown', (e) => this.tecla(e), true);
+    addEventListener('keyup', (e) => this.teclas.delete(e.key.toLowerCase()));
+    addEventListener('blur', () => this.teclas.clear());
+    this.lienzo.onpointerdown = (e) => { this.dedo = { x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; this.lienzo.setPointerCapture(e.pointerId); };
+    this.lienzo.onpointermove = (e) => { if (this.dedo) Object.assign(this.dedo, { dx: e.clientX - this.dedo.x, dy: e.clientY - this.dedo.y }); };
+    this.lienzo.onpointerup = this.lienzo.onpointercancel = () => { this.dedo = null; };
+  }
+
+  get abierto() {
+    return !$('tutorial').hidden;
+  }
+
+  /** Lo ofrece una sola vez, y solo a quien nunca jugó. */
+  ofrecer(guardadas) {
+    if (perfil.tutorial || guardadas.length || perfil.comprados.length || perfil.record || perfil.gano) return;
+    $('tuto-pregunta').hidden = false;
+    $('tuto-si').focus({ preventScroll: true });
+  }
+
+  recordar() {
+    $('tuto-pregunta').hidden = true;
+    if (perfil.tutorial) return;
+    perfil.tutorial = true;
+    guardarPerfil();
+  }
+
+  abrir() {
+    this.recordar();
+    $('tutorial').hidden = false;
+    this.ir(0);
+    cancelAnimationFrame(this.pedido);
+    this.antes = performance.now();
+    this.pedido = requestAnimationFrame((ahora) => this.cuadro(ahora));
+  }
+
+  cerrar() {
+    this.recordar();
+    $('tutorial').hidden = true;
+    cancelAnimationFrame(this.pedido);
+    this.teclas.clear();
+  }
+
+  ir(n) {
+    if (n < 0 || n >= PAGINAS.length) return;
+    this.pagina = n;
+    this.t = 0;
+    this.dedo = null;
+    this.practica = { x: 0, y: 84, ki: 100, juntadas: [], mueve: false, lado: 1 };
+    const [capitulo, escena, titulo, texto] = PAGINAS[n];
+    this.escena = ESCENAS[escena];
+    this.sonidos = [...this.escena.sonidos];
+    const ultima = n === PAGINAS.length - 1;
+    $('tuto-titulo').textContent = titulo;
+    $('tuto-texto').innerHTML = typeof texto === 'function' ? texto() : texto;
+    for (const id of ['tuto-titulo', 'tuto-texto']) { const e = $(id); e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; } // que vuelva a entrar
+    $('tuto-capitulos').innerHTML = CAPITULOS.map((nombre) => {
+      const suyas = PAGINAS.flatMap(([c], i) => (c === nombre ? [i] : []));
+      return `<button data-capitulo="${nombre}" class="${nombre === capitulo ? 'actual' : ''}">${nombre}<span>${suyas.map((i) => `<i class="${i <= n ? 'si' : ''}"></i>`).join('')}</span></button>`;
+    }).join('');
+    $('tuto-atras').disabled = n === 0;
+    $('tuto-seguir').textContent = ultima ? 'Empezar a jugar' : 'Seguir';
+    $('tuto-menu').hidden = !ultima;
+    $('tuto-saltar').hidden = ultima;
+    $('tuto-seguir').focus({ preventScroll: true });
+  }
+
+  tecla(e) {
+    const tecla = e.key.toLowerCase();
+    if (!$('tuto-pregunta').hidden && tecla === 'escape') return this.cerrar();
+    if (!this.abierto) return;
+    const practica = this.escena === ESCENAS.moverse;
+    if (practica && TECLAS[tecla]) { this.teclas.add(tecla); e.preventDefault(); }
+    else if (tecla === 'escape') this.cerrar();
+    else if (tecla === 'arrowright') this.ir(this.pagina + 1);
+    else if (tecla === 'arrowleft') this.ir(this.pagina - 1);
+    else return;
+    e.stopPropagation();
+  }
+
+  /** El héroe de la práctica, con las reglas del juego en chico: la luz carga el ki y la oscuridad lo gasta. */
+  practicar(dt, ancho) {
+    const p = this.practica;
+    let [dx, dy] = [0, 0];
+    for (const k of this.teclas) { dx += TECLAS[k]?.[0] ?? 0; dy += TECLAS[k]?.[1] ?? 0; }
+    if (this.dedo && Math.hypot(this.dedo.dx, this.dedo.dy) > 12) [dx, dy] = [this.dedo.dx, this.dedo.dy];
+    const largo = Math.hypot(dx, dy);
+    const conLuz = Math.hypot(p.x, p.y) < LUZ_BASE;
+    p.mueve = largo > 0;
+    p.ki = Math.max(0, Math.min(100, p.ki + dt * (conLuz ? 45 : -14)));
+    if (!largo) return;
+    const paso = VELOCIDAD * dt * (conLuz ? 1 : 0.7) / largo;
+    p.x = Math.max(20 - ancho, Math.min(ancho - 20, p.x + dx * paso));
+    p.y = Math.max(-100, Math.min(105, p.y + dy * paso));
+    if (dx) p.lado = Math.sign(dx);
+    META.brasas.forEach(([x, y], i) => {
+      if (p.juntadas.includes(i) || Math.hypot(x - p.x, y - p.y) > META.radio) return;
+      p.juntadas.push(i);
+      const listo = p.juntadas.length === META.brasas.length;
+      sonar(listo ? 'mision' : 'hallazgo');
+      if (listo) $('tuto-texto').innerHTML = '<b>¡Eso es!</b> Ya sabés moverte. En el juego, los enemigos que ven al héroe lo persiguen: podés usarlo para traerlos hasta tus torres.';
+    });
+  }
+
+  cuadro(ahora) {
+    this.pedido = requestAnimationFrame((t) => this.cuadro(t));
+    const dt = Math.min(0.05, (ahora - this.antes) / 1000);
+    this.antes = ahora;
+    this.t += dt;
+    while (this.sonidos[0]?.[0] <= this.t) sonar(this.sonidos.shift()[1]);
+    const nitidez = Math.min(NITIDEZ_MAX, devicePixelRatio || 1);
+    const [w, h] = [this.lienzo.clientWidth, this.lienzo.clientHeight];
+    if (this.lienzo.width !== Math.round(w * nitidez) || this.lienzo.height !== Math.round(h * nitidez)) {
+      this.lienzo.width = Math.round(w * nitidez);
+      this.lienzo.height = Math.round(h * nitidez);
+    }
+    // Entran siempre 600 x 290 puntos; lo que sobra a los costados muestra más mundo.
+    const u = Math.min(w / 600, h / 290);
+    const s = { ancho: w / u / 2, arriba: -h / u / 2, abajo: h / u / 2, fotos: this.fotos, practica: this.practica };
+    if (this.escena === ESCENAS.moverse) this.practicar(dt, s.ancho);
+    const c = this.lienzo.getContext('2d');
+    c.setTransform(u * nitidez, 0, 0, u * nitidez, w * nitidez / 2, h * nitidez / 2);
+    this.escena.pintar(c, this.t, s);
+  }
+}

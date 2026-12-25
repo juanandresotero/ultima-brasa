@@ -29,6 +29,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23ff9d3c' d='M16 2 28 9v14l-12 7L4 23V9z'/></svg>">
   <link rel="stylesheet" href="src/vista/estilo.css">
   <link rel="stylesheet" href="src/vista/menu.css">
+  <link rel="stylesheet" href="src/vista/tutorial.css">
   <link rel="stylesheet" href="src/vista/hud.css">
 </head>
 <body class="en-menu">
@@ -173,6 +174,7 @@
         <button class="modo" data-ver="nueva"><b>Partida nueva</b><small>Elegí el modo, la dificultad y el tamaño del mundo.</small></button>
         <button class="modo" data-ver="tienda"><b>Tienda y equipo</b><small id="tienda-detalle"></small></button>
         <div id="ajustes">
+          <button id="ver-tutorial">Tutorial</button>
           <button data-ver="ayuda">Cómo se juega</button>
           <button id="ajuste-sonido"></button>
           <button id="ajuste-musica"></button>
@@ -235,6 +237,22 @@
         </dl>
         <button class="volver" data-ver="principal">Volver</button>
       </section>
+    </div>
+
+    <div id="tuto-pregunta" role="dialog" aria-labelledby="tuto-hola" hidden>
+      <div>
+        <h2 id="tuto-hola">¿Primera vez acá?</h2>
+        <p>Te puedo contar la historia de este mundo, tu misión y cómo se juega. Son unos tres minutos y podés cortarlo cuando quieras.</p>
+        <div><button class="tuto-boton fuerte" id="tuto-si">Sí, quiero el tutorial</button><button class="tuto-boton" id="tuto-no">No, ya me arreglo</button></div>
+      </div>
+    </div>
+    <div id="tutorial" role="dialog" aria-labelledby="tuto-titulo" hidden>
+      <header><div id="tuto-capitulos"></div><button id="tuto-saltar">Salir del tutorial</button></header>
+      <canvas id="tuto-lienzo" aria-hidden="true"></canvas>
+      <footer>
+        <div id="tuto-dice" aria-live="polite"><h2 id="tuto-titulo"></h2><p id="tuto-texto"></p></div>
+        <div id="tuto-botones"><button class="tuto-boton" id="tuto-menu">Ir al menú</button><button class="tuto-boton" id="tuto-atras">Atrás</button><button class="tuto-boton fuerte" id="tuto-seguir"></button></div>
+      </footer>
     </div>
   </main>
 

@@ -7,6 +7,7 @@ import { guardarPerfil, perfil } from './perfil.js';
 import { Portada } from './portada.js';
 import { alternarSonido, sonar, sonidoActivo } from './sonido.js';
 import { Tienda } from './tienda.js';
+import { Tutorial } from './tutorial.js';
 
 const $ = (id) => document.getElementById(id);
 const MODOS = {
@@ -23,6 +24,7 @@ const OPCIONES = { dificultad: DIFICULTADES, tamanio: MUNDOS };
 export class Menu {
   constructor(alElegir, alBorrar, iconos) {
     this.tienda = new Tienda(iconos);
+    this.tutorial = new Tutorial(iconos.modelos, () => this.nueva('expansion'));
     this.alElegir = alElegir;
     this.alBorrar = alBorrar;
     this.guardadas = [];
@@ -45,6 +47,7 @@ export class Menu {
       else if (d.jugar) this.nueva(d.jugar);
       else if (d.ver) this.ver(d.ver);
       else if (d.opcion) this.elegirOpcion(d.opcion, d.valor);
+      else if (b.id === 'ver-tutorial') this.tutorial.abrir();
       else if (b.id === 'copiar-diario') this.copiarDiario();
       else if (b.id === 'bajar-copia') this.bajarCopia();
       else if (b.id === 'subir-copia') this.subirCopia();
@@ -79,6 +82,7 @@ export class Menu {
     this.rotulos();
     this.ver('principal');
     this.portada.mostrar();
+    this.tutorial.ofrecer(guardadas);
   }
 
   resumen(e) {
