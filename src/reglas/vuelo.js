@@ -36,6 +36,7 @@ export const alasSueltas = ({ alas }) => (alas && !alas.tomada && !alas.perdida 
 export function volar(estado) {
   const h = vivo(estado);
   if (!h?.alas) return { ok: false, motivo: 'Todavía no tenés las alas' };
+  if (estado.huella) return { ok: false, motivo: 'Acá adentro no hay lugar para volar' };
   if (!h.volando && h.ki < A.kiMinimo) return { ok: false, motivo: 'No te alcanza el ki para despegar: volvé a la luz para recuperarlo' };
   h.pideVuelo = true;
   return { ok: true };

@@ -4,6 +4,7 @@ import { furia } from '../reglas/enemigos.js';
 import { atributosHeroe, comoSeAprende, evolucion, evolucionTrabada, paraSubirHeroe, poderesDe } from '../reglas/heroe.js';
 import { construccionEn, dentro, meteoritoEn, porId, tope, yacimientoEn } from '../reglas/estado.js';
 import { iluminada } from '../reglas/luz.js';
+import { faltanChispas } from '../reglas/cueva.js';
 import { cruzoPortal } from '../reglas/final.js';
 import { TACTIL } from './tactil.js';
 import { objetivo, venganza } from '../reglas/misiones.js';
@@ -225,6 +226,15 @@ export class Interfaz {
       else if (e.tipo === 'mascotaLibre') this.hablar('El héroe', `¡${MASCOTA.nombre}! Sabía que seguías viva. Ahora viene con nosotros: cuando me veas perdiendo una pelea, ella me va a dar fuerza. Llevemos la luz hasta una hoguera.`);
       else if (e.tipo === 'mision' && e.numero === 4) this.hablar('El héroe', 'Con esa hoguera la oscuridad se asustó: puso una piedra negra para sostenerse. Te la marqué. Solo yo puedo romperla, pero cuando se rompa va a caernos encima todo lo que hay ahí afuera, por todos lados y durante minutos. Reforzá la base entera antes de llevarme.');
       else if (e.tipo === 'mision' && e.numero === 5) this.hablar('El héroe', `Se rompió… y la oscuridad lo sintió. Tenemos ${PIEDRA.venganza.demora} segundos antes de que lleguen, por todos lados. ¡Volvamos a la base! Repará todo y poné torres donde falten.`);
+      else if (e.tipo === 'cueva') this.hablar('El héroe', 'La última hoguera es distinta: no le alcanza con tu luz. Necesita las chispas de un dragón, y sé dónde duerme uno. Te marqué la entrada de la cueva. Ahí tus torres no llegan: tengo que ir yo. Mientras esté adentro, afuera no pasa nada.');
+      else if (e.tipo === 'faltanChispas') this.noticia('Esta hoguera no enciende', 'Le faltan las chispas del dragón de las tinieblas. Primero hay que vencerlo en su cueva.', { mal: true });
+      else if (e.tipo === 'entraCueva') this.noticia('El bosque del dragón', 'Por donde pasás queda luz, y se apaga muy despacio. Los monstruos solo te ven si te acercás. Sueltan mucho equipo, y los cofres guardan piezas mágicas.');
+      else if (e.tipo === 'dragonDespierta') this.noticia('El dragón despertó', 'Lo que se pinta en el piso es donde va a pegar: salí de ahí antes de que se llene. Si te alejás mucho, vuelve a dormirse y se cura.', { mal: true });
+      else if (e.tipo === 'dragonLlama') this.noticia('El dragón llamó a los suyos', 'Vienen a defenderlo.', { mal: true });
+      else if (e.tipo === 'cofreMagico') this.noticia('Pieza mágica', `${e.texto}. Con la I ves qué hace.`);
+      else if (e.tipo === 'dragonVencido') this.noticia('Venciste al dragón de las tinieblas', `Te dejó: ${e.texto}. Sus chispas quedaron en el piso: tomalas.`);
+      else if (e.tipo === 'chispas') this.hablar('El héroe', 'Queman, pero no lastiman. Con esto sí: llevame a la última hoguera. Vamos a encenderla.');
+      else if (e.tipo === 'saleCueva' && !e.vencida) this.noticia(e.cayo ? 'La cueva te escupió' : 'Saliste de la cueva', e.cayo ? 'El héroe vuelve al Núcleo en unos segundos. Su equipo lo espera en la entrada de la cueva. Los monstruos que venció no vuelven.' : 'Podés volver a entrar cuando quieras: los monstruos que venciste no vuelven.');
       else if (e.tipo === 'portal') this.hablar('El héroe', 'Todas arden… y se abrió algo al lado de la última. Un portal. No se cierra. Creo que me está esperando a mí: llevame.');
       else if (e.tipo === 'portalCruzado') this.hablar('El héroe', 'Es el mismo mundo, pero ahora lo veo con mis ojos. Puedo viajar entre tus luces con la M. Siento tres lágrimas de sol escondidas, y cofres que desde arriba no se veían. Con la B volvés a ver desde el cielo.');
       else if (e.tipo === 'guardia') this.noticia('La lágrima tiene guardia', 'Salieron de la oscuridad. ¡Cubrite!', { mal: true });
@@ -236,9 +246,10 @@ export class Interfaz {
       else if (e.tipo === 'oleadaPiedra') this.hablar('El héroe', '¡Ahí vienen! Por todos lados. Y esto recién empieza: cada tanda va a ser peor. ¡Aguantemos!');
       else if (e.tipo === 'tandaPiedra' && e.ultima) this.hablar('El héroe', '¡Es la última tanda, y trae otro guardián! ¡No aflojemos ahora!');
       else if (e.tipo === 'tandaPiedra' && PIEDRA.venganza.guardianes[e.tanda - 1]) this.noticia('Viene un guardián', 'Es lento y durísimo. Juntá al héroe con tus torres.', { mal: true });
-      else if (e.tipo === 'oleadaVencida') { this.noticia('Resististe la venganza', `Te dio: ${e.texto}.`); this.hablar('El héroe', 'Se fueron… Aguantamos todo lo que tenía. Ya nada sostiene a la oscuridad: encendamos todas las hogueras.'); }
+      else if (e.tipo === 'oleadaVencida') { this.noticia('Resististe la venganza', `Te dio: ${e.texto}.`); this.hablar('El héroe', 'Se fueron… Aguantamos todo lo que tenía. Ya nada sostiene a la oscuridad: encendamos las hogueras que faltan.'); }
       else if (e.tipo === 'piedraAviso') this.noticia('La piedra tiembla', 'Los que estaban cerca vienen a defenderla.', { mal: true });
       else if (e.tipo === 'piedraRota') this.noticia('Rompiste la piedra oscura', `Te dio: ${e.texto}.`);
+      else if (e.tipo === 'heroeCae' && this.partida.enCueva) continue; // al salir se cuenta todo junto
       else if (e.tipo === 'heroeCae') this.noticia('Tu héroe cayó', `${e.bolsa ? 'Su equipo quedó donde cayó: vas a tener que ir a buscarlo. ' : ''}Conserva su nivel y vuelve al Núcleo en ${HEROE.revive} segundos.`, { mal: true });
       else if (e.tipo === 'heroeVuelve') this.noticia('Tu héroe volvió', 'Está de nuevo junto al Núcleo.');
       else if (e.tipo === 'bolsa') this.noticia('Recuperaste tu equipo', 'El héroe volvió a ponerse lo que había perdido.');
@@ -304,7 +315,7 @@ export class Interfaz {
   actualizar() {
     const { estado, velocidad } = this.partida;
     const expansion = estado.modo === 'expansion';
-    document.body.classList.toggle('noche', estado.fase === 'noche' || (expansion && estado.enemigos.some((e) => !e.dormida)));
+    document.body.classList.toggle('noche', estado.fase === 'noche' || (expansion && estado.enemigos.some((e) => (estado.huella ? e.sigue : !e.dormida))));
     this.barra(estado);
     this.menu(estado);
     this.panel(estado);
@@ -343,7 +354,14 @@ export class Interfaz {
     }).join('');
     this.html('recursos', recursos);
     const dia = estado.fase === 'dia';
-    if (estado.modo === 'expansion') {
+    if (estado.huella) {
+      const siguen = estado.enemigos.filter((e) => e.sigue && e.tipo !== 'dragon').length;
+      const dragon = estado.enemigos.find((e) => e.tipo === 'dragon');
+      document.body.classList.remove('venganza');
+      this.html('fase', 'La cueva');
+      this.html('llamas', '');
+      this.html('detalle', dragon?.sigue ? 'El dragón está despierto' : siguen ? `${siguen} ${siguen === 1 ? 'te sigue' : 'te siguen'}` : dragon ? 'El dragón duerme al fondo' : 'La cueva quedó en silencio');
+    } else if (estado.modo === 'expansion') {
       const { hogueras } = estado;
       const enemigos = estado.enemigos.filter((e) => !e.dormida);
       const arden = hogueras.filter((h) => h.encendida).length;
@@ -421,7 +439,7 @@ export class Interfaz {
     const info = this.bajoElCursor(estado);
     if (info) return info;
     const cuantas = (condicion) => estado.construcciones.filter((c) => condicion(CONSTRUCCIONES[c.tipo], c)).length;
-    if (estado.noche > 2 || estado.tiempo > 600) return '';
+    if (estado.huella || estado.noche > 2 || estado.tiempo > 600) return '';
     if (!cuantas((t) => t.familia === 'mina')) return `Empezá con una mina (${this.tecla('mina')}) sobre los árboles más cercanos.`;
     if (!cuantas((t, c) => c.recurso === 'piedra')) return 'Ahora, una mina sobre las rocas.';
     if (estado.modo === 'expansion') {
@@ -441,6 +459,12 @@ export class Interfaz {
     const { x, y } = p;
     const aca = (s) => s.x === x && s.y === y;
     const conLuz = iluminada(estado, x, y);
+    if (estado.huella) {
+      if (estado.cofres.some((c) => !c.abierto && aca(c))) return 'Un cofre: acercá al héroe para abrirlo. Guarda una pieza mágica.';
+      if (aca(estado.entrada)) return 'La salida. Podés irte y volver: lo que venciste no vuelve.';
+      if (estado.chispas && !estado.chispas.tomadas && aca(estado.chispas)) return 'Las chispas del dragón: tomalas para poder encender la última hoguera.';
+    }
+    if (estado.cueva && aca(estado.cueva)) return estado.cueva.vencida ? 'La cueva del dragón: ya no queda nada adentro.' : 'La cueva del dragón: acercá al héroe para que entre. Va solo, y la base lo espera en pausa.';
     if (estado.bolsas.some(aca)) return 'El equipo de tu héroe: llevalo hasta acá para recuperarlo.';
     if (estado.heroe?.cautivo && aca(estado.heroe)) return 'Alguien está atado ahí. Llevá la luz de tu base hasta él y vencé a sus guardias para liberarlo.';
     if (alasSueltas(estado) && aca(estado.alas)) return 'Alas de ceniza: llevá al héroe hasta acá para que pueda volar. Se apagan si encendés la tercera hoguera.';
@@ -450,6 +474,7 @@ export class Interfaz {
     const m = estado.mascota;
     if (m?.anunciada && !m.libre && aca(m)) return `${MASCOTA.nombre}, la guardiana del héroe: acercalo hasta ella.`;
     const hoguera = estado.hogueras?.find(aca);
+    if (hoguera && faltanChispas(estado, hoguera)) return 'La última hoguera: no enciende sin las chispas del dragón de las tinieblas.';
     if (hoguera) return hoguera.encendida ? 'Hoguera encendida: ilumina una zona grande y cuenta para ganar.' : 'Hoguera apagada: iluminala y vencé a su guardián para encenderla.';
     if (estado.portal && aca(estado.portal)) return cruzoPortal(estado) ? 'El portal: siempre se puede viajar hasta acá.' : 'El portal: llevá al héroe para cruzarlo.';
     if (estado.lagrimas?.some((l) => !l.tomada && aca(l))) return 'Una lágrima de sol. Desde arriba no se puede tomar: hay que verla con los ojos del héroe (B).';
@@ -508,7 +533,7 @@ export class Interfaz {
     const dice = !m.anunciada || !m.libre ? `Le falta su guardiana, ${MASCOTA.nombre}.` : h.animo ? `${MASCOTA.nombre} lo anima: +${Math.round(MASCOTA.fuerza * 100)} % de daño` : espera > 0 ? `${MASCOTA.nombre} descansa ${espera} s` : `${MASCOTA.nombre} lo acompaña.`;
     $('heroe-mascota').dataset.tip = `${MASCOTA.nombre}|${dice}`;
     $('heroe-mascota').className = `icono ${!m.libre ? 'falta' : h.animo ? 'anima' : espera > 0 ? 'descansa' : ''}`;
-    this.html('heroe-estado', caido ? `Caído. Vuelve al Núcleo en ${caido} s.` : this.trabado(estado, h));
+    this.html('heroe-estado', caido && estado.huella ? 'Cayó.' : caido ? `Caído. Vuelve al Núcleo en ${caido} s.` : this.trabado(estado, h));
   }
 
   /** Aviso corto cuando ya juntó la experiencia y le falta un logro. */

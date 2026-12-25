@@ -94,7 +94,7 @@ export class Ambiente {
     }
     for (const c of visibles) this.sombraFija(c.x, c.y, CONSTRUCCIONES[c.tipo].familia === 'muro' ? 15 : 13, CONSTRUCCIONES[c.tipo].familia === 'muro' ? 0.7 : 1);
     for (const y of estado.yacimientos) if (ver(y.x, y.y) && !estado.casillas[y.y * estado.lado + y.x]) this.sombraFija(y.x, y.y, 12, 0.8);
-    for (const e of estado.enemigos) if (ver(e.x, e.y)) this.sombra(e.antesX + (e.x - e.antesX) * mezcla, e.antesY + (e.y - e.antesY) * mezcla, e.tipo === 'jefe' ? 20 : 8, 0.7);
+    for (const e of estado.enemigos) if (ver(e.x, e.y)) this.sombra(e.antesX + (e.x - e.antesX) * mezcla, e.antesY + (e.y - e.antesY) * mezcla, e.tipo === 'jefe' ? 20 : e.tipo === 'dragon' ? 34 : 8, 0.7);
     const h = estado.heroe;
     if (h && !h.muertoHasta) this.sombra(h.antesX + (h.x - h.antesX) * mezcla, h.antesY + (h.y - h.antesY) * mezcla, 8, 0.8);
   }

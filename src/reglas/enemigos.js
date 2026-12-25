@@ -1,4 +1,4 @@
-import { ENEMIGOS, FURIA, HEROE, PODERES } from '../datos.js';
+import { CUEVA, ENEMIGOS, FURIA, HEROE, PODERES } from '../datos.js';
 import { bono } from './arbol.js';
 import { atributos } from './atributos.js';
 import { auras, enZona } from './auras.js';
@@ -28,7 +28,7 @@ export function pasoEnemigos(estado, dt, eventos) {
   for (const e of [...estado.enemigos]) {
     if (estado.fase === 'derrota') return;
     const tipo = ENEMIGOS[e.tipo];
-    if (tipo.propia) continue; // se mueve en final.js
+    if (tipo.propia) continue; // Ella se mueve en final.js y el dragón, en cueva.js
     e.antesX = e.x;
     e.antesY = e.y;
     if (e.vida <= 0 || e.quietoHasta > estado.tiempo) continue;
@@ -40,7 +40,7 @@ export function pasoEnemigos(estado, dt, eventos) {
     const lento = frenan.reduce((m, f) => (enZona(f, e) ? Math.max(m, f.frena) : m), 0);
     const ciego = encandilar && iluminada(estado, Math.round(e.x), Math.round(e.y)) ? encandilar : 0;
     const avance = tipo.velocidad * dt * (1 - lento) * (1 - ciego);
-    if (perseguir(estado, e, tipo, avance, eventos)) continue;
+    if (perseguir(estado, e, tipo, avance, eventos) || estado.huella) continue; // en la cueva no buscan la luz: esperan al héroe
     const cx = Math.round(e.x);
     const cy = Math.round(e.y);
     const cazando = e.caza && !estado.piedra.rota && vivo(estado);
@@ -69,18 +69,30 @@ function perseguir(estado, e, tipo, avance, eventos) {
   const h = vivo(estado);
   if (!h || h.volando) return false;
   const d = distancia(e, h);
-  if (d > (h.desafioHasta > estado.tiempo ? PODERES.desafio.radio : h.vista ?? HEROE.vista)) return false;
+  const ve = h.desafioHasta > estado.tiempo ? PODERES.desafio.radio : h.vista ?? HEROE.vista;
+  if (d > (estado.huella && e.sigue ? CUEVA.pierde : ve)) return e.sigue = false;
+  e.sigue = true;
   if (d > CUERPO_A_CUERPO) {
     const f = Math.min(1, avance / d);
     const [x, y] = [Math.round(e.x + (h.x - e.x) * f), Math.round(e.y + (h.y - e.y) * f)];
-    if (bloqueada(estado, x, y) || construccionEn(estado, x, y)) return false; // no atraviesa montes ni muros: sigue su camino normal
-    mover(estado, e, h, avance);
+    if (!bloqueada(estado, x, y) && !construccionEn(estado, x, y)) mover(estado, e, h, avance);
+    else if (estado.huella) rodear(estado, e, h, avance);
+    else return false; // no atraviesa montes ni muros: sigue su camino normal
   } else if (tipo.explota) explotar(estado, e, tipo, eventos);
   else if (estado.tiempo >= e.golpeEn) {
     e.golpeEn = estado.tiempo + SEGUNDOS_POR_GOLPE;
     daniarHeroe(estado, tipo.danio * e.fuerza, eventos, e);
   }
   return true;
+}
+
+/** Si un árbol le tapa el paso, resbala por el costado. */
+function rodear(estado, e, h, avance) {
+  const lados = [{ x: h.x, y: e.y }, { x: e.x, y: h.y }].sort((a, b) => distancia(b, e) - distancia(a, e));
+  for (const p of lados) {
+    const paso = { x: e.x + Math.sign(p.x - e.x) * avance, y: e.y + Math.sign(p.y - e.y) * avance };
+    if (distancia(p, e) > 0.1 && !bloqueada(estado, Math.round(paso.x), Math.round(paso.y))) return mover(estado, e, p, avance);
+  }
 }
 
 function vecina(estado, cx, cy) {

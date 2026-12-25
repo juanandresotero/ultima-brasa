@@ -4,6 +4,7 @@ import { atributos } from './atributos.js';
 import { auras, enZona } from './auras.js';
 import { azar } from './azar.js';
 import { pasoSuelo, pasoTorres, pasoVeneno } from './combate.js';
+import { activo, pasoCueva, pasoEntrada } from './cueva.js';
 import { pasoEnemigos } from './enemigos.js';
 import { construccionEn, quitarConstruccion, tope, yacimientoEn } from './estado.js';
 import { pasoExpansion } from './expansion.js';
@@ -27,9 +28,23 @@ export function avanzar(estado, segundos) {
       estado.sobrante = 0;
       break;
     }
-    paso(estado, PASO, eventos);
+    if (activo(estado) === estado) {
+      paso(estado, PASO, eventos);
+      pasoEntrada(estado, eventos);
+    } else pasoAdentro(estado, PASO, eventos);
   }
   return eventos;
+}
+
+/** Con el héroe en la cueva, el mundo de afuera queda en pausa. */
+function pasoAdentro(mundo, dt, eventos) {
+  const mapa = activo(mundo);
+  mapa.tiempo += dt;
+  pasoHeroe(mapa, dt, eventos);
+  pasoMascota(mapa, dt, eventos);
+  pasoEnemigos(mapa, dt, eventos);
+  mapa.enemigos = mapa.enemigos.filter((e) => e.vida > 0);
+  pasoCueva(mundo, dt, eventos);
 }
 
 function paso(estado, dt, eventos) {

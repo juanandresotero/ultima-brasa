@@ -47,6 +47,36 @@ CRIATURAS.ella = { r: 34, color: 0xff9d3c, ojos: 0xff5030, mirada: [0, -44], pin
   pol(c, C.crema, [[-9, -52], [9, -52], [8, -38], [0, -29], [-8, -38]]);
 } };
 
+// El dragón de las tinieblas: escamas de noche, alas de murciélago y brasa en el pecho. `pose`: 'paso', 'carga' o 'duerme'.
+const ESCAMA = ['#8f7cc9', '#4a3a78', '#291d4a', '#0b0618'];
+const MEMBRANA = ['#8a3a4e', '#5c2140', '#37122c', '#14060f'];
+export function pintarDragon(c, f, pose = 'paso') {
+  const p = pose === 'paso' ? PASO[f] : 0; const late = f % 2;
+  piso(c, 40, 12, 15);
+  if (pose === 'duerme') { // enroscado, con la cabeza sobre la cola
+    punta(c, ESCAMA, -20, 8, 58, 7, 8, 0.25); orbe(c, ESCAMA, -6, -6, 23 + late * 0.6); for (const [x, y] of [[-24, -20], [-14, -28], [-2, -31], [10, -27]]) punta(c, C.carbon, x, y + 4, x * 0.15, -10, 4);
+    pol(c, MEMBRANA, [[-26, 6], [-22, -20], [-6, -26], [8, -12], [4, 8], [-6, 0], [-14, 9]]); pol(c, ESCAMA, [[14, -2], [28, -5], [44, 3], [42, 9], [16, 11]]); for (const y of [-2, 1]) punta(c, C.crema, 20, y - 2, -12, -9, 3, 0.2);
+    c.beginPath(); c.moveTo(29, 2); c.lineTo(35, 3); borde(c, '#0b0618', 2); return;
+  }
+  const abre = pose === 'carga' ? 1 : 0.55 + late * 0.12;
+  for (const l of [-1, 1]) { // alas
+    const alza = -44 * abre; const x = l * 10 - 4;
+    pol(c, MEMBRANA, [[x, -16], [x + l * 18, alza - 14], [x + l * 40, alza + 4], [x + l * 34, alza + 20], [x + l * 28, alza + 16], [x + l * 23, alza + 33], [x + l * 15, alza + 27], [x + l * 6, -4]]);
+    barra(c, ESCAMA, [x, -14], [x + l * 18, alza - 14], 4); barra(c, ESCAMA, [x + l * 18, alza - 14], [x + l * 40, alza + 4], 3);
+  }
+  punta(c, ESCAMA, -16, 2, -34, -8 + p * 3, 8, 0.35);
+  for (const [x, s] of [[-13, 1], [9, -1]]) { pata(c, ESCAMA, x, 2, p * s * 6, 11, 8); for (const k of [-4, 0, 4]) punta(c, C.crema, x + p * s * 6 + k, 12, k * 0.3 + 1, 5, 1.6); }
+  c.translate(0, REBOTE[f] * 0.6);
+  orbe(c, ESCAMA, -3, -9, 20); luz(c, 8, -7, 20, '255,120,40', pose === 'carga' ? 1 : 0.55); pol(c, C.fuego, [[4, -20], [15, -14], [15, 0], [6, 6], [9, -7]], { sombra: 2, grosor: 1.4 });
+  for (const x of [-18, -10, -2]) punta(c, C.carbon, x, -25 + Math.abs(x + 8) * 0.4, -5, -10, 4);
+  barra(c, ESCAMA, [6, -18], [18, -32], 12);
+  for (const [x, y] of [[13, -42], [20, -43]]) punta(c, C.crema, x, y, -17, -13, 4, 0.3);
+  if (pose === 'carga') { pol(c, ESCAMA, [[12, -31], [22, -28], [35, -20], [28, -19], [14, -24]]); luz(c, 30, -29, 22, '255,130,40', 1); orbe(c, C.fuego, 31, -29, 5, 1.2); }
+  pol(c, ESCAMA, [[10, -42], [22, -46], [44, -36], [43, -31], [24, -29], [11, -30]]); for (const x of [30, 36, 41]) punta(c, C.crema, x, -31, 0.5, 6, 1.7);
+  pol(c, C.carbon, [[20, -45], [30, -42], [26, -39]], { luz: 0, sombra: 2, grosor: 1 });
+}
+CRIATURAS.dragon = { r: 40, tam: 1.75, color: 0x4a3a78, ojos: 0xff8a2a, mirada: [27, -38], pintar: pintarDragon };
+
 const GRADO = [C.marron, C.gris, C.acero, C.violeta, C.oro];
 // Capa y ropa de cada evolución.
 const TRAJE = [[null, C.marron], [C.rojo, C.marron], [C.azul, C.acero], [C.noche, C.violeta], [C.naranja, C.oro]];

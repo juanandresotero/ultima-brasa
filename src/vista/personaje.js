@@ -1,12 +1,13 @@
 import { EVOLUCIONES, HEROE, MASCOTA, PODERES } from '../datos.js';
-import { atributosHeroe, cristalDe, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, rasgoDe, vivo, comoSeAprende } from '../reglas/heroe.js';
+import { atributosHeroe, cristalDe, esMagica, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, rasgoDe, vivo, comoSeAprende } from '../reglas/heroe.js';
 import { GRADO_COLOR } from './heroe.js';
 import { laminaHeroe, laminaPieza } from './laminas.js';
 
 const $ = (id) => document.getElementById(id);
 const RANURAS = Object.keys(HEROE.piezas);
 const QUE_SUBE = { arma: 'daño', armadura: 'vida', amuleto: 'ki', casco: 'vida', guantes: 'daño', rodilleras: 'velocidad', botas: 'velocidad', escudo: 'bloqueo' };
-const color = ({ grado }) => `#${GRADO_COLOR[grado - 1].toString(16).padStart(6, '0')}`;
+const MAGICA = '#7df0ff';
+const color = (p) => (esMagica(p) ? MAGICA : `#${GRADO_COLOR[p.grado - 1].toString(16).padStart(6, '0')}`);
 const cuanto = ({ ranura, grado }) => Math.round(HEROE.piezas[ranura][1] * grado * 100);
 
 /** Pantalla del héroe: él con lo que lleva puesto, la mochila en casilleros, y su camino de evolución. */
@@ -114,8 +115,8 @@ export class Personaje {
     const dif = deMochila ? cuanto(p) - (puesta ? cuanto(puesta) : 0) : 0;
     const signo = dif > 0 ? `<u class="sube">${dif} más que la puesta</u>` : dif < 0 ? `<u class="baja">${-dif} menos que la puesta</u>` : '';
     return `<div class="ficha" style="--grado: ${color(p)}"><div class="grande">${laminaPieza(p)}</div><div>
-      <h4>${nombrePieza(p)}</h4><p><b>+${cuanto(p)} %</b> de ${QUE_SUBE[p.ranura]} ${signo}</p><p class="rasgo"><b>${rasgo.nombre}</b> ${rasgo.texto}</p>
-      ${deMochila && puesta ? `<p class="contra">Lleva puesta: ${nombrePieza(puesta)}, ${rasgoDe(puesta).nombre}. ${rasgoDe(puesta).texto}</p>` : ''}</div>
+      <h4>${nombrePieza(p)}</h4><p><b>+${cuanto(p)} %</b> de ${QUE_SUBE[p.ranura]} ${signo}</p><p class="rasgo"><b>${esMagica(p) ? 'Mágica' : rasgo.nombre}</b> ${rasgo.texto}</p>
+      ${deMochila && puesta ? `<p class="contra">Lleva puesta: ${nombrePieza(puesta)}${esMagica(puesta) ? '' : `, ${rasgoDe(puesta).nombre}`}. ${rasgoDe(puesta).texto}</p>` : ''}</div>
       ${deMochila ? `<footer><button class="principal" data-equipar="${this.mirando}">Ponérsela</button><button data-desarmar="${this.mirando}">Romper por ${cristalDe(p)} <i class="punto cristal"></i></button></footer>` : ''}</div>`;
   }
 }

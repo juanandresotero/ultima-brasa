@@ -222,11 +222,19 @@ export const ENEMIGOS = {
   jefe: { nombre: 'Jefe', vida: 2500, danio: 50, velocidad: 0.6, agresivo: true, llama: 3, cadaCuanto: 10, jefe: true },
   // La última enemiga. Se maneja sola (reglas/final.js). cuerpo: cuánto ocupa. cura: parte de su vida por segundo si te alejás.
   ella: {
-    nombre: 'Ella', vida: 15000, danio: 0, velocidad: 0.9, jefe: true, propia: true, cuerpo: 1.2, desdeTorres: 0.25,
+    nombre: 'Ella', vida: 15000, danio: 0, velocidad: 0.9, jefe: true, propia: true, soloConOjos: true, cuerpo: 1.2, desdeTorres: 0.25,
     despierta: 13, pierde: 26, lejos: 4, cura: 0.008, llama: 4,
     golpe: { danio: 130, alcance: 3.2, cada: 1.5, obra: 80 },
     bala: { danio: 70, obra: 45, velocidad: 6, cada: 2.4, dura: 5 },
     mirada: { danio: 300, obra: 120, carga: 3, cada: 13 },
+  },
+  // El dragón de las tinieblas, al fondo de la cueva (reglas/cueva.js). `aviso`: segundos que se marca en el piso antes de pegar.
+  dragon: {
+    nombre: 'Dragón de las tinieblas', vida: 3200, danio: 0, velocidad: 1.6, jefe: true, propia: true, cuerpo: 1.5, desdeTorres: 1,
+    despierta: 6, pierde: 15, furia: 0.65, llama: 4,
+    golpe: { danio: 24, alcance: 2.8, cada: 1.5 },
+    aliento: { danio: 75, radio: 7, angulo: 0.45, aviso: 1.2, cada: 6 },
+    salto: { danio: 90, radio: 2.6, aviso: 1.3, cada: 10 },
   },
 };
 
@@ -422,7 +430,7 @@ export const MUNDOS = {
 };
 
 // Brasas: lo que ganás jugando y gastás en la tienda. Quedan entre partidas.
-export const BRASAS = { inicial: 100, hoguera: 50, piedra: 30, venganza: 60, hallazgo: 3, jefe: 15, ella: 150, lagrima: 15, noche: 5, victoria: 100 };
+export const BRASAS = { inicial: 100, hoguera: 50, piedra: 30, venganza: 60, hallazgo: 3, jefe: 15, ella: 150, dragon: 80, lagrima: 15, noche: 5, victoria: 100 };
 
 // El héroe (solo en Expansión). Su ki es su maná, su fuerza y su luz: gastarlo o perderlo en la
 // oscuridad lo deja más débil y más a ciegas.
@@ -446,14 +454,14 @@ export const HEROE = {
   costoNivel: 30, curvaNivel: 1.5, // para subir desde el nivel n hacen falta costoNivel * n^curvaNivel puntos
   // Experiencia por vencer a cada uno, repartida según el daño que hizo él. No depende de cuánta vida
   // tengan: si no, lejos de la base subiría cada vez más rápido.
-  experiencia: { comun: 10, rapido: 8, blindado: 22, explosivo: 14, jefe: 250, ella: 0 },
+  experiencia: { comun: 10, rapido: 8, blindado: 22, explosivo: 14, jefe: 250, ella: 0, dragon: 400 },
   experienciaPorNivel: 0.2, // cuánto más vale cada nivel del enemigo
   // Equipo: nombre y cuánto suma cada grado (al daño, a la vida y al ki).
   piezas: { arma: ['Espada', 0.25], armadura: ['Armadura', 0.3], amuleto: ['Amuleto', 0.3], casco: ['Casco', 0.12], guantes: ['Guantes', 0.1], rodilleras: ['Rodilleras', 0.05], botas: ['Botas', 0.05], escudo: ['Escudo', 0.07] },
   piezasDelMundo: ['arma', 'armadura', 'amuleto', 'botas'], // en ruinas y hogueras. Los enemigos sueltan cualquiera
   // Lo que deja cada enemigo que vence él, no las torres. pieza: probabilidad de equipo. mejor: de que salga un grado más alto.
   botin: {
-    pieza: { comun: 0.09, rapido: 0.08, blindado: 0.24, explosivo: 0.16, jefe: 1, ella: 0 }, mejor: 0.2, piezasDeJefe: 3,
+    pieza: { comun: 0.09, rapido: 0.08, blindado: 0.24, explosivo: 0.16, jefe: 1, ella: 0, dragon: 0 }, mejor: 0.2, piezasDeJefe: 3,
     esencia: 0.3, cura: 0.1, ki: 0.15, // vida y ki que devuelve, como parte del máximo
     cristal: 0.25, cuantoCristal: 4,
   },
@@ -512,13 +520,41 @@ export const RASGOS = {
   },
 };
 
+// Una pieza mágica por ranura: solo salen de la cueva del dragón, siempre del grado más alto.
+const MAGICAS = {
+  arma: { nombre: 'Colmillo del dragón', texto: '+30 % de daño, +20 % de golpes por segundo y cura el 8 % del daño que hace.', danio: 0.3, cadencia: 0.2, robo: 0.08 },
+  armadura: { nombre: 'Escamas de tiniebla', texto: '+30 % de vida y devuelve la mitad de cada golpe.', vida: 0.3, espinas: 0.5 },
+  amuleto: { nombre: 'Corazón de la noche', texto: '+30 % de ki, y la oscuridad le gasta la mitad.', ki: 0.3, gastoKi: -0.5 },
+  casco: { nombre: 'Corona de ascuas', texto: 'Ilumina 2 casillas más y suma 20 % de ki.', luz: 2, ki: 0.2 },
+  guantes: { nombre: 'Garras vivas', texto: '+20 % de daño y +20 % de golpes por segundo.', danio: 0.2, cadencia: 0.2 },
+  rodilleras: { nombre: 'Huesos de viento', texto: 'Camina 20 % más rápido y los poderes se recargan 15 % antes.', velocidad: 0.2, espera: -0.15 },
+  botas: { nombre: 'Pisadas de humo', texto: 'Camina 20 % más rápido y lo descubren desde 40 % más cerca.', velocidad: 0.2, sigilo: 0.4 },
+  escudo: { nombre: 'Ala plegada', texto: 'Devuelve el 40 % de cada golpe y recupera ki 50 % más rápido.', espinas: 0.4, recargaKi: 0.5 },
+};
+for (const [ranura, m] of Object.entries(MAGICAS)) RASGOS[ranura].magica = { ...m, magica: true };
+
+// La cueva del dragón: un mapa corto y aparte. `camino`: por dónde serpentea el bosque, de la entrada a la guarida.
+// `cofres`: [desde qué punto del camino, dónde]. `dura`: segundos que tarda en apagarse lo recorrido.
+export const CUEVA = {
+  lado: 56, min: 5, max: 16, toca: 1.3, alejarse: 4, pierde: 9, // a `pierde` casillas dejan de seguirlo
+  camino: [[27, 51], [13, 42], [38, 35], [17, 24], [36, 10]],
+  cofres: [[1, [30, 45]], [2, [48, 27]], [3, [10, 12]]],
+  radioGuarida: 7.5, arbolesSueltos: 260, manada: 6,
+  luz: 3.5, dura: 240,
+  nivelesPorNivel: 8, // los monstruos se miden con el héroe: un nivel más cada tantos suyos
+  botin: 3.5, magica: 0.02, magicasDelDragon: 2, // cuántas veces más sueltan equipo, y la suerte de que sea mágico
+  verCaer: 2.5, revive: 10, despedida: 2.5,
+};
+
 // La historia de Expansión, en orden. Romper la piedra es necesario para ganar.
 export const MISIONES = [
   { nombre: 'Encontrá al héroe', texto: 'Está atado en la oscuridad. Llevá tu luz hasta él y vencé a sus guardias.' },
   { nombre: 'Encontrá a su guardiana', texto: 'Acercá al héroe hasta su mascota.' },
   { nombre: 'Encendé una hoguera', texto: 'Llevá tu luz hasta una y vencé a su guardián. Cada brasa que se enciende le enseña un poder al héroe.' },
   { nombre: 'Rompé la piedra oscura', texto: 'Solo el héroe puede. Al romperse llega la oleada más grande de todas, por todos lados y durante minutos. Prepará la base antes.' },
-  { nombre: 'Encendé todas las hogueras', texto: 'Cada una le enseña al héroe un poder nuevo.' },
+  { nombre: 'Encendé las hogueras, menos la última', texto: 'Cada una le enseña al héroe un poder nuevo. La última necesita algo más que luz.' },
+  { nombre: 'Vencé al dragón de las tinieblas', texto: 'Duerme al fondo de una cueva, detrás de un bosque lleno de monstruos. El héroe va solo, sin torres. Sus chispas encienden la última hoguera.' },
+  { nombre: 'Encendé la última hoguera', texto: 'El héroe ya tiene las chispas del dragón. Llevá tu luz hasta ella y vencé a su guardián.' },
   { nombre: 'Cruzá el portal', texto: 'La última hoguera abrió algo. No se va a cerrar. Que el héroe lo atraviese.' },
   { nombre: 'Juntá las tres lágrimas de sol', texto: 'Están escondidas y custodiadas. Miralo con los ojos del héroe: hay cofres que desde arriba no se ven.' },
   { nombre: 'Vencé a Ella', texto: 'Es la que apagó el sol. Plantá un farol cerca para no quedarte sin ki. Cuando te mire, poné algo entre los dos: un muro alcanza.' },

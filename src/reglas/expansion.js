@@ -2,6 +2,7 @@ import { CONSTRUCCIONES, EXPANSION as X, HEROE, RELATOS } from '../datos.js';
 import { bono } from './arbol.js';
 import { azar, entero } from './azar.js';
 import { agregarConstruccion, bloqueada, construccionEn, distancia, meteoritoEn, yacimientoEn } from './estado.js';
+import { faltanChispas } from './cueva.js';
 import { ganarExperiencia } from './experiencia.js';
 import { aprenderPoder, darPieza, vivo } from './heroe.js';
 import { fuentesDeLuz, iluminada, radioLuz } from './luz.js';
@@ -132,6 +133,11 @@ function encenderHogueras(estado, eventos) {
     if (arde || estado.tiempo < h.desde || !iluminada(estado, h.x, h.y)) continue;
     if (!estado.nidos[h.nido - 1].despierto || estado.enemigos.some((e) => e.nido === h.nido)) continue;
     if (estado.enemigos.some((e) => distancia(e, h) < X.hogueras.despeje)) continue;
+    if (faltanChispas(estado, h)) {
+      if (!h.pidio) eventos.push({ tipo: 'faltanChispas', x: h.x, y: h.y });
+      h.pidio = true;
+      continue;
+    }
     agregarConstruccion(estado, 'hoguera', h.x, h.y);
     h.encendida = true;
     const nueva = h.encendidaEn === undefined; // si se la apagan y la vuelve a encender, no enseña otra vez

@@ -1,4 +1,4 @@
-import { CONSTRUCCIONES } from '../datos.js';
+import { CONSTRUCCIONES, CUEVA } from '../datos.js';
 import { bono } from './arbol.js';
 
 /** En Oleadas todo cuenta como iluminado: la luz solo es regla en Expansión. */
@@ -7,7 +7,22 @@ export const iluminada = (estado, x, y) => estado.modo !== 'expansion' || estado
 export const fuentesDeLuz = (estado) => estado.construcciones.filter((c) => CONSTRUCCIONES[c.tipo].luz);
 export const radioLuz = (estado, tipo) => CONSTRUCCIONES[tipo].luz + bono(estado, 'luz');
 
+/** En la cueva no hay más luz que la del héroe: por donde pasa queda encendido, y se apaga de a poco. */
+function iluminarHuella(estado) {
+  const { huella, luz, lado, tiempo, heroe: h } = estado;
+  if (!h.muertoHasta) {
+    const r = Math.max(CUEVA.luz, h.luz);
+    for (let y = Math.max(0, Math.floor(h.y - r)); y <= Math.min(lado - 1, h.y + r); y++) {
+      for (let x = Math.max(0, Math.floor(h.x - r)); x <= Math.min(lado - 1, h.x + r); x++) if ((x - h.x) ** 2 + (y - h.y) ** 2 <= r * r) huella[y * lado + x] = tiempo;
+    }
+  }
+  for (let i = 0; i < luz.length; i++) luz[i] = tiempo - huella[i] < CUEVA.dura ? 1 : 0;
+  estado.luzBase.set(luz); // en lo recorrido el héroe se recupera como en su base
+  estado.versionLuz++;
+}
+
 export function iluminar(estado) {
+  if (estado.huella) return iluminarHuella(estado);
   const { luz, lado } = estado;
   luz.fill(0);
   for (const c of fuentesDeLuz(estado)) {

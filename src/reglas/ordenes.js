@@ -65,7 +65,7 @@ export function impedimento(estado, que, x, y) {
   if (bloqueada(estado, x, y)) return 'El terreno no deja construir ahí';
   if (estado.hogueras?.some((h) => h.x === x && h.y === y)) return 'Ahí hay una hoguera apagada';
   if (estado.piedra && !estado.piedra.rota && estado.piedra.x === x && estado.piedra.y === y) return 'Ahí está la piedra oscura';
-  if ([estado.portal, ...(estado.lagrimas ?? []).filter((l) => !l.tomada), ...(estado.cofres ?? []).filter((c) => !c.abierto)].some((s) => s?.x === x && s.y === y)) return 'Ahí hay algo más importante';
+  if ([estado.portal, estado.cueva, ...(estado.lagrimas ?? []).filter((l) => !l.tomada), ...(estado.cofres ?? []).filter((c) => !c.abierto)].some((s) => s?.x === x && s.y === y)) return 'Ahí hay algo más importante';
   if (meteoritoEn(estado, x, y)) return 'Hay un meteorito: tocalo para recogerlo';
   if (construccionEn(estado, x, y)?.tipo === que) return 'Ahí ya hay una igual';
   if (construccionEn(estado, x, y) && !reemplaza(estado, que, x, y)) return 'La casilla está ocupada';
@@ -217,9 +217,12 @@ const ORDENES = {
 
 const SIN_CONSTRUCCION = ['construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'automatico', 'mirar', 'saltar', 'camara', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'volar'];
 
+const DEL_HEROE = ['mover', 'poder', 'automatico', 'volar', 'equipar', 'desarmar', 'desarmarPeores']; // lo único que vale en la cueva
+
 export function ejecutar(estado, orden) {
   if (estado.fase === 'victoria' || estado.fase === 'derrota') return mal('La partida terminó');
   if (!Object.hasOwn(ORDENES, orden.tipo)) return mal('Orden desconocida');
+  if (estado.huella && !DEL_HEROE.includes(orden.tipo)) return mal('En la cueva el héroe está solo');
   const c = porId(estado, orden.id);
   if (!c && !SIN_CONSTRUCCION.includes(orden.tipo)) return mal('Esa construcción ya no existe');
   return ORDENES[orden.tipo](estado, orden, c);

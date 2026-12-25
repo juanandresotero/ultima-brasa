@@ -208,6 +208,21 @@ const SONIDOS = {
   cofre() { soplido(0.5, 300, 900, 0.25, { paso: 'bandpass', q: 6 }); SONIDOS.hallazgo(); },
   guardia() { SONIDOS.despertar(); },
 
+  // La cueva y el dragón
+  cueva() { garganta(48, 30, 2.4, { boca: 240, ronca: 9, fuerza: 0.6 }); soplido(2, 300, 60, 0.35); },
+  entraCueva() { soplido(1.6, 900, 70, 0.5); golpe(46, 0.7); [0.5, 0.95, 1.3].forEach((e) => nota(alAzar(900, 1300), alAzar(500, 700), 0.12, { onda: 'sine', fuerza: 0.06, espera: e })); },
+  saleCueva() { soplido(1.4, 90, 1800, 0.4); acorde([147, 220, 294], 1, 0.12, 0.14); },
+  faltanChispas() { soplido(0.9, 1600, 90, 0.4); nota(147, 87, 0.9, { fuerza: 0.18 }); },
+  cofreMagico() { SONIDOS.cofre(); acorde([587, 740, 880, 1175, 1480], 1.2, 0.1, 0.09); },
+  dragonDespierta() { garganta(82, 34, 2.8, { boca: 460, ronca: 13, fuerza: 1 }); nota(61, 34, 2.4, { onda: 'sawtooth', fuerza: 0.35 }); soplido(2.2, 900, 60, 0.6, { espera: 0.3 }); },
+  dragonCarga() { soplido(1.1, 120, 1500, 0.45, { paso: 'bandpass', q: 1.5 }); garganta(46, 74, 1.1, { boca: 300, ronca: 20, fuerza: 0.5 }); },
+  dragonAliento() { soplido(1, 2600, 90, 0.95); golpe(52, 0.7); garganta(90, 48, 0.8, { boca: 520, ronca: 18, fuerza: 0.5 }); },
+  dragonSalta() { soplido(0.5, 200, 1200, 0.5, { paso: 'bandpass', q: 1.2 }); soplido(0.5, 200, 1000, 0.4, { paso: 'bandpass', q: 1.2, espera: 0.5 }); },
+  dragonCae() { golpe(38, 1); golpe(60, 0.7, 0.03); soplido(0.7, 800, 45, 0.8); },
+  dragonLlama() { SONIDOS.despertar(); },
+  muerteDragon() { garganta(100, 24, 3.4, { boca: 480, ronca: 12, fuerza: 1 }); golpe(36, 1, 1.8); soplido(2, 700, 40, 0.7, { espera: 1.6 }); },
+  chispas() { acorde([294, 440, 587, 880, 1175], 1.8, 0.15, 0.12); soplido(1.6, 300, 4000, 0.35); },
+
   // Ella
   ellaDespierta() { SONIDOS.oleadaPiedra(); nota(740, 698, 2.2, { onda: 'sine', fuerza: 0.12 }); },
   ellaCarga() { nota(110, 880, 2.9, { onda: 'sawtooth', fuerza: 0.2 }); nota(113, 905, 2.9, { onda: 'sawtooth', fuerza: 0.16 }); },
@@ -270,7 +285,7 @@ export function sonar(nombre) {
 
 const EN_TODOS_LADOS = 1e6;
 const PAUSA = { golpe: 0.16, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, espada: 0.08, destruida: 0.12, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
-const LEJOS_SE_OYE = new Set(['despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'tandaPiedra', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta']);
+const LEJOS_SE_OYE = new Set(['despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'tandaPiedra', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
 
 function nombrar(e, estado) {
   if (e.tipo === 'fin') return e.fase;

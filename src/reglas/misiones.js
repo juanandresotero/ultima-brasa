@@ -1,7 +1,8 @@
-import { PIEDRA as P } from '../datos.js';
+import { CUEVA, PIEDRA as P } from '../datos.js';
 import { entero } from './azar.js';
 import { abrirPortal, cruzoPortal, ella, esconderLagrimas, llamarElla } from './final.js';
 import { bloqueada, construccionEn, distancia, indice, meteoritoEn, yacimientoEn } from './estado.js';
+import { abrirCueva, metaDeCueva, sinEncender } from './cueva.js';
 import { darPieza } from './heroe.js';
 import { fuentesDeLuz, iluminada, radioLuz } from './luz.js';
 import { nivelEn, sortearEnemigo } from './mundo.js';
@@ -18,16 +19,27 @@ const CUMPLIDA = [
   (e) => e.mascota.libre,
   (e) => e.hogueras.some((h) => h.encendida),
   (e) => Boolean(e.piedra?.rota),
+  (e) => sinEncender(e).length <= 1 && !venganza(e),
+  (e) => !sinEncender(e).length || Boolean(e.cueva?.vencida),
   (e) => e.hogueras.every((h) => h.encendida),
   cruzoPortal,
   (e) => e.lagrimas.every((l) => l.tomada),
 ];
 // Lo que aparece en el mundo al empezar algunas misiones.
-const AL_EMPEZAR = { 4: ponerPiedra, 6: abrirPortal, 7: esconderLagrimas, 8: llamarElla };
+const AL_EMPEZAR = { 4: ponerPiedra, 6: ponerCueva, 8: abrirPortal, 9: esconderLagrimas, 10: llamarElla };
 
 export function agregarMisiones(estado) {
   estado.mision = 1;
   estado.piedra = null;
+}
+
+/** Las misiones 6 y 7 se agregaron después: quien ya iba más adelante conserva su lugar. */
+export function actualizarMisiones(estado) {
+  if (estado.reglas < 5 && estado.mision >= 6) estado.mision += 2;
+}
+
+function ponerCueva(estado, eventos) {
+  if (sinEncender(estado).length) abrirCueva(estado, lugarOscuro(estado, CUEVA.min, CUEVA.max), eventos);
 }
 
 export function pasoMisiones(estado, eventos) {
@@ -45,12 +57,14 @@ export function pasoMisiones(estado, eventos) {
 export function objetivo(estado) {
   const { mision, heroe, mascota, piedra, hogueras, portal, lagrimas } = estado;
   if (!heroe) return null;
+  if (estado.huella) return metaDeCueva(estado);
   if (mision === 1) return heroe;
   if (mision === 2) return mascota.anunciada ? mascota : null;
   if (mision === 4) return piedra;
-  if (mision === 6) return portal;
-  if (mision === 7) return cercana(lagrimas.filter((l) => !l.tomada), heroe);
-  if (mision === 8) return ella(estado) ?? null;
+  if (mision === 6) return estado.cueva;
+  if (mision === 8) return portal;
+  if (mision === 9) return cercana(lagrimas.filter((l) => !l.tomada), heroe);
+  if (mision === 10) return ella(estado) ?? null;
   return cercana(hogueras.filter((h) => !h.encendida), heroe);
 }
 

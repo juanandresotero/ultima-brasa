@@ -1,11 +1,12 @@
 import { CATEGORIAS, CONSTRUCCIONES, EXPANSION, PASO, PODERES } from '../datos.js';
 import { migrarArbol } from '../reglas/arbol.js';
 import { atributos } from '../reglas/atributos.js';
+import { activo } from '../reglas/cueva.js';
 import { construccionEn, crearEstado, dentro, meteoritoEn, porId, ritmoExpansion, tope, yacimientoEn } from '../reglas/estado.js';
 import { actualizarEquipo, actualizarPoderes, vivo } from '../reglas/heroe.js';
 import { agregarMascota } from '../reglas/mascota.js';
 import { iluminada } from '../reglas/luz.js';
-import { agregarMisiones, venganza } from '../reglas/misiones.js';
+import { actualizarMisiones, agregarMisiones, venganza } from '../reglas/misiones.js';
 import { devolucion, ejecutar, impedimento, reemplaza } from '../reglas/ordenes.js';
 import { avanzar, terminada } from '../reglas/simulacion.js';
 import { CASILLA, medio } from './base.js';
@@ -84,7 +85,7 @@ const SUENA = { arbol: 'mejorar', elegir: 'mejorar', mejorar: 'mejorar', demoler
 const AUTOGUARDADO = 20; // segundos
 const CADA_CUANTO_MINAN = 3; // segundos entre los "+N" que flotan sobre las minas
 const VELOCIDAD_CAMARA = 700;
-const TINTA = { madera: '#e0a468', piedra: '#d5dde0', cristal: '#8ff0ee', hierro: '#f09a68', brasas: '#ffb658', hallazgo: '#ffe2a1', meteorito: '#dcb8ff' };
+const TINTA = { madera: '#e0a468', piedra: '#d5dde0', cristal: '#8ff0ee', hierro: '#f09a68', brasas: '#ffb658', hallazgo: '#ffe2a1', meteorito: '#dcb8ff', magia: '#a6f5ff' };
 
 class Partida extends Phaser.Scene {
   constructor() {
@@ -129,6 +130,11 @@ class Partida extends Phaser.Scene {
     return this.menu.abierto || this.interfaz.cartelAbierto;
   }
 
+  /** ¿Se está jugando adentro de la cueva? */
+  get enCueva() {
+    return this.estado !== this.mundo;
+  }
+
   get enPrimera() {
     return Boolean(this.estado.heroe?.primera);
   }
@@ -169,7 +175,7 @@ class Partida extends Phaser.Scene {
   }
 
   /** `guardada` es una partida a continuar; si falta, arranca una nueva en ese modo con lo elegido en el menú. */
-  empezar({ modo, guardada, semilla, lugar = this.estado.lugar }) {
+  empezar({ modo, guardada, semilla, lugar = this.mundo.lugar }) {
     const opciones = { dificultad: perfil.dificultad, tamanio: perfil.tamanio, equipo: equipoOrdenado() };
     // Al continuar vale el equipo de ahora: lo comprado en la tienda ya se puede construir.
     const nuevas = guardada ? opciones.equipo.filter((t) => !guardada.equipo.includes(t) && (CONSTRUCCIONES[t].soloEn ?? guardada.modo) === guardada.modo) : [];
@@ -199,10 +205,10 @@ class Partida extends Phaser.Scene {
 
   /** Guarda la partida en curso; si ya terminó, borra la guardada. `avisar`: lo pidió la persona. */
   async guardarAhora(avisar = false) {
-    if (!this.estado.tiempo) return; // todavía no se jugó nada
+    if (!this.mundo.tiempo) return; // todavía no se jugó nada
     this.sinGuardar = 0;
     try {
-      await (terminada(this.estado) ? borrar(this.estado) : guardar(this.estado));
+      await (terminada(this.mundo) ? borrar(this.mundo) : guardar(this.mundo));
       if (avisar) this.interfaz.avisar('Partida guardada. La encontrás en "Mis partidas".', true);
     } catch {
       this.interfaz.avisar('No se pudo guardar la partida en este navegador');
@@ -216,17 +222,36 @@ class Partida extends Phaser.Scene {
     estado.suelo ??= [];
     actualizarRitmo(estado);
     const cristal = migrarArbol(estado);
-    estado.reglas = 4;
+    actualizarMisiones(estado);
+    estado.reglas = 5;
     if (estado.heroe) {
       actualizarEquipo(estado);
       actualizarPoderes(estado);
     }
     if (estado.heroe && !estado.mascota) agregarMascota(estado); // partidas guardadas antes de que existiera
     if (estado.heroe && !estado.mision) agregarMisiones(estado);
-    this.estado = estado;
+    this.mundo = estado;
     this.sinGuardar = 0;
     this.ganadas = 0;
     this.minan = 0;
+    this.interfaz.callar();
+    this.interfaz.ocultar(false);
+    this.vieneDeCueva = false;
+    if (canje + porFragmentos) {
+      perfil.brasas += canje + porFragmentos;
+      guardarPerfil();
+    }
+    document.getElementById('noticias').replaceChildren();
+    if (canje) this.interfaz.noticia('Tenías recursos de más', `Ahora hay un límite de almacenamiento. Lo que no entraba se cambió por ${canje} brasas para la tienda.`);
+    if (porFragmentos) this.interfaz.noticia('Las torres ahora se mutan en la tienda', `Cada torre tiene cinco mutaciones que quedan para siempre. Tus fragmentos y lo que ya habías mutado se cambiaron por ${porFragmentos} brasas.`);
+    if (cristal) this.interfaz.noticia('Árbol de mejoras nuevo', `Ahora tiene tres ramas y se arma a tu gusto. Te devolvimos ${cristal} de cristal de las mejoras anteriores: abrilo con la T y volvé a elegir.`);
+    this.mostrarMapa();
+  }
+
+  /** Arma en pantalla el mapa donde está pasando la partida: el mundo, o la cueva si el héroe está adentro. */
+  mostrarMapa() {
+    const estado = this.estado = activo(this.mundo);
+    document.body.classList.toggle('en-cueva', this.enCueva);
     const orden = Object.values(CATEGORIAS).flatMap((c) => c.familias);
     this.obras = estado.equipo
       .filter((t) => (CONSTRUCCIONES[t].soloEn ?? estado.modo) === estado.modo)
@@ -239,25 +264,19 @@ class Partida extends Phaser.Scene {
     this.rotulos.limpiar();
     this.interfaz.alternarArbol(false);
     this.interfaz.personaje.alternar(false);
-    this.interfaz.callar();
-    this.interfaz.ocultar(false);
-    if (canje + porFragmentos) {
-      perfil.brasas += canje + porFragmentos;
-      guardarPerfil();
-    }
-    document.getElementById('noticias').replaceChildren();
-    if (canje) this.interfaz.noticia('Tenías recursos de más', `Ahora hay un límite de almacenamiento. Lo que no entraba se cambió por ${canje} brasas para la tienda.`);
-    if (porFragmentos) this.interfaz.noticia('Las torres ahora se mutan en la tienda', `Cada torre tiene cinco mutaciones que quedan para siempre. Tus fragmentos y lo que ya habías mutado se cambiaron por ${porFragmentos} brasas.`);
-    if (cristal) this.interfaz.noticia('Árbol de mejoras nuevo', `Ahora tiene tres ramas y se arma a tu gusto. Te devolvimos ${cristal} de cristal de las mejoras anteriores: abrilo con la T y volvé a elegir.`);
     this.efectos.limpiar();
     this.obra = null;
     this.vendiendo = false;
     this.elegida = null;
+    this.cursor = null;
     this.camaraLibre = false; // true cuando la persona movió la cámara por su cuenta: deja de seguir al héroe
     this.rumbo = '';
     const cam = this.cameras.main;
-    cam.setBounds(-300, -300, LADO + 600, LADO + 600);
-    cam.setZoom(1).centerOn(medio(estado.nucleo.x), medio(estado.nucleo.y));
+    const margen = this.enCueva ? 0 : 300; // en la cueva el bosque llega hasta el borde: no se tiene que ver dónde termina
+    cam.setBounds(-margen, -margen, LADO + margen * 2, LADO + margen * 2);
+    const centro = this.enCueva || this.vieneDeCueva ? estado.heroe : estado.nucleo;
+    this.vieneDeCueva = this.enCueva;
+    cam.setZoom(1).centerOn(medio(centro.x), medio(centro.y));
     this.viaje.alternar(false);
     this.ojos.soltar();
     this.ponerCamara();
@@ -440,6 +459,7 @@ class Partida extends Phaser.Scene {
       else if (tecla === 'h') this.interfaz.ocultar();
       else if (tecla === 'i') this.interfaz.personaje.alternar();
       else if (tecla === 'g' && vivo(this.estado)) this.ordenar({ tipo: 'automatico' });
+      else if (this.enCueva && ['x', 't', 'r', 'm'].includes(tecla)) this.interfaz.avisar('En la cueva el héroe está solo');
       else if (tecla === 'x') this.alternarVenta();
       else if (tecla === 't') this.interfaz.alternarArbol();
       else if (tecla === 'b') this.cambiarCamara();
@@ -486,9 +506,16 @@ class Partida extends Phaser.Scene {
   }
 
   simular(segundos) {
+    const eventos = avanzar(this.mundo, segundos);
+    // Entró a la cueva o salió: lo que pasó antes fue en el otro mapa y acá no se dibuja.
+    const cambio = activo(this.mundo) !== this.estado;
+    if (cambio) {
+      this.mostrarMapa();
+      this.cameras.main.fadeIn(900, 5, 7, 13);
+      this.guardarAhora();
+    }
     const { estado } = this;
-    const eventos = avanzar(estado, segundos);
-    this.efectos.recibir(eventos);
+    this.efectos.recibir(cambio ? eventos.filter((e) => ['entraCueva', 'saleCueva'].includes(e.tipo)) : eventos);
     if (this.enPrimera) {
       this.ojos.recibir(eventos);
       this.mando.recibir(eventos);
@@ -501,6 +528,8 @@ class Partida extends Phaser.Scene {
       if (e.tipo === 'piedraRota') this.rotulos.decir(medio(e.x), medio(e.y) - 14, e.texto, { color: TINTA.meteorito, dura: 5, tam: 16 });
       else if (e.tipo === 'hallazgo') this.rotulos.decir(medio(e.x), medio(e.y) - 14, e.texto, { color: TINTA.hallazgo, dura: 4, tam: 16 });
       else if (e.tipo === 'botin') this.mostrarBotin(e);
+      else if (e.tipo === 'cofreMagico') this.rotulos.decir(medio(e.x), medio(e.y) - 26, e.texto, { color: TINTA.magia, dura: 4, tam: 19 });
+      else if (e.tipo === 'dragonVencido') this.rotulos.decir(medio(e.x), medio(e.y) - 60, e.texto, { color: TINTA.magia, dura: 5.5, tam: 19 });
       else if (e.tipo === 'bolsa') this.efectos.agregar('recogido', e);
       else if (e.tipo === 'nivel' && e.nivel % 3 === 0) this.rotulos.decir(medio(e.x), medio(e.y) - 22, `Nivel ${e.nivel}`, { color: TINTA.brasas });
     }
@@ -510,7 +539,7 @@ class Partida extends Phaser.Scene {
     const subidas = eventos.filter((e) => e.tipo === 'nivelHeroe');
     const subida = subidas.findLast((e) => e.evolucion) ?? subidas.at(-1);
     if (subida) this.rotulos.decir(medio(subida.x), medio(subida.y) - 34, subida.evolucion ?? `Nivel ${subida.nivel}`, { color: TINTA.brasas, dura: subida.evolucion ? 3 : 1.5, tam: subida.evolucion ? 20 : 15 });
-    if (eventos.some((e) => e.tipo === 'despertar' || e.tipo === 'meteorito' || e.tipo === 'heroeCae' || e.tipo === 'oleadaPiedra' || e.tipo === 'tandaPiedra' || e.tipo === 'piedraRota')) this.cameras.main.shake(500, 0.004);
+    if (eventos.some((e) => e.tipo === 'despertar' || e.tipo === 'meteorito' || e.tipo === 'heroeCae' || e.tipo === 'oleadaPiedra' || e.tipo === 'tandaPiedra' || e.tipo === 'piedraRota' || e.tipo === 'dragonDespierta' || e.tipo === 'dragonCae' || e.tipo === 'dragonVencido')) this.cameras.main.shake(500, 0.004);
     if (eventos.some((e) => ['heroeCae', 'heroeVuelve', 'heroeLibre'].includes(e.tipo))) {
       this.rumbo = ''; // se vuelve a leer el teclado
       this.camaraLibre = eventos.some((e) => e.tipo === 'heroeCae');
@@ -551,7 +580,8 @@ class Partida extends Phaser.Scene {
     if (!base) return;
     const n = ganar(base, estado.dificultad);
     this.ganadas += n;
-    this.rotulos.decir(medio(estado.nucleo.x), medio(estado.nucleo.y) - 34, `+${n} brasas`, { color: TINTA.brasas, dura: 3, tam: 18 });
+    const donde = this.enCueva ? estado.heroe : estado.nucleo;
+    this.rotulos.decir(medio(donde.x), medio(donde.y) - 34, `+${n} brasas`, { color: TINTA.brasas, dura: 3, tam: 18 });
   }
 
   /** Cada tanto, sobre cada mina a la vista flota lo que sacó: así se ve cuánto rinde cada una. */
@@ -567,11 +597,16 @@ class Partida extends Phaser.Scene {
     }
   }
 
+  /** Cuántos persiguen al héroe en la cueva; el dragón despierto vale por muchos. */
+  siguen({ enemigos }) {
+    return enemigos.reduce((n, e) => n + (e.sigue ? (e.tipo === 'dragon' ? 6 : 1) : 0), 0);
+  }
+
   update(tiempo, delta) {
     // A oscuras el héroe cambia el clima: música más tensa, colores fríos y bordes que se cierran.
     const perdido = !this.menu.abierto && Boolean(vivo(this.estado)?.enSombra);
     document.body.classList.toggle('en-sombra', perdido);
-    tensar(this.menu.abierto ? 0 : Math.max(perdido ? 0.6 : 0, venganza(this.estado) ? 0.8 : 0, Math.min(1, this.estado.enemigos.length / 12)));
+    tensar(this.menu.abierto ? 0 : Math.max(perdido ? 0.6 : 0, venganza(this.estado) ? 0.8 : 0, Math.min(1, this.enCueva ? this.siguen(this.estado) / 6 : this.estado.enemigos.length / 12)));
     if (this.menu.abierto) return; // la portada tapa todo: no hace falta dibujar
     const segundos = Math.min(delta / 1000, 0.1);
     if (this.enPrimera) return this.verConSusOjos(segundos, tiempo / 1000);
@@ -601,7 +636,7 @@ class Partida extends Phaser.Scene {
       ver,
       vista: w,
       lejos: this.cameras.main.zoom < 0.62, // lo chiquito no se alcanza a ver: no se anima
-      mezcla: terminada(this.estado) ? 1 : this.estado.sobrante / PASO,
+      mezcla: terminada(this.estado) ? 1 : this.mundo.sobrante / PASO,
       oscuridad: this.oscuridad,
       elegida: porId(this.estado, this.elegida),
       vistaPrevia: this.vistaPrevia(),
@@ -659,6 +694,7 @@ window.juego = {
   fps: () => juego.loop.actualFps,
   musica: nivelMusica,
   estado: () => escena().estado,
+  mundo: () => escena().mundo,
   avanzar: (s) => escena().simular(s),
   ejecutar: (orden) => ejecutar(escena().estado, orden),
 };

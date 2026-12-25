@@ -1,7 +1,8 @@
-import { CONSTRUCCIONES } from '../datos.js';
+import { CONSTRUCCIONES, CUEVA } from '../datos.js';
 import { iluminada, radioLuz } from '../reglas/luz.js';
 import { biomaEn, lejania } from '../reglas/mundo.js';
 import { CASILLA as T, COLOR, fijo, medio } from './base.js';
+import { brilloDeHuella } from './cueva.js';
 import { crearTiniebla } from './tiniebla.js';
 
 const PX = 4; // puntos por casilla
@@ -44,8 +45,9 @@ export class Oscuridad {
 
   avanzar(estado, segundos) {
     if (!this.imagen) return;
+    const apagandose = estado.huella && this.version !== estado.versionLuz;
     if (this.version !== estado.versionLuz) this.revisar(estado);
-    let cambio = this.luzDelHeroe(estado);
+    let cambio = this.luzDelHeroe(estado) || apagandose;
     for (const [id, r] of this.radios) {
       if (r.radio === r.meta) continue;
       cambio = true;
@@ -57,8 +59,8 @@ export class Oscuridad {
   }
 
   // El agujero de luz del héroe lo sigue de cerca, no de casilla en casilla. Devuelve si hay que repintar.
-  luzDelHeroe({ heroe: h }) {
-    const radio = h && !h.cautivo && !h.muertoHasta ? h.luz : 0;
+  luzDelHeroe({ heroe: h, huella }) {
+    const radio = h && !h.cautivo && !h.muertoHasta ? Math.max(h.luz, huella ? CUEVA.luz : 0) : 0;
     let r = this.radios.get('heroe');
     if (!radio) {
       if (r) r.meta = 0;
@@ -96,6 +98,7 @@ export class Oscuridad {
     ctx.fillStyle = 'rgba(5,7,13,0.955)';
     ctx.fillRect(0, 0, L, L);
     ctx.globalCompositeOperation = 'destination-out';
+    if (estado.huella) this.pintarHuella(ctx, estado, L);
     for (const { x, y, radio } of this.radios.values()) {
       const [cx, cy, r] = [(x + 0.5) * PX, (y + 0.5) * PX, Math.max(0.1, radio * 1.14 * PX)];
       const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
@@ -107,6 +110,24 @@ export class Oscuridad {
       ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
     }
     this.lienzo.refresh();
+  }
+
+  /** En la cueva: un punto por casilla recorrida, agrandado para que los bordes se fundan. La guarida deja ver un poco al dragón. */
+  pintarHuella(ctx, estado, L) {
+    const { lado, guarida, chispas } = estado;
+    const chico = this.chico ??= new OffscreenCanvas(lado, lado);
+    const c = chico.getContext('2d');
+    const datos = c.createImageData(lado, lado);
+    for (let i = 0; i < lado * lado; i++) datos.data[i * 4 + 3] = 235 * brilloDeHuella(estado, i);
+    c.putImageData(datos, 0, 0);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(chico, 0, 0, L, L);
+    const [cx, cy, r] = [(guarida.x + 0.5) * PX, (guarida.y + 0.5) * PX, 5 * PX];
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    g.addColorStop(0, `rgba(0,0,0,${chispas ? 0.9 : 0.6})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
   }
 
   dibujar(g, { reloj, ver }) {

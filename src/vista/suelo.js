@@ -4,6 +4,7 @@ import { BIOMA_COLOR, CASILLA as T, fijo } from './base.js';
 const TROZO = 16; // casillas por lado de cada grupo que se muestra u oculta junto
 const PX = 6; // puntos por casilla del tinte
 const MONTES = 6;
+const ARBOLES = 5;
 const ADORNOS = { pradera: ['mata', 'flor', 'piedrita', 'helecho', 'mata'], bosque: ['tronco', 'arbolMuerto', 'hueso', 'arbolMuerto', 'helecho', 'tocon'], montania: ['piedrita', 'roca', 'hueso', 'roca', 'piedrita'], pantano: ['hongo', 'junco', 'hueso', 'junco', 'helecho', 'tocon'] };
 
 /** El piso: pasto que se repite, tinte según la región, montes, agua y adornos. */
@@ -43,7 +44,9 @@ export class Suelo {
     for (let y = 0; y < lado; y++) {
       for (let x = 0; x < lado; x++) {
         const i = y * lado + x;
-        if (estado.terreno[i] === 1) {
+        if (estado.terreno[i] === 1 && estado.huella) {
+          this.poner(x, y, `arbol${Math.floor(fijo(x, y) * ARBOLES)}`, 0.85 + fijo(x, y, 1) * 0.35, 2);
+        } else if (estado.terreno[i] === 1) {
           if (Math.hypot(x - lado / 2, y - lado / 2) < lado / 2) this.poner(x, y, `monte${Math.floor(fijo(x, y) * MONTES)}`, 0.95 + fijo(x, y, 1) * 0.4, 2);
         } else if (estado.terreno[i] === 2) {
           if (fijo(x, y, 12) < 0.45) this.aguas.push({ x, y, px: (x + fijo(x, y, 13)) * T, py: (y + fijo(x, y, 14)) * T, fase: fijo(x, y, 15) * 6.3 });
@@ -221,6 +224,32 @@ function crearTexturas(escena) {
     trazo(c, '#7c634b', 1.6, [26, 62], [25, 46], [27, 31]);
     for (const l of [-9, 9]) trazo(c, '#17100b', 3, [28, 63], [28 + l, 68]);
   });
+  // El bosque de la cueva: pinos negros y troncos pelados, con la punta corrida para que no parezcan una fila.
+  for (let v = 0; v < ARBOLES; v++) {
+    hacer(`arbol${v}`, 76, 108, (c) => {
+      const cx = 38;
+      suave(c, cx, 96, 27, 8, 0.45);
+      const [negro, sombra, medio, claro] = [['#0a1012', '#16252a', '#24393c', '#3f5d58'], ['#0c0d16', '#1b1c30', '#2c2d49', '#4d4f74'], ['#0b100c', '#18261a', '#293d2a', '#4a6545']][v % 3];
+      if (v > 2) {
+        const rama = (ancho, ...p) => { trazo(c, '#0b0908', ancho + 3, ...p); trazo(c, '#382c25', ancho, ...p); };
+        const l = v === 3 ? 1 : -1;
+        rama(4, [cx, 52], [cx - l * 18, 34], [cx - l * 28, 32]); rama(4, [cx, 42], [cx + l * 16, 24], [cx + l * 27, 24]); rama(2.5, [cx - l * 18, 34], [cx - l * 19, 18]); rama(2.5, [cx + l * 16, 24], [cx + l * 17, 9]);
+        rama(10, [cx, 95], [cx - l * 2, 66], [cx + l, 38]); rama(4, [cx + l, 40], [cx - l * 4, 20], [cx, 5]);
+        trazo(c, '#6b584a', 2, [cx - 3, 92], [cx - 4 - l, 66], [cx - 2, 42]);
+        for (const k of [-13, 13]) trazo(c, '#0b0908', 4, [cx, 93], [cx + k, 99]);
+        return;
+      }
+      trazo(c, '#0b0908', 11, [cx, 97], [cx, 74]); trazo(c, '#33271f', 7, [cx, 96], [cx, 74]);
+      for (let k = 0; k < 3; k++) {
+        const [base, alto, ancho] = [84 - k * 23, 40 - k * 3, 33 - k * 8];
+        const punta = cx + (fijo(v, 60 + k) - 0.5) * 7;
+        forma(c, negro, [[cx - ancho - 2, base + 2], [punta, base - alto - 3], [cx + ancho + 2, base + 2], [cx + ancho * 0.35, base - 3], [cx, base + 5], [cx - ancho * 0.4, base - 3]]);
+        forma(c, medio, [[cx - ancho, base], [punta, base - alto], [cx, base + 2], [cx - ancho * 0.4, base - 5]]);
+        forma(c, sombra, [[cx + ancho, base], [punta, base - alto], [cx, base + 2], [cx + ancho * 0.35, base - 5]]);
+        forma(c, claro, [[cx - ancho * 0.8, base - 4], [punta, base - alto], [punta - 1, base - alto * 0.55]]);
+      }
+    });
+  }
   hacer('tocon', 36, 32, (c) => {
     suave(c, 19, 25, 15, 5, 0.38);
     trazo(c, '#1d140d', 4, [9, 25], [14, 20]); trazo(c, '#1d140d', 4, [28, 26], [23, 20]);

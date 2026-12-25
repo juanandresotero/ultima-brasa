@@ -1,0 +1,124 @@
+// La cueva del dragón: su boca en el mundo y, adentro, la salida, los cofres, las chispas y lo que se marca en el piso.
+import { CUEVA, ENEMIGOS } from '../datos.js';
+import { COLOR, figura, hacia, medio, poligono, T } from './base.js';
+
+const { aliento, salto } = ENEMIGOS.dragon;
+const MAGIA = 0x7df0ff;
+const PELIGRO = 0xff5a2a;
+
+/** Una boca de piedra con dientes que respira niebla violeta. Vencido el dragón, queda en silencio. */
+export function dibujarBoca(g, { x, y, vencida }, reloj) {
+  const [cx, cy] = [medio(x), medio(y)];
+  const late = vencida ? 0 : 0.5 + Math.sin(reloj * 1.8) * 0.5;
+  if (!vencida) g.fillStyle(0x9a5cff, 0.08 + late * 0.08).fillCircle(cx, cy - 8, 58);
+  g.fillStyle(0x000000, 0.4).fillEllipse(cx, cy + 20, 92, 22);
+  figura(g, 0x11141a, [cx - 46, cy + 22], [cx - 42, cy - 14], [cx - 24, cy - 40], [cx + 4, cy - 50], [cx + 30, cy - 36], [cx + 45, cy - 8], [cx + 46, cy + 22]);
+  figura(g, 0x59636c, [cx - 42, cy + 19], [cx - 38, cy - 13], [cx - 22, cy - 36], [cx + 3, cy - 46], [cx - 4, cy - 24], [cx - 24, cy + 19]);
+  figura(g, 0x363e47, [cx + 3, cy - 46], [cx + 28, cy - 33], [cx + 41, cy - 7], [cx + 42, cy + 19], [cx + 24, cy + 19], [cx - 4, cy - 24]);
+  figura(g, 0x05040a, [cx - 25, cy + 21], [cx - 22, cy - 6], [cx - 9, cy - 24], [cx + 9, cy - 24], [cx + 22, cy - 6], [cx + 25, cy + 21]);
+  for (const [dx, largo] of [[-13, 11], [-4, 15], [5, 12], [14, 9]]) figura(g, 0xaab4b8, [cx + dx - 4, cy - 19 + Math.abs(dx) * 0.55], [cx + dx + 4, cy - 19 + Math.abs(dx) * 0.55], [cx + dx, cy - 19 + Math.abs(dx) * 0.55 + largo]);
+  if (vencida) return;
+  for (const l of [-1, 1]) g.fillStyle(0xff8a3c, 0.35 + late * 0.6).fillEllipse(cx + l * 7, cy + 4, 7, 3 + late * 2);
+  for (let i = 0; i < 4; i++) {
+    const vida = (reloj * 0.35 + i / 4) % 1;
+    g.fillStyle(0xb48cff, 0.22 * (1 - vida)).fillEllipse(cx + Math.sin(i * 5 + reloj) * 14, cy + 18 + vida * 18, 24 + vida * 34, 8 + vida * 8);
+  }
+}
+
+/** La salida: un arco con la luz de afuera. Va debajo de los que caminan. */
+export function dibujarSalida(g, { x: ex, y: ey }, reloj) {
+  const [x, y] = [medio(ex), medio(ey)];
+  for (const [r, alfa] of [[44, 0.1], [30, 0.14], [17, 0.2]]) g.fillStyle(0xcfe4ff, alfa + Math.sin(reloj * 1.5) * 0.02).fillEllipse(x, y + 6, r * 2, r * 0.9);
+  figura(g, 0x11141a, [x - 24, y + 8], [x - 24, y - 26], [x - 12, y - 42], [x + 12, y - 42], [x + 24, y - 26], [x + 24, y + 8]);
+  figura(g, 0xe8f2ff, [x - 16, y + 8], [x - 16, y - 22], [x - 8, y - 33], [x + 8, y - 33], [x + 16, y - 22], [x + 16, y + 8]);
+  figura(g, 0xa9c9f2, [x - 8, y + 8], [x - 8, y - 18], [x, y - 25], [x + 8, y - 18], [x + 8, y + 8]);
+}
+
+/** Todo lo de adentro que no camina. Va por encima de la oscuridad: los cofres tientan desde lejos. */
+export function dibujarCueva(g, mapa, { reloj, ver }) {
+  const { cofres, chispas } = mapa;
+  for (const c of cofres) if (ver(c.x, c.y)) dibujarCofre(g, medio(c.x), medio(c.y), c.abierto, reloj);
+  const dragon = mapa.enemigos.find((e) => e.tipo === 'dragon');
+  if (dragon?.dormida) { // ronca: se lo adivina antes de verlo
+    const [x, y] = [medio(dragon.x), medio(dragon.y)];
+    for (let i = 0; i < 3; i++) {
+      const vida = (reloj * 0.3 + i / 3) % 1;
+      g.fillStyle(0xff9a5a, 0.3 * (1 - vida)).fillCircle(x + 48 + vida * 20, y - 6 - vida * 34, 4 + vida * 9);
+    }
+  }
+  if (dragon?.carga) marcarGolpe(g, dragon, mapa.tiempo);
+  if (chispas && !chispas.tomadas) dibujarChispas(g, chispas, reloj);
+}
+
+function dibujarCofre(g, x, y, abierto, reloj) {
+  if (!abierto) {
+    const late = (reloj * 0.5 + x) % 1;
+    g.fillStyle(MAGIA, 0.12).fillCircle(x, y, 27);
+    g.lineStyle(2, MAGIA, 0.7 * (1 - late)).strokeCircle(x, y, 13 + late * 30);
+  }
+  g.fillStyle(0x0c0a10, 0.6).fillEllipse(x, y + 11, 36, 12);
+  g.fillStyle(0x1b1026).fillRect(x - 16, y - 6, 32, 18).fillStyle(0x6a3f9c).fillRect(x - 14, y - 4, 28, 14).fillStyle(0x4b2a74).fillRect(x + 2, y - 4, 12, 14);
+  if (abierto) {
+    figura(g, 0x1b1026, [x - 17, y - 5], [x - 13, y - 20], [x + 13, y - 20], [x + 17, y - 5]);
+    figura(g, 0x0a0710, [x - 13, y - 6], [x - 10, y - 17], [x + 10, y - 17], [x + 13, y - 6]);
+    return;
+  }
+  figura(g, 0x1b1026, [x - 17, y - 4], [x - 14, y - 17], [x + 14, y - 17], [x + 17, y - 4]);
+  figura(g, 0x8b5cc4, [x - 14, y - 6], [x - 12, y - 14], [x + 12, y - 14], [x + 14, y - 6]);
+  g.fillStyle(0xf2bf4a).fillRect(x - 15, y - 6, 30, 3).fillRect(x - 3, y - 8, 6, 10);
+  g.fillStyle(MAGIA).fillCircle(x, y - 3, 2.4);
+}
+
+/** Dónde va a pegar el dragón. Se llena de a poco: cuando está lleno, pega. */
+function marcarGolpe(g, { x, y, carga }, tiempo) {
+  const listo = Math.min(1, (tiempo - carga.desde) / (carga.hasta - carga.desde));
+  if (carga.que === 'salto') {
+    const [cx, cy, r] = [medio(carga.x), medio(carga.y), salto.radio * T];
+    g.fillStyle(PELIGRO, 0.16).fillCircle(cx, cy, r).fillStyle(PELIGRO, 0.3).fillCircle(cx, cy, r * listo);
+    g.lineStyle(3, PELIGRO, 0.9).strokeCircle(cx, cy, r);
+    return;
+  }
+  const [cx, cy] = [medio(x), medio(y)];
+  const cono = (r, alfa) => g.fillStyle(PELIGRO, alfa).slice(cx, cy, r * T, carga.angulo - aliento.angulo, carga.angulo + aliento.angulo).fillPath();
+  cono(aliento.radio, 0.16);
+  cono(Math.max(0.1, aliento.radio * listo), 0.3);
+  g.lineStyle(3, PELIGRO, 0.9).slice(cx, cy, aliento.radio * T, carga.angulo - aliento.angulo, carga.angulo + aliento.angulo).strokePath();
+}
+
+function dibujarChispas(g, c, reloj) {
+  const [x, y] = [medio(c.x), medio(c.y) - 8];
+  const late = (reloj * 0.6) % 1;
+  g.lineStyle(3, COLOR.claro, 0.8 * (1 - late)).strokeCircle(x, y, 14 + late * 52);
+  g.fillStyle(0xff9d3c, 0.22).fillCircle(x, y, 34).fillStyle(0xffe27a, 0.35).fillCircle(x, y, 17);
+  for (let i = 0; i < 7; i++) {
+    const a = reloj * 1.6 + i * 0.9;
+    const [px, py] = hacia(x, y, a, 13 + Math.sin(reloj * 3 + i * 2) * 7);
+    poligono(g, i % 2 ? 0xffe27a : 0xffffff, px, py * 0.6 + y * 0.4, 5, 4, a * 2);
+  }
+  poligono(g, 0xffffff, x, y, 9 + Math.sin(reloj * 6) * 2, 4, reloj);
+}
+
+/** El fuego negro sale en abanico y se apaga de adentro hacia afuera. */
+export function efectoAliento(g, d, t) {
+  const [x, y] = [medio(d.x), medio(d.y)];
+  for (let i = 0; i < 44; i++) {
+    const a = d.angulo + d.abre * (((i * 0.618) % 1) * 2 - 1);
+    const lejos = Math.min(1, t * 2.2) * d.radio * T * (0.25 + ((i * 0.7548) % 1) * 0.75);
+    const [px, py] = hacia(x, y, a, lejos);
+    const r = (12 + ((i * 7) % 15)) * (1 - t);
+    g.fillStyle([0xff5a2a, 0xffb347, 0x7a3cd0][i % 3], 0.65 * (1 - t)).fillCircle(px, py, r);
+  }
+}
+
+/** Dónde se lo ve mientras salta: despega, viaja y cae justo sobre la marca. Devuelve { x, y, alto } en puntos, o null. */
+export function enElAire(e, tiempo) {
+  if (e.carga?.que !== 'salto') return null;
+  const t = Math.min(1, (tiempo - e.carga.desde) / (e.carga.hasta - e.carga.desde));
+  const f = Math.max(0, (t - 0.25) / 0.75);
+  return { x: medio(e.x + (e.carga.x - e.x) * f), y: medio(e.y + (e.carga.y - e.y) * f), alto: Math.sin(f * Math.PI) * 130 };
+}
+
+/** Cuánta luz queda en cada casilla recorrida: de 1, recién pasó, a 0, se apagó. */
+export function brilloDeHuella({ huella, tiempo }, i) {
+  return Math.max(0, Math.min(1, (1 - (tiempo - huella[i]) / CUEVA.dura) * 1.5));
+}

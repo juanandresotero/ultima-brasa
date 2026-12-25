@@ -2,6 +2,7 @@ import { CONSTRUCCIONES } from '../datos.js';
 import { objetivo } from '../reglas/misiones.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { biomaEn } from '../reglas/mundo.js';
+import { iluminada } from '../reglas/luz.js';
 import { BIOMA_COLOR, CASILLA } from './base.js';
 
 const REFRESCO = 0.3; // segundos
@@ -30,7 +31,7 @@ export class Minimapa {
     this.version = -1;
     this.colores = Array.from({ length: estado.lado ** 2 }, (_, i) => {
       if (estado.terreno[i] === 2) return [43, 100, 112];
-      if (estado.terreno[i] === 1) return [120, 128, 134];
+      if (estado.terreno[i] === 1) return estado.huella ? [34, 52, 46] : [120, 128, 134];
       return BIOMA_COLOR[biomaEn(estado, i % estado.lado, Math.floor(i / estado.lado))].map((c) => c * 1.25);
     });
   }
@@ -53,6 +54,11 @@ export class Minimapa {
     }
     for (const m of estado.meteoritos) punto(m.x, m.y, 2.2, '#c58bff');
     for (const b of estado.bolsas) punto(b.x, b.y, 2.4, '#e8b64a');
+    if (estado.cueva && !estado.cueva.vencida) punto(estado.cueva.x, estado.cueva.y, 3.2, '#9a5cff');
+    if (estado.huella) {
+      punto(estado.entrada.x, estado.entrada.y, 1.8, '#e8f2ff');
+      for (const c of estado.cofres) if (!c.abierto && iluminada(estado, c.x, c.y)) punto(c.x, c.y, 1.6, '#7df0ff');
+    }
     if (estado.portal) punto(estado.portal.x, estado.portal.y, 3, '#c58bff');
     const alas = alasSueltas(estado);
     if (alas) punto(alas.x, alas.y, 3 + Math.sin(performance.now() / 200) * 1.2, '#ffe27a');
@@ -67,7 +73,7 @@ export class Minimapa {
       punto(h.x, h.y, 3, '#0b0f0d');
       punto(h.x, h.y, 2, '#ffffff');
     }
-    for (const e of estado.enemigos) punto(e.x, e.y, e.tipo === 'ella' ? 4 : e.tipo === 'jefe' ? 2.6 : 1.5, '#ff5a45');
+    for (const e of estado.enemigos) if (!estado.huella || iluminada(estado, Math.round(e.x), Math.round(e.y))) punto(e.x, e.y, e.tipo === 'ella' ? 4 : e.tipo === 'jefe' || e.tipo === 'dragon' ? 2.6 : 1.5, '#ff5a45');
     c.strokeStyle = 'rgba(255,226,161,.8)';
     c.lineWidth = 0.8;
     c.strokeRect(vista.x / CASILLA, vista.y / CASILLA, vista.width / CASILLA, vista.height / CASILLA);

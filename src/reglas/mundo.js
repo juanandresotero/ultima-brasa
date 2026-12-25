@@ -32,6 +32,7 @@ export const nivelEn = (estado, x, y) =>
   1 + Math.max(0, lejania(estado, x, y) - X.peligro.desde) / (X.peligro.casillasPorNivel * estado.escala);
 
 export function biomaEn(estado, x, y) {
+  if (estado.huella) return 'bosque'; // la cueva
   const { nucleo, giro, ondas } = estado;
   if (lejania(estado, x, y) < 13 + ondas[y * estado.lado + x] * 4) return 'pradera';
   const angulo = Math.atan2(y - nucleo.y, x - nucleo.x) + giro + (ondas[y * estado.lado + x] - 0.5) * 0.9;

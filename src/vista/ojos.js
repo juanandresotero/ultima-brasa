@@ -285,7 +285,7 @@ export class Ojos extends Phaser.Scene {
     if (obra) this.fantasma.setPosition(obra.x, 0.51, obra.y).setTint(obra.valida ? 0x7ccb6b : 0xff6b57);
     const meta = objetivo(estado);
     const lejos = meta && Math.hypot(meta.x - x, meta.y - z);
-    this.guia.setVisible(Boolean(meta) && lejos > 6 && !(estado.mision === 8 && lejos < 20));
+    this.guia.setVisible(Boolean(meta) && lejos > 6 && !(estado.mision === 10 && lejos < 20));
     if (meta) this.guia.setPosition(meta.x, 20, meta.y);
     this.efectos = this.efectos.filter((e) => {
       e.edad += segundos;

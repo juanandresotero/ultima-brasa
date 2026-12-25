@@ -25,49 +25,55 @@ export function crearProgreso(bonos, { compartido = false, costoNivel = EXPERIEN
   return { bonos, compartido, costoNivel, curva, costoMejora, nivel: 1, puntos: 0, habilidades: [], pendientes: [], mejoras: { fuerza: 0, defensa: 0, vida: 0, escudo: 0 } };
 }
 
+/** Lo que necesita cualquier mapa para que corran las reglas, sin nada adentro. */
+export const crearMapaVacio = (lado) => ({
+  lado,
+  tiempo: 0,
+  sobrante: 0,
+  fase: 'expansion',
+  noche: 1,
+  suelo: [], // charcos de brea y minas enterradas
+  yacimientos: [],
+  meteoritos: [],
+  construcciones: [],
+  casillas: new Array(lado ** 2).fill(null),
+  terreno: new Uint8Array(lado ** 2), // 0 libre, 1 monte, 2 agua
+  luz: new Uint8Array(lado ** 2),
+  luzBase: new Uint8Array(lado ** 2), // la de las construcciones, sin la del héroe
+  bolsas: [], // equipo que el héroe dejó al caer
+  versionLuz: 0,
+  versionMapa: 0,
+  enemigos: [],
+  porAparecer: [],
+  bordes: [],
+  proximoId: 1,
+  bajas: 0,
+});
+
 /** modo: 'oleadas', 'asedio' (oleadas sin fin) o 'expansion'. */
 export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'normal', tamanio = 'chico', equipo = EQUIPO_BASE } = {}) {
   const expansion = modo === 'expansion';
   const lado = expansion ? MUNDOS[tamanio].lado : MAPA.lado;
   const centro = lado / 2;
   const estado = {
+    ...crearMapaVacio(lado),
     semilla,
-    reglas: 4, // versión de las reglas con la que se creó
+    reglas: 5, // versión de las reglas con la que se creó
     modo,
     dificultad,
     tamanio,
     equipo: [...equipo],
-    lado,
     rng: semilla | 0,
-    tiempo: 0,
-    sobrante: 0,
     fase: expansion ? 'expansion' : 'dia',
-    noche: 1,
     restante: RITMO.primerDia,
     inicioNoche: 0,
     recursos: { ...(expansion ? EXPANSION.recursos : RECURSOS_INICIALES) },
     bonos: crearBonos(),
     arbol: {}, // nodo -> rango
     mutaciones: {}, // tipo de torre -> cuántas mutaciones tiene (se compran en la tienda)
-    suelo: [], // charcos de brea y minas enterradas
-    yacimientos: [],
-    meteoritos: [],
-    construcciones: [],
-    casillas: new Array(lado ** 2).fill(null),
-    terreno: new Uint8Array(lado ** 2), // 0 libre, 1 monte, 2 agua
-    luz: new Uint8Array(lado ** 2),
-    luzBase: new Uint8Array(lado ** 2), // la de las construcciones, sin la del héroe
     heroe: null,
     mascota: null,
-    bolsas: [], // equipo que el héroe dejó al caer
-    versionLuz: 0,
-    versionMapa: 0,
     progresos: {}, // los que comparten todas las construcciones de un tipo
-    enemigos: [],
-    porAparecer: [],
-    bordes: [],
-    proximoId: 1,
-    bajas: 0,
   };
   estado.nucleo = agregarConstruccion(estado, 'nucleo', centro, centro);
   if (expansion) {

@@ -5,6 +5,7 @@ import { radioLuz } from '../reglas/luz.js';
 import { objetivo } from '../reglas/misiones.js';
 import { barra, COLOR, figura, hacia, medio, poligono, T } from './base.js';
 import { CRIATURAS } from './criaturas.js';
+import { dibujarBoca, dibujarCueva, dibujarSalida, efectoAliento, enElAire } from './cueva.js';
 import { animarConstruccion, animarYacimiento } from './dibujos.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { dibujarAlas, dibujarBolsa, dibujarHeroe, dibujarMascota } from './heroe.js';
@@ -51,6 +52,11 @@ export function dibujar(capas, estado, v) {
   dibujarLuces(luces, estado, visibles, v);
   oscuridad.dibujar(frente, v);
   for (const m of estado.meteoritos) if (ver(m.x, m.y)) dibujarMeteorito(frente, m, reloj);
+  if (estado.cueva && ver(estado.cueva.x, estado.cueva.y)) dibujarBoca(frente, estado.cueva, reloj);
+  if (estado.huella) {
+    if (ver(estado.entrada.x, estado.entrada.y)) dibujarSalida(obras, estado.entrada, reloj);
+    dibujarCueva(frente, estado, v);
+  }
   criaturas.empezar();
   for (const e of estado.enemigos) if (ver(e.x, e.y)) dibujarEnemigo(criaturas, frente, estado, e, v);
   if (estado.piedra && !estado.piedra.rota) dibujarPiedra(frente, estado.piedra, reloj);
@@ -102,6 +108,7 @@ function dibujarLuces(grupo, estado, visibles, { oscuridad, reloj }) {
 }
 
 function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos }) {
+  if (e.tipo === 'dragon') return dibujarDragon(criaturas, frente, estado, e, { mezcla, reloj, efectos });
   const { r, ojos, mirada, pintar } = CRIATURAS[e.tipo];
   const x = medio(e.antesX + (e.x - e.antesX) * mezcla);
   const y = medio(e.antesY + (e.y - e.antesY) * mezcla);
@@ -123,6 +130,21 @@ function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos }
   }
   if (e.veneno) frente.fillStyle(0xe2579f).fillCircle(x + r, y - r, 3);
   if (e.vida < e.vidaMax) barra(frente, x, alto - 4, r * 1.6 + 6, e.vida / e.vidaMax, COLOR.mal);
+}
+
+function dibujarDragon(criaturas, frente, estado, e, { mezcla, reloj, efectos }) {
+  const { tam, ojos, mirada, pintar } = CRIATURAS.dragon;
+  const aire = enElAire(e, estado.tiempo);
+  const x = aire?.x ?? medio(e.antesX + (e.x - e.antesX) * mezcla);
+  const y = aire?.y ?? medio(e.antesY + (e.y - e.antesY) * mezcla);
+  const pose = e.dormida ? 'duerme' : e.carga ? 'carga' : 'paso';
+  const lado = efectos.mirarA(e.id, e.dormida ? 1 : estado.heroe.x - e.x);
+  const f = Math.floor(reloj * (e.dormida ? 1 : 6)) % (e.dormida ? 2 : 4);
+  const alto = aire?.alto ?? 0;
+  criaturas.criatura(`c-dragon-${pose}-${f}`, (c) => pintar(c, f, pose), x, y - alto, lado, tam);
+  if (e.dormida) return;
+  dibujarOjos(frente, x + mirada[0] * lado * tam, y - alto + mirada[1] * tam, 4, ojos);
+  barra(frente, x, y - alto - 112, 110, e.vida / e.vidaMax, COLOR.mal);
 }
 
 /** Charcos de brea y minas enterradas. */
@@ -305,6 +327,17 @@ const EFECTOS = {
   ellaMira(g, d, t) {
     g.lineStyle(16 * (1 - t) + 1, COLOR.claro, 1 - t).lineBetween(medio(d.x), medio(d.y) - 50, medio(d.ax), medio(d.ay));
   },
+  cueva: anillo(0x9a5cff, 8),
+  entraCueva: anillo(0xcfe4ff, 3),
+  saleCueva: anillo(0xcfe4ff, 3),
+  faltanChispas: anillo(0x7fa8ff, 4),
+  cofreMagico: anillo(0x7df0ff, 3),
+  dragonDespierta: anillo(COLOR.mal, 9),
+  dragonAliento: efectoAliento,
+  dragonCae: anillo(0xff5a2a, 3.2),
+  dragonLlama: anillo(0xc58bff, 5),
+  dragonVencido: anillo(COLOR.brasa, 10),
+  chispas: anillo(COLOR.claro, 9),
   pideMascota: anillo(COLOR.brasa, 6),
   mascotaLibre: anillo(COLOR.brasa, 3),
   animo: anillo(COLOR.brasa, 2.2),

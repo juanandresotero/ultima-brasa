@@ -99,6 +99,7 @@ export function brasasDe(eventos, estado) {
     else if (e.tipo === 'hallazgo') n += BRASAS.hallazgo;
     else if (e.tipo === 'muerte' && e.que === 'jefe') n += BRASAS.jefe;
     else if (e.tipo === 'muerte' && e.que === 'ella') n += BRASAS.ella;
+    else if (e.tipo === 'muerte' && e.que === 'dragon') n += BRASAS.dragon;
     else if (e.tipo === 'lagrima') n += BRASAS.lagrima;
     else if (e.tipo === 'dia') n += BRASAS.noche;
     else if (e.tipo === 'fin' && e.fase === 'victoria') n += BRASAS.victoria * (estado.tamanio === 'grande' ? 2 : 1);
