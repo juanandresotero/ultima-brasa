@@ -15,6 +15,8 @@ import { dejarBotin, pasoHeroe } from './heroe.js';
 import { iluminada } from './luz.js';
 import { pasoMascota } from './mascota.js';
 import { pasoMisiones } from './misiones.js';
+import { pasoSalida } from './episodio2.js';
+import { pasoEterna } from './eterna.js';
 import { aparecer, prepararOleada, sortearBordes } from './oleadas.js';
 
 export const terminada = (estado) => estado.fase === 'victoria' || estado.fase === 'derrota';
@@ -64,6 +66,8 @@ function paso(estado, dt, eventos) {
     pasoExpansion(estado, eventos);
     pasoEmboscada(estado, dt, eventos);
     pasoFinal(estado, dt, eventos);
+    pasoSalida(estado, eventos);
+    pasoEterna(estado, dt, eventos);
   } else aparecer(estado);
   pasoEnemigos(estado, dt, eventos);
   if (estado.fase === 'derrota') {

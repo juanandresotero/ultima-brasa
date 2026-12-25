@@ -187,11 +187,15 @@
         <p id="partidas-aviso" role="status"></p>
         <div id="partidas"></div>
         <button class="volver" data-ver="principal">Volver</button>
+        <button class="volver" id="bajar-copia">Guardar una copia en un archivo</button>
+        <button class="volver" id="subir-copia">Cargar una copia</button>
+        <input type="file" id="archivo-copia" accept=".brasa" hidden>
         <button class="volver" id="copiar-diario">Copiar el diario de mis partidas</button>
       </section>
 
       <section data-seccion="nueva" hidden>
         <button class="modo" data-jugar="expansion"><b>Expansión</b><small id="detalle-expansion"></small></button>
+        <button class="modo" id="jugar-episodio2" data-jugar="episodio2" hidden><b>Episodio 2</b><small>El final de la oscuridad. Un solo camino, puertas de sombra y cuevas enormes. Empezás con un héroe curtido.</small></button>
         <button class="modo" data-jugar="oleadas"><b>Oleadas</b><small id="detalle-oleadas"></small></button>
         <button class="modo" data-jugar="asedio"><b>Asedio</b><small id="detalle-asedio"></small></button>
         <div class="opciones"><span>Dificultad</span><div class="grupo" id="op-dificultad"></div></div>
@@ -212,6 +216,8 @@
         <dl>
           <dt>Expansión</dt>
           <dd>Solo podés construir donde hay luz. Los faroles la extienden, pero despiertan a todo lo que vive en esa zona: poné torres antes. Empezás con dos de las torres que llevás, y cada hoguera que encendés desbloquea otras. Seguí las misiones: cada una tiene su símbolo de luz, que se ve en la oscuridad, en el mapa y en el borde de la pantalla. Al encender todas las hogueras, después de romper la piedra oscura, se abre el portal. Si perdés una luz y no volvés, los monstruos retoman la zona.</dd>
+          <dt>Episodio 2</dt>
+          <dd>Al vencer a Ella se abre un portal al final de la oscuridad: un solo camino, que se conquista tramo por tramo. Las puertas de sombra se abren al encender la hoguera de cada tramo. Hay cuevas grandes para el héroe solo, con fogones donde descansar, y a la Oscuridad Eterna solo se la lastima de verdad cuando le llega la luz de tu base.</dd>
           <dt>Héroe</dt>
           <dd>Está atado en la oscuridad, camino a una hoguera: llevá tu luz hasta él y vencé a sus guardias. Después lo movés con WASD. Aprende un poder con cada hoguera que encendés. Su ki es su fuerza y su luz, y en la oscuridad lo pierde. Los enemigos que lo ven lo persiguen: sirve para traerlos a tus torres. Los enemigos que vence él sueltan equipo, cristal y esencia que lo cura. Al encender la segunda hoguera caen unas alas: tomalas antes de la tercera y va a poder volar. Si cae, deja su equipo ahí y vuelve al Núcleo. Al liberarlo te va a pedir que busques a su mascota, que lo sigue sola y le da fuerza cuando va perdiendo.</dd>
           <dt>El portal</dt>

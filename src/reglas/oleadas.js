@@ -1,4 +1,4 @@
-import { DIFICULTADES, ENEMIGOS, EXPANSION, MAPA, OLEADAS, RITMO } from '../datos.js';
+import { DIFICULTADES, ENEMIGOS, EPISODIO2, EXPANSION, MAPA, OLEADAS, RITMO } from '../datos.js';
 import { azar, entero } from './azar.js';
 
 export function sortearBordes(estado) {
@@ -46,7 +46,7 @@ export function aparecer(estado) {
 export function dureza(estado, tipo) {
   const { enemigos, crece, cueva } = DIFICULTADES[estado.dificultad];
   if (estado.huella) return enemigos * cueva;
-  return enemigos * (tipo === 'ella' ? 1 : 1 + crece * avance(estado)); // Ella ya está medida para el final
+  return enemigos * (estado.episodio === 2 ? EPISODIO2.dureza : 1) * (tipo === 'ella' || tipo === 'eterna' ? 1 : 1 + crece * avance(estado)); // las del final ya están medidas
 }
 
 /** Qué parte de las hogueras se encendió alguna vez, de 0 a 1. */

@@ -1,11 +1,12 @@
-import { CONSTRUCCIONES, HEROE, MAPA, PODERES } from '../datos.js';
+import { CONSTRUCCIONES, ENEMIGOS, HEROE, MAPA, PODERES } from '../datos.js';
 import { atributos } from '../reglas/atributos.js';
 import { construccionEn } from '../reglas/estado.js';
 import { radioLuz } from '../reglas/luz.js';
 import { barra, COLOR, figura, hacia, medio, poligono, T } from './base.js';
 import { CRIATURAS, CUADROS } from './criaturas.js';
 import { dibujarCaidos } from './botin.js';
-import { dibujarBoca, dibujarCueva, dibujarSalida, efectoAliento, enElAire } from './cueva.js';
+import { alDescubierto } from '../reglas/eterna.js';
+import { dibujarBoca, dibujarCueva, dibujarPuerta, dibujarSalida, efectoAliento, enElAire, marcarLugares } from './cueva.js';
 import { animarConstruccion, animarYacimiento } from './dibujos.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { dibujarAlas, dibujarBolsa, dibujarHeroe, dibujarMascota } from './heroe.js';
@@ -54,6 +55,7 @@ export function dibujar(capas, estado, v) {
   dibujarLuces(luces, estado, visibles, v);
   oscuridad.dibujar(frente, v);
   for (const m of estado.meteoritos) if (ver(m.x, m.y)) dibujarMeteorito(frente, m, reloj);
+  for (const p of estado.puertas ?? []) if (!p.abierta) dibujarPuerta(frente, p, reloj, ver);
   if (estado.cueva && ver(estado.cueva.x, estado.cueva.y)) dibujarBoca(frente, estado.cueva, reloj);
   if (estado.huella) {
     if (ver(estado.entrada.x, estado.entrada.y)) dibujarSalida(obras, estado.entrada, reloj);
@@ -62,10 +64,12 @@ export function dibujar(capas, estado, v) {
   dibujarCaidos(frente, estado, v);
   criaturas.empezar();
   v.efectos.censar(estado.enemigos);
+  v.multitud = estado.enemigos.length > MULTITUD && estado.enemigos.filter((e) => ver(e.x, e.y)).length > MULTITUD;
   for (const e of estado.enemigos) if (ver(e.x, e.y)) dibujarEnemigo(criaturas, frente, estado, e, v);
   for (const e of v.efectos.lista) if (e.clase === 'muerte' && ver(e.datos.x, e.datos.y)) dibujarCaida(criaturas, frente, e);
   if (estado.piedra && !estado.piedra.rota) dibujarPiedra(frente, estado.piedra, reloj);
   if (estado.portal) dibujarPortal(frente, estado.portal, reloj);
+  if (estado.salida) dibujarPortal(frente, estado.salida, reloj, true);
   for (const l of estado.lagrimas ?? []) if (!l.tomada && ver(l.x, l.y)) dibujarLagrima(frente, l, reloj);
   for (const b of estado.balas ?? []) frente.fillStyle(COLOR.mal, 0.35).fillCircle(medio(b.x), medio(b.y), 13).fillStyle(COLOR.claro).fillCircle(medio(b.x), medio(b.y), 6);
   const alas = alasSueltas(estado);
@@ -113,10 +117,12 @@ function dibujarLuces(grupo, estado, visibles, { oscuridad, reloj }) {
 }
 
 const TAM_ENEMIGO = 1.1;
+const MULTITUD = 60; // con más que estos a la vista, lo chiquito se dibuja más simple
+const ENEMIGO_GRANDE = new Set(['jefe', 'ella', 'raiz', 'eterna']);
 const SEGUNDOS_GOLPE = 1; // cada cuánto pega un enemigo: al pegar, se abalanza
 
-function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos }) {
-  if (e.tipo === 'dragon') return dibujarDragon(criaturas, frente, estado, e, { mezcla, reloj, efectos });
+function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos, multitud }) {
+  if (ENEMIGOS[e.tipo].amo) return dibujarAmo(criaturas, frente, estado, e, { mezcla, reloj, efectos });
   const { r, ojos, mirada, pintar, zancada } = CRIATURAS[e.tipo];
   const [cx, cy] = [e.antesX + (e.x - e.antesX) * mezcla, e.antesY + (e.y - e.antesY) * mezcla];
   const yo = efectos.cuerpo(e, cx, cy);
@@ -128,7 +134,7 @@ function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos }
   const lado = efectos.mirarA(e.id, camina ? cx - yo.x : 0, Math.sign(estado.nucleo.x - e.x) || 1);
   if (e.vida < yo.vida - e.vidaMax * 0.012) yo.golpe = 0;
   Object.assign(yo, { x: cx, y: cy, vida: e.vida });
-  const f = camina ? Math.floor(yo.paso) : 0;
+  const f = ENEMIGOS[e.tipo].velocidad ? (camina ? Math.floor(yo.paso) : 0) : Math.floor(reloj * 5 + e.id) % CUADROS; // lo que no camina, late
   // Gestos: brota del suelo al nacer, se aplasta y se enciende cuando le pegan, respira si está quieto y se abalanza al pegar.
   const nace = Math.min(1, yo.nace / 0.5);
   const dolor = Math.max(0, 1 - yo.golpe / 0.24);
@@ -137,13 +143,13 @@ function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos }
   const helado = e.frenadoHasta > estado.tiempo;
   const gesto = {
     sx: 1 + dolor * 0.16 - respira * 0.6, sy: (1 - dolor * 0.14 + respira) * (0.25 + 0.75 * nace * (2 - nace)),
-    alfa: nace, blanco: yo.golpe < 0.07, tinte: helado ? 0xa9dcff : null, vuelco: lado * ataque * 0.16,
+    alfa: nace, blanco: yo.golpe < 0.07, tinte: helado ? 0xa9dcff : estado.episodio === 2 ? 0xd9a8c8 : null, vuelco: lado * ataque * 0.16,
   };
   const x = medio(cx) + lado * ataque * 8;
   const y = medio(cy);
   const tam = CRIATURAS[e.tipo].tam ?? TAM_ENEMIGO;
   criaturas.criatura(`c-${e.tipo}-${f}`, (c) => pintar(c, f), x, y, lado, tam, gesto);
-  if (nace > 0.6) dibujarOjos(frente, x + mirada[0] * lado * tam, y + mirada[1] * tam * gesto.sy, e.tipo === 'ella' ? (e.cargaHasta ? 8 : 4.5) : e.tipo === 'jefe' ? 3.4 : 1.9, ojos);
+  if (nace > 0.6) dibujarOjos(frente, x + mirada[0] * lado * tam, y + mirada[1] * tam * gesto.sy, e.tipo === 'ella' ? (e.cargaHasta ? 8 : 4.5) : e.tipo === 'jefe' ? 3.4 : 1.9, ojos, 1, multitud && !ENEMIGO_GRANDE.has(e.tipo));
   if (nace < 1) { // la tierra se abre donde sale
     frente.fillStyle(0x0a0710, 0.6 * (1 - nace)).fillEllipse(x, y + 12, r * 2.6, r);
     for (let i = 0; i < 5; i++) { const [px, py] = hacia(x, y + 10, -0.4 - i * 0.6, r * (0.6 + nace * 1.4)); frente.fillStyle(0x3a2c22, 1 - nace).fillCircle(px, py + nace * nace * 14, 2.6); }
@@ -154,7 +160,7 @@ function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos }
     figura(frente, COLOR.mal, [x - 3, alto - 18 + salto], [x + 3, alto - 18 + salto], [x + 1.5, alto - 7 + salto], [x - 1.5, alto - 7 + salto]);
     frente.fillCircle(x, alto - 3 + salto, 2);
   }
-  if (helado) {
+  if (helado && !multitud) {
     frente.lineStyle(2, COLOR.hielo, 0.8).strokeEllipse(x, y + 11, r * 2.2, r * 0.9);
     for (let i = 0; i < 3; i++) { const [px, py] = hacia(x, y + 11, reloj * 1.4 + i * 2.1, r * 1.1); frente.fillStyle(0xe4f9ff, 0.9).fillRect(px - 1.5, py * 0.45 + (y + 11) * 0.55 - 1.5, 3, 3); }
   }
@@ -163,14 +169,18 @@ function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos }
     frente.fillStyle(0x7b2b9c).fillCircle(x, alto - 11, 2.6);
   }
   if (e.veneno) for (let i = 0; i < 3; i++) { const k = (reloj * 0.9 + i / 3) % 1; frente.fillStyle(0xe2579f, 0.9 * (1 - k)).fillCircle(x + Math.sin(i * 2.4 + reloj) * r * 0.7, y - r - k * 16, 2.6 * (1 - k * 0.5)); }
-  if (e.vida < e.vidaMax) barra(frente, x, alto - 4, r * 1.6 + 6, e.vida / e.vidaMax, COLOR.mal);
+  if (e.tipo === 'eterna') {
+    if (e.carga) marcarLugares(frente, e.carga, estado.tiempo);
+    if (!e.dormida && !alDescubierto(estado, e)) for (let i = 0; i < 3; i++) frente.lineStyle(3, 0x7a3cd0, 0.5 - i * 0.13).strokeEllipse(x, y - 60, 150 + i * 26 + Math.sin(reloj * 3 + i) * 8, 190 + i * 24); // el manto que la protege a oscuras
+  }
+  if (e.vida < e.vidaMax) barra(frente, x, alto - 4 - (e.tipo === 'eterna' ? 60 : 0), e.tipo === 'eterna' ? 170 : r * 1.6 + 6, e.vida / e.vidaMax, COLOR.mal);
 }
 
 /** El que cae: un fogonazo, se desploma y se deshace en humo negro con alguna brasa. */
 function dibujarCaida(criaturas, frente, { datos: d, edad, dura }) {
   const t = edad / dura;
   const criatura = CRIATURAS[d.que];
-  if (!criatura || d.que === 'dragon') return;
+  if (!criatura || ENEMIGOS[d.que].amo) return;
   const [x, y] = [medio(d.x), medio(d.y)];
   const cae = Math.min(1, t / 0.55);
   if (cae < 1) criaturas.criatura(`c-${d.que}-${d.f ?? 0}`, (c) => criatura.pintar(c, d.f ?? 0), x, y, d.lado ?? 1, criatura.tam ?? TAM_ENEMIGO, {
@@ -187,8 +197,9 @@ function dibujarCaida(criaturas, frente, { datos: d, edad, dura }) {
   }
 }
 
-function dibujarDragon(criaturas, frente, estado, e, { mezcla, reloj, efectos }) {
-  const { tam, ojos, mirada, pintar } = CRIATURAS.dragon;
+/** El jefe de una cueva. */
+function dibujarAmo(criaturas, frente, estado, e, { mezcla, reloj, efectos }) {
+  const { tam, ojos, mirada, pintar } = CRIATURAS[e.tipo];
   const aire = enElAire(e, estado.tiempo);
   const x = aire?.x ?? medio(e.antesX + (e.x - e.antesX) * mezcla);
   const y = aire?.y ?? medio(e.antesY + (e.y - e.antesY) * mezcla);
@@ -196,10 +207,10 @@ function dibujarDragon(criaturas, frente, estado, e, { mezcla, reloj, efectos })
   const lado = efectos.mirarA(e.id, e.dormida ? 1 : estado.heroe.x - e.x);
   const f = Math.floor(reloj * (e.dormida ? 2 : 12)) % (e.dormida ? 4 : CUADROS);
   const alto = aire?.alto ?? 0;
-  criaturas.criatura(`c-dragon-${pose}-${f}`, (c) => pintar(c, f, pose), x, y - alto, lado, tam);
+  criaturas.criatura(`c-${e.tipo}-${pose}-${f}`, (c) => pintar(c, f, pose), x, y - alto, lado, tam);
   if (e.dormida) return;
   dibujarOjos(frente, x + mirada[0] * lado * tam, y - alto + mirada[1] * tam, 4, ojos);
-  barra(frente, x, y - alto - 112, 110, e.vida / e.vidaMax, COLOR.mal);
+  barra(frente, x, y - alto - 112 - (e.tipo === 'coloso' ? 38 : 0), 110, e.vida / e.vidaMax, COLOR.mal);
 }
 
 /** Charcos de brea y minas enterradas. */
@@ -514,6 +525,13 @@ const EFECTOS = {
   saleCueva: anillo(0xcfe4ff, 3),
   faltanChispas: anillo(0x7fa8ff, 4),
   cofreMagico: anillo(0x7df0ff, 3),
+  puerta: anillo(0xc58bff, 16),
+  fogon: anillo(COLOR.brasa, 6),
+  raices: anillo(0xff4a8a, 6),
+  eternaDespierta: anillo(COLOR.mal, 18),
+  eternaLlama: anillo(0xc58bff, 10),
+  eternaCarga(g, d, t) { tramo(g, [medio(d.x), medio(d.y) - 80], [medio(d.ax), medio(d.ay)], 3, 0x7a3cd0, 0xff8a7a, 1 - t); },
+  lluviaCae(g, d, t, luz) { for (const p of d.puntos) if (d.apagon) { g.fillStyle(0x0a0412, 0.8 * (1 - t)).fillCircle(medio(p.x), medio(p.y), d.radio * T * Math.sqrt(t)); anillo(0xc58bff, d.radio)(g, p, t); } else EFECTOS.explosion(g, { ...p, radio: d.radio }, t, luz); },
   dragonDespierta: anillo(COLOR.mal, 9),
   dragonAliento: efectoAliento,
   dragonCae: anillo(0xff5a2a, 3.2),
@@ -560,15 +578,17 @@ function dibujarPiedra(g, p, reloj) {
 }
 
 /** Dos aros que giran sobre un velo violeta. */
-function dibujarPortal(g, p, reloj) {
+/** `oscuro`: el que lleva al episodio 2, negro y rojo. */
+function dibujarPortal(g, p, reloj, oscuro = false) {
+  const [halo, fondo, centro, aro, filo] = oscuro ? [0xff4a34, 0x050208, 0xff6b4a, 0x8f1f10, 0xffb39a] : [0xc58bff, 0x2a1448, 0xe4d2ff, 0xffb347, 0xffe9bd];
   const [x, y] = [medio(p.x), medio(p.y) - 14];
   g.fillStyle(0x000000, 0.4).fillEllipse(x, y + 40, 60, 16);
-  g.fillStyle(0xc58bff, 0.14 + Math.sin(reloj * 3) * 0.04).fillEllipse(x, y, 92, 112);
-  g.fillStyle(0x2a1448, 0.95).fillEllipse(x, y, 50, 72);
-  g.fillStyle(0xe4d2ff, 0.55).fillEllipse(x, y, 22 + Math.sin(reloj * 2) * 6, 42 + Math.sin(reloj * 2) * 8);
-  g.lineStyle(6, 0xffb347).strokeEllipse(x, y, 56, 80);
-  g.lineStyle(2.5, 0xffe9bd).strokeEllipse(x, y, 56, 80);
-  for (let i = 0; i < 6; i++) { const a = reloj * 0.8 + i * 1.047; poligono(g, 0xffe9bd, x + Math.cos(a) * 28, y + Math.sin(a) * 40, 5, 4, a); }
+  g.fillStyle(halo, 0.14 + Math.sin(reloj * 3) * 0.04).fillEllipse(x, y, 92, 112);
+  g.fillStyle(fondo, 0.95).fillEllipse(x, y, 50, 72);
+  g.fillStyle(centro, oscuro ? 0.3 : 0.55).fillEllipse(x, y, 22 + Math.sin(reloj * 2) * 6, 42 + Math.sin(reloj * 2) * 8);
+  g.lineStyle(6, aro).strokeEllipse(x, y, 56, 80);
+  g.lineStyle(2.5, filo).strokeEllipse(x, y, 56, 80);
+  for (let i = 0; i < 6; i++) { const a = reloj * 0.8 + i * 1.047; poligono(g, filo, x + Math.cos(a) * 28, y + Math.sin(a) * 40, 5, 4, a); }
 }
 
 function dibujarLagrima(g, l, reloj) {

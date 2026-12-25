@@ -58,6 +58,19 @@ export const MONSTRUOS_3D = {
     piezas: [-1, 1].map((l) => [[0.05, 1.26, l * 0.46], (m) => { m.rollo([0, 0, 0], [0.12, -0.38, l * 0.12], 0.13, 0.1, T.noche); m.rollo([0.12, -0.36, l * 0.12], [0.4, -0.52, l * 0.08], 0.095, 0.075, tono(T.noche, 0.85)); m.bola(0.44, -0.54, l * 0.08, 0.1, tono(T.noche, 0.7), 9); for (const k of [-0.07, -0.02, 0.03, 0.08]) curva(m, [[0.48, -0.55, l * 0.08 + k], [0.6, -0.6, l * 0.08 + k * 1.5], [0.64, -0.72, l * 0.08 + k * 1.6]], 0.026, T.crema); }, vaiven(0.22, l > 0 ? 0 : PI)]) },
 };
 
+// Lo que no camina: la raíz y la Oscuridad Eterna.
+MONSTRUOS_3D.raiz = { sombra: 2.6, alto: 2.2, barra: 1.1, ojos: [0.36, 0.62, 0.12, 0.06, 0xff4a8a], anda: () => [0, 0, 0], late: 0.05,
+  cuerpo(m) { m.bola(0, 0.5, 0, 0.42, T.vino, 14, 1.05); for (let i = 0; i < 7; i++) { const a = i * 0.9; const [x, z] = [cos(a), sin(a)]; curva(m, [[x * 0.3, 0, z * 0.3], [x * 0.75, 0.55, z * 0.75], [x * 0.95, 1.15 + (i % 3) * 0.3, z * 0.8], [x * 0.6, 1.7 + (i % 3) * 0.3, z * 0.45]], 0.13, T.noche); curva(m, [[x * 0.35, 0.05, z * 0.35], [x * 0.9, 0.12, z * 0.9], [x * 1.4, 0.02, z * 1.3]], 0.11, T.noche); } },
+  piezas: [] };
+MONSTRUOS_3D.eterna = { sombra: 6, alto: 6.4, barra: 3, ojos: [0.98, 3.35, 0.0001, 0.34, 0xff3020], anda: (f) => [sin(f) * 0.12, sin(f * 0.5) * 0.03, 0],
+  cuerpo(m) {
+    m.tronco(0, 0, 0, 1.9, 0.75, 3.1, '#160c24', 18); for (let i = 0; i < 18; i++) { const a = i * 0.349; m.viga([cos(a) * 1.6, 0.8, sin(a) * 1.6], [cos(a) * 2.3, 0.02, sin(a) * 2.3], 0.42, i % 2 ? '#0e0718' : '#1f1232', 0.02); }
+    m.bola(0, 3.35, 0, 0.98, '#1c1030', 16, 1.1); m.tronco(0.72, 3.02, 0, 0.0001, 0.0001, 0.001, '#000000', 5); m.bola(0.62, 3.35, 0, 0.52, '#efe0cc', 14, 0.8);
+    for (const l of [-1, 1]) for (const [k, h] of [[0.35, 2.2], [0.75, 1.6], [0.95, 1]]) curva(m, [[0, 4 + (1 - k) * 0.2, l * k * 0.7], [-0.1, 4.5, l * k * 1.5], [0.1, 4 + h * 0.8, l * k * 1.9], [0.4, 4 + h, l * k * 1.6]], 0.13, T.crema);
+  },
+  brillo(m) { for (const [a, y, r] of [[0.5, 1.2, 1.45], [-0.7, 1.9, 1.2], [0.2, 0.7, 1.72], [-0.25, 1.5, 1.36], [0.9, 2.2, 1.06]]) m.bola(cos(a) * r, y, sin(a) * r, 0.1, '#ff5a40', 8, 0.55); },
+  piezas: [-1, 1].flatMap((l) => [0, 1, 2].map((i) => [[0.2, 2.6 - i * 0.7, l * (0.9 + i * 0.25)], (m) => curva(m, [[0, 0, 0], [0.5, 0.5 - i * 0.2, l * 0.9], [1.3, 0.1, l * 1.3], [1.9, -0.9, l * 0.9]], 0.2, '#1c1030'), vaiven(0.18, i * 1.3 + (l > 0 ? 0 : 2))])) };
+
 /** El zorro de fuego, con su pelaje. */
 export const zorro3D = (pelaje) => {
   const { pelo, llama } = PELAJES[pelaje] ?? { pelo: 'naranja', llama: 'fuego' };

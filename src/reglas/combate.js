@@ -59,6 +59,7 @@ export function daniarEnemigo(estado, e, cantidad, eventos, { fuente, ignoraBlin
   if (e.vida <= 0 || e.dormida) return;
   if (propia && fuente) cantidad *= desdeTorres; // a Ella la vence el héroe: las torres apenas ayudan
   cantidad *= propia || iluminada(estado, Math.round(e.x), Math.round(e.y)) ? 1 + bono(estado, 'claridad') : EXPANSION.oscuridad.danioRecibido;
+  if (e.tipo === 'eterna' && !estado.luzBase[Math.round(e.y) * estado.lado + Math.round(e.x)]) cantidad *= ENEMIGOS.eterna.aOscuras;
   if (jefe) cantidad *= 1 + bono(estado, 'cazajefes');
   const blindaje = ignoraBlindaje ? 0 : ENEMIGOS[e.tipo].blindaje ?? 0;
   let danio = Math.max(Math.min(1, cantidad), cantidad - blindaje);

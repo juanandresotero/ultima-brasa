@@ -1,15 +1,15 @@
 // La cueva: un mapa aparte y corto al que entra solo el héroe. Tiene su propio estado, con el mismo héroe adentro;
 // mientras tanto el mundo de afuera espera. Sin las chispas del dragón, la última hoguera no enciende.
-import { CUEVA as C, ENEMIGOS } from '../datos.js';
+import { CUEVA as C, CUEVAS, ENEMIGOS } from '../datos.js';
 import { atributos } from './atributos.js';
 import { azar, entero } from './azar.js';
 import { bloqueada, crearMapaVacio, distancia, indice } from './estado.js';
+import { lluviaSobre } from './eterna.js';
 import { alLado } from './final.js';
-import { crearMagica, daniarHeroe, darMagica, dejarCaer, vivo } from './heroe.js';
+import { atributosHeroe, crearMagica, daniarHeroe, darMagica, dejarCaer, vivo } from './heroe.js';
 import { iluminar } from './luz.js';
 import { crearEnemigo } from './oleadas.js';
 
-const D = ENEMIGOS.dragon;
 const TIPOS = ['comun', 'comun', 'rapido', 'rapido', 'comun', 'blindado', 'rapido', 'explosivo'];
 
 /** El mapa donde está pasando la partida ahora: la cueva si el héroe está adentro, o el mundo. */
@@ -19,11 +19,17 @@ export const activo = (mundo) => (mundo.cueva?.adentro ? mundo.cueva.mapa : mund
 export const sinEncender = (estado) => estado.hogueras.filter((h) => !h.encendida && h.encendidaEn === undefined);
 /** ¿A esa hoguera le faltan las chispas del dragón? Solo a la última, y solo si hay héroe para ir a buscarlas. */
 export const faltanChispas = (estado, h) =>
-  Boolean(estado.heroe) && !estado.cueva?.vencida && h.encendidaEn === undefined && sinEncender(estado).length === 1;
+  (estado.episodio === 2 ? Boolean(leFalta(estado, h)) : Boolean(estado.heroe) && !estado.cueva?.vencida && h.encendidaEn === undefined && sinEncender(estado).length === 1);
+/** En el episodio 2, por qué no enciende: 'cueva', 'raices' o null. */
+export const leFalta = (estado, h) => {
+  if (h.encendidaEn !== undefined || !h.pide) return null;
+  const k = estado.hogueras.indexOf(h);
+  return estado.mision >= 2 * k + 1 ? null : h.pide;
+};
 
-export function abrirCueva(estado, lugar, eventos) {
-  estado.cueva = { ...lugar, adentro: false, lista: true, vencida: false, mapa: null };
-  eventos.push({ tipo: 'cueva', ...lugar });
+export function abrirCueva(estado, lugar, eventos, cual = 'dragon') {
+  estado.cueva = { ...lugar, cual, adentro: false, lista: true, vencida: false, mapa: null };
+  eventos.push({ tipo: 'cueva', ...lugar, cual });
 }
 
 /** Afuera: entra al acercarse. Al salir tiene que alejarse un poco antes de poder volver a entrar. */
@@ -36,10 +42,13 @@ export function pasoEntrada(mundo, eventos) {
   if (!cueva.lista || d > C.toca) return;
   cueva.mapa ??= crearCueva(mundo);
   cueva.adentro = true;
-  mudar(h, mundo.mascota, cueva.mapa, cueva.mapa.entrada);
+  cueva.conOjos = Boolean(h.primera); // adentro se juega desde arriba; al salir vuelve a como estaba
+  h.primera = false;
+  const { mapa } = cueva;
+  mudar(h, mundo.mascota, mapa, mapa.descanso ?? mapa.entrada);
   cueva.mapa.seAlejo = false;
   iluminar(cueva.mapa);
-  eventos.push({ tipo: 'entraCueva', x: h.x, y: h.y });
+  eventos.push({ tipo: 'entraCueva', x: h.x, y: h.y, cual: cueva.cual ?? 'dragon', sigue: Boolean(mapa.descanso) });
 }
 
 /** Cada mapa tiene su reloj: al cambiar de uno a otro, las esperas del héroe arrancan de cero. */
@@ -61,7 +70,7 @@ function salir(mundo, eventos) {
   mapa.bolsas = [];
   for (const e of mapa.enemigos) {
     e.sigue = false;
-    if (e.tipo === 'dragon') {
+    if (ENEMIGOS[e.tipo].amo) {
       // Cada caída le deja al dragón la mitad de lo que le sacó: nadie queda trabado para siempre.
       if (cayo) e.tope = (e.vida + (e.tope ?? e.vidaMax)) / 2;
       Object.assign(e, mapa.guarida, { antesX: mapa.guarida.x, antesY: mapa.guarida.y, dormida: true, carga: null });
@@ -69,11 +78,12 @@ function salir(mundo, eventos) {
   }
   Object.assign(cueva, { adentro: false, lista: false, vencida: mapa.chispas?.tomadas ?? false });
   mudar(h, mundo.mascota, mundo, boca);
+  h.primera = Boolean(cueva.conOjos);
   if (cayo) h.muertoHasta = mundo.tiempo + C.revive;
   if (cueva.vencida) for (const c of mapa.caidos) dejarCaer(mundo, c.pieza, boca, eventos); // lo que no juntó sale con él
   if (cueva.vencida) cueva.mapa = null; // no se vuelve: así la partida guardada pesa menos
   iluminar(mundo);
-  eventos.push({ tipo: 'saleCueva', ...boca, cayo, vencida: cueva.vencida });
+  eventos.push({ tipo: 'saleCueva', ...boca, cayo, vencida: cueva.vencida, descanso: Boolean(mapa.descanso) });
 }
 
 /** Lo que pasa adentro, además del héroe y los monstruos, que se mueven con las reglas de siempre. */
@@ -95,17 +105,29 @@ export function pasoCueva(mundo, dt, eventos) {
     c.abierto = true;
     eventos.push({ tipo: 'cofreMagico', x: c.x, y: c.y, texto: darMagica(mapa) });
   }
-  const dragon = mapa.enemigos.find((e) => e.tipo === 'dragon' && e.vida > 0);
-  if (dragon) pasoDragon(mapa, dragon, h, dt, eventos);
+  for (const f of mapa.fogones ?? []) {
+    if (f.prendido || distancia(f, h) > C.toca) continue;
+    f.prendido = true;
+    mapa.descanso = { x: f.x, y: f.y };
+    const a = atributosHeroe(h);
+    Object.assign(h, { vida: a.vidaMax, ki: a.kiMax });
+    eventos.push({ tipo: 'fogon', x: f.x, y: f.y });
+  }
+  const jefe = amoDe(mapa);
+  if (jefe?.vida > 0) pasoAmo(mapa, jefe, h, dt, eventos);
   else if (!chispas) {
     mapa.chispas = { ...mapa.guarida, tomadas: false };
     // A los costados de las chispas, para que se vean.
     for (let i = 0; i < C.magicasDelDragon; i++) dejarCaer(mapa, crearMagica(mapa), { x: mapa.guarida.x + (i % 2 ? 2 : -2), y: mapa.guarida.y + 1 }, eventos);
-    eventos.push({ tipo: 'dragonVencido', ...mapa.guarida });
+    eventos.push({ tipo: 'dragonVencido', ...mapa.guarida, que: CUEVAS[mapa.cual ?? 'dragon'].jefe });
   } else if (!chispas.tomadas && distancia(h, chispas) < C.toca) {
     chispas.tomadas = true;
     mapa.saleEn = mapa.tiempo + C.despedida;
-    eventos.push({ tipo: 'chispas', x: chispas.x, y: chispas.y });
+    eventos.push({ tipo: 'chispas', x: chispas.x, y: chispas.y, cual: mapa.cual ?? 'dragon' });
+    if (mapa.cual === 'raices' && !h.alas) { // quien llegó sin alas las encuentra acá
+      h.alas = true;
+      eventos.push({ tipo: 'alasTomadas', x: h.x, y: h.y });
+    }
   }
   if (mapa.saleEn) return mapa.tiempo >= mapa.saleEn ? salir(mundo, eventos) : undefined;
   if (distancia(h, entrada) > C.alejarse) mapa.seAlejo = true;
@@ -113,17 +135,21 @@ export function pasoCueva(mundo, dt, eventos) {
 }
 
 /** Lo que hay que buscar adentro: el dragón y, vencido, las chispas que deja. */
-export const metaDeCueva = (mapa) => (mapa.chispas ? (mapa.chispas.tomadas ? null : mapa.chispas) : mapa.enemigos.find((e) => e.tipo === 'dragon') ?? null);
+export const metaDeCueva = (mapa) => (mapa.chispas ? (mapa.chispas.tomadas ? null : mapa.chispas) : amoDe(mapa) ?? null);
+/** El jefe de la cueva, dormido o despierto. */
+export const amoDe = (mapa) => mapa.enemigos.find((e) => ENEMIGOS[e.tipo].amo);
 
-// --- El dragón ---
+// --- El jefe ---
 
 export const dentroDelAliento = (e, { x, y }, angulo) => {
   const a = Math.atan2(y - e.y, x - e.x) - angulo;
-  return distancia(e, { x, y }) <= D.aliento.radio && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) <= D.aliento.angulo;
+  const { aliento } = ENEMIGOS[e.tipo];
+  return distancia(e, { x, y }) <= aliento.radio && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) <= aliento.angulo;
 };
 
 /** Avisa cada golpe fuerte antes de darlo: mirando el piso, se esquiva todo menos el mordisco. */
-function pasoDragon(mapa, e, h, dt, eventos) {
+function pasoAmo(mapa, e, h, dt, eventos) {
+  const D = ENEMIGOS[e.tipo];
   e.antesX = e.x;
   e.antesY = e.y;
   const d = distancia(e, h);
@@ -131,8 +157,8 @@ function pasoDragon(mapa, e, h, dt, eventos) {
   if (e.dormida) {
     e.vida = e.tope ?? e.vidaMax;
     if (d > D.despierta) return;
-    Object.assign(e, { dormida: false, sigue: true, alientoEn: tiempo + 2.5, saltoEn: tiempo + 7, golpeEn: tiempo + 1, llamadas: e.llamadas ?? 0, carga: null });
-    eventos.push({ tipo: 'dragonDespierta', x: e.x, y: e.y });
+    Object.assign(e, { dormida: false, sigue: true, alientoEn: tiempo + 2.5, saltoEn: tiempo + 7, lluviaEn: tiempo + 4, golpeEn: tiempo + 1, llamadas: e.llamadas ?? 0, carga: null });
+    eventos.push({ tipo: 'dragonDespierta', x: e.x, y: e.y, que: e.tipo });
     return;
   }
   if (d > D.pierde) {
@@ -147,11 +173,14 @@ function pasoDragon(mapa, e, h, dt, eventos) {
   const apuro = furioso ? D.furia : 1;
   if (e.carga) {
     if (tiempo < e.carga.hasta) return;
-    const { que, angulo, x, y } = e.carga;
+    const { que, angulo, x, y, puntos, radio } = e.carga;
     e.carga = null;
     if (que === 'aliento') {
       eventos.push({ tipo: 'dragonAliento', x: e.x, y: e.y, angulo, radio: D.aliento.radio, abre: D.aliento.angulo });
       if (dentroDelAliento(e, h, angulo)) daniarHeroe(mapa, D.aliento.danio * e.fuerza, eventos, null, e);
+    } else if (que === 'lluvia') {
+      eventos.push({ tipo: 'lluviaCae', x: puntos[0].x, y: puntos[0].y, puntos, radio, que: e.tipo });
+      if (puntos.some((p) => distancia(p, h) <= radio)) daniarHeroe(mapa, D.lluvia.danio * e.fuerza, eventos, null, e);
     } else {
       Object.assign(e, { x, y });
       eventos.push({ tipo: 'dragonCae', x, y, radio: D.salto.radio });
@@ -165,13 +194,17 @@ function pasoDragon(mapa, e, h, dt, eventos) {
       const lugar = lugarCerca(mapa, e, 4);
       crearEnemigo(mapa, i % 2 ? 'rapido' : 'comun', lugar.x, lugar.y, mapa.nivel).sigue = true;
     }
-    eventos.push({ tipo: 'dragonLlama', x: e.x, y: e.y });
+    eventos.push({ tipo: 'dragonLlama', x: e.x, y: e.y, que: e.tipo });
   }
-  if (tiempo >= e.saltoEn) {
+  if (D.lluvia && tiempo >= (e.lluviaEn ?? 0)) {
+    e.lluviaEn = tiempo + D.lluvia.cada * apuro;
+    e.carga = { que: 'lluvia', hasta: tiempo + D.lluvia.aviso, desde: tiempo, radio: D.lluvia.radio, puntos: lluviaSobre(mapa, h, D.lluvia.cuantos) };
+    eventos.push({ tipo: 'dragonCarga', x: e.x, y: e.y });
+  } else if (tiempo >= e.saltoEn) {
     e.saltoEn = tiempo + D.salto.cada * apuro;
     e.carga = { que: 'salto', hasta: tiempo + D.salto.aviso, desde: tiempo, x: Math.round(h.x), y: Math.round(h.y) };
     eventos.push({ tipo: 'dragonSalta', x: e.x, y: e.y });
-  } else if (tiempo >= e.alientoEn) {
+  } else if (D.aliento && tiempo >= e.alientoEn) {
     e.alientoEn = tiempo + D.aliento.cada * apuro;
     e.carga = { que: 'aliento', hasta: tiempo + D.aliento.aviso, desde: tiempo, angulo: Math.atan2(h.y - e.y, h.x - e.x) };
     eventos.push({ tipo: 'dragonCarga', x: e.x, y: e.y });
@@ -198,21 +231,23 @@ function lugarCerca(mapa, { x, y }, radio) {
 }
 
 function crearCueva(mundo) {
-  const { lado } = C;
+  const cual = mundo.cueva.cual ?? 'dragon';
+  const Q = CUEVAS[cual];
+  const { lado } = Q;
   const { heroe } = mundo;
   const mapa = {
-    ...crearMapaVacio(lado),
-    semilla: mundo.semilla, rng: (mundo.semilla ^ 0x5bd1e995) | 0, modo: 'expansion', dificultad: mundo.dificultad, tamanio: mundo.tamanio, equipo: [],
+    ...crearMapaVacio(lado), cual, episodio: mundo.episodio,
+    semilla: mundo.semilla, rng: (mundo.semilla ^ 0x5bd1e995) + Object.keys(CUEVAS).indexOf(cual) * 7919 | 0, modo: 'expansion', dificultad: mundo.dificultad, tamanio: mundo.tamanio, equipo: [],
     // Lo mismo que afuera, no una copia: lo que gane el héroe adentro es suyo.
     heroe, mascota: mundo.mascota, recursos: mundo.recursos, bonos: mundo.bonos, arbol: mundo.arbol, progresos: mundo.progresos, mutaciones: mundo.mutaciones,
     mision: mundo.mision, piedra: { rota: true, vengada: true }, apagadasAfuera: sinEncender(mundo).length,
     huella: new Float32Array(lado * lado).fill(-Infinity), // cuándo pasó el héroe por última vez cerca de cada casilla
-    nivel: 1 + heroe.nivel / C.nivelesPorNivel, cofres: [], chispas: null, magicas: [], proximaLuz: 0,
+    nivel: 1 + heroe.nivel / C.nivelesPorNivel, cofres: [], fogones: [], chispas: null, magicas: [], proximaLuz: 0,
     hogueras: [], nidos: [], hallazgos: [],
   };
   const espejo = azar(mapa) < 0.5 ? (x) => x : (x) => lado - 1 - x;
   const punto = ([x, y]) => ({ x: Math.min(lado - 6, Math.max(5, espejo(x) + entero(mapa, -2, 2))), y: y + entero(mapa, -1, 1) });
-  const camino = C.camino.map(punto);
+  const camino = Q.camino.map(punto);
   mapa.entrada = camino[0];
   mapa.guarida = camino.at(-1);
   mapa.nucleo = { ...mundo.nucleo, ...mapa.entrada, vida: atributos(mundo.nucleo).vidaMax };
@@ -229,20 +264,21 @@ function crearCueva(mundo) {
   };
   for (let i = 1; i < camino.length; i++) senda(camino[i - 1], camino[i], 2.2);
   for (const p of camino.slice(1, -1)) limpiar(p, 4.2);
-  for (const [i, de] of C.cofres) {
+  for (const [i, de] of Q.cofres) {
     const cofre = punto(de);
     senda(camino[i], cofre, 1.2);
     limpiar(cofre, 2.4);
     mapa.cofres.push({ ...cofre, abierto: false });
   }
+  for (const i of Q.fogones) mapa.fogones.push({ ...camino[i], prendido: false });
   // Árboles sueltos en el camino, sin tapar el paso: nunca dos juntos ni cerca de lo importante.
-  const importante = [mapa.entrada, mapa.guarida, ...mapa.cofres];
-  for (let i = 0; i < C.arbolesSueltos; i++) {
+  const importante = [mapa.entrada, mapa.guarida, ...mapa.cofres, ...mapa.fogones];
+  for (let i = 0; i < Q.arboles; i++) {
     const [x, y] = [entero(mapa, 3, lado - 4), entero(mapa, 3, lado - 4)];
     const solo = [-1, 0, 1].every((dy) => [-1, 0, 1].every((dx) => !bloqueada(mapa, x + dx, y + dy)));
     if (solo && importante.every((p) => distancia(p, { x, y }) > 3)) mapa.terreno[indice(mapa, x, y)] = 1;
   }
-  limpiar(mapa.guarida, C.radioGuarida);
+  limpiar(mapa.guarida, Q.radioGuarida);
 
   const poner = (centro, cuantos, radio, tipos = TIPOS) => {
     for (let i = 0; i < cuantos; i++) {
@@ -252,12 +288,12 @@ function crearCueva(mundo) {
   };
   for (let i = 1; i < camino.length; i++) {
     const [a, b] = [camino[i - 1], camino[i]];
-    poner({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, C.manada, 4);
-    if (i < camino.length - 1) poner(b, C.manada + 1, 4);
+    poner({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, Q.manada, 4);
+    if (i < camino.length - 1 && !Q.fogones.includes(i)) poner(b, Q.manada + 1, 4); // alrededor de un fogón se puede respirar
   }
   for (const c of mapa.cofres) poner(c, 3, 2, ['blindado', 'comun']);
-  const dragon = crearEnemigo(mapa, 'dragon', mapa.guarida.x, mapa.guarida.y, mapa.nivel);
+  const dragon = crearEnemigo(mapa, Q.jefe, mapa.guarida.x, mapa.guarida.y, mapa.nivel);
   dragon.dormida = true;
-  mapa.enemigos = mapa.enemigos.filter((e) => e === dragon || (distancia(e, mapa.entrada) > 7 && distancia(e, dragon) > D.despierta + 1));
+  mapa.enemigos = mapa.enemigos.filter((e) => e === dragon || (distancia(e, mapa.entrada) > 7 && distancia(e, dragon) > ENEMIGOS[Q.jefe].despierta + 1));
   return mapa;
 }

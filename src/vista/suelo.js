@@ -6,12 +6,19 @@ const PX = 6; // puntos por casilla del tinte
 const RELIEVE = 4; // puntos por casilla del relieve
 const MONTES = 6;
 const ARBOLES = 5;
+const CUMBRES = 5;
 const LOSAS = 4;
+const ROCA = { pradera: 0xeef4e6, bosque: 0xe6d6c2, montania: 0xffffff, pantano: 0xc8dcd2, abismo: 0xb8a2cc };
+/** Dónde vale la pena dibujar monte: no en las puntas del mundo redondo ni lejos del camino del episodio 2. */
+const tieneMonte = ({ recorrido, lado }, x, y) => (recorrido ? recorrido[y * lado + x] >= 0 : Math.hypot(x - lado / 2, y - lado / 2) < lado / 2);
+/** La roca toma el tono de su región, más clara o más oscura por zonas. */
+const tonoRoca = (estado, x, y) => { const c = ROCA[estado.modo === 'expansion' ? biomaEn(estado, x, y) : 'montania']; const f = 0.74 + ruido(x / 6, y / 6, 55) * 0.34; return [16, 8, 0].reduce((s, b) => s | (Math.min(255, Math.round(((c >> b) & 255) * f)) << b), 0); };
 // En las zonas tupidas crece lo verde; en las peladas quedan piedras y huesos.
 const ADORNOS = {
   pradera: { verde: ['pastizal', 'flor', 'mata', 'pastizal', 'florOro', 'helecho'], seco: ['piedrita', 'mata', 'pastizal'] },
   bosque: { verde: ['helecho', 'arbolMuerto', 'tronco', 'helecho', 'hongo'], seco: ['tocon', 'hueso', 'arbolMuerto', 'tronco'] },
   montania: { verde: ['pastizal', 'mata', 'piedrita'], seco: ['roca', 'piedrita', 'hueso', 'roca'] },
+  abismo: { verde: ['arbolMuerto', 'hongo', 'hueso'], seco: ['hueso', 'roca', 'arbolMuerto', 'tocon'] },
   pantano: { verde: ['junco', 'hongo', 'helecho', 'junco'], seco: ['tocon', 'hueso', 'hongo'] },
 };
 const SE_MECE = new Set(['pastizal', 'flor', 'florOro', 'mata', 'helecho', 'junco']);
@@ -66,7 +73,7 @@ export class Suelo {
 
   armar(estado) {
     const { lado } = estado;
-    this.pasto.setSize(lado * T, lado * T);
+    this.pasto.setSize(lado * T, lado * T).setTint(estado.episodio === 2 ? 0xb49ac4 : 0xffffff);
     this.tinte?.destroy();
     this.tinte = null;
     for (const grupo of this.trozos.values()) for (const i of grupo.imagenes) i.destroy();
@@ -81,13 +88,15 @@ export class Suelo {
     this.pintarTinte(estado, expansion, caminos);
     const ocupadas = new Set([...estado.yacimientos, ...(estado.hallazgos ?? []), ...(estado.hogueras ?? []), estado.nucleo].map((v) => v.y * lado + v.x));
     if (!estado.huella) this.ponerObras(estado, caminos, ocupadas);
+    const enBloque = estado.huella ? new Set() : this.ponerCumbres(estado);
     for (let y = 0; y < lado; y++) {
       for (let x = 0; x < lado; x++) {
         const i = y * lado + x;
+        if (enBloque.has(i)) continue;
         if (estado.terreno[i] === 1 && estado.huella) {
           this.poner(x, y, `arbol${Math.floor(fijo(x, y) * ARBOLES)}`, 0.85 + fijo(x, y, 1) * 0.35, 2);
         } else if (estado.terreno[i] === 1) {
-          if (Math.hypot(x - lado / 2, y - lado / 2) < lado / 2) this.poner(x, y, `monte${Math.floor(fijo(x, y) * MONTES)}`, 0.95 + fijo(x, y, 1) * 0.4, 2);
+          if (tieneMonte(estado, x, y)) this.poner(x, y, `monte${Math.floor(fijo(x, y) * MONTES)}`, 0.7 + fijo(x, y, 1) * 0.55, 2)?.setTint(tonoRoca(estado, x, y));
         } else if (estado.terreno[i] === 2) {
           if (fijo(x, y, 12) < 0.45) this.aguas.push({ x, y, px: (x + fijo(x, y, 13)) * T, py: (y + fijo(x, y, 14)) * T, fase: fijo(x, y, 15) * 6.3 });
         } else if (!estado.terreno[i] && !ocupadas.has(i)) {
@@ -123,6 +132,21 @@ export class Suelo {
     }
   }
 
+  /** Donde hay monte de sobra, una cumbre grande en lugar de varias chicas: corta la repetición. Devuelve las casillas que ocupan. */
+  ponerCumbres(estado) {
+    const { lado, terreno } = estado;
+    const usadas = new Set();
+    for (const [n, cuantas] of [[3, 0.34], [2, 0.5]]) for (let y = 1; y < lado - n; y++) for (let x = 1; x < lado - n; x++) {
+      if (fijo(x, y, 100 + n) > cuantas || !tieneMonte(estado, x, y)) continue;
+      const suyas = Array.from({ length: n * n }, (_, k) => (y + Math.floor(k / n)) * lado + x + (k % n));
+      if (suyas.some((i) => terreno[i] !== 1 || usadas.has(i))) continue;
+      for (const i of suyas) usadas.add(i);
+      const pie = y + n - 1; // se apoya en la fila de abajo y tapa lo que tiene detrás
+      this.poner(x, pie, `cumbre${Math.floor(fijo(x, y, 103) * CUMBRES)}`, (n * 0.5) * (0.92 + fijo(x, y, 104) * 0.2), 2, { px: (x + n / 2) * T, py: (pie + 1) * T - n * 32 }).setTint(tonoRoca(estado, x, y));
+    }
+    return usadas;
+  }
+
   /** `en`: dónde va, en puntos; si falta, en el medio de la casilla con un corrimiento fijo. */
   poner(x, y, textura, escala, capa, en = null) {
     const clave = `${Math.floor(x / TROZO)},${Math.floor(y / TROZO)}`;
@@ -137,6 +161,7 @@ export class Suelo {
       imagen.fase = fijo(x, y, 9) * 6.3;
       trozo.mecen.push(imagen);
     }
+    return imagen;
   }
 
   mostrar({ x0, y0, x1, y1 }) {
@@ -216,6 +241,10 @@ export class Suelo {
       ctx.arc((x + 0.5) * PX, (y + 0.5) * PX, PX * 0.95, 0, 7);
       ctx.fill();
     });
+    if (estado.recorrido) { // fuera del camino no hay nada
+      ctx.fillStyle = '#07060c';
+      for (let i = 0; i < lado * lado; i++) if (estado.recorrido[i] < 0) ctx.fillRect((i % lado) * PX - 1, Math.floor(i / lado) * PX - 1, PX + 2, PX + 2);
+    }
     // El mundo se apaga hacia sus bordes en vez de cortarse.
     const total = lado * PX;
     for (const [x0, y0, x1, y1] of [[0, 0, PX * 4, 0], [total, 0, total - PX * 4, 0], [0, 0, 0, PX * 4], [0, total, 0, total - PX * 4]]) {
@@ -226,12 +255,13 @@ export class Suelo {
       ctx.fillRect(0, 0, total, total);
     }
     lienzo.refresh();
-    this.tinte = add.image(0, 0, 'tinte').setOrigin(0).setScale(T / PX).setDepth(1);
+    this.tinte = add.image(0, 0, 'tinte').setOrigin(0).setScale(T / PX).setDepth(1).setTint(estado.episodio === 2 ? 0xc7a2c4 : 0xffffff);
   }
 }
 
 /** Caminos del núcleo a cada hoguera (o a los cuatro bordes en Oleadas): serpentean y están cortados a trechos. */
 export function trazarCaminos(estado) {
+  if (estado.recorrido) return []; // en el episodio 2 el mapa ya es un camino
   const { lado, nucleo: a, terreno } = estado;
   const destinos = estado.modo === 'expansion' ? estado.hogueras ?? [] : [[a.x, 1], [a.x, lado - 2], [1, a.y], [lado - 2, a.y]].map(([x, y]) => ({ x, y }));
   return destinos.map((b, k) => {
@@ -387,6 +417,35 @@ function crearTexturas(escena) {
         forma(c, '#20262b', [[x - 4, y + 2], [x, y - 4], [x + 5, y + 2]]);
         forma(c, '#7b858b', [[x - 3, y + 1], [x, y - 3], [x + 1, y + 1]]);
       }
+    });
+  }
+  // Cumbres: una sola montaña grande con crestas, laderas en capas y nieve arriba en algunas.
+  for (let v = 0; v < CUMBRES; v++) {
+    hacer(`cumbre${v}`, 176, 168, (c) => {
+      const [px, py] = [74 + fijo(v, 1) * 30, 8 + fijo(v, 2) * 14];
+      const [bi, bd] = [[8 + fijo(v, 3) * 8, 146], [168 - fijo(v, 4) * 8, 146]];
+      const hi = [bi[0] + 26 + fijo(v, 5) * 14, 62 + fijo(v, 6) * 24]; // hombros
+      const hd = [bd[0] - 26 - fijo(v, 7) * 14, 58 + fijo(v, 8) * 28];
+      const filo = [[px, py], [px + 8, py + 30], [px - 5, py + 62], [px + 12, py + 96], [px + 2, 156]]; // la arista que separa luz y sombra
+      suave(c, 92, 150, 84, 14, 0.45);
+      forma(c, '#15191e', [[bi[0] - 3, bi[1] + 4], [hi[0] - 3, hi[1] - 3], [px, py - 4], [hd[0] + 3, hd[1] - 3], [bd[0] + 3, bd[1] + 4], [128, 160], [50, 160]]);
+      forma(c, '#646d74', [bi, hi, ...filo, [52, 157]]);
+      forma(c, '#363d44', [filo[0], hd, bd, [126, 157], ...filo.slice(1).reverse()]);
+      // Laderas: pliegues que bajan desde la arista, claros de un lado y más hondos del otro.
+      for (let k = 0; k < 5; k++) {
+        const [x, y] = [px - 6 - fijo(v, 20 + k) * 34, py + 24 + k * 22];
+        forma(c, k % 2 ? '#7f898f' : '#717a81', [[x, y], [x - 10 - fijo(v, 26 + k) * 16, y + 34], [x + 5, y + 26]]);
+        const [u, w] = [px + 16 + fijo(v, 32 + k) * 32, py + 26 + k * 22];
+        forma(c, k % 2 ? '#2b3137' : '#454e56', [[u, w], [u + 14 + fijo(v, 38 + k) * 14, w + 36], [u - 3, w + 26]]);
+      }
+      forma(c, '#98a2a8', [hi, [px, py], [px + 1, py + 22], [hi[0] + 12, hi[1] + 14]]);
+      if (v % 5 < 3) { // nieve
+        forma(c, '#e8eef2', [[px, py], [px - 17, py + 26], [px - 10, py + 23], [px - 6, py + 34], [px + 3, py + 24], [px + 6, py + 26]]);
+        forma(c, '#a9b8c6', [[px, py], [px + 6, py + 26], [px + 11, py + 21], [px + 15, py + 30], [px + 20, py + 23]]);
+      }
+      c.strokeStyle = 'rgba(12,15,18,.4)'; c.lineWidth = 1.6;
+      for (let k = 0; k < 7; k++) { const [x, y] = [34 + fijo(v, 50 + k) * 108, 78 + fijo(v, 58 + k) * 56]; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 6, y + 10); c.lineTo(x + 1, y + 20); c.stroke(); }
+      for (let k = 0; k < 9; k++) { const [x, y] = [18 + fijo(v, 70 + k) * 140, 146 + fijo(v, 80 + k) * 12]; forma(c, '#1d2328', [[x - 7, y + 4], [x, y - 7], [x + 8, y + 4]]); forma(c, k % 3 ? '#727c83' : '#5b7050', [[x - 5, y + 2], [x, y - 5], [x + 2, y + 2]]); }
     });
   }
   hacer('arbolMuerto', 56, 72, (c) => {

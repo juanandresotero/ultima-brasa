@@ -1,5 +1,6 @@
-import { BIOMAS, ENEMIGO_DESDE, EXPANSION as X, HALLAZGOS, MUNDOS } from '../datos.js';
+import { BIOMAS, ENEMIGO_DESDE, EPISODIO2, EXPANSION as X, HALLAZGOS, MUNDOS } from '../datos.js';
 import { azar, entero } from './azar.js';
+import { tramoDe } from './camino.js';
 
 const MONTE = 1;
 const AGUA = 2;
@@ -28,11 +29,12 @@ export function crearMundo(estado) {
 
 export const lejania = ({ nucleo }, x, y) => Math.hypot(x - nucleo.x, y - nucleo.y);
 export const radioMundo = (estado) => estado.lado / 2 - 3;
-export const nivelEn = (estado, x, y) =>
-  1 + Math.max(0, lejania(estado, x, y) - X.peligro.desde) / (X.peligro.casillasPorNivel * estado.escala);
+export const nivelEn = (estado, x, y) => (estado.recorrido ? EPISODIO2.nivel + EPISODIO2.porTramo * Math.max(0, estado.recorrido[Math.round(y) * estado.lado + Math.round(x)] / estado.largoTramo)
+  : 1 + Math.max(0, lejania(estado, x, y) - X.peligro.desde) / (X.peligro.casillasPorNivel * estado.escala));
 
 export function biomaEn(estado, x, y) {
   if (estado.huella) return 'bosque'; // la cueva
+  if (estado.recorrido) return EPISODIO2.biomas[Math.max(1, tramoDe(estado, x, y)) - 1];
   const { nucleo, giro, ondas } = estado;
   if (lejania(estado, x, y) < 13 + ondas[y * estado.lado + x] * 4) return 'pradera';
   const angulo = Math.atan2(y - nucleo.y, x - nucleo.x) + giro + (ondas[y * estado.lado + x] - 0.5) * 0.9;
@@ -41,7 +43,7 @@ export function biomaEn(estado, x, y) {
 }
 
 /** Manchas suaves entre 0 y 1; `paso` es el tamaño de cada mancha en casillas. */
-function ruido(estado, paso) {
+export function ruido(estado, paso) {
   const { lado } = estado;
   const n = Math.ceil(lado / paso) + 2;
   const nudos = Array.from({ length: n * n }, () => azar(estado));

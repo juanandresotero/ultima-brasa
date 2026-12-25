@@ -30,6 +30,12 @@ async function usar(modo, accion) {
 export const guardar = (estado) => usar('readwrite', (a) => a.put({ version: VERSION, fecha: Date.now(), estado }, clave(estado)));
 export const borrar = (estado) => usar('readwrite', (a) => a.delete(clave(estado)));
 
+/** Deja guardadas exactamente estas partidas. Va todo junto: si algo falla, queda lo que había. */
+export const reponer = (partidas) => usar('readwrite', (a) => {
+  a.clear();
+  for (const p of partidas) if (MODOS_GUARDADOS.includes(p.estado.modo) && p.estado.lugar >= 0 && p.estado.lugar < LUGARES) a.put(p, clave(p.estado));
+});
+
 /** Todas las partidas guardadas, la más reciente primero. */
 export async function cargarTodas() {
   await mudarViejas();

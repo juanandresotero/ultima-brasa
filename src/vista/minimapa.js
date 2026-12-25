@@ -32,6 +32,7 @@ export class Minimapa {
     this.fondo = new OffscreenCanvas(estado.lado, estado.lado);
     this.version = -1;
     this.datos = null;
+    this.senda = null;
     const punto = ([r, g, b]) => ((255 << 24) | (Math.min(255, b) << 16) | (Math.min(255, g) << 8) | Math.min(255, r)) >>> 0;
     this.colores = Uint32Array.from({ length: estado.lado ** 2 }, (_, i) => {
       if (estado.terreno[i] === 2) return punto([43, 100, 112]);
@@ -52,6 +53,10 @@ export class Minimapa {
     c.drawImage(this.fondo, 0, 0);
     const punto = (x, y, r, color) => { c.fillStyle = color; c.beginPath(); c.arc(x + 0.5, y + 0.5, r, 0, 7); c.fill(); };
     for (const o of estado.construcciones) if (CONSTRUCCIONES[o.tipo].luz) punto(o.x, o.y, o.tipo === 'nucleo' ? 2.8 : 1.3, '#ff9d3c');
+    for (const p of estado.puertas ?? []) if (!p.abierta) { c.fillStyle = '#b3214a'; for (const q of p.casillas) c.fillRect(q.x, q.y, 1.6, 1.6); }
+    if (estado.puertas) { // el camino que falta, apenas insinuado
+      c.globalCompositeOperation = 'destination-over'; c.drawImage(this.senda ??= dibujarSenda(estado), 0, 0); c.globalCompositeOperation = 'source-over';
+    }
     for (const h of estado.hogueras) {
       if (!h.encendida) { pintarSimbolo(c, 'hoguera', h.x + 0.5, h.y + 0.5, estado.lado * 0.062); continue; }
       punto(h.x, h.y, 3.6, '#ff9d3c');
@@ -65,6 +70,7 @@ export class Minimapa {
       punto(estado.entrada.x, estado.entrada.y, 1.8, '#e8f2ff');
       for (const c of estado.cofres) if (!c.abierto && iluminada(estado, c.x, c.y)) punto(c.x, c.y, 1.6, '#7df0ff');
     }
+    if (estado.salida) punto(estado.salida.x, estado.salida.y, 3.4 + Math.sin(performance.now() / 260), '#ff5a40');
     if (estado.portal) punto(estado.portal.x, estado.portal.y, 3, '#c58bff');
     const alas = alasSueltas(estado);
     if (alas) punto(alas.x, alas.y, 3 + Math.sin(performance.now() / 200) * 1.2, '#ffe27a');
@@ -80,7 +86,7 @@ export class Minimapa {
       punto(h.x, h.y, 3, '#0b0f0d');
       punto(h.x, h.y, 2, '#ffffff');
     }
-    for (const e of estado.enemigos) if (!estado.huella || iluminada(estado, Math.round(e.x), Math.round(e.y))) punto(e.x, e.y, e.tipo === 'ella' ? 4 : e.tipo === 'jefe' || e.tipo === 'dragon' ? 2.6 : 1.5, '#ff5a45');
+    for (const e of estado.enemigos) if (!estado.huella || iluminada(estado, Math.round(e.x), Math.round(e.y))) punto(e.x, e.y, e.tipo === 'ella' || e.tipo === 'eterna' ? 4 : e.tipo === 'jefe' || e.tipo === 'dragon' ? 2.6 : 1.5, '#ff5a45');
     c.strokeStyle = 'rgba(255,226,161,.8)';
     c.lineWidth = 0.8;
     c.strokeRect(vista.x / CASILLA, vista.y / CASILLA, vista.width / CASILLA, vista.height / CASILLA);
@@ -101,4 +107,13 @@ export class Minimapa {
     for (let i = 0; i < colores.length; i++) puntos[i] = estado.luz[i] ? colores[i] : 0;
     ctx.putImageData(datos, 0, 0);
   }
+}
+
+/** El dibujo del camino entero en gris oscuro: se ve para dónde sigue, no qué hay. */
+function dibujarSenda({ lado, terreno, recorrido }) {
+  const lienzo = new OffscreenCanvas(lado, lado);
+  const c = lienzo.getContext('2d');
+  c.fillStyle = 'rgba(120,96,140,.3)';
+  for (let i = 0; i < lado * lado; i++) if (recorrido[i] >= 0 && terreno[i] !== 1) c.fillRect(i % lado, Math.floor(i / lado), 1, 1);
+  return lienzo;
 }

@@ -1,7 +1,8 @@
-import { CUEVA, PIEDRA as P } from '../datos.js';
+import { CUEVA, MISIONES, MISIONES2, PIEDRA as P } from '../datos.js';
 import { entero } from './azar.js';
 import { abrirPortal, cruzoPortal, ella, esconderLagrimas, llamarElla } from './final.js';
 import { bloqueada, construccionEn, distancia, indice, meteoritoEn, yacimientoEn } from './estado.js';
+import { despertarEterna, eterna } from './eterna.js';
 import { abrirCueva, metaDeCueva, sinEncender } from './cueva.js';
 import { darPieza } from './heroe.js';
 import { fuentesDeLuz, iluminada, radioLuz } from './luz.js';
@@ -25,6 +26,29 @@ const CUMPLIDA = [
   cruzoPortal,
   (e) => e.lagrimas.every((l) => l.tomada),
 ];
+// Las del episodio 2: el camino.
+const hogueras = (n) => (e) => e.hogueras.filter((h) => h.encendidaEn !== undefined).length >= n;
+const cuevaVencida = (cual) => (e) => e.cueva?.cual === cual && e.cueva.vencida;
+const CUMPLIDA2 = [
+  hogueras(1), cuevaVencida('raices'), hogueras(2), (e) => Boolean(e.sombras) && !raices(e).length, hogueras(3), cuevaVencida('foso'), hogueras(4),
+];
+const AL_EMPEZAR2 = {
+  2: (e, v) => abrirCueva(e, e.lugares.raices, v, 'raices'),
+  4: ponerRaices,
+  6: (e, v) => abrirCueva(e, e.lugares.foso, v, 'foso'),
+  8: (e, v) => { despertarEterna(e); v.push({ tipo: 'eternaEspera', x: e.lugares.eterna.x, y: e.lugares.eterna.y }); },
+};
+
+export const raices = (estado) => estado.enemigos.filter((e) => e.tipo === 'raiz');
+function ponerRaices(estado, eventos) {
+  estado.sombras = true;
+  for (const { x, y } of estado.lugares.sombras) Object.assign(crearEnemigo(estado, 'raiz', x, y, nivelEn(estado, x, y)), { llamaEn: 0 });
+  eventos.push({ tipo: 'raices', ...estado.lugares.sombras[0] });
+}
+
+/** La historia que se está jugando: la del episodio 1 o la del 2. */
+export const misionesDe = (estado) => (estado.episodio === 2 ? MISIONES2 : MISIONES);
+
 // Lo que aparece en el mundo al empezar algunas misiones.
 const AL_EMPEZAR = { 4: ponerPiedra, 6: ponerCueva, 8: abrirPortal, 9: esconderLagrimas, 10: llamarElla };
 
@@ -45,10 +69,11 @@ function ponerCueva(estado, eventos) {
 export function pasoMisiones(estado, eventos) {
   if (!estado.heroe) return;
   vengarse(estado, eventos);
-  pasoAlas(estado, eventos);
-  while (CUMPLIDA[estado.mision - 1]?.(estado)) {
+  if (estado.episodio !== 2) pasoAlas(estado, eventos);
+  const [cumplida, alEmpezar] = estado.episodio === 2 ? [CUMPLIDA2, AL_EMPEZAR2] : [CUMPLIDA, AL_EMPEZAR];
+  while (cumplida[estado.mision - 1]?.(estado)) {
     estado.mision++;
-    AL_EMPEZAR[estado.mision]?.(estado, eventos);
+    alEmpezar[estado.mision]?.(estado, eventos);
     eventos.push({ tipo: 'mision', numero: estado.mision });
   }
 }
@@ -58,6 +83,12 @@ export function objetivo(estado) {
   const { mision, heroe, mascota, piedra, hogueras, portal, lagrimas } = estado;
   if (!heroe) return null;
   if (estado.huella) return metaDeCueva(estado);
+  if (estado.episodio === 2) {
+    if (mision === 2 || mision === 6) return estado.cueva;
+    if (mision === 4) return cercana(raices(estado), heroe);
+    if (mision === 8) return eterna(estado) ?? null;
+    return hogueras.find((h) => h.encendidaEn === undefined) ?? null;
+  }
   if (mision === 1) return heroe;
   if (mision === 2) return mascota.anunciada ? mascota : null;
   if (mision === 4) return piedra;

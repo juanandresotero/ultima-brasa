@@ -2,6 +2,7 @@ import { CONSTRUCCIONES, EXPANSION as X, HEROE, RELATOS } from '../datos.js';
 import { bono } from './arbol.js';
 import { azar, entero } from './azar.js';
 import { agregarConstruccion, bloqueada, construccionEn, distancia, meteoritoEn, yacimientoEn } from './estado.js';
+import { abrirPuerta, tramoAbierto } from './camino.js';
 import { faltanChispas } from './cueva.js';
 import { ganarExperiencia } from './experiencia.js';
 import { abrirTorres } from './desbloqueo.js';
@@ -49,7 +50,7 @@ function visto(estado, luces, punto, extra) {
 function despertarNidos(estado, eventos) {
   const luces = conRadio(estado);
   for (const nido of estado.nidos) {
-    if (nido.despierto || !visto(estado, luces, nido, X.nidos.avisa)) continue;
+    if (nido.despierto || (nido.tramo && nido.tramo > tramoAbierto(estado)) || !visto(estado, luces, nido, X.nidos.avisa)) continue;
     nido.despierto = true;
     nido.oscuroDesde = null;
     const salen = [...nido.miembros, ...refuerzos(estado, nido)];
@@ -138,7 +139,8 @@ const PREMIOS = {
 };
 
 function encenderHogueras(estado, eventos) {
-  for (const h of estado.hogueras) {
+  for (const [k, h] of estado.hogueras.entries()) {
+    if (estado.puertas && k >= tramoAbierto(estado)) continue; // todavía está detrás de una puerta
     const arde = construccionEn(estado, h.x, h.y)?.tipo === 'hoguera';
     if (h.encendida && !arde) h.desde = estado.tiempo + X.hogueras.reencender; // la apagaron: hay que esperar y despejar
     h.encendida = arde;
@@ -158,6 +160,7 @@ function encenderHogueras(estado, eventos) {
     const { ranura, grado, clase } = pieza;
     eventos.push({ tipo: 'hoguera', x: h.x, y: h.y, bioma: h.bioma, nueva, torres: abrirTorres(estado), pieza: { ranura, grado, clase, texto: entregarPieza(estado, pieza) } });
     if (nueva) aprenderPoder(estado, h, eventos);
+    if (nueva) abrirPuerta(estado, estado.hogueras.indexOf(h), eventos);
   }
   // Con héroe, la historia sigue: se abre el portal (misiones.js).
   if (!estado.heroe && estado.hogueras.every((h) => h.encendida)) {
@@ -169,7 +172,7 @@ function encenderHogueras(estado, eventos) {
 /** Nidos dormidos lo bastante cerca de alguna luz como para mandar bichos. */
 function acechando(estado) {
   const luces = conRadio(estado);
-  return estado.nidos.filter((n) => !n.despierto && alcanzado(luces, n, F.alcance));
+  return estado.nidos.filter((n) => !n.despierto && !(n.tramo && n.tramo > tramoAbierto(estado)) && alcanzado(luces, n, F.alcance));
 }
 
 const cuantos = (nidos) => nidos.reduce((s, n) => s + n.miembros.length, 0);

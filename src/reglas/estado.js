@@ -1,7 +1,8 @@
 import { abrirTorres } from './desbloqueo.js';
-import { CONSTRUCCIONES, EQUIPO_BASE, EXPANSION, EXPERIENCIA, MAPA, MEJORAS, MUNDOS, RECURSOS_INICIALES, RITMO } from '../datos.js';
+import { CONSTRUCCIONES, EPISODIO2, EQUIPO_BASE, EXPANSION, EXPERIENCIA, MAPA, MEJORAS, MUNDOS, RECURSOS_INICIALES, RITMO } from '../datos.js';
 import { bono, crearBonos } from './arbol.js';
 import { azar } from './azar.js';
+import { crearCamino, inicioDelCamino } from './camino.js';
 import { atributos } from './atributos.js';
 import { crearHeroe } from './heroe.js';
 import { iluminar } from './luz.js';
@@ -53,10 +54,10 @@ export const crearMapaVacio = (lado) => ({
 });
 
 /** modo: 'oleadas', 'asedio' (oleadas sin fin) o 'expansion'. */
-export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'normal', tamanio = 'chico', equipo = EQUIPO_BASE } = {}) {
+export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'normal', tamanio = 'chico', equipo = EQUIPO_BASE, episodio } = {}) {
   const expansion = modo === 'expansion';
-  const lado = expansion ? MUNDOS[tamanio].lado : MAPA.lado;
-  const centro = lado / 2;
+  const lado = episodio === 2 ? EPISODIO2.lado : expansion ? MUNDOS[tamanio].lado : MAPA.lado;
+  const inicio = episodio === 2 ? inicioDelCamino : { x: lado / 2, y: lado / 2 };
   const estado = {
     ...crearMapaVacio(lado),
     semilla,
@@ -77,9 +78,10 @@ export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'norma
     mascota: null,
     progresos: {}, // los que comparten todas las construcciones de un tipo
   };
-  estado.nucleo = agregarConstruccion(estado, 'nucleo', centro, centro);
+  if (episodio) estado.episodio = episodio;
+  estado.nucleo = agregarConstruccion(estado, 'nucleo', inicio.x, inicio.y);
   if (expansion) {
-    crearMundo(estado);
+    (episodio === 2 ? crearCamino : crearMundo)(estado);
     estado.heroe = crearHeroe(estado);
     agregarMascota(estado);
     agregarMisiones(estado);

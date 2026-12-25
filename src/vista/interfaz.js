@@ -1,14 +1,15 @@
-import { BIOMAS, CATEGORIAS, CONSTRUCCIONES, EXPANSION, EXPERIENCIA, HALLAZGOS, habilidadesTipo, HEROE, MASCOTA, MEJORAS, MISIONES, nombreTorre, PIEDRA, PODERES, RITMO } from '../datos.js';
+import { BIOMAS, CATEGORIAS, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, EXPANSION, EXPERIENCIA, HALLAZGOS, habilidadesTipo, HEROE, MASCOTA, MEJORAS, nombreTorre, PIEDRA, PODERES, RITMO } from '../datos.js';
 import { atributos, habilidadesDe } from '../reglas/atributos.js';
 import { furia } from '../reglas/enemigos.js';
 import { alcanzaCaido, atributosHeroe, comoSeAprende, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, poderesDe, rasgosDe } from '../reglas/heroe.js';
 import { construccionEn, dentro, meteoritoEn, porId, tope, yacimientoEn } from '../reglas/estado.js';
 import { iluminada } from '../reglas/luz.js';
-import { faltanChispas } from '../reglas/cueva.js';
+import { tramoAbierto } from '../reglas/camino.js';
+import { amoDe, faltanChispas, leFalta } from '../reglas/cueva.js';
 import { cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
 import { cruzoPortal } from '../reglas/final.js';
 import { TACTIL } from './tactil.js';
-import { objetivo, venganza } from '../reglas/misiones.js';
+import { misionesDe, objetivo, venganza } from '../reglas/misiones.js';
 import { simboloDe, simboloSVG } from './simbolos.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { disponibles } from '../reglas/mejoras.js';
@@ -236,15 +237,25 @@ export class Interfaz {
       else if (e.tipo === 'mascotaLibre') this.hablar('El héroe', `¡${MASCOTA.nombre}! Sabía que seguías viva. Ahora viene con nosotros: cuando me veas perdiendo una pelea, ella me va a dar fuerza. Llevemos la luz hasta una hoguera.`);
       else if (e.tipo === 'mision' && e.numero === 4) this.hablar('El héroe', 'Con esa hoguera la oscuridad se asustó: puso una piedra negra para sostenerse. Te la marqué. Solo yo puedo romperla, pero cuando se rompa va a caernos encima todo lo que hay ahí afuera, por todos lados y durante minutos. Reforzá la base entera antes de llevarme.');
       else if (e.tipo === 'mision' && e.numero === 5) this.hablar('El héroe', `Se rompió… y la oscuridad lo sintió. Tenemos ${PIEDRA.venganza.demora} segundos antes de que lleguen, por todos lados. ¡Volvamos a la base! Repará todo y poné torres donde falten.`);
+      else if (e.tipo === 'cueva' && e.cual === 'raices') this.hablar('El héroe', 'La luz no prende: algo teje la oscuridad más rápido de lo que la quemamos. Vive en esa cueva. Voy a entrar solo. Si encuentro un fogón, ahí descanso, y si caigo vuelvo desde ese lugar.');
+      else if (e.tipo === 'cueva' && e.cual === 'foso') this.hablar('El héroe', 'El piso tiembla. Abajo hay un foso enorme, y algo del tamaño de una montaña que se mueve. Mientras siga vivo, esta hoguera no va a arder.');
+      else if (e.tipo === 'puerta') this.noticia('Se abrió la puerta de sombra', `Empieza el tramo ${e.tramo} de ${EPISODIO2.tramos}. Lo que vive ahí es más fuerte: llevá faroles y torres antes de avanzar.`);
+      else if (e.tipo === 'raices') this.hablar('El héroe', 'Tres raíces, hundidas en la tierra. De ahí salen. Hay que arrancarlas: les puedo pegar yo o pueden tirarles tus torres. Mientras haya alguien cerca, no van a parar de sacar monstruos.');
+      else if (e.tipo === 'eternaEspera') this.hablar('El héroe', 'Es el final del camino. Está ahí… no es una criatura, es la oscuridad misma. A oscuras no le hacemos nada. Hay que llevarle la luz: poné faroles cerca y defendelos, porque los va a querer apagar.');
+      else if (e.tipo === 'eternaDespierta') this.noticia('Despertó la Oscuridad Eterna', 'Tiene un manto violeta mientras no le llegue la luz de tu base. Lo que se pinta en el piso avisa dónde va a pegar; en violeta, qué farol va a apagar.', { mal: true });
+      else if (e.tipo === 'eternaLlama') this.noticia('La oscuridad saca más monstruos', 'Vienen a defenderla.', { mal: true });
+      else if (e.tipo === 'fogon') this.noticia('Prendiste un fogón', 'El héroe recuperó toda su vida y su ki. Si cae, vuelve a entrar desde acá.');
       else if (e.tipo === 'cueva') this.hablar('El héroe', 'La última hoguera es distinta: no le alcanza con tu luz. Necesita las chispas de un dragón, y sé dónde duerme uno. Te marqué la entrada de la cueva. Ahí tus torres no llegan: tengo que ir yo. Mientras esté adentro, afuera no pasa nada.');
-      else if (e.tipo === 'faltanChispas') this.noticia('Esta hoguera no enciende', 'Le faltan las chispas del dragón de las tinieblas. Primero hay que vencerlo en su cueva.', { mal: true });
-      else if (e.tipo === 'entraCueva') this.noticia('El bosque del dragón', 'Por donde pasás queda luz, y se apaga muy despacio. Los monstruos solo te ven si te acercás. Sueltan mucho equipo: tocalo de cerca para agarrarlo. Los cofres guardan piezas mágicas.');
-      else if (e.tipo === 'dragonDespierta') this.noticia('El dragón despertó', 'Lo que se pinta en el piso es donde va a pegar: salí de ahí antes de que se llene. Si te alejás mucho, vuelve a dormirse y se cura.', { mal: true });
-      else if (e.tipo === 'dragonLlama') this.noticia('El dragón llamó a los suyos', 'Vienen a defenderlo.', { mal: true });
+      else if (e.tipo === 'faltanChispas') this.noticia('Esta hoguera no enciende', this.porQueNo(estado, e), { mal: true });
+      else if (e.tipo === 'entraCueva') this.noticia(CUEVAS[e.cual].nombre, e.sigue ? 'Volvés desde el último fogón.' : 'Por donde pasás queda luz, y se apaga muy despacio. Los monstruos solo te ven si te acercás. Sueltan mucho equipo: tocalo de cerca para agarrarlo. Los cofres guardan piezas mágicas. En los fogones se descansa.');
+      else if (e.tipo === 'dragonDespierta') this.noticia(`Despertó: ${ENEMIGOS[e.que].nombre}`, 'Lo que se pinta en el piso es donde va a pegar: salí de ahí antes de que se llene. Si te alejás mucho, vuelve a dormirse y se cura.', { mal: true });
+      else if (e.tipo === 'dragonLlama') this.noticia(`${ENEMIGOS[e.que].nombre} llamó a los suyos`, 'Vienen a defender la guarida.', { mal: true });
       else if (e.tipo === 'cofreMagico') this.noticia('Pieza mágica', `${e.texto}. Con la I ves qué hace.`);
-      else if (e.tipo === 'dragonVencido') this.noticia('Venciste al dragón de las tinieblas', 'Dejó dos piezas mágicas en el piso: tocalas de cerca para agarrarlas. Después tomá sus chispas.');
+      else if (e.tipo === 'dragonVencido') this.noticia(`Venciste: ${ENEMIGOS[e.que].nombre}`, 'Dejó dos piezas mágicas en el piso: tocalas de cerca para agarrarlas. Después tomá sus chispas.');
+      else if (e.tipo === 'chispas' && e.cual !== 'dragon') this.hablar('El héroe', 'Listo. Con estas chispas la hoguera de este tramo ya puede arder. Volvamos.');
       else if (e.tipo === 'chispas') this.hablar('El héroe', 'Queman, pero no lastiman. Con esto sí: llevame a la última hoguera. Vamos a encenderla.');
       else if (e.tipo === 'saleCueva' && !e.vencida) this.noticia(e.cayo ? 'La cueva te escupió' : 'Saliste de la cueva', e.cayo ? 'El héroe vuelve al Núcleo en unos segundos. Su equipo lo espera en la entrada de la cueva. Los monstruos que venció no vuelven.' : 'Podés volver a entrar cuando quieras: los monstruos que venciste no vuelven.');
+      else if (e.tipo === 'salida') this.preguntarSalida();
       else if (e.tipo === 'portal') this.hablar('El héroe', 'Todas arden… y se abrió algo al lado de la última. Un portal. No se cierra. Creo que me está esperando a mí: llevame.');
       else if (e.tipo === 'portalCruzado') this.hablar('El héroe', 'Es el mismo mundo, pero ahora lo veo con mis ojos. Puedo viajar entre tus luces con la M. Siento tres lágrimas de sol escondidas, y cofres que desde arriba no se veían. Con la B volvés a ver desde el cielo.');
       else if (e.tipo === 'guardia') this.noticia('La lágrima tiene guardia', 'Salieron de la oscuridad. ¡Cubrite!', { mal: true });
@@ -313,7 +324,8 @@ export class Interfaz {
     volver = this.partida.enfocar(hoguera, this.premios.hueco());
   }
 
-  cartel(titulo, texto, boton, accion = () => this.partida.empezar({ modo: this.partida.estado.modo })) {
+  /** `otro`: [texto, acción] del segundo botón; si falta, vuelve al menú. */
+  cartel(titulo, texto, boton, accion = () => this.partida.empezar({ modo: this.partida.estado.modo }), otro = ['Volver al menú', () => this.partida.irAlMenu()]) {
     $('cartel-titulo').textContent = titulo;
     $('cartel-texto').innerHTML = texto;
     $('cartel-boton').textContent = boton;
@@ -322,28 +334,48 @@ export class Interfaz {
       $('cartel').hidden = true;
       accion();
     };
+    $('cartel-menu').textContent = otro[0];
     $('cartel-menu').onclick = () => {
       $('cartel').hidden = true;
-      this.partida.irAlMenu();
+      otro[1]();
     };
+  }
+
+  /** Qué hay que hacer antes de que esa hoguera encienda. */
+  porQueNo(estado, { x, y }) {
+    const falta = estado.episodio === 2 && leFalta(estado, estado.hogueras.find((h) => h.x === x && h.y === y));
+    if (!falta) return 'Le faltan las chispas del dragón de las tinieblas. Primero hay que vencerlo en su cueva.';
+    return falta === 'raices' ? 'Primero hay que arrancar las tres raíces de sombra de este tramo.' : `Primero hay que entrar a la cueva de este tramo y vencer a lo que vive ahí.`;
+  }
+
+  /** En el portal que se abre después de ganar. El juego espera a que decida. */
+  preguntarSalida() {
+    this.partida.mando.soltar();
+    const antes = this.partida.velocidad;
+    this.partida.velocidad = 0;
+    const seguir = () => { this.partida.velocidad = antes || 1; };
+    this.cartel('El final de la oscuridad', `<p>Episodio 2. Del otro lado hay un solo camino, largo y cerrado por puertas de sombra. Se conquista tramo por tramo, sin volver atrás. En la otra punta espera la Oscuridad Eterna.</p>
+      <p>Cruzan el héroe con su nivel, su equipo y sus poderes, Ascua, y lo que aprendieron tus construcciones. La base se empieza de cero.</p>
+      <p>Este mundo queda guardado: podés volver cuando quieras desde "Mis partidas".</p>`, 'Cruzar', () => { seguir(); this.partida.cruzarAlFinal(); }, ['Todavía no', seguir]);
   }
 
   fin(estado) {
     const gano = estado.fase === 'victoria';
     const sigue = gano && estado.modo === 'expansion';
     const mejor = Math.max(...estado.construcciones.map((c) => c.progreso.nivel), 1);
-    this.cartel(gano ? (estado.modo === 'expansion' ? 'Volvió el sol' : 'La brasa sigue viva') : 'La brasa se apagó', `
+    this.cartel(gano ? (estado.modo === 'expansion' ? (estado.episodio === 2 ? 'El final de la oscuridad' : 'Volvió el sol') : 'La brasa sigue viva') : 'La brasa se apagó', `
       <p>${this.resumen(estado, gano)}</p>
       <p>Enemigos vencidos: ${estado.bajas}. Nivel más alto: ${mejor}.</p>
       <p>Semilla de este mundo: ${estado.semilla}.</p>
       <p>Brasas ganadas en esta sesión: ${this.partida.ganadas}. Tenés ${perfil.brasas} para la tienda.</p>
-      ${sigue ? '<p>Tu mundo quedó guardado: podés seguir ahora o más tarde, desde el menú.</p>' : ''}`, ...(sigue ? ['Seguir en este mundo', () => this.partida.seguirConSol()] : ['Jugar de nuevo']));
+      ${sigue ? `<p>Tu mundo quedó guardado: podés seguir ahora o más tarde, desde el menú.${estado.episodio === 2 ? '' : ' Y se abrió algo nuevo cerca del héroe…'}</p>` : ''}`, ...(sigue ? ['Seguir en este mundo', () => this.partida.seguirConSol()] : ['Jugar de nuevo']));
   }
 
   resumen(estado, gano) {
     const minutos = Math.round(estado.tiempo / 60);
     if (estado.modo === 'asedio') return `Aguantaste ${estado.noche - 1} noches. Tu récord: ${perfil.record}.`;
     if (estado.modo === 'oleadas') return gano ? `Aguantaste las ${RITMO.noches} noches.` : `El Núcleo cayó en la noche ${estado.noche}.`;
+    if (gano && estado.episodio === 2) return `Venciste a la Oscuridad Eterna después de ${minutos} minutos. No queda nada que pueda apagar esta luz.`;
     if (gano) return `Venciste a Ella después de ${minutos} minutos. El sol se vuelve a prender, despacio, como una brasa que alguien sopla.`;
     return `Encendiste ${estado.hogueras.filter((h) => h.encendida).length} de ${estado.hogueras.length} hogueras en ${minutos} minutos.`;
   }
@@ -391,21 +423,21 @@ export class Interfaz {
     this.html('recursos', recursos);
     const dia = estado.fase === 'dia';
     if (estado.huella) {
-      const siguen = estado.enemigos.filter((e) => e.sigue && e.tipo !== 'dragon').length;
-      const dragon = estado.enemigos.find((e) => e.tipo === 'dragon');
+      const siguen = estado.enemigos.filter((e) => e.sigue && !ENEMIGOS[e.tipo].amo).length;
+      const amo = amoDe(estado);
       document.body.classList.remove('venganza');
-      this.html('fase', 'La cueva');
+      this.html('fase', CUEVAS[estado.cual ?? 'dragon'].nombre);
       this.html('llamas', '');
-      this.html('detalle', dragon?.sigue ? 'El dragón está despierto' : siguen ? `${siguen} ${siguen === 1 ? 'te sigue' : 'te siguen'}` : dragon ? 'El dragón duerme al fondo' : 'La cueva quedó en silencio');
+      this.html('detalle', amo?.sigue ? `Despertó: ${ENEMIGOS[amo.tipo].nombre}` : siguen ? `${siguen} ${siguen === 1 ? 'te sigue' : 'te siguen'}` : amo ? `${ENEMIGOS[amo.tipo].nombre} duerme al fondo` : 'La cueva quedó en silencio');
     } else if (estado.modo === 'expansion') {
       const { hogueras } = estado;
       const enemigos = estado.enemigos.filter((e) => !e.dormida);
       const arden = hogueras.filter((h) => h.encendida).length;
       const v = venganza(estado);
       document.body.classList.toggle('venganza', Boolean(v));
-      this.html('fase', !v ? `Hogueras ${arden} de ${hogueras.length}` : v.tanda ? `Tanda ${v.tanda} de ${v.de}` : `Llegan en ${v.faltan} s`);
+      this.html('fase', estado.puertas ? `Tramo ${Math.min(tramoAbierto(estado), EPISODIO2.tramos)} de ${EPISODIO2.tramos}` : !v ? `Hogueras ${arden} de ${hogueras.length}` : v.tanda ? `Tanda ${v.tanda} de ${v.de}` : `Llegan en ${v.faltan} s`);
       this.html('llamas', hogueras.map((_, i) => `<i class="${i < arden ? 'arde' : ''}"></i>`).join(''));
-      this.html('detalle', v && !v.tanda ? 'Prepará la base: atacan por todos lados' : enemigos.length ? `${enemigos.length} enemigos afuera` : estado.acechan ? `Acechan ${estado.acechan} cerca de tu luz` : estado.amanecio ? 'Volvió el sol' : 'La oscuridad espera');
+      this.html('detalle', v && !v.tanda ? 'Prepará la base: atacan por todos lados' : enemigos.length ? `${enemigos.length} ${enemigos.length === 1 ? 'enemigo' : 'enemigos'} afuera` : estado.acechan ? `Acechan ${estado.acechan} cerca de tu luz` : estado.amanecio ? 'Volvió el sol' : 'La oscuridad espera');
     } else {
       this.html('llamas', '');
       const quedan = estado.enemigos.length + estado.porAparecer.length;
@@ -432,7 +464,7 @@ export class Interfaz {
     }).join(''));
     const dia = estado.fase === 'dia';
     $('vender').classList.toggle('activo', this.partida.vendiendo);
-        $('adelantar').hidden = estado.modo === 'expansion';
+    $('adelantar').hidden = estado.modo === 'expansion';
     $('adelantar').disabled = !dia;
     this.html('adelantar', dia ? `<b>+${redondo(estado.restante)}</b>` : '');
     const progresos = new Set(estado.construcciones.map((c) => c.progreso));
@@ -511,9 +543,9 @@ export class Interfaz {
     if (estado.huella) {
       if (estado.cofres.some((c) => !c.abierto && aca(c))) return 'Un cofre: acercá al héroe para abrirlo. Guarda una pieza mágica.';
       if (aca(estado.entrada)) return 'La salida. Podés irte y volver: lo que venciste no vuelve.';
-      if (estado.chispas && !estado.chispas.tomadas && aca(estado.chispas)) return 'Las chispas del dragón: tomalas para poder encender la última hoguera.';
+      if (estado.chispas && !estado.chispas.tomadas && aca(estado.chispas)) return 'Las chispas: tomalas para poder encender la hoguera.';
     }
-    if (estado.cueva && aca(estado.cueva)) return estado.cueva.vencida ? 'La cueva del dragón: ya no queda nada adentro.' : 'La cueva del dragón: acercá al héroe para que entre. Va solo, y la base lo espera en pausa.';
+    if (estado.cueva && aca(estado.cueva)) return `${CUEVAS[estado.cueva.cual ?? 'dragon'].nombre}: ${estado.cueva.vencida ? 'ya no queda nada adentro.' : 'acercá al héroe para que entre. Va solo, y la base lo espera en pausa.'}`;
     const caido = this.partida.caidoBajoMouse();
     if (caido) return `${nombrePieza(caido.pieza)}: ${rasgosDe(caido.pieza).map((r) => r.texto).join(' ')} ${alcanzaCaido(estado, caido) ? 'Tocalo para agarrarlo.' : 'Acercá al héroe para poder agarrarlo.'}`;
     if (estado.bolsas.some(aca)) return 'El equipo de tu héroe: llevalo hasta acá para recuperarlo.';
@@ -525,6 +557,7 @@ export class Interfaz {
     const m = estado.mascota;
     if (m?.anunciada && !m.libre && aca(m)) return `${MASCOTA.nombre}, la guardiana del héroe: acercalo hasta ella.`;
     const hoguera = estado.hogueras?.find(aca);
+    if (hoguera && estado.episodio === 2 && faltanChispas(estado, hoguera)) return `Esta hoguera está sellada. ${this.porQueNo(estado, hoguera)}`;
     if (hoguera && faltanChispas(estado, hoguera)) return 'La última hoguera está sellada por el dragón: primero hay que vencerlo en su cueva y traer sus chispas. Podés dejar la base armada acá.';
     if (hoguera) return hoguera.encendida ? 'Hoguera encendida: ilumina una zona grande y cuenta para ganar.' : 'Hoguera apagada: iluminala y vencé a su guardián para encenderla.';
     if (estado.portal && aca(estado.portal)) return cruzoPortal(estado) ? 'El portal: siempre se puede viajar hasta acá.' : 'El portal: llevá al héroe para cruzarlo.';
@@ -540,7 +573,8 @@ export class Interfaz {
   }
 
   mision(estado) {
-    const m = MISIONES[estado.mision - 1];
+    const lista = misionesDe(estado);
+    const m = lista[estado.mision - 1];
     $('mision').hidden = !m;
     // Completa cuando es nueva; después queda en un renglón para no tapar el juego.
     if (this.misionVista !== estado.mision) {
@@ -549,7 +583,7 @@ export class Interfaz {
     }
     $('mision').classList.toggle('grande', performance.now() < this.misionHasta);
     if (m) $('mision').dataset.tip = `${m.nombre}|${m.texto} Tocá para ver dónde es.`;
-    if (m) this.html('mision', `${simboloSVG(simboloDe(estado))}<em>Misión ${estado.mision} de ${MISIONES.length}</em><b>${m.nombre}</b><small>${m.texto}</small>`);
+    if (m) this.html('mision', `${simboloSVG(simboloDe(estado))}<em>Misión ${estado.mision} de ${lista.length}</em><b>${m.nombre}</b><small>${m.texto}</small>`);
   }
 
   heroe(estado) {

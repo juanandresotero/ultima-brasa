@@ -220,6 +220,14 @@ const SONIDOS = {
   saleCueva() { soplido(1.4, 90, 1800, 0.4); acorde([147, 220, 294], 1, 0.12, 0.14); },
   faltanChispas() { soplido(0.9, 1600, 90, 0.4); nota(147, 87, 0.9, { fuerza: 0.18 }); },
   cofreMagico() { SONIDOS.cofre(); acorde([587, 740, 880, 1175, 1480], 1.2, 0.1, 0.09); },
+  puerta() { soplido(2.4, 200, 1800, 0.55); golpe(42, 0.9); metal(82, 2.4, 0.25, 0.3); acorde([110, 165, 220], 1.8, 0.14, 0.2); },
+  fogon() { soplido(1.1, 200, 2200, 0.4); acorde([196, 294, 392], 1.1, 0.13, 0.13); },
+  raices() { garganta(50, 30, 2, { boca: 260, ronca: 8, fuerza: 0.6 }); },
+  eternaEspera() { garganta(40, 24, 3, { boca: 200, ronca: 7, fuerza: 0.7 }); },
+  eternaDespierta() { SONIDOS.oleadaPiedra(); garganta(62, 24, 3.4, { boca: 380, ronca: 10, fuerza: 1 }); },
+  eternaCarga() { nota(880, 110, 2.4, { onda: 'sawtooth', fuerza: 0.16 }); soplido(2.2, 3000, 120, 0.3); },
+  eternaLlama() { SONIDOS.despertar(); },
+  lluviaCae() { soplido(0.6, 900, 45, 0.8); golpe(52, 0.8); golpe(66, 0.5, 0.08); },
   dragonDespierta() { garganta(82, 34, 2.8, { boca: 460, ronca: 13, fuerza: 1 }); nota(61, 34, 2.4, { onda: 'sawtooth', fuerza: 0.35 }); soplido(2.2, 900, 60, 0.6, { espera: 0.3 }); },
   dragonCarga() { soplido(1.1, 120, 1500, 0.45, { paso: 'bandpass', q: 1.5 }); garganta(46, 74, 1.1, { boca: 300, ronca: 20, fuerza: 0.5 }); },
   dragonAliento() { soplido(1, 2600, 90, 0.95); golpe(52, 0.7); garganta(90, 48, 0.8, { boca: 520, ronca: 18, fuerza: 0.5 }); },
@@ -291,7 +299,7 @@ export function sonar(nombre) {
 
 const EN_TODOS_LADOS = 1e6;
 const PAUSA = { golpe: 0.16, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, espada: 0.08, destruida: 0.12, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
-const LEJOS_SE_OYE = new Set(['despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'tandaPiedra', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
+const LEJOS_SE_OYE = new Set(['puerta', 'raices', 'eternaEspera', 'eternaDespierta', 'despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'tandaPiedra', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
 
 function nombrar(e, estado) {
   if (e.tipo === 'fin') return e.fase;

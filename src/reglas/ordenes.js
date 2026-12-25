@@ -1,5 +1,6 @@
 import { CONSTRUCCIONES, DEVOLUCION_DEMOLER, DISTANCIA_ENEMIGO, ENCARECE_TORRE, EXPANSION, habilidadesTipo, MAPA, MEJORAS, REPARAR } from '../datos.js';
 import { bono, subirNodo } from './arbol.js';
+import { alAlcance, PUERTA } from './camino.js';
 import { atributos, cambiarProgreso } from './atributos.js';
 import { agregarConstruccion, bloqueada, construccionEn, dentro, distancia, meteoritoEn, porId, quitarConstruccion, yacimientoEn } from './estado.js';
 import { cuandoSeAbre, trabada } from './desbloqueo.js';
@@ -64,6 +65,7 @@ export function impedimento(estado, que, x, y) {
   if (trabada(estado, que)) return cuandoSeAbre(estado, que);
   if (!dentro(estado, x, y)) return 'Está fuera del mapa';
   if (!iluminada(estado, x, y)) return 'Está a oscuras: acercá la luz con un farol';
+  if (!alAlcance(estado, x, y) || estado.terreno[y * estado.lado + x] === PUERTA) return 'Una puerta de sombra cierra el paso: prendé la hoguera de este tramo';
   if (bloqueada(estado, x, y)) return 'El terreno no deja construir ahí';
   if (estado.hogueras?.some((h) => h.x === x && h.y === y)) return 'Ahí hay una hoguera apagada';
   if (estado.piedra && !estado.piedra.rota && estado.piedra.x === x && estado.piedra.y === y) return 'Ahí está la piedra oscura';

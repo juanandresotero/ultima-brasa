@@ -2,6 +2,7 @@
 import { EMBOSCADA as E } from '../datos.js';
 import { bono } from './arbol.js';
 import { azar } from './azar.js';
+import { alAlcance } from './camino.js';
 import { bloqueada, construccionEn, dentro, distancia } from './estado.js';
 import { vivo } from './heroe.js';
 import { iluminada } from './luz.js';
@@ -36,7 +37,7 @@ function lugarOscuro(estado, h) {
   for (let i = 0; i < 14; i++) {
     const [a, d] = [azar(estado) * Math.PI * 2, E.min + azar(estado) * (E.max - E.min)];
     const p = { x: Math.round(h.x + Math.cos(a) * d), y: Math.round(h.y + Math.sin(a) * d) };
-    if (dentro(estado, p.x, p.y) && !bloqueada(estado, p.x, p.y) && !construccionEn(estado, p.x, p.y) && !iluminada(estado, p.x, p.y) && distancia(p, h) >= E.min - 1) return p;
+    if (dentro(estado, p.x, p.y) && !bloqueada(estado, p.x, p.y) && !construccionEn(estado, p.x, p.y) && !iluminada(estado, p.x, p.y) && alAlcance(estado, p.x, p.y) && distancia(p, h) >= E.min - 1) return p;
   }
   return null;
 }

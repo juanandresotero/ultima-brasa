@@ -1,8 +1,8 @@
 // La cueva del dragón: su boca en el mundo y, adentro, la salida, los cofres, las chispas y lo que se marca en el piso.
 import { CUEVA, ENEMIGOS } from '../datos.js';
+import { amoDe } from '../reglas/cueva.js';
 import { COLOR, figura, hacia, medio, poligono, T } from './base.js';
 
-const { aliento, salto } = ENEMIGOS.dragon;
 const MAGIA = 0x7df0ff;
 const PELIGRO = 0xff5a2a;
 
@@ -38,7 +38,8 @@ export function dibujarSalida(g, { x: ex, y: ey }, reloj) {
 export function dibujarCueva(g, mapa, { reloj, ver }) {
   const { cofres, chispas } = mapa;
   for (const c of cofres) if (ver(c.x, c.y)) dibujarCofre(g, medio(c.x), medio(c.y), c.abierto, reloj);
-  const dragon = mapa.enemigos.find((e) => e.tipo === 'dragon');
+  for (const f of mapa.fogones ?? []) if (ver(f.x, f.y)) dibujarFogon(g, medio(f.x), medio(f.y), f.prendido, reloj);
+  const dragon = amoDe(mapa);
   if (dragon?.dormida) { // ronca: se lo adivina antes de verlo
     const [x, y] = [medio(dragon.x), medio(dragon.y)];
     for (let i = 0; i < 3; i++) {
@@ -69,8 +70,43 @@ function dibujarCofre(g, x, y, abierto, reloj) {
   g.fillStyle(MAGIA).fillCircle(x, y - 3, 2.4);
 }
 
-/** Dónde va a pegar el dragón. Se llena de a poco: cuando está lleno, pega. */
-function marcarGolpe(g, { x, y, carga }, tiempo) {
+/** Un fogón donde descansar: apagado tienta con una brasa; prendido, queda ardiendo. */
+function dibujarFogon(g, x, y, prendido, reloj) {
+  const late = (reloj * 0.5) % 1;
+  if (!prendido) g.lineStyle(2, 0xffb45e, 0.7 * (1 - late)).strokeCircle(x, y, 12 + late * 32);
+  g.fillStyle(0xff9d3c, prendido ? 0.2 : 0.08).fillCircle(x, y, prendido ? 60 + Math.sin(reloj * 5) * 3 : 26);
+  g.fillStyle(0x0c0a10, 0.6).fillEllipse(x, y + 10, 44, 15);
+  for (const [a, b] of [[-15, 11], [15, -11]]) g.lineStyle(7, 0x20130b).lineBetween(x + a, y + 9, x + b, y - 1).lineStyle(4, 0x6b4a30).lineBetween(x + a, y + 9, x + b, y - 1);
+  if (prendido) for (const [k, color] of [[1, 0xc9401a], [0.7, 0xf2741f], [0.42, 0xffe2a1]]) figura(g, color, [x - 13 * k, y + 4], [x - 9 * k, y - 14 * k], [x + Math.sin(reloj * 9 + k * 4) * 4, y - 38 * k], [x + 9 * k, y - 14 * k], [x + 13 * k, y + 4]);
+  else g.fillStyle(0xff8a2a, 0.5 + Math.sin(reloj * 3) * 0.3).fillCircle(x, y + 2, 4);
+  for (let i = 0; i < 9; i++) { const a = i * 0.7; g.fillStyle(0x11141a).fillCircle(x + Math.cos(a) * 21, y + 6 + Math.sin(a) * 10, 5.5).fillStyle(0x6d767c).fillCircle(x + Math.cos(a) * 21 - 1, y + 5 + Math.sin(a) * 10, 4); }
+}
+
+/** La puerta de sombra: una muralla de humo con vetas, de un lado al otro del camino. */
+export function dibujarPuerta(g, { casillas }, reloj, ver) {
+  for (const { x, y } of casillas) {
+    if (!ver(x, y)) continue;
+    const [cx, cy, f] = [medio(x), medio(y), x * 1.7 + y * 2.3];
+    g.fillStyle(0x07040d, 0.5).fillEllipse(cx, cy + 4, 92, 74).fillStyle(0x07040d, 0.8).fillRect(cx - 21, cy - 21, 42, 42);
+    for (let i = 0; i < 3; i++) { const sube = (reloj * 0.35 + i / 3 + f) % 1; g.fillStyle(i % 2 ? 0x1b0f2c : 0x0d0716, 0.75 * (1 - sube)).fillCircle(cx + Math.sin(reloj + f + i * 2) * 9, cy - sube * 56, 21 - sube * 9); }
+    g.lineStyle(2, 0xb3214a, 0.35 + Math.sin(reloj * 2 + f) * 0.3).lineBetween(cx - 8, cy + 8, cx + Math.sin(f) * 9, cy - 16).lineBetween(cx + Math.sin(f) * 9, cy - 16, cx + 6, cy - 38);
+  }
+}
+
+/** Varios lugares marcados a la vez: rocas, telas o un apagón. */
+export function marcarLugares(g, { puntos, radio, desde, hasta, que }, tiempo) {
+  const listo = Math.min(1, (tiempo - desde) / (hasta - desde));
+  const color = que === 'apagon' ? 0xb48cff : PELIGRO;
+  for (const p of puntos) {
+    const [x, y, r] = [medio(p.x), medio(p.y), radio * T];
+    g.fillStyle(color, 0.16).fillCircle(x, y, r).fillStyle(color, 0.3).fillCircle(x, y, r * listo).lineStyle(3, color, 0.9).strokeCircle(x, y, r);
+  }
+}
+
+/** Dónde va a pegar el jefe. Se llena de a poco: cuando está lleno, pega. */
+function marcarGolpe(g, { x, y, carga, tipo }, tiempo) {
+  if (carga.que === 'lluvia') return marcarLugares(g, carga, tiempo);
+  const { aliento, salto } = ENEMIGOS[tipo];
   const listo = Math.min(1, (tiempo - carga.desde) / (carga.hasta - carga.desde));
   if (carga.que === 'salto') {
     const [cx, cy, r] = [medio(carga.x), medio(carga.y), salto.radio * T];

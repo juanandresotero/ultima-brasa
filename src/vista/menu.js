@@ -1,4 +1,5 @@
 import { DIFICULTADES, MUNDOS, RITMO } from '../datos.js';
+import { bajarCopia, leerCopia, ponerCopia } from './copia.js';
 import { textoDiario } from './diario.js';
 import { LUGARES, MODOS_GUARDADOS } from './guardado.js';
 import { alternarMusica, musicaActiva } from './musica.js';
@@ -29,7 +30,7 @@ export class Menu {
     const menu = $('menu-inicio');
     const apuntar = (e) => {
       const b = e.target.closest('[data-jugar], [data-continuar]');
-      if (b) this.portada.animo = (b.dataset.jugar ?? b.dataset.continuar).startsWith('expansion') ? 'expansion' : 'oleadas';
+      if (b) this.portada.animo = /^(expansion|episodio2)/.test(b.dataset.jugar ?? b.dataset.continuar) ? 'expansion' : 'oleadas';
     };
     menu.addEventListener('pointerover', apuntar);
     menu.addEventListener('focusin', apuntar);
@@ -40,16 +41,20 @@ export class Menu {
       const d = b.dataset;
       if (d.continuar) this.alElegir({ guardada: this.guardada(d.continuar).estado });
       else if (d.borrar) this.borrar(d.borrar);
+      else if (d.jugar === 'episodio2') this.nueva('expansion', 2);
       else if (d.jugar) this.nueva(d.jugar);
       else if (d.ver) this.ver(d.ver);
       else if (d.opcion) this.elegirOpcion(d.opcion, d.valor);
       else if (b.id === 'copiar-diario') this.copiarDiario();
+      else if (b.id === 'bajar-copia') this.bajarCopia();
+      else if (b.id === 'subir-copia') this.subirCopia();
       else if (b.id === 'ajuste-sonido') { alternarSonido(); this.rotulos(); sonar('farol'); }
       else if (b.id === 'ajuste-musica') { alternarMusica(); this.rotulos(); }
       else if (b.id === 'ajuste-pantalla') this.pantalla();
     });
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.abierto) this.ver('principal'); });
     document.addEventListener('fullscreenchange', () => this.rotulos());
+    $('archivo-copia').onchange = (e) => { const [archivo] = e.target.files; e.target.value = ''; if (archivo) this.revisarCopia(archivo); };
   }
 
   get abierto() {
@@ -80,7 +85,7 @@ export class Menu {
     const dificultad = DIFICULTADES[e.dificultad].nombre.toLowerCase();
     if (e.modo !== 'expansion') return `Noche ${e.noche}${e.modo === 'oleadas' ? ` de ${RITMO.noches}` : ''}, ${dificultad}.`;
     const minutos = Math.max(1, Math.round(e.tiempo / 60));
-    return `${e.amanecio || e.fase === 'victoria' ? 'Ganada, con sol. ' : ''}${minutos} min, ${e.hogueras.filter((h) => h.encendida).length} de ${e.hogueras.length} hogueras, mundo ${MUNDOS[e.tamanio].nombre.toLowerCase()}, ${dificultad}, semilla ${e.semilla}.`;
+    return `${e.episodio === 2 ? 'Episodio 2. ' : ''}${e.amanecio || e.fase === 'victoria' ? 'Ganada, con sol. ' : ''}${minutos} min, ${e.hogueras.filter((h) => h.encendida).length} de ${e.hogueras.length} hogueras, mundo ${MUNDOS[e.tamanio].nombre.toLowerCase()}, ${dificultad}, semilla ${e.semilla}.`;
   }
 
   /** En la entrada va la última que jugaste; el resto está en "Mis partidas". */
@@ -94,6 +99,44 @@ export class Menu {
     $('partidas-aviso').textContent = aviso;
     $('partidas').innerHTML = MODOS_GUARDADOS.map((modo) => `<div><h3>${MODOS[modo][0]}</h3>${
       Array.from({ length: LUGARES }, (_, i) => this.puesto(modo, i)).join('')}</div>`).join('');
+  }
+
+  async bajarCopia() {
+    try {
+      const n = await bajarCopia();
+      this.listarPartidas(`Copia hecha con ${n} ${n === 1 ? 'partida' : 'partidas'} y ${perfil.brasas} brasas. Está en tus descargas: guardala en otro lado, por las dudas.`);
+    } catch {
+      this.listarPartidas('No se pudo hacer la copia en este navegador.');
+    }
+  }
+
+  /** La primera vez elige el archivo; con uno ya leído, confirma. */
+  async subirCopia() {
+    const { copia } = this;
+    if (!copia) return $('archivo-copia').click();
+    try {
+      await ponerCopia(copia);
+      location.reload();
+    } catch {
+      this.olvidarCopia();
+      this.listarPartidas('No se pudo cargar la copia. Lo que tenías sigue como estaba.');
+    }
+  }
+
+  async revisarCopia(archivo) {
+    try {
+      this.copia = await leerCopia(archivo);
+    } catch {
+      return this.listarPartidas('Ese archivo no es una copia de Última Brasa, o está dañado.');
+    }
+    const { partidas, perfil: p, fecha } = this.copia;
+    this.listarPartidas(`Copia del ${new Date(fecha).toLocaleDateString('es')}: ${partidas.length} ${partidas.length === 1 ? 'partida' : 'partidas'} y ${p.brasas} brasas. Reemplaza todo lo que tenés ahora: ${this.guardadas.length} partidas y ${perfil.brasas} brasas.`);
+    $('subir-copia').textContent = '¿Seguro? Tocá otra vez para reemplazar';
+  }
+
+  olvidarCopia() {
+    this.copia = null;
+    $('subir-copia').textContent = 'Cargar una copia';
   }
 
   async copiarDiario() {
@@ -141,7 +184,7 @@ export class Menu {
   }
 
   /** Va al primer lugar libre de ese modo. Si están los tres ocupados, no pisa nada: manda a elegir cuál borrar. */
-  nueva(modo) {
+  nueva(modo, episodio) {
     const lugar = this.lugarLibre(modo);
     if (lugar === undefined) {
       this.ver('partidas');
@@ -149,7 +192,7 @@ export class Menu {
       return;
     }
     const digitos = $('semilla').value.replace(/\D/g, '').slice(0, 9);
-    this.alElegir({ modo, lugar, semilla: digitos ? Number(digitos) : undefined });
+    this.alElegir({ modo, lugar, episodio, semilla: digitos ? Number(digitos) : undefined });
   }
 
   ver(cual) {
@@ -159,9 +202,11 @@ export class Menu {
     if (cual !== 'principal') $('presentacion').classList.add('sub'); // ya pasó la presentación: título chico y sin esperas
     $('menu-inicio').scrollTop = 0;
     this.confirmar = null;
+    this.olvidarCopia();
     for (const [modo, [, texto]] of Object.entries(MODOS)) $(`detalle-${modo}`).textContent = modo === 'asedio' && perfil.record ? `${texto} Tu récord: ${perfil.record} noches.` : texto;
     $('tienda-detalle').textContent = `Tenés ${perfil.brasas} brasas. Torres, reliquias, comienzos y ropa para tu héroe.`;
     if (cual === 'nueva') this.opciones();
+    $('jugar-episodio2').hidden = !(perfil.gano || textoDiario().includes(': GANÓ')); // el diario recuerda a quien ganó antes de que existiera
     if (cual === 'partidas') this.listarPartidas();
     if (cual === 'tienda') this.tienda.mostrar();
   }

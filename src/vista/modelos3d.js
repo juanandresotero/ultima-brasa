@@ -118,6 +118,8 @@ export const HALLADO_3D = {
   cofre: { cuerpo(m) { m.caja(0, 0, 0, 0.5, 0.3, 0.72, MARRON); m.prisma([[-0.25, 0.3, -0.36], [0.25, 0.3, -0.36], [0.25, 0.3, 0.36], [-0.25, 0.3, 0.36]], [[-0.14, 0.48, -0.36], [0.14, 0.48, -0.36], [0.14, 0.48, 0.36], [-0.14, 0.48, 0.36]], tono(MARRON, 0.85)); for (const z of [-0.26, 0.26]) m.caja(0, 0, z, 0.53, 0.32, 0.06, ORO); }, brillo: (m) => { m.caja(0.26, 0.2, 0, 0.05, 0.16, 0.14, LLAMA); m.caja(-0.26, 0.2, 0, 0.05, 0.16, 0.14, LLAMA); } },
   cofreAbierto: { cuerpo(m) { m.caja(0, 0, 0, 0.5, 0.3, 0.72, tono(MARRON, 0.7), '#140c06'); m.caja(-0.3, 0.28, 0, 0.08, 0.4, 0.72, tono(MARRON, 0.7)); } },
   lagrima: { cuerpo(m) { m.tronco(0, 0, 0, 0.42, 0.34, 0.12, CREMA, 6); enRonda(3, 0.34, (x, z) => m.viga([x, 0.1, z], [x * 0.5, 0.75, z * 0.5], 0.07, ORO, 0.02)); }, brillo: (m) => m.cristal(0, 0.72, 0, 0.17, 0.62, '#ffe27a') },
+  puertaSombra: { cuerpo(m) { m.caja(0, 0, 0, 1.06, 2.6, 1.06, '#0d0716'); for (let i = 0; i < 3; i++) m.cristal(-0.3 + i * 0.3, 2.4, (i % 2 ? 0.2 : -0.2), 0.2, 0.7 + i * 0.2, '#1b0f2c'); }, brillo(m) { for (const [x, z] of [[0.54, 0], [-0.54, 0], [0, 0.54], [0, -0.54]]) { m.viga([x, 0.2, z], [x + (z ? 0.2 : 0), 1.2, z + (x ? 0.2 : 0)], 0.03, '#8f1f4a'); m.viga([x + (z ? 0.2 : 0), 1.2, z + (x ? 0.2 : 0)], [x - (z ? 0.15 : 0), 2.3, z - (x ? 0.15 : 0)], 0.03, '#8f1f4a'); } } },
+  salida: { cuerpo(m) { m.tronco(0, 0, 0, 0.9, 0.8, 0.12, '#1d1518', 8); for (const l of [-1, 1]) { m.viga([0, 0.1, l * 0.75], [0, 1.6, l * 0.95], 0.26, '#241a20', 0.16); m.viga([0, 1.55, l * 0.95], [0, 2.7, l * 0.1], 0.18, '#241a20', 0.05); } }, brillo(m) { m.aro(0, 1.35, 0, 0.72, 0.07, '#ff5a40', 18, 'x'); enRonda(7, 0.5, (y, z) => m.cristal(0, 1.35 + y, z, 0.05, 0.2, '#ff8a6a')); } },
   portal: { cuerpo(m) { m.tronco(0, 0, 0, 0.8, 0.7, 0.1, GRIS, 8); enRonda(4, 0.72, (x, z) => m.cristal(x, 0.05, z, 0.12, 0.7, CARBON)); } },
 };
 
@@ -144,6 +146,7 @@ export const ADORNOS_3D = {
   pradera: [(m, x, z, s) => pasto(m, x, z, s, '#5f8a4c'), (m, x, z, s) => pasto(m, x, z, s * 1.2, '#79a35c', 12), (m, x, z, s) => pasto(m, x, z, s * 1.1, '#6b9653'), (m, x, z, s) => flores(m, x, z, s, '#d8c4ee'), (m, x, z, s) => flores(m, x, z, s, '#f4e3a4'), (m, x, z, s) => piedrita(m, x, z, s, '#8b9196')],
   bosque: [seco, (m, x, z, s) => pasto(m, x, z, s * 1.1, '#8a7a4d'), (m, x, z, s) => pasto(m, x, z, s, '#6f7a45'), (m, x, z, s) => pasto(m, x, z, s, '#7b6a45'), tocon, huesos],
   montania: [(m, x, z, s) => piedrita(m, x, z, s * 1.6, '#7b828c'), (m, x, z, s) => piedrita(m, x, z, s, '#90969e'), (m, x, z, s) => pasto(m, x, z, s * 0.8, '#7d8a72', 6), (m, x, z, s) => pasto(m, x, z, s * 0.9, '#6f7d6c', 6)],
+  abismo: [seco, huesos, (m, x, z, s) => m.cristal(x, 0, z, 0.09 * s, 0.5 * s, '#6b4a8a', 0.08, 0.04), (m, x, z, s) => pasto(m, x, z, s, '#5c4a6e'), (m, x, z, s) => piedrita(m, x, z, s * 1.4, '#5c4c6c')],
   pantano: [(m, x, z, s) => pasto(m, x, z, s * 1.9, '#4f8d76', 11), (m, x, z, s) => pasto(m, x, z, s * 1.2, '#5b9a78'), hongo, seco],
 };
 

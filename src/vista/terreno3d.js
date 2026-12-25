@@ -9,7 +9,7 @@ import { ruido, trazarCaminos } from './suelo.js';
 const LLENA = 60000 * 3; // números que entran en una pieza: tres por vértice
 const PLANTAS = 14; // hasta dónde se ven pastos y árboles secos, contando desde el borde de cada parcela
 const TROZO = 16; // casillas por lado de cada parcela
-const BIOMA_ROCA = { pradera: 0x7d867b, bosque: 0x75695a, montania: 0x808793, pantano: 0x5f7a70 };
+const BIOMA_ROCA = { pradera: 0x7d867b, bosque: 0x75695a, montania: 0x808793, pantano: 0x5f7a70, abismo: 0x5c4c6c };
 const TIERRA = [104, 86, 62];
 const ARRIBA = [[0, 1, 0], [0, 1, 0], [0, 1, 0]];
 const rgb = ([r, g, b]) => (Math.min(255, Math.round(r)) << 16) | (Math.min(255, Math.round(g)) << 8) | Math.min(255, Math.round(b));
@@ -85,7 +85,7 @@ export class Terreno3D {
         const que = terreno[y * lado + x];
         if (tierras.at(-1).v.length > LLENA) tierras.push(new Malla());
         const tierra = tierras.at(-1);
-        if (que === 1) { monte(montes, estado, x, y); continue; }
+        if (que === 1) { if (!estado.recorrido || estado.recorrido[y * lado + x] >= 0) monte(montes, estado, x, y); continue; }
         const [a, b, c, d] = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]];
         const hondo = que === 2 ? -0.05 : 0;
         const p = ([u, v]) => [u - 0.5, hondo, v - 0.5];

@@ -1,6 +1,7 @@
 import { ARMAS, AUTOMATICO as A, CONSTRUCCIONES, CUEVA, ENEMIGOS, EVOLUCIONES, HEROE as H, PODERES, RASGOS } from '../datos.js';
 import { azar, entero } from './azar.js';
 import { daniarEnemigo } from './combate.js';
+import { alAlcance, PUERTA } from './camino.js';
 import { bloqueada, construccionEn, dentro, distancia } from './estado.js';
 import { iluminar } from './luz.js';
 import { golpearPiedra } from './misiones.js';
@@ -163,7 +164,8 @@ function caminar(estado, h, avance) {
   if (!largo) return;
   if (!h.primera) h.mirando = Math.atan2(h.dy, h.dx); // con sus ojos, camina para un lado y mira para otro
   const paso = (avance / largo) * (h.primera ? H.primera.velocidad * (h.cubre ? H.primera.cubierto : 1) : 1);
-  const libre = h.volando ? (x, y) => dentro(estado, Math.round(x), Math.round(y)) : h.primera ? (x, y) => cabe(estado, h, x, y) : (x, y) => !bloqueada(estado, Math.round(x), Math.round(y));
+  // Volando pasa por encima de todo, menos de una puerta de sombra: tampoco la rodea.
+  const libre = h.volando ? (x, y) => dentro(estado, Math.round(x), Math.round(y)) && alAlcance(estado, x, y) && estado.terreno[Math.round(y) * estado.lado + Math.round(x)] !== PUERTA : h.primera ? (x, y) => cabe(estado, h, x, y) : (x, y) => !bloqueada(estado, Math.round(x), Math.round(y));
   const [nx, ny] = [h.x + h.dx * paso, h.y + h.dy * paso];
   // Si choca de frente con un monte, resbala por el costado.
   if (libre(nx, ny)) [h.x, h.y] = [nx, ny];

@@ -6,10 +6,12 @@ const DURACION = {
   espada: 0.16, poder: 0.6, heroeCae: 1.3, heroeLibre: 1.8, heroeVuelve: 1.2,
   poderNuevo: 1.6, portal: 2.5, portalCruzado: 2, viaje: 1, lagrima: 1.5, cofre: 1, guardia: 1.2, ellaDespierta: 1.8, ellaLlama: 1, ellaMira: 0.6,
   pideMascota: 2.5, mascotaLibre: 1.8, animo: 1, oleadaPiedra: 2, tandaPiedra: 1.4, oleadaVencida: 2.5, piedraAviso: 1.2, piedraRota: 2,
+  puerta: 2.2, fogon: 1.4, raices: 2, eternaDespierta: 2.5, eternaLlama: 1.4, eternaCarga: 1, lluviaCae: 0.55,
   cueva: 2.5, entraCueva: 1.2, saleCueva: 1.2, faltanChispas: 1.6, cofreMagico: 1.4, dragonDespierta: 1.8, dragonAliento: 0.7, dragonCae: 0.6, dragonLlama: 1, dragonVencido: 2.5, chispas: 2.2,
   volar: 0.6, aterrizar: 0.5, alas: 2.5, alasTomadas: 1.8,
 };
-const MAXIMO = 250;
+const MAXIMO = 130;
+const QUEMADURAS = 24; // las marcas en el piso duran mucho: si hay más, la nueva reemplaza a la más vieja
 
 /** Efectos pasajeros: nacen de los eventos de las reglas y no influyen en la partida. */
 export class Efectos {
@@ -71,6 +73,8 @@ export class Efectos {
 
   estallar(datos, espera = 0) {
     this.agregar('explosion', datos, espera);
+    const viejas = this.lista.filter((e) => e.clase === 'quemadura');
+    if (viejas.length >= QUEMADURAS) viejas[0].edad = viejas[0].dura;
     this.agregar('quemadura', datos, espera);
   }
 

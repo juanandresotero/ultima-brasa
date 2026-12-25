@@ -6,6 +6,7 @@ import { daniarConstruccion } from './combate.js';
 import { bloqueada, construccionEn as loQueHay, distancia, indice } from './estado.js';
 import { daniarHeroe, vivo } from './heroe.js';
 import { iluminada } from './luz.js';
+import { sortearEnemigo } from './mundo.js';
 import { crearEnemigo } from './oleadas.js';
 import { rutasAlAndar, rutasHacia } from './rutas.js';
 
@@ -32,6 +33,16 @@ export function pasoEnemigos(estado, dt, eventos) {
     e.antesX = e.x;
     e.antesY = e.y;
     if (e.vida <= 0 || e.quietoHasta > estado.tiempo) continue;
+    if (tipo.quieta) {
+      // La raíz: no camina ni pega. Si hay alguien cerca, sigue sacando monstruos hasta su tope.
+      const h = vivo(estado);
+      const vigilada = estado.luzBase[Math.round(e.y) * estado.lado + Math.round(e.x)] || (h && distancia(h, e) < tipo.cerca);
+      if (vigilada && estado.tiempo >= e.llamaEn && estado.enemigos.filter((o) => o.deRaiz === e.id).length < tipo.hijos) {
+        e.llamaEn = estado.tiempo + tipo.cadaCuanto;
+        for (let i = 0; i < tipo.llama; i++) crearEnemigo(estado, sortearEnemigo(estado, e.x, e.y), Math.round(e.x) + (i % 2 ? 1 : -1), Math.round(e.y), e.nivel).deRaiz = e.id;
+      }
+      continue;
+    }
     if (tipo.llama && estado.tiempo >= e.llamaEn) {
       e.llamaEn += tipo.cadaCuanto;
       for (let i = 0; i < tipo.llama; i++) crearEnemigo(estado, 'comun', Math.round(e.x), Math.round(e.y), e.nivel);

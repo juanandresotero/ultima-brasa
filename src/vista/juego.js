@@ -1,4 +1,4 @@
-import { CATEGORIAS, CONSTRUCCIONES, EXPANSION, PASO, PODERES } from '../datos.js';
+import { CATEGORIAS, CONSTRUCCIONES, ENEMIGOS, EXPANSION, PASO, PODERES } from '../datos.js';
 import { migrarArbol } from '../reglas/arbol.js';
 import { atributos } from '../reglas/atributos.js';
 import { activo } from '../reglas/cueva.js';
@@ -9,7 +9,8 @@ import { agregarMascota } from '../reglas/mascota.js';
 import { iluminada } from '../reglas/luz.js';
 import { actualizarMisiones, agregarMisiones, venganza } from '../reglas/misiones.js';
 import { devolucion, ejecutar, impedimento, reemplaza } from '../reglas/ordenes.js';
-import { amanecer, gano } from '../reglas/amanecer.js';
+import { amanecer, gano, loDeDespues } from '../reglas/amanecer.js';
+import { cruzarAlFinal, empezarAlFinal } from '../reglas/episodio2.js';
 import { avanzar, terminada } from '../reglas/simulacion.js';
 import { CASILLA, medio } from './base.js';
 import { Ambiente } from './ambiente.js';
@@ -179,14 +180,15 @@ class Partida extends Phaser.Scene {
   }
 
   /** `guardada` es una partida a continuar; si falta, arranca una nueva en ese modo con lo elegido en el menú. */
-  empezar({ modo, guardada, semilla, lugar = this.mundo.lugar }) {
+  empezar({ modo, guardada, semilla, lugar = this.mundo.lugar, episodio }) {
     const opciones = { dificultad: perfil.dificultad, tamanio: perfil.tamanio, equipo: equipoOrdenado() };
     // Al continuar vale el equipo de ahora: lo comprado en la tienda ya se puede construir.
     const nuevas = guardada ? opciones.equipo.filter((t) => !guardada.equipo.includes(t) && (CONSTRUCCIONES[t].soloEn ?? guardada.modo) === guardada.modo) : [];
     if (guardada) guardada.equipo = opciones.equipo;
-    const estado = guardada ?? Object.assign(crearEstado(semilla ?? Date.now() % 1e9, modo, opciones), { lugar });
+    const semillaNueva = semilla ?? Date.now() % 1e9;
+    const estado = guardada ?? Object.assign(episodio === 2 ? empezarAlFinal(semillaNueva, opciones) : crearEstado(semillaNueva, modo, opciones), { lugar });
     this.usar(estado);
-    if (!guardada) aplicarComienzo(estado, llevados('comienzo')[0]);
+    if (!guardada && episodio !== 2) aplicarComienzo(estado, llevados('comienzo')[0]);
     ponerReliquias(estado, llevados('reliquia'));
     ponerMutaciones(estado, perfil.mutaciones);
     if (estado.heroe) estado.heroe.traje = llevados('traje')[0];
@@ -196,7 +198,8 @@ class Partida extends Phaser.Scene {
     sonar('farol');
     const listas = nuevas.filter((t) => !trabada(estado, t));
     if (listas.length) this.interfaz.noticia('Nuevo en tu equipo', `Ya podés construir: ${listas.map((t) => CONSTRUCCIONES[t].nombre).join(', ')}.`);
-    if (!guardada && modo === 'expansion') {
+    if (episodio === 2) this.recibirAlFinal();
+    else if (!guardada && modo === 'expansion') {
       const faltan = estado.equipo.filter((t) => trabada(estado, t)).length;
       if (faltan) this.interfaz.noticia('Torres por desbloquear', `Empezás con ${estado.abiertas.map((t) => CONSTRUCCIONES[t].nombre).join(' y ')}. Las hogueras que enciendas desbloquean ${faltan === 1 ? 'la otra' : `las otras ${faltan}`}.`);
       this.interfaz.noticia('Última Brasa', `Las ${this.estado.hogueras.length} hogueras mantenían vivo al mundo. Encontralas y volvé a encenderlas. Dicen que alguien sigue vivo, atado en la oscuridad, camino a una de ellas. Semilla de este mundo: ${this.estado.semilla}.`);
@@ -228,11 +231,34 @@ class Partida extends Phaser.Scene {
     this.mostrarMapa();
     this.velocidad = 1;
     this.interfaz.noticia('Volvió el sol', 'Ya no queda oscuridad ni nada que salga de ella. Construí donde quieras y buscá lo que te faltó encontrar.');
+    if (this.mundo.salida) this.interfaz.hablar('El héroe', 'Se abrió otro portal, acá al lado. Del otro lado no hay sol… Es de donde salió todo esto: el final de la oscuridad. Cuando estés listo, llevame.');
+    this.guardarAhora();
+  }
+
+  recibirAlFinal() {
+    this.interfaz.noticia('Episodio 2: El final de la oscuridad', 'Hay un solo camino. Las puertas de sombra lo cierran, y cada hoguera que prendés abre la siguiente. Trajiste lo que aprendieron tus construcciones; la base se empieza de cero.');
+    this.interfaz.hablar('El héroe', 'Así que es acá. De acá salió todo. No hay para dónde ir más que para adelante: ganamos un tramo, lo llenamos de luz, y recién ahí seguimos. Esta vez no venimos con las manos vacías.');
+  }
+
+  /** Cruza al episodio 2 en otro lugar de guardado: este mundo queda como está. */
+  async cruzarAlFinal() {
+    const viejo = this.mundo;
+    await this.guardarAhora();
+    const ocupados = new Set((await cargarTodas().catch(() => [])).filter((g) => g.estado.modo === 'expansion').map((g) => g.estado.lugar));
+    const lugar = [0, 1, 2].find((i) => !ocupados.has(i));
+    if (lugar === undefined) return this.interfaz.avisar('Necesitás un lugar libre: borrá una partida de Expansión en "Mis partidas"');
+    this.usar(Object.assign(cruzarAlFinal(viejo, Date.now() % 1e9), { lugar }));
+    ponerReliquias(this.mundo, llevados('reliquia'));
+    ponerMutaciones(this.mundo, perfil.mutaciones);
+    this.mundo.mascota.pelaje = llevados('pelaje')[0];
+    this.cameras.main.fadeIn(2200, 20, 6, 34);
+    this.recibirAlFinal();
     this.guardarAhora();
   }
 
   usar(estado) {
     if (gano(estado)) amanecer(estado); // la cerró después de ganar
+    loDeDespues(estado);
     actualizarHabilidades(estado);
     const canje = cambiarSobrante(estado);
     const porFragmentos = cambiarFragmentos(estado);
@@ -604,7 +630,7 @@ class Partida extends Phaser.Scene {
     const subidas = eventos.filter((e) => e.tipo === 'nivelHeroe');
     const subida = subidas.findLast((e) => e.evolucion) ?? subidas.at(-1);
     if (subida) this.rotulos.decir(medio(subida.x), medio(subida.y) - 34, subida.evolucion ?? `Nivel ${subida.nivel}`, { color: TINTA.brasas, dura: subida.evolucion ? 3 : 1.5, tam: subida.evolucion ? 20 : 15 });
-    if (eventos.some((e) => e.tipo === 'despertar' || e.tipo === 'meteorito' || e.tipo === 'heroeCae' || e.tipo === 'oleadaPiedra' || e.tipo === 'tandaPiedra' || e.tipo === 'piedraRota' || e.tipo === 'dragonDespierta' || e.tipo === 'dragonCae' || e.tipo === 'dragonVencido')) this.cameras.main.shake(500, 0.004);
+    if (eventos.some((e) => e.tipo === 'despertar' || e.tipo === 'meteorito' || e.tipo === 'heroeCae' || e.tipo === 'oleadaPiedra' || e.tipo === 'tandaPiedra' || e.tipo === 'piedraRota' || ['puerta', 'eternaDespierta', 'lluviaCae'].includes(e.tipo) || e.tipo === 'dragonDespierta' || e.tipo === 'dragonCae' || e.tipo === 'dragonVencido')) this.cameras.main.shake(500, 0.004);
     if (eventos.some((e) => ['heroeCae', 'heroeVuelve', 'heroeLibre'].includes(e.tipo))) {
       this.rumbo = ''; // se vuelve a leer el teclado
       this.camaraLibre = eventos.some((e) => e.tipo === 'heroeCae');
@@ -650,6 +676,10 @@ class Partida extends Phaser.Scene {
       perfil.record = estado.noche - 1;
       guardarPerfil();
     }
+    if (gano(estado) && !perfil.gano) {
+      perfil.gano = true; // desde ahora puede empezar el episodio 2 desde el menú
+      guardarPerfil();
+    }
     const base = brasasDe(eventos, estado);
     if (!base) return;
     const n = ganar(base, estado.dificultad);
@@ -673,7 +703,7 @@ class Partida extends Phaser.Scene {
 
   /** Cuántos persiguen al héroe en la cueva; el dragón despierto vale por muchos. */
   siguen({ enemigos }) {
-    return enemigos.reduce((n, e) => n + (e.sigue ? (e.tipo === 'dragon' ? 6 : 1) : 0), 0);
+    return enemigos.reduce((n, e) => n + (e.sigue ? (ENEMIGOS[e.tipo].amo ? 6 : 1) : 0), 0);
   }
 
   update(tiempo, delta) {

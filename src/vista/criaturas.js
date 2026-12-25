@@ -99,6 +99,55 @@ export function pintarDragon(c, f, pose = 'paso') {
 }
 CRIATURAS.dragon = { r: 40, tam: 1.75, color: 0x4a3a78, ojos: 0xff8a2a, mirada: [27, -38], pintar: pintarDragon };
 
+// La Tejedora: una araña de sombra. Ocho patas que se turnan y un vientre con una brasa mala adentro.
+export function pintarTejedora(c, f, pose = 'paso') {
+  const p = pose === 'paso' ? paso(f) : 0; const pulso = late(f); const T = C.noche;
+  piso(c, 40, 13, 15);
+  const patas = (lado, atras) => { for (let i = 0; i < 4; i++) { const m = pose === 'duerme' ? 0 : Math.sin(fase(f) + i * 1.57 + (lado > 0 ? 0 : 1.57)) * 4; const [x0, x1, x2] = [-8 + i * 6, -26 + i * 17 + m, -40 + i * 27 + m]; const alza = pose === 'duerme' ? -14 : -30 - (i % 2) * 5; const y = atras ? 4 : 12; barra(c, T, [x0, -10], [x1, alza - Math.max(0, m)], 4.5); punta(c, C.carbon, x1, alza - Math.max(0, m), x2 - x1, y - alza + Math.max(0, m), 3.6, 0.1 * lado); } };
+  patas(-1, true); c.translate(0, pose === 'paso' ? rebote(f) * 0.7 : -pulso);
+  orbe(c, T, -17, -15, 21); luz(c, -18, -13, 22, '210,60,140', 0.35 + pulso * 0.35); pol(c, C.malva, [[-24, -26], [-17, -20], [-10, -26], [-13, -12], [-17, -4], [-21, -12]], { sombra: 2, grosor: 1.2 });
+  for (const [x, y] of [[-30, -26], [-22, -34], [-10, -34]]) punta(c, C.carbon, x, y, (x + 17) * 0.5, -9, 3);
+  orbe(c, T, 9, -11, 12); patas(1, false);
+  orbe(c, T, 22, -14, 9.5); for (const l of [0, 5]) punta(c, C.crema, 24 + l, -8, 3 + (pose === 'carga' ? 5 : 0), 11, 2.6, -0.3);
+  if (pose === 'carga') luz(c, 26, -10, 26, '255,90,170', 0.9);
+  if (pose !== 'duerme') for (const [x, y, k] of [[20, -20, 1.6], [25, -21, 1.9], [29, -17, 1.6], [23, -16, 1.3]]) ojo(c, x, y, k, '#ff7ac8');
+}
+// El Coloso: una montaña que camina. Placas de roca, brazos hasta el piso y lava en las grietas.
+export function pintarColoso(c, f, pose = 'paso') {
+  const p = pose === 'paso' ? paso(f) : 0; const pulso = late(f); const R = C.gris; const O = C.carbon;
+  piso(c, 42, 13, 15); if (pose === 'duerme') c.translate(0, 9);
+  for (const [x, d] of [[-13, 0], [13, Math.PI]]) pierna(c, O, x, 0, f, pose === 'paso' ? d : 0, pose === 'paso' ? 5 : 0, 13, 13);
+  c.translate(p * 1.2, pose === 'paso' ? rebote(f) * 1.1 : -pulso * 0.8);
+  const alza = pose === 'carga' ? -34 : 0;
+  barra(c, O, [-24, -36], [-37, -14 + alza - p * 3], 13); orbe(c, R, -38, -8 + alza - p * 3, 10);
+  pol(c, R, [[-30, -20], [-34, -42], [-18, -56], [10, -60], [30, -48], [34, -26], [22, 2], [-18, 3]]);
+  pol(c, O, [[-28, -40], [-18, -56], [8, -60], [2, -44], [-14, -38]], { sombra: 2 }); pol(c, O, [[10, -30], [32, -38], [30, -16], [16, -10]], { sombra: 2 });
+  for (const g of [[[-20, -30], [-10, -22], [-14, -10], [-4, -2]], [[4, -40], [10, -30], [4, -18], [12, -8]], [[18, -50], [22, -40]]]) for (const [w, t] of [[6, 'rgba(255,110,30,.35)'], [2.6, '#ffb04a']]) { c.beginPath(); g.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); borde(c, t, w); }
+  luz(c, 2, -24, 34, '255,120,40', 0.25 + pulso * 0.3 + (pose === 'carga' ? 0.4 : 0));
+  for (const [x, y, h] of [[-26, -48, 14], [-12, -58, 18], [4, -61, 13]]) punta(c, R, x, y, (x + 6) * 0.25, -h, 6);
+  orbe(c, O, 17, -57, 11.5); cap(c, R, 19, -58, 21, 6, 2); if (pose !== 'duerme') for (const x of [15, 23]) ojo(c, x, -55, 2.3, '#ffb04a');
+  barra(c, O, [27, -36], [38, -10 + alza + p * 3], 14); orbe(c, R, 39, -4 + alza + p * 3, 11.5);
+}
+// La raíz de sombra: brazos negros que salen de la tierra alrededor de un bulbo que late.
+CRIATURAS.raiz = { r: 24, tam: 1.25, color: 0x6a2450, ojos: 0xff4a8a, mirada: [0, -20], zancada: 1, pintar(c, f) {
+  const l = late(f); piso(c, 32, 12, 13);
+  for (const [x, dx, dy, w] of [[-14, -24, -8, 6], [14, 25, -10, 6], [-8, -20, -34, 5.5], [9, 19, -38, 5.5], [-2, -6, -50, 5]]) punta(c, C.noche, x, 10, dx + paso(f) * 1.5, dy - l * 2, w, dx > 0 ? -0.35 : 0.35);
+  luz(c, 0, -12, 32, '255,60,130', 0.3 + l * 0.35); orbe(c, C.vino, 0, -9, 15 + l * 1.6); for (const [x, dx] of [[-9, -5], [0, 1], [9, 6]]) punta(c, C.noche, x, 9, dx, -21, 4, dx * 0.02);
+} };
+// La Oscuridad Eterna: un vacío con corona de astas, muchos brazos y un solo ojo enorme.
+CRIATURAS.eterna = { r: 44, tam: 2.5, color: 0x1a0c26, ojos: 0xff3a2a, mirada: [0, -34], zancada: 1, pintar(c, f) {
+  const [p, q, l] = [paso(f), Math.cos(fase(f)), late(f)]; const N = ['#4c3468', '#22143a', '#110920', '#030106'];
+  piso(c, 40, 13, 14); luz(c, 0, -34, 50, '160,40,90', 0.35 + l * 0.2);
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) punta(c, N, s * (7 + i * 5), 8 - i * 2, s * (18 + i * 6) + p * 2 * s, 5 - i * 15 + q * (i + 1), 6 - i * 0.6, -s * 0.4);
+  pol(c, N, [[-29 - p, 14], [-24, -20], [-14, -48], [0, -56], [14, -48], [24, -20], [29 + p, 14], [18, 8 + q], [9, 15 - p], [0, 9 + q], [-9, 15 + p], [-18, 8 - q]]);
+  for (const s of [-1, 1]) { punta(c, C.crema, s * 9, -50, s * 15, -20, 4, -s * 0.4); punta(c, C.crema, s * 17, -58, s * 14, -4, 2.8, -s * 0.3); punta(c, C.crema, s * 4, -54, s * 4, -20, 3, -s * 0.2); }
+  c.beginPath(); c.ellipse(0, -34, 13, 9.5 - l, 0, 0, 7); c.fillStyle = '#f3e4d0'; c.fill(); borde(c, '#030106', 2.6);
+  c.beginPath(); c.arc(0, -34, 6.4, 0, 7); c.fillStyle = '#c4281c'; c.fill(); c.beginPath(); c.ellipse(0, -34, 2, 6, 0, 0, 7); c.fillStyle = '#0a0204'; c.fill();
+  for (const [x, y] of [[-15, -12], [13, -8], [-4, -4], [18, -24], [-19, -27]]) { c.beginPath(); c.ellipse(x, y, 3, 1.4 + l, 0, 0, 7); c.fillStyle = '#ff5a40'; c.fill(); }
+} };
+CRIATURAS.tejedora = { r: 38, tam: 1.7, color: 0x553680, ojos: 0xff7ac8, mirada: [25, -18], pintar: pintarTejedora };
+CRIATURAS.coloso = { r: 48, tam: 1.9, color: 0x616b72, ojos: 0xffb04a, mirada: [19, -55], pintar: pintarColoso };
+
 const GRADO = [C.marron, C.gris, C.acero, C.violeta, C.oro, C.azul, C.limon, C.rosa];
 // Cada arma en la mano: el puño en (0, 0) y la punta hacia arriba. `s`: cuánto la alarga la evolución.
 const ARMA = {

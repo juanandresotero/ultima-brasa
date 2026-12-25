@@ -5,8 +5,9 @@ import { CASILLA as T, COLOR, fijo, medio } from './base.js';
 import { brilloDeHuella } from './cueva.js';
 import { crearTiniebla } from './tiniebla.js';
 
-const PX = 4; // puntos por casilla
-const OJOS = { pradera: 0xf2d16b, bosque: 0xffb03a, montania: 0xff6a4a, pantano: 0xa8f06a };
+const PX = 3; // puntos por casilla: el humo tapa que sean pocos
+const REPINTA = 0.05; // segundos entre una pintada y otra: rehacer el manto en cada cuadro trababa
+const OJOS = { pradera: 0xf2d16b, bosque: 0xffb03a, montania: 0xff6a4a, pantano: 0xa8f06a, abismo: 0xff5a8a };
 const SE_VEN = 0.45; // de cada nido dormido asoma solo una parte de los ojos
 
 /** El manto negro de Expansión y lo que se adivina adentro: ojos y destellos. */
@@ -38,7 +39,7 @@ export class Oscuridad {
     for (let y = 0; y < estado.lado; y++) {
       for (let x = 0; x < estado.lado; x++) {
         const d = lejania(estado, x, y);
-        if (d > 13 && d < estado.lado / 2 - 1 && fijo(x, y, 20) < Math.min(0.15, (d - 11) * 0.0034)) this.ojos.push(ojo(estado, x, y));
+        if (d > 13 && (estado.recorrido ? estado.recorrido[y * estado.lado + x] >= 0 : d < estado.lado / 2 - 1) && fijo(x, y, 20) < Math.min(0.15, (d - 11) * 0.0034)) this.ojos.push(ojo(estado, x, y));
       }
     }
   }
@@ -47,7 +48,7 @@ export class Oscuridad {
     if (!this.imagen) return;
     const apagandose = estado.huella && this.version !== estado.versionLuz;
     if (this.version !== estado.versionLuz) this.revisar(estado);
-    let cambio = this.luzDelHeroe(estado) || apagandose;
+    let cambio = this.luzDelHeroe(estado) || apagandose || this.debe;
     for (const [id, r] of this.radios) {
       if (r.radio === r.meta) continue;
       cambio = true;
@@ -55,7 +56,11 @@ export class Oscuridad {
       r.radio = r.radio < r.meta ? Math.min(r.meta, r.radio + paso) : Math.max(r.meta, r.radio - paso);
       if (!r.radio) this.radios.delete(id);
     }
-    if (cambio) this.pintar(estado);
+    this.debe = cambio;
+    if (!cambio || (this.espera = (this.espera ?? 0) - segundos) > 0) return;
+    this.espera = REPINTA;
+    this.debe = false;
+    this.pintar(estado);
   }
 
   // El agujero de luz del héroe lo sigue de cerca, no de casilla en casilla. Devuelve si hay que repintar.
@@ -157,7 +162,12 @@ function ojo(estado, x, y, nido) {
   };
 }
 
-export function dibujarOjos(g, x, y, tam, color, abierto = 1) {
+/** `sencillo`: dos puntos y nada más, para cuando hay una multitud. */
+export function dibujarOjos(g, x, y, tam, color, abierto = 1, sencillo = false) {
+  if (sencillo) {
+    g.fillStyle(color, 0.95).fillRect(x - tam * 2.9, y - tam * 0.8, tam * 2, tam * 1.6).fillRect(x + tam * 0.9, y - tam * 0.8, tam * 2, tam * 1.6);
+    return;
+  }
   for (const l of [-1, 1]) {
     const ox = x + l * tam * 1.9;
     g.fillStyle(color, 0.16 * abierto).fillCircle(ox, y, tam * 2.6);

@@ -1,5 +1,6 @@
 // Un símbolo de luz por cada cosa que hay que encontrar. Es el mismo en el mapa, el mapita, el cartel de la misión y
 // con sus ojos, para reconocerlo de un vistazo. Se dibujan en una grilla de 32, con (0, 0) en el centro.
+import { alAlcance } from '../reglas/camino.js';
 import { faltanChispas } from '../reglas/cueva.js';
 import { iluminada } from '../reglas/luz.js';
 import { objetivo } from '../reglas/misiones.js';
@@ -24,7 +25,8 @@ const SIMBOLOS = {
 
 const POR_MISION = { 1: 'heroe', 2: 'mascota', 4: 'piedra', 6: 'dragon', 8: 'portal', 9: 'lagrima', 10: 'ella' };
 /** Qué símbolo le toca a la misión de ahora. */
-export const simboloDe = (estado) => (estado.huella ? (estado.chispas ? 'chispas' : 'dragon') : POR_MISION[estado.mision] ?? 'hoguera');
+const POR_MISION2 = { 2: 'dragon', 4: 'piedra', 6: 'dragon', 8: 'ella' };
+export const simboloDe = (estado) => (estado.huella ? (estado.chispas ? 'chispas' : 'dragon') : (estado.episodio === 2 ? POR_MISION2 : POR_MISION)[estado.mision] ?? 'hoguera');
 export const colorDe = (que) => SIMBOLOS[que].color;
 
 /** Para la interfaz y la vista con sus ojos. */
@@ -80,14 +82,14 @@ export function dibujarSimbolos(g, estado, { ver, vista: w, reloj }) {
   const z = w.width / innerWidth; // así se ven parecido con cualquier acercamiento
   const s = Math.max(1, z);
   for (const h of estado.hogueras ?? []) {
-    if (h.encendida || h === meta || !ver(h.x, h.y)) continue;
+    if (h.encendida || h === meta || !ver(h.x, h.y) || !alAlcance(estado, h.x, h.y)) continue;
     const [x, y] = [medio(h.x), medio(h.y)];
     const trabada = faltanChispas(estado, h);
     if (!iluminada(estado, h.x, h.y)) columna(g, x, y + 8, COLOR.brasa, 120 * s, trabada ? 0.3 : 0.6);
     if (trabada) sello(g, x, y, s, reloj);
     else dibujarSimbolo(g, 'hoguera', x, y - 44 * s, 1.15 * s, 0.85);
   }
-  if (!meta) return;
+  if (!meta || (meta.vida && meta.dormida === false && ver(meta.x, meta.y))) return; // a un jefe despierto no hay que taparlo
   const que = simboloDe(estado);
   const color = colorDe(que);
   const [x, y] = [medio(meta.x), medio(meta.y)];

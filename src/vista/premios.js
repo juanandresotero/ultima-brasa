@@ -72,6 +72,7 @@ export class Premios {
     return [
       `Ahora entran <b>${tope(estado)}</b> de cada recurso (+${EXPANSION.almacen.porHoguera})`,
       'La hoguera ilumina una zona grande: ya podés construir ahí',
+      estado.puertas ? '<b>Se abrió la puerta de sombra</b>: el camino sigue' : '',
       total ? `Tenés <b>${total}</b> ${total === 1 ? 'mejora' : 'mejoras'} para subir: están todas en el botón Mejoras` : '',
       proximas.length ? `La próxima hoguera desbloquea: <b>${lista(proximas)}</b>` : '',
     ].filter(Boolean);

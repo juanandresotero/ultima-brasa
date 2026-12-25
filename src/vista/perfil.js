@@ -5,7 +5,7 @@ const CLAVE = 'perfil';
 const FIJOS = ['mina', 'muro', 'farol']; // sin esto no se puede jugar: van siempre
 /** Lo que no se construye, por clase. Sus cupos están en CUPOS, igual que los de las familias. */
 export const EXTRAS = { reliquia: RELIQUIAS, comienzo: COMIENZOS, traje: TRAJES, pelaje: PELAJES };
-const nuevo = () => ({ brasas: BRASAS.inicial, comprados: [], equipo: [...EQUIPO_BASE], puesto: [], mutaciones: {}, dificultad: 'normal', tamanio: 'chico', record: 0 });
+const nuevo = () => ({ brasas: BRASAS.inicial, comprados: [], equipo: [...EQUIPO_BASE], puesto: [], mutaciones: {}, dificultad: 'normal', tamanio: 'chico', record: 0, gano: false });
 
 const claseDe = (id) => CONSTRUCCIONES[id]?.familia ?? Object.keys(EXTRAS).find((k) => EXTRAS[k][id]);
 export const articulo = (id) => { const clase = claseDe(id); return { id, clase, ...(CONSTRUCCIONES[id] ?? EXTRAS[clase]?.[id]) }; };
@@ -101,7 +101,7 @@ export function brasasDe(eventos, estado) {
     else if (e.tipo === 'hallazgo') n += BRASAS.hallazgo;
     else if (e.tipo === 'muerte' && e.que === 'jefe') n += BRASAS.jefe;
     else if (e.tipo === 'muerte' && e.que === 'ella') n += BRASAS.ella;
-    else if (e.tipo === 'muerte' && e.que === 'dragon') n += BRASAS.dragon;
+    else if (e.tipo === 'muerte' && ['dragon', 'tejedora', 'coloso', 'eterna'].includes(e.que)) n += BRASAS[e.que];
     else if (e.tipo === 'lagrima') n += BRASAS.lagrima;
     else if (e.tipo === 'dia') n += BRASAS.noche;
     else if (e.tipo === 'fin' && e.fase === 'victoria') n += BRASAS.victoria * (estado.tamanio === 'grande' ? 2 : 1);
