@@ -1,5 +1,6 @@
 // Todo lo que se construye o se encuentra, visto con los ojos del héroe. Mismos colores que desde arriba: uno por torre.
 // Cada receta: cuerpo(m, d), y si hace falta brillo(m, d), lo que alumbra solo, y giro(m, d), lo que apunta hacia +x.
+import { CONSTRUCCIONES } from '../datos.js';
 import { copa } from './adornos3d.js';
 import { C } from './plano.js';
 import { Malla, tono } from './malla.js';
@@ -14,17 +15,18 @@ const banda = (nivel) => (nivel >= 7 ? ORO : CARBON);
 const llama = (m, x, y, z, r, alto) => { m.cristal(x, y, z, r, alto, FUEGO); m.cristal(x + r * 0.5, y, z + r * 0.4, r * 0.55, alto * 0.6, LLAMA, r * 0.3, 0); m.cristal(x - r * 0.5, y, z - r * 0.4, r * 0.55, alto * 0.65, LLAMA, -r * 0.3, 0); };
 const enRonda = (n, r, f, giro = 0) => { for (let i = 0; i < n; i++) { const a = giro + (i / n) * Math.PI * 2; f(Math.cos(a) * r, Math.sin(a) * r, i, a); } };
 
-// Muro de bloques trabados, cada uno con su tono: se lee la piedra de cerca.
+// Muro de bloques trabados, cada uno con su tono: se lee la piedra de cerca. Apenas más alto que los ojos del héroe:
+// tapa a quien está parado y deja ver las torres por encima.
 const muro = (tinte, extra) => ({ cuerpo(m, d) {
-  m.caja(0, 0, 0, 0.94, 1.18, 0.94, tono(tinte, 0.42));
-  for (let f = 0; f < 4; f++) for (const lado of [-1, 1]) for (const de of [0, 1]) for (let k = 0; k < 3; k++) {
+  m.caja(0, 0, 0, 0.94, 0.89, 0.94, tono(tinte, 0.42));
+  for (let f = 0; f < 3; f++) for (const lado of [-1, 1]) for (const de of [0, 1]) for (let k = 0; k < 3; k++) {
     const [largo, en] = f % 2 ? [[0.24, -0.38], [0.5, 0], [0.24, 0.38]][k] : [[0.48, -0.25], [0.48, 0.25], [0, 0]][k];
     if (!largo) continue;
     const t = tono(tinte, 0.86 + ((f * 5 + k * 3 + de * 2 + lado) % 6) * 0.055);
     if (de) m.caja(en, 0.02 + f * 0.295, lado * 0.46, largo, 0.275, 0.1, t); else m.caja(lado * 0.46, 0.02 + f * 0.295, en, 0.1, 0.275, largo, t);
   }
-  m.caja(0, 1.18, 0, 1.03, 0.09, 1.03, d.nivel >= 7 ? ORO : tono(tinte, 0.95));
-  for (const [x, z] of [[-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]]) m.caja(x, 1.27, z, 0.27, 0.22, 0.27, tono(tinte, 1.05));
+  m.caja(0, 0.89, 0, 1.03, 0.08, 1.03, d.nivel >= 7 ? ORO : tono(tinte, 0.95));
+  for (const [x, z] of [[-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]]) m.caja(x, 0.97, z, 0.27, 0.18, 0.27, tono(tinte, 1.05));
   extra?.(m);
 } });
 const farol = (vidrio, alto = 0) => ({
@@ -53,8 +55,8 @@ export const RECETAS_3D = {
   mina: mina(), minaProfunda: mina((m) => m.aro(0, 0.12, 0, 0.5, 0.08, ORO)), minaFortin: { ...mina((m) => enRonda(4, 0.46, (x, z) => m.caja(x, 0, z, 0.24, 0.42, 0.24, GRIS), Math.PI / 4)), alto: 1.2, giro: (m) => arco(m, 0.26, CREMA) },
   deposito: { cuerpo(m) { m.tronco(0, 0, 0, 0.42, 0.42, 0.95, MARRON, 10); for (const y of [0.2, 0.68]) m.aro(0, y, 0, 0.41, 0.06, ORO, 10); m.tronco(0, 0.95, 0, 0.55, 0.05, 0.42, OXIDO, 10); } },
   muro: muro('#8b9196'),
-  muroPuas: muro('#8f7a58', (m) => enRonda(8, 0.42, (x, z) => m.tronco(x, 1.3, z, 0.06, 0, 0.4, CREMA, 4))),
-  muroHierro: muro('#75838e', (m) => { for (const [x, z] of [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]]) for (const y of [0.3, 1]) m.bola(x, y, z, 0.05, CARBON, 5); }),
+  muroPuas: muro('#8f7a58', (m) => enRonda(8, 0.42, (x, z) => m.tronco(x, 0.98, z, 0.06, 0, 0.32, CREMA, 4))),
+  muroHierro: muro('#75838e', (m) => { for (const [x, z] of [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]]) for (const y of [0.3, 0.74]) m.bola(x, y, z, 0.05, CARBON, 5); }),
 
   flechas: { alto: 1.75, cuerpo(m, d) { const e = forma(d.nivel); m.tronco(0, 0, 0, 0.44, 0.4, 0.16, banda(d.nivel)); m.tronco(0, 0.16, 0, 0.31, 0.25, 1.15, VERDE); m.tronco(0, 1.31, 0, 0.3, 0.44, 0.16, tono(VERDE, 0.8)); enRonda(6, 0.37, (x, z) => m.caja(x, 1.47, z, 0.14, 0.15, 0.14, VERDE)); if (e === 3) enRonda(4, 0.44, (x, z) => m.viga([x, 1.35, z], [x * 1.4, 1.95, z * 1.4], 0.08, ORO, 0.01), 0.8); }, giro: (m, d) => arco(m, 0.4, d.nivel >= 9 ? ORO : MARRON) },
   canon: { alto: 0.72, cuerpo(m, d) { m.tronco(0, 0, 0, 0.47, 0.42, 0.3, CARBON, 10); m.tronco(0, 0.3, 0, 0.36, 0.3, 0.16, d.nivel >= 7 ? ORO : tono(ROJO, 0.7), 10); }, giro(m, d) { const e = forma(d.nivel); m.bola(0, 0, 0, 0.27, ROJO, 8); for (const z of e === 3 ? [-0.14, 0.14] : [0]) { m.viga([0, 0, z], [0.62, 0.05, z], e === 3 ? 0.2 : 0.28, ROJO); m.viga([0.58, 0.05, z], [0.7, 0.06, z], e === 3 ? 0.26 : 0.36, banda(d.nivel)); } } },
@@ -86,6 +88,29 @@ export const RECETAS_3D = {
   taller: { cuerpo(m) { m.caja(0, 0, 0, 0.84, 0.7, 0.76, CREMA); m.caja(0.43, 0, -0.14, 0.04, 0.48, 0.24, MARRON); m.prisma([[-0.52, 0.7, -0.48], [0.52, 0.7, -0.48], [0.52, 0.7, 0.48], [-0.52, 0.7, 0.48]], [[-0.3, 1.15, -0.04], [0.3, 1.15, -0.04], [0.3, 1.15, 0.04], [-0.3, 1.15, 0.04]], TURQUESA); m.caja(-0.25, 0.8, 0.22, 0.16, 0.5, 0.16, CARBON); }, brillo: (m) => m.caja(0.43, 0.2, 0.2, 0.03, 0.22, 0.2, LLAMA) },
   farol: farol('#ffb347'), farolVigia: farol('#ffe066', 0.55), farolSanador: farol('#a5ec7c'), farolHelado: farol('#a8e8ff'), farolGuerra: farol('#ff7a55'),
 };
+
+// Toda torre va parada sobre una base de piedra: así ninguna queda más baja que un muro. Las petisas llevan una más alta.
+const ALTO_TORRE = 2.1;
+const alturaDe = (receta) => { let tope = 0; for (const [parte, desde] of [['cuerpo', 0], ['brillo', 0], ['giro', receta.alto ?? 1]]) { const m = new Malla(); receta[parte]?.(m, { nivel: 1 }); for (let i = 1; i < m.v.length; i += 3) tope = Math.max(tope, desde + m.v[i]); } return tope; };
+const basamento = (m, alto, tinte, nivel) => {
+  m.tronco(0, 0, 0, 0.58, 0.54, 0.12, tono(GRIS, 0.75), 6);
+  const hiladas = Math.max(1, Math.round((alto - 0.24) / 0.24));
+  const h = (alto - 0.22) / hiladas;
+  for (let i = 0; i < hiladas; i++) { const r = 0.5 - (i / hiladas) * 0.05 + (i % 2) * 0.015; m.tronco(0, 0.12 + i * h, 0, r, r - 0.012, h, tono(GRIS, [0.95, 0.82, 1.04, 0.88][i % 4]), 6); }
+  m.tronco(0, alto - 0.1, 0, 0.54, 0.57, 0.1, nivel >= 7 ? ORO : tono(tinte, 0.85), 6);
+  if (alto < 0.6) return;
+  // Una tronera a cada lado, y el paño con el color de la torre.
+  for (const l of [-1, 1]) { m.caja(l * 0.25, alto * 0.34, l * 0.4, 0.07, alto * 0.3, 0.07, '#14161c'); m.caja(-l * 0.1, alto - 0.12 - alto * 0.42, l * 0.44, 0.24, alto * 0.42, 0.05, tinte); }
+};
+for (const [tipo, receta] of Object.entries(RECETAS_3D)) {
+  if (!CONSTRUCCIONES[tipo].torre) continue;
+  const sube = Math.max(0.35, ALTO_TORRE - alturaDe(receta));
+  const subir = (parte) => (m, d) => { const desde = m.v.length; parte(m, d); for (let i = desde + 1; i < m.v.length; i += 3) m.v[i] += sube; };
+  const { cuerpo, brillo } = receta;
+  receta.cuerpo = (m, d) => { basamento(m, sube, tintes(TORRES[tipo].color), d.nivel); subir(cuerpo)(m, d); };
+  if (brillo) receta.brillo = subir(brillo);
+  receta.alto = (receta.alto ?? 1) + sube;
+}
 
 // Los yacimientos toman el color de su zona: [de abajo a arriba, las cinco copas de un pino] y lo que cubre las piedras.
 const COPAS = {

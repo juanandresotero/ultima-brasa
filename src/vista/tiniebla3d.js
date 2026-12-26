@@ -79,7 +79,7 @@ export class Tiniebla3D {
       const hondo = this.hastaLaLuz(x, y);
       if (hondo > HONDO || (hondo > 1 && fijo(x, y, 61) > 0.34)) continue;
       const crece = hondo > 1 ? 1.35 : 1;
-      lista.push({ x: x + (fijo(x, y, 62) - 0.5) * 0.6, y: y + (fijo(x, y, 63) - 0.5) * 0.6, d: lejos, fase: fijo(x, y, 64) * 6.3, ancho: (2.1 + fijo(x, y, 65) * 1.1) * crece, alto: (0.95 + fijo(x, y, 66) * 0.6) * crece, fuerza: 0.7 + fijo(x, y, 67) * 0.25 });
+      lista.push({ x: x + (fijo(x, y, 62) - 0.5) * 0.6, y: y + (fijo(x, y, 63) - 0.5) * 0.6, d: lejos, fase: fijo(x, y, 64) * 6.3, ancho: (2.1 + fijo(x, y, 65) * 1.1) * crece, alto: (2.1 + fijo(x, y, 66) * 0.8) * crece, fuerza: 0.7 + fijo(x, y, 67) * 0.25 });
     }
     this.borde = lista.sort((a, b) => a.d - b.d);
   }
@@ -111,7 +111,7 @@ export class Tiniebla3D {
 
 /** Humo de bolas encimadas, casi negro, con un filo violeta arriba para que se recorte contra la noche. */
 function pintarPolvo(texturas) {
-  const lienzo = texturas.createCanvas('polvo-3d', 256, 128);
+  const lienzo = texturas.createCanvas('polvo-3d', 256, 256);
   const c = lienzo.getContext();
   const bola = (x, y, r, tinte, alfa) => {
     const g = c.createRadialGradient(x, y, 0, x, y, r);
@@ -119,16 +119,17 @@ function pintarPolvo(texturas) {
     c.fillStyle = g;
     c.fillRect(x - r, y - r, r * 2, r * 2);
   };
-  const montones = Array.from({ length: 26 }, (_, i) => { const x = 44 + fijo(i, 1, 70) * 168; const cima = 1 - Math.abs(x - 128) / 128; return [x, 92 - fijo(i, 2, 70) * 52 * cima, 17 + fijo(i, 3, 70) * 21]; });
+  // El doble de alto con el doble de bolas: más alta, igual de densa.
+  const montones = Array.from({ length: 56 }, (_, i) => { const x = 44 + fijo(i, 1, 70) * 168; const cima = 1 - (Math.abs(x - 128) / 128) ** 2; return [x, 216 - fijo(i, 2, 70) * 172 * cima, 19 + fijo(i, 3, 70) * 22]; });
   for (const [x, y, r] of montones) bola(x, y - 5, r + 1, '112,84,160', 0.2);
   for (const [x, y, r] of montones) bola(x, y + 2, r, TINTA, 0.62);
   // Ningún borde recto: se desvanece contra los cuatro lados.
   c.globalCompositeOperation = 'destination-in';
-  for (const [x1, y1] of [[256, 0], [0, 128]]) {
+  for (const [x1, y1] of [[256, 0], [0, 256]]) {
     const g = c.createLinearGradient(0, 0, x1, y1);
     g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.14, '#000'); g.addColorStop(0.86, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
     c.fillStyle = g;
-    c.fillRect(0, 0, 256, 128);
+    c.fillRect(0, 0, 256, 256);
   }
   c.globalCompositeOperation = 'source-over';
   lienzo.refresh();

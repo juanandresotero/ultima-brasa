@@ -21,6 +21,7 @@ import { Tiniebla3D } from './tiniebla3d.js';
 import { forma } from './torres.js';
 
 const ALTURA = 0.95; // de los ojos
+const DELANTE = 1.6; // a qué distancia de los ojos se dibujan los símbolos de los lugares
 const LEJOS = 40; // donde la niebla ya tapa todo
 const LUCES = 26; // cuántas se prenden a la vez: las más cercanas
 const LUZ_LEJOS = 30;
@@ -471,7 +472,8 @@ export class Ojos extends Phaser.Scene {
       const p = { x: Math.round(x + dx * d), y: Math.round(y + dz * d) };
       if (!dentro(this.estado, p.x, p.y)) return previa;
       const h = alto + dy * d;
-      if (h <= 0 || (h < 1.3 && construccionEn(this.estado, p.x, p.y))) return p;
+      const obra = construccionEn(this.estado, p.x, p.y);
+      if (h <= 0 || (obra && h < (CONSTRUCCIONES[obra.tipo].familia === 'muro' ? 1.15 : 1.9))) return p;
       previa = p;
     }
     return null;
@@ -500,7 +502,10 @@ export class Ojos extends Phaser.Scene {
     if (!lugar) return;
     const lejos = Math.hypot(lugar.x - x, lugar.y - z) || 1;
     const d = Math.min(lejos, 9);
-    cartel.setTexture(this.simbolo(que)).setSize(tam, tam).setPosition(x + ((lugar.x - x) / lejos) * d, 3.6, z + ((lugar.y - z) / lejos) * d);
+    // Se dibuja más cerca y más chico: se ve igual, pero por delante de la nube de la tiniebla.
+    const k = Math.min(1, DELANTE / d);
+    const { alto } = this.aca;
+    cartel.setTexture(this.simbolo(que)).setSize(tam * k, tam * k).setPosition(x + ((lugar.x - x) / lejos) * d * k, alto + (3.6 - alto) * k, z + ((lugar.y - z) / lejos) * d * k);
   }
 
   linea(a, b, grosor, tinte, dura) {
