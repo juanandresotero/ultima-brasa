@@ -301,18 +301,6 @@ export const ESCENAS = {
     });
   } },
 
-  /** Las cinco formas del héroe, y Ascua. */
-  heroe: { sonidos: [1, 2.6, 4.2, 5.8].map((e) => [e, 'nivelHeroe']).concat([[7.4, 'mascotaLibre']]), pintar(c, t, s) {
-    const d = Math.min(s.ancho * 0.36, 122);
-    const formas = [['Chispa', 1, 0, 0], ['Portador', 5, 1, 1], ['Centinela', 10, 2, 2], ['Caminante de sombras', 15, 3, 3], ['Brasa viva', 20, 4, 4]];
-    suelo(c, s);
-    const zorro = t > 7.4;
-    formas.forEach(([, , arma, armadura], i) => t > i * 1.6 - 0.6 && heroe(c, (i - 2) * d, 26, t + i, { d: { ...HEROE, etapa: i, arma, armadura }, tam: 2 * salto(t, i * 1.6 - 0.6) }));
-    if (zorro) poner(c, 1.5 * d, 50, (k) => pintarZorro(k, cuadro(t, 9), 'sentado'), { tam: 1.35 * salto(t, 7.4) });
-    oscuridad(c, s, formas.map((_, i) => [(i - 2) * d, 4, (62 + i * 16) * tramo(t, i * 1.6 - 0.6, i * 1.6)]), 0.9);
-    formas.forEach(([nombre, nivel], i) => { if (t < i * 1.6 - 0.4) return; const x = (i - 2) * d; texto(c, nombre, x, 88, { tam: i === 3 ? 15 : 19, titulo: true, color: '#ffd592' }); texto(c, `Nivel ${nivel}`, x, 106, { tam: 12.5, color: '#c9c3b2' }); });
-  } },
-
   /** Lo que queda de una partida a otra. */
   brasas: { sonidos: [[0.8, 'bolsa'], [2.6, 'comprar'], [4, 'comprar'], [5.4, 'mutar']], pintar(c, t, s) {
     c.fillStyle = '#070b12'; c.fillRect(-s.ancho, s.arriba, s.ancho * 2, s.abajo - s.arriba);

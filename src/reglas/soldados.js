@@ -1,7 +1,7 @@
 // Los guerreros del cuartel. Salen de su torre, se paran alrededor y le hacen frente a todo lo que entra en su zona.
 // Al que alcanzan lo traban: deja de caminar y pelea con ellos (enemigos.js), mientras el resto de la base le dispara.
 // Son de su torre: pegan con su daño y su cadencia, y lo que la hace más dura los hace más duros. La torre dice hasta dónde se los puede mandar;
-// después mandan ellos: cuidan su propia zona, igual de grande, alrededor de donde esperan. Mandados al borde, pelean más lejos que la torre.
+// después mandan ellos: cuidan su propia zona, de la mitad de ancho, alrededor de donde esperan. Mandados al borde, pelean más lejos que la torre.
 // Como el héroe, pasan entre las torres pero no a través de una muralla: salen por las puertas, y al que no pueden llegar lo dejan.
 import { CONSTRUCCIONES, ENEMIGOS, EXPANSION, GUERREROS as G } from '../datos.js';
 import { atributos } from './atributos.js';
@@ -33,7 +33,7 @@ export function pasoSoldados(estado, dt, eventos) {
     const suyos = soldados.filter((s) => s.de === c.id && s.vida > 0);
     reclutar(estado, c, a, suyos, vidaMax, eventos);
     const centro = c.reunion ?? c; // donde esperan: ahí está el medio de la zona que cuidan
-    const zona = a.alcance * (iluminada(estado, c.x, c.y) ? 1 : EXPANSION.oscuridad.alcance);
+    const zona = a.alcance * G.zona * (iluminada(estado, c.x, c.y) ? 1 : EXPANSION.oscuridad.alcance);
     const campo = desdeSuLugar(estado, c, centro, Math.ceil(zona) + G.margen);
     const amenazas = estado.enemigos.filter((e) => e.vida > 0 && !e.dormida && !ENEMIGOS[e.tipo].vuela && distancia(e, centro) <= zona && llega(campo, e));
     const encima = new Map(); // enemigo -> cuántos guerreros ya van por él: así se reparten

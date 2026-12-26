@@ -20,8 +20,7 @@ const PAGINAS = [
   ['Tu base', 'pelea', 'Las torres pelean solas', 'Cada una tiene lo suyo: unas pegan fuerte, otras frenan o golpean a varios. Combinalas y poné muros adelante. En Expansión empezás con dos; las otras tienen candado y se abren avivando el Núcleo.'],
   ['Crecer', 'niveles', '1. Tus construcciones', 'Ganan experiencia con el uso y suben hasta el nivel 10. En el nivel 3, muchas torres eligen uno de dos caminos, y es para siempre. Mirá todos con la T antes de decidir. También podés mejorar cada una con cristal: tocala para ver sus opciones.'],
   ['Crecer', 'arbol', '2. El árbol de Mejoras', () => `Se paga con cristal y vale para toda la base. Tiene tres ramas: Luz, Recursos y Pelea. ${tactil() ? 'Se abre con el botón de abajo a la derecha' : 'Se abre con la tecla <kbd>T</kbd>'}, y el número te dice cuántas cosas ya podés subir.`],
-  ['Crecer', 'heroe', '3. El héroe', 'Sube de nivel peleando y tiene cinco formas. Encuentra armas y armaduras, y con cada hoguera que encendés elige un poder de su árbol: hay 25, y llega a tener cinco. Ascua, su guardiana, lo acompaña.'],
-  ['Crecer', 'brasas', '4. Lo que queda para siempre', 'Jugando ganás brasas, aunque pierdas. En la tienda del menú comprás torres nuevas, mutaciones, reliquias y ropa que sirven en todas las partidas.'],
+  ['Crecer', 'brasas', '3. Lo que queda para siempre', 'Jugando ganás brasas, aunque pierdas. En la tienda del menú comprás torres nuevas, mutaciones, reliquias y ropa que sirven en todas las partidas.'],
   ['La misión', 'camino', 'Tu camino', 'Vas de una misión a la otra, a tu ritmo. Cada una tiene su símbolo de luz: lo vas a ver en la oscuridad, en el mapa y arriba a la izquierda, con lo que hay que hacer.'],
   ['La misión', 'vuelve', 'Volvé a encender el mundo', 'Encendé todas las hogueras, cruzá el portal y encontrá a la que apagó el sol. Empezá con una mina sobre los árboles más cercanos: el juego te va guiando.'],
 ];
