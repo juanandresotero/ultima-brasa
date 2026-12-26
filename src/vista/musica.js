@@ -3,7 +3,7 @@ import { Orquesta } from './orquesta.js';
 import { audio } from './sonido.js';
 import { TEMAS } from './temas.js';
 
-const VOLUMEN = 0.6;
+const VOLUMEN = 0.3; // de fondo: lo que pasa en el juego se tiene que oír por encima
 const SOSTIENE = 5; // segundos que tiene que durar una situación más tranquila para cambiar de pieza
 const ADELANTO = 0.6; // segundos de notas ya anotadas: si el juego se atrasa un momento, la música no se corta
 const DURA_MUESTRA = 20;

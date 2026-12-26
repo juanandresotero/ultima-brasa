@@ -30,7 +30,7 @@ export function audio() {
   if (!ctx) {
     ctx = new AudioContext({ latencyHint: 'balanced' }); // con más aire no se corta en las peleas grandes
     salida = ctx.createGain();
-    salida.gain.value = 0.35;
+    salida.gain.value = 0.62; // los ruidos van por delante de la música
     salida.connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
   }
   if (ctx.state === 'suspended' && !document.hidden) ctx.resume();
@@ -430,7 +430,7 @@ export function sonar(nombre) {
 }
 
 /** Cuánto más fuerte se oye todo por mirar de cerca: con la cámara encima pasa de 1, y desde muy lejos queda en un murmullo. */
-export const cercania = ({ alcance }) => Math.max(0.2, Math.min(1.35, 20 / alcance));
+export const cercania = ({ alcance }) => Math.max(0.35, Math.min(1.35, 26 / alcance));
 
 /** Uno que sale de un lugar del mapa. `pausa`: segundos hasta que puede repetirse. */
 export function sonarEn(nombre, lugar, oido, pausa) {

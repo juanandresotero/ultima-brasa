@@ -28,7 +28,7 @@ import { pintarMotas, Polvo3D, TONO_AIRE, vivir3D } from './vida3d.js';
 const MANOS = 0.31; // tamaño de lo que lleva en las manos
 const CODO = [0.36, -0.46, 0.04]; // el derecho, visto desde los ojos
 // El arco, visto desde los ojos: dónde se agarra, tamaño, inclinación, cuánto se gira de lado para que se le vea la curva, dónde queda la cuerda floja y tensa, y cuánto tarda en volver a tensarse.
-const ARCO = { en: [-0.2, -0.3, -0.6], tam: 0.27, manos: 0.33, codo: -0.3, inclina: -0.5, deLado: 0.4, floja: -0.55, tensa: -0.36, espera: 0.12, tarda: 0.5, vuela: 46 };
+const ARCO = { en: [0.2, -0.3, -0.6], tam: 0.27, manos: 0.33, inclina: -0.5, deLado: -0.4, floja: -0.55, tensa: -0.36, espera: 0.12, tarda: 0.5, vuela: 46 };
 const ALTURA = 0.95; // de los ojos
 const DELANTE = 1.6; // a qué distancia de los ojos se dibujan los símbolos de los lugares
 const ZORRO = 0.5; // tamaño de Ascua al lado de los monstruos
@@ -404,11 +404,12 @@ export class Ojos extends Phaser.Scene {
     else this.hojaEspada.setPosition(0.21 - g * 0.24 + k * 0.05, -0.21 + paso + g * 0.09 - k * 0.05, -0.38 - g * 0.1).setRotation(-0.55 - g * 0.95, 0.15 + g * 0.5, 0.3 + g * 0.6);
     this.brazo.setPosition(-0.25 + k * 0.15, -0.22 - paso + k * 0.12 - g * 0.12, -0.42 + k * 0.02).setRotation(0, 0.5 - k * 0.45, 0);
     // El antebrazo une siempre la muñeca con el codo, haga lo que haga la mano.
-    const [x, y, z] = [CODO[0], CODO[1] + (this.arco ? ARCO.codo : 0), CODO[2]];
+    const [x, y, z] = CODO;
     for (const { mano, lado, malla } of this.brazos) {
       const agarra = this.arco && lado < 0 && k < 0.5 ? this.arco.sosten : mano;
       const m = this.manos.getLocalPoint(...Object.values(agarra.getWorldPoint(MUNECA[0], MUNECA[1], MUNECA[2] * lado)));
-      const codo = this.manos.getWorldPoint(x * lado, y, z);
+      // Con el arco las dos manos van del mismo lado: cada brazo sube derecho desde abajo de su mano, sin cruzar la pantalla.
+      const codo = this.arco && k < 0.5 ? this.manos.getWorldPoint(m.x * 0.75 + lado * 0.09, m.y - 0.5, m.z + 0.3) : this.manos.getWorldPoint(x * lado, y, z);
       malla.setPosition(m.x, m.y, m.z).lookAt(codo.x, codo.y, codo.z);
     }
   }
