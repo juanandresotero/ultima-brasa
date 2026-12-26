@@ -209,12 +209,14 @@ function crearNidos(estado, libre) {
     agregar(x, y, muchos(x, y, n));
   }
 
-  // El héroe: atado camino a una hoguera cualquiera, o a la primera si hay una cerca, con su guardia alrededor.
-  const cualquiera = estado.hogueras[entero(estado, 0, estado.hogueras.length - 1)];
-  const [meta, camino] = MUNDOS[estado.tamanio].primera ? [estado.hogueras[0], X.prision.haciaPrimera] : [cualquiera, X.prision.camino];
+  // El héroe: atado lejos y con su guardia, en el hueco más ancho entre dos hogueras. No queda de paso hacia ninguna.
   const { nucleo } = estado;
-  const mx = Math.round(nucleo.x + (meta.x - nucleo.x) * camino);
-  const my = Math.round(nucleo.y + (meta.y - nucleo.y) * camino);
+  const rumbos = estado.hogueras.map((h) => Math.atan2(h.y - nucleo.y, h.x - nucleo.x)).sort((a, b) => a - b);
+  const huecos = rumbos.map((a, i) => ({ a, ancho: (rumbos[i + 1] ?? rumbos[0] + Math.PI * 2) - a }));
+  const { a, ancho } = huecos.reduce((p, q) => (q.ancho > p.ancho ? q : p));
+  const lejos = MUNDOS[estado.tamanio].prision;
+  const mx = Math.round(nucleo.x + Math.cos(a + ancho / 2) * lejos);
+  const my = Math.round(nucleo.y + Math.sin(a + ancho / 2) * lejos);
   let lugar = null;
   for (let r = 0; !lugar; r++) {
     for (let dy = -r; dy <= r && !lugar; dy++) for (let dx = -r; dx <= r && !lugar; dx++) if (libre(mx + dx, my + dy)) lugar = { x: mx + dx, y: my + dy };

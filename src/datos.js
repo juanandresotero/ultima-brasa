@@ -262,8 +262,7 @@ export const EXPANSION = {
   filtraciones: { primero: 60, alcance: 12, ritmo: 450, minimo: 2, sinNadie: 5, tipos: { comun: 3, rapido: 1 } },
   oscuridad: { danioRecibido: 0.6, alcance: 0.6 },
   vetaRica: { probabilidad: 0.14, desde: 20, cantidad: 600, factor: 4 },
-  // El héroe espera atado a esta fracción del camino hacia una hoguera, con guardias.
-  prision: { camino: 0.45, haciaPrimera: 0.6, guardias: 6 },
+  prision: { guardias: 6 }, // a qué distancia espera el héroe está en MUNDOS
   // Cada construcción del mismo tipo encarece la siguiente: poco al principio, mucho cuando amontonás.
   // Precio = 1 + n * suave + (n / dureza)³. Con 20 sale el doble; con 60, seis veces; con 100, dieciséis; con 150, cuarenta y cinco.
   encarece: { suave: 0.045, dureza: 45 },
@@ -449,9 +448,10 @@ export const DIFICULTADES = {
 export const EMBOSCADA = { primera: 7, cada: 18, base: 2, crece: 2, maximo: 16, min: 8, max: 12, ve: 20, enPaz: 0.5 };
 
 // primera: a cuántas casillas del Núcleo queda la hoguera más cercana. Sin eso, todas quedan lejos por igual.
+// `prision`: a cuántas casillas del Núcleo está atado el héroe. Lejos, para que la primera misión se juegue un buen rato solo con la base.
 export const MUNDOS = {
-  chico: { nombre: 'Chico', lado: 128, hogueras: 3 },
-  grande: { nombre: 'Grande', lado: 192, hogueras: 5, primera: 35 },
+  chico: { nombre: 'Chico', lado: 128, hogueras: 3, prision: 33 },
+  grande: { nombre: 'Grande', lado: 192, hogueras: 5, primera: 35, prision: 40 },
 };
 
 // Brasas: lo que ganás jugando y gastás en la tienda. Quedan entre partidas.
@@ -628,7 +628,7 @@ export const CUEVAS = {
 
 // La historia de Expansión, en orden. Romper la piedra es necesario para ganar.
 export const MISIONES = [
-  { nombre: 'Encontrá al héroe', texto: 'Está atado en la oscuridad. Llevá tu luz hasta él y vencé a sus guardias.' },
+  { nombre: 'Encontrá al héroe', texto: 'Está atado lejos, donde no hay hogueras. Armá la base, llevá tu luz hasta él y vencé a sus guardias.' },
   { nombre: 'Encontrá a su guardiana', texto: 'Acercá al héroe hasta su mascota.' },
   { nombre: 'Encendé una hoguera', texto: 'Llevá tu luz hasta una y vencé a su guardián. Cada brasa que se enciende le enseña un poder al héroe.' },
   { nombre: 'Rompé la piedra oscura', texto: 'Solo el héroe puede. Al romperse llega la oleada más grande de todas, por todos lados y durante minutos. Prepará la base antes.' },
