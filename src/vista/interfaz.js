@@ -800,7 +800,7 @@ export class Interfaz {
       ${fila('p-vida', 'Vida')}
       <nav>${Object.entries(solapas).map(([id, [rotulo]]) => `<button data-orden="solapa" data-solapa="${id}" class="${id === activa ? 'activo' : ''}${id === 'elegir' ? ' nuevo' : ''}">${rotulo}</button>`).join('')}</nav>
       <section>${solapas[activa][1]}</section>
-      ${a.guardia ? '<button class="opcion" data-orden="apostar">Mandar a los guerreros<small>Elegí dónde esperan, dentro de la zona de la torre. Desde ahí cuidan su propia zona, de la mitad de ancho (el círculo chico): en el borde, pelean más lejos que la torre.</small></button>' : ''}
+      ${a.guardia ? '<button class="opcion" data-orden="apostar">Mandar a los guerreros<small>Elegí dónde esperan, dentro de la zona de la torre. Desde ahí cuidan su propia zona, más chica que la de la torre (el círculo chico): en el borde, pelean más lejos que la torre.</small></button>' : ''}
       <div class="pie"><button data-orden="reparar" id="p-reparar"></button>${costo ? `<button data-orden="demoler" title="Devuelve la mitad del costo">Vender</button>` : ''}</div>`;
   }
 }
