@@ -49,6 +49,7 @@ export function dibujar(capas, estado, v) {
   const visibles = estado.construcciones.filter((c) => ver(c.x, c.y)).sort((a, b) => a.y - b.y);
   ambiente.dibujar(estado, visibles, v);
   for (const s of estado.suelo ?? []) if (ver(s.x, s.y)) dibujarSuelo(bajo, s, estado, reloj);
+  for (const z of estado.zonas ?? []) dibujarZona(frente, z, estado, reloj);
   for (const c of visibles) {
     modelos.construccion(estado, c, v.efectos.apuntado.get(c.id) ?? -Math.PI / 2, v.efectos.tiros.get(c.id));
     animarConstruccion(obras, c, v);
@@ -714,8 +715,37 @@ function dibujarSeleccion(g, estado, c) {
   const { alcance } = atributos(c);
   const { aura, luz } = CONSTRUCCIONES[c.tipo];
   if (alcance) circuloAlcance(g, c.x, c.y, alcance);
+  if (c.reunion) { // el lugar donde se mandó a esperar a los guerreros: un banderín
+    const [x, y] = [medio(c.reunion.x), medio(c.reunion.y)];
+    g.lineStyle(1.5, COLOR.brasa, 0.5).lineBetween(medio(c.x), medio(c.y), x, y);
+    g.lineStyle(2.5, 0xffe9bd, 1).lineBetween(x, y + 8, x, y - 16).fillStyle(COLOR.brasa, 1).fillTriangle(x, y - 16, x + 13, y - 11, x, y - 6);
+    g.lineStyle(2, COLOR.brasa, 0.8).strokeEllipse(x, y + 8, 22, 9);
+  }
   if (aura) circuloAlcance(g, c.x, c.y, aura.radio, 0.1);
   else if (luz && estado.modo === 'expansion') circuloAlcance(g, c.x, c.y, radioLuz(estado, c.tipo), 0.04);
+}
+
+// Los poderes de dios: el meteoro avisa dónde va a caer y se lo ve venir; la luz del sol y el manantial quedan marcados mientras duran.
+const COLOR_DIOS = { meteoro: 0xff7a3a, sol: 0xfff3bd, manantial: 0x7ccb6b };
+function dibujarZona(g, z, estado, reloj) {
+  const [x, y, r, color] = [medio(z.x), medio(z.y), z.radio * T, COLOR_DIOS[z.que]];
+  if (estado.tiempo < z.cae) { // todavía cae: el aro se cierra y la piedra baja en diagonal
+    const k = (estado.tiempo - z.desde) / Math.max(0.01, z.cae - z.desde);
+    g.lineStyle(3, color, 0.5 + k * 0.5).strokeCircle(x, y, r * (1.25 - k * 0.25));
+    g.fillStyle(color, 0.08 + k * 0.1).fillCircle(x, y, r);
+    const [px, py] = [x + (1 - k) * 420, y - (1 - k) * 640];
+    g.lineStyle(16, color, 0.3).lineBetween(px, py, px + 70, py - 106).lineStyle(6, 0xfff3bd, 0.9).lineBetween(px, py, px + 40, py - 61);
+    g.fillStyle(0xfff8e6, 1).fillCircle(px, py, 13);
+    return;
+  }
+  const late = 0.5 + Math.sin(reloj * 4) * 0.5;
+  g.fillStyle(color, 0.1 + late * 0.07).fillCircle(x, y, r).lineStyle(2.5, color, 0.6 + late * 0.3).strokeCircle(x, y, r);
+  for (let i = 0; i < 9; i++) { // la luz cae en rayos; el manantial sube en gotas
+    const [a, d, sube] = [i * 2.4 + z.x, r * (0.2 + ((i * 37) % 70) / 100), (reloj * 0.9 + i * 0.37) % 1];
+    const [rx, ry] = [x + Math.cos(a) * d, y + Math.sin(a) * d * 0.6];
+    if (z.que === 'sol') g.lineStyle(3, color, 0.5 * (1 - sube)).lineBetween(rx, ry - 150 + sube * 150, rx, ry - 110 + sube * 110 + 40);
+    else g.fillStyle(0xd9ffd0, 1 - sube).fillCircle(rx, ry - sube * 46, 2.6);
+  }
 }
 
 /** Una torre gastada: oscurecida, rajada y con una marca que late; en rojo y más rápido cuando está por caerse. */

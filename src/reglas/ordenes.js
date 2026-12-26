@@ -6,6 +6,8 @@ import { atributos, cambiarProgreso } from './atributos.js';
 import { agregarConstruccion, bloqueada, construccionEn, dentro, distancia, meteoritoEn, porId, quitarConstruccion, yacimientoEn } from './estado.js';
 import { cuandoSeAbre, trabada } from './desbloqueo.js';
 import { recogerMeteorito } from './expansion.js';
+import { avivar, invocar } from './nucleo.js';
+import { reunir } from './soldados.js';
 import { cambiarCamara, viajar } from './final.js';
 import { agarrar, desarmar, desarmarPeores, equipar, fijar, elegirPoder, pedirPoder, saltar } from './heroe.js';
 import { iluminada } from './luz.js';
@@ -158,6 +160,8 @@ const ORDENES = {
   },
 
   reparar: (estado, orden, c) => reparar(estado, c),
+  /** Les marca a los guerreros de un cuartel dónde esperar. */
+  reunir: (estado, { x, y }, c) => reunir(estado, c, x, y),
 
   repararTodo(estado) {
     const resultados = estado.construcciones.map((c) => reparar(estado, c));
@@ -216,6 +220,10 @@ const ORDENES = {
   viajar: (estado, { x, y }) => viajar(estado, x, y),
 
   poder: (estado, { id }) => pedirPoder(estado, id),
+  /** Aviva el Núcleo y da el regalo elegido. */
+  avivar: (estado, orden) => avivar(estado, orden),
+  /** Lanza un poder de dios sobre una casilla. */
+  invocar: (estado, orden) => invocar(estado, orden),
   /** Elige un poder del árbol del héroe, con la brasa que tenga sin usar. */
   elegirPoder: (estado, { id }) => elegirPoder(estado, id),
   /** Prende o apaga que el héroe use los poderes por su cuenta. */
@@ -242,7 +250,7 @@ const ORDENES = {
   },
 };
 
-const SIN_CONSTRUCCION = ['construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'volar', 'agarrar'];
+const SIN_CONSTRUCCION = ['avivar', 'invocar', 'construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'volar', 'agarrar'];
 
 const DEL_HEROE = ['mover', 'poder', 'elegirPoder', 'automatico', 'volar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'agarrar']; // lo único que vale en la cueva
 

@@ -1,7 +1,6 @@
 // Al encender una hoguera el juego se frena, la cámara va al fuego y se muestran, de a uno, los premios y lo que cambió.
 import { BIOMAS, BRASAS, CONSTRUCCIONES, DIFICULTADES, EXPANSION, HEROE } from '../datos.js';
 import { lugaresMochila } from '../reglas/heroe.js';
-import { proximasTorres } from '../reglas/desbloqueo.js';
 import { tope } from '../reglas/estado.js';
 import { laminaPieza } from './laminas.js';
 import { sonar } from './sonido.js';
@@ -12,7 +11,6 @@ const $ = (id) => document.getElementById(id);
 const ANTES = 900; // milisegundos de fuego solo, antes del primer premio
 const ENTRE = 380;
 const CHISPAS = 16;
-const lista = (nombres) => new Intl.ListFormat('es').format(nombres);
 
 export class Premios {
   constructor(partida) {
@@ -68,14 +66,12 @@ export class Premios {
 
   cambios(estado) {
     const { total } = disponibles(estado);
-    const proximas = proximasTorres(estado).map((t) => CONSTRUCCIONES[t].nombre);
     return [
       `Ahora entran <b>${tope(estado)}</b> de cada recurso (+${EXPANSION.almacen.porHoguera})`,
       'La hoguera ilumina una zona grande: ya podés construir ahí',
       estado.heroe && estado.heroe.brasas <= HEROE.hilerasMas ? `La brasa le abrió una hilera a la mochila del héroe: ahora entran <b>${lugaresMochila(estado.heroe)}</b> piezas (+${HEROE.hilera})` : '',
       estado.puertas ? '<b>Se abrió la puerta de sombra</b>: el camino sigue' : '',
       total ? `Tenés <b>${total}</b> ${total === 1 ? 'mejora' : 'mejoras'} para subir: están todas en el botón Mejoras` : '',
-      proximas.length ? `La próxima hoguera desbloquea: <b>${lista(proximas)}</b>` : '',
     ].filter(Boolean);
   }
 

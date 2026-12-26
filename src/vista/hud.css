@@ -454,3 +454,20 @@ body:is(.en-menu, .premiando, .limpio) #alarmas { display: none; }
 
 /* Hay torres gastadas: el botón de reparar late hasta que se arreglen. */
 #reparar.gastadas { outline: 2px solid #ffb445; outline-offset: 2px; animation: late-gastadas 1.2s ease-in-out infinite; } @keyframes late-gastadas { 50% { outline-color: transparent; } }
+
+/* --- Avivar el Núcleo: el cartel de la derecha, con los poderes de dios debajo, y la ventana donde se elige el regalo --- */
+#aviva { position: fixed; z-index: 3; top: 104px; right: 14px; display: grid; gap: 5px; width: 190px; } body.con-ojos #aviva, body.en-cueva #aviva { display: none; }
+#aviva button { display: grid; gap: 1px; padding: 7px 12px; text-align: left; color: #ded7c5; background: #0b0f16e6; border: 0; border-radius: 0; box-shadow: inset 3px 0 #ffffff2e; }
+#aviva b { font: 600 19px/1 var(--gotica); color: var(--hueso); } #aviva small { font-size: 12px; color: #b9b4a6; }
+#aviva .listo { box-shadow: inset 3px 0 var(--brasa); animation: late-lugar 1.6s ease-in-out infinite; } #aviva .listo small { color: var(--brasa); } #aviva .caro { box-shadow: inset 3px 0 #b78cff; }
+#aviva [data-dios] b { font-size: 17px; } #aviva [data-dios].listo { animation: none; } #aviva .activo { background: #4a2710; } #aviva .espera { opacity: .75; }
+#ventana-avivar { position: fixed; z-index: 6; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(980px, 94vw); max-height: 88vh; overflow: hidden auto; padding: 18px 22px 20px; }
+#ventana-avivar h2 { margin: 0; font: 700 44px/1 var(--gotica); color: var(--brasa); } #ventana-avivar header p { margin: 4px 0 12px; color: #c9c3b2; }
+#ventana-avivar .cuesta { display: inline-flex; align-items: center; gap: 2px; margin: 0 4px; font-weight: 600; color: #ffe9bd; vertical-align: middle; }
+#ventana-avivar .cuesta .piedra { display: inline-block; width: .7em; height: .7em; margin: 0 .3em 0 .2em; background: linear-gradient(135deg, #f1e4ff, #9a63f0 60%, #4a2a8f); clip-path: polygon(50% 0, 100% 38%, 80% 100%, 20% 100%, 0 38%); }
+#ventana-avivar .cuesta .brasa { display: inline-block; width: .6em; height: .6em; margin: 0 .35em 0 .8em; background: radial-gradient(#ffe9bd, #ff7a1a); transform: rotate(45deg); }
+.regalos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } .regalos h3 { margin: 0 0 8px; font: 600 26px/1 var(--gotica); color: #ffe9bd; }
+.regalos button { display: grid; grid-template-columns: 46px 1fr; gap: 10px; align-items: center; width: 100%; margin-bottom: 5px; padding: 7px 9px; text-align: left; background: #0d1319; border: 0; border-radius: 0; box-shadow: inset 3px 0 #ffffff24; }
+.regalos button:hover:not(:disabled) { background: #2a1d12; box-shadow: inset 3px 0 var(--brasa); } .regalos .dibujo { width: 46px; height: 46px; background-position: center; background-size: contain; background-repeat: no-repeat; }
+.regalos b { display: block; font-size: 15px; color: var(--hueso); } .regalos small { display: block; font-size: 12px; line-height: 1.25; color: #b9b4a6; } .regalos .punto { justify-self: center; transform: scale(1.8); }
+@media (max-width: 820px) { .regalos { grid-template-columns: 1fr; } }

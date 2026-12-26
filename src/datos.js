@@ -238,7 +238,7 @@ export const OLEADAS = {
 export const EXPANSION = {
   recursos: { madera: 140, piedra: 90, cristal: 0, hierro: 0 },
   hogueras: { escolta: 8, reencender: 45, despeje: 8 },
-  torres: { alEmpezar: 2 }, // cuántas de las que llevás se pueden construir desde el principio; el resto las abren las hogueras
+  torres: { alEmpezar: 2 }, // cuántas de las que llevás se pueden construir desde el principio; el resto se abren avivando el Núcleo
   nidos: { separacion: 7, desde: 13, base: 3, porCasilla: 0.16, avisa: 2, espera: 2.5, regreso: 120 },
   // Caen cada tanto, a veces dentro de tu luz y a veces lejos. Quedan ahí hasta que los recogés.
   // piedras: las de meteoro que deja cada uno, para las mutaciones de la tienda.
@@ -307,7 +307,8 @@ export const FURIA = { desde: 90, porSegundo: 0.05 };
 // primero: segundos entre uno y otro al formarse. repone: segundos para reemplazar a un caído (lo divide la `leva` de la torre).
 // vuelve: a qué parte de su velocidad regresan al puesto. descansa: parte de su vida que recuperan por segundo sin enemigos a la vista.
 // reparte: cuántas casillas "pesa" cada compañero que ya va por un enemigo. margen: casillas de más que miran para rodear una muralla.
-export const GUERREROS = { velocidad: 2.7, toque: 0.9, ronda: [1.6, 2.3, 1], primero: 0.6, repone: 9, vuelve: 0.7, descansa: 0.06, reparte: 1.3, margen: 4, repiensa: 0.5 };
+// formacion: a qué distancias se paran del punto que se les marcó, cuando se los manda a un lugar.
+export const GUERREROS = { velocidad: 2.7, toque: 0.9, ronda: [1.6, 2.3, 1], formacion: [1, 1.7, 0.5], primero: 0.6, repone: 9, vuelve: 0.7, descansa: 0.06, reparte: 1.3, margen: 4, repiensa: 0.5 };
 
 export const DISTANCIA_ENEMIGO = 2; // no se construye más cerca que esto de un enemigo
 
@@ -441,6 +442,18 @@ export const EMBOSCADA = { primera: 7, cada: 13.5, base: 2, crece: 2, maximo: 16
 export const MUNDOS = {
   chico: { nombre: 'Chico', lado: 128, hogueras: 3, prision: 33 },
   grande: { nombre: 'Grande', lado: 192, hogueras: 5, primera: 35, prision: 40 },
+};
+
+// Avivar el Núcleo (reglas/nucleo.js). espera: segundos desde que empieza la partida, y entre una vez y otra. brasas y piedras: lo que cuesta
+// cada vez, de lo que queda entre partidas. brotes: yacimientos que nacen al hacer florecer un recurso, a `dondeBrota` casillas del Núcleo.
+// crece: cuánto más fuerte pega un poder de dios por cada vez que se avivó.
+export const AVIVAR = { espera: 300, brasas: 10, piedras: 2, brotes: 3, dondeBrota: [3, 8], crece: 0.3 };
+// Los poderes de dios: se aprenden avivando el Núcleo, quedan para toda la partida y se lanzan sobre el mapa. espera: segundos entre un uso y otro.
+// demora: lo que tarda en caer. dura: cuánto queda la zona. quema: daño por segundo. cura: parte de la vida por segundo.
+export const DIOSES = {
+  meteoro: { nombre: 'Meteoro', texto: 'Cae un meteorito enorme donde marques: destroza y deja quietos a los que sobreviven.', espera: 150, radio: 4, danio: 900, aturde: 2, demora: 1.3 },
+  sol: { nombre: 'Luz del sol', texto: 'Por 10 segundos cae una luz tan fuerte que quema a todo monstruo que pise la zona.', espera: 150, radio: 4.5, dura: 10, quema: 90 },
+  manantial: { nombre: 'Manantial', texto: 'Por 12 segundos, todo lo tuyo que esté en la zona se cura: torres, muros, guerreros y el héroe.', espera: 150, radio: 5, dura: 12, cura: 0.06 },
 };
 
 // Brasas: lo que ganás jugando y gastás en la tienda. Quedan entre partidas.

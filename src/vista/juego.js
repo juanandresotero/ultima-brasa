@@ -1,4 +1,5 @@
-import { CATEGORIAS, CONSTRUCCIONES, ENEMIGOS, EXPANSION, HEROE, PASO, TECLAS_PODER } from '../datos.js';
+import { CATEGORIAS, CONSTRUCCIONES, ENEMIGOS, EXPANSION, HEROE, PASO } from '../datos.js';
+import { accionDe, apretada } from './controles.js';
 import { migrarArbol } from '../reglas/arbol.js';
 import { actualizarCaminos, actualizarMejoras } from '../reglas/mejoras.js';
 import { atributos } from '../reglas/atributos.js';
@@ -205,7 +206,7 @@ class Partida extends Phaser.Scene {
     if (episodio === 2) this.recibirAlFinal();
     else if (!guardada && modo === 'expansion') {
       const faltan = estado.equipo.filter((t) => trabada(estado, t)).length;
-      if (faltan) this.interfaz.noticia('Torres por desbloquear', `Empezás con ${estado.abiertas.map((t) => CONSTRUCCIONES[t].nombre).join(' y ')}. Las hogueras que enciendas desbloquean ${faltan === 1 ? 'la otra' : `las otras ${faltan}`}.`);
+      if (faltan) this.interfaz.noticia('Torres por desbloquear', `Empezás con ${estado.abiertas.map((t) => CONSTRUCCIONES[t].nombre).join(' y ')}. ${faltan === 1 ? 'Lo otro' : `Lo demás (${faltan})`} tiene candado: se abre avivando el Núcleo, cada 5 minutos, con el botón de arriba a la derecha.`);
       this.interfaz.noticia('Última Brasa', `Las ${this.estado.hogueras.length} hogueras mantenían vivo al mundo. Encontralas y volvé a encenderlas. Dicen que alguien sigue vivo, atado en la oscuridad, lejos de todas ellas. Semilla de este mundo: ${this.estado.semilla}.`);
     }
   }
@@ -299,7 +300,7 @@ class Partida extends Phaser.Scene {
       guardarPerfil();
     }
     document.getElementById('noticias').replaceChildren();
-    if (sinTrabas && estado.equipo.some((t) => trabada(estado, t))) this.interfaz.noticia('Ahora las hogueras desbloquean torres', 'Las que tienen candado se abren al encender las que faltan. Las que ya habías construido siguen abiertas.');
+    if (sinTrabas && estado.equipo.some((t) => trabada(estado, t))) this.interfaz.noticia('Ahora los candados se abren avivando el Núcleo', 'Las que tienen candado se abren al encender las que faltan. Las que ya habías construido siguen abiertas.');
     if (canje) this.interfaz.noticia('Tenías recursos de más', `Ahora hay un límite de almacenamiento. Lo que no entraba se cambió por ${canje} brasas para la tienda.`);
     if (porFragmentos) this.interfaz.noticia('Las torres ahora se mutan en la tienda', `Cada torre tiene cinco mutaciones que quedan para siempre. Tus fragmentos y lo que ya habías mutado se cambiaron por ${porFragmentos} brasas.`);
     if (porMejoras) this.interfaz.noticia('Cada construcción tiene sus mejoras', `Las torres, cadencia y alcance; las minas, veta doble y precio. Te devolvimos ${porMejoras} de cristal de las que ya no van.`);
@@ -484,6 +485,14 @@ class Partida extends Phaser.Scene {
       if (!a || a.movio || !a.mueve) return;
       if (p.rightButtonReleased()) return this.soltar();
       const { x, y } = this.casillaBajo(p);
+      if (this.invocando) { // eligiendo dónde cae un poder de dios
+        if (this.ordenar({ tipo: 'invocar', id: this.invocando, x, y })) this.invocando = null;
+        return;
+      }
+      if (this.apostando) { // eligiendo dónde esperan los guerreros de un cuartel
+        if (this.ordenar({ tipo: 'reunir', id: this.apostando, x, y })) this.apostando = null;
+        return;
+      }
       const caido = this.caidoBajoMouse(p);
       if (caido && (alcanzaCaido(this.estado, caido) || !construccionEn(this.estado, x, y))) this.agarrar(caido);
       else if (meteoritoEn(this.estado, x, y)) this.recoger(x, y);
@@ -522,9 +531,9 @@ class Partida extends Phaser.Scene {
 
   /** Hacia dónde camina, con las letras o con la palanca: [derecha, abajo]. */
   get paso() {
-    const { teclas: t, tactil } = this;
+    const { tactil } = this;
     if (tactil.rumbo[0] || tactil.rumbo[1]) return tactil.rumbo;
-    return [t.D.isDown - t.A.isDown, t.S.isDown - t.W.isDown];
+    return [apretada('derecha') - apretada('izquierda'), apretada('abajo') - apretada('arriba')];
   }
 
   // Al arrastrar se construye en fila y sin avisar por cada casilla inválida.
@@ -536,40 +545,42 @@ class Partida extends Phaser.Scene {
   }
 
   soltar() {
+    this.apostando = this.invocando = null;
     this.obra = null;
     this.vendiendo = false;
     this.elegida = null;
   }
 
   prepararTeclado() {
-    this.teclas = this.input.keyboard.addKeys('W,A,S,D,UP,LEFT,DOWN,RIGHT');
+    this.teclas = this.input.keyboard.addKeys('UP,LEFT,DOWN,RIGHT');
     this.input.keyboard.addCapture('SPACE,TAB');
     this.input.keyboard.on('keydown', (ev) => {
       if (this.ocupada || ev.repeat) return;
       const tecla = ev.key.toLowerCase();
+      const accion = accionDe(tecla); // qué hace esa tecla: se puede cambiar desde el menú (controles.js)
       const obra = /^\d$/.test(tecla) && this.obras[(Number(tecla) + 9) % 10]; // 1 a 9 y después el 0
       if (obra) this.elegirObra(obra);
       else if (tecla === 'escape') {
         this.soltar();
         this.interfaz.alternarArbol(false);
         this.interfaz.personaje.alternar(false);
-      } else if (tecla === ' ' && this.enPrimera) ejecutar(this.estado, { tipo: 'saltar' });
-      else if (tecla === ' ') this.cambiarVelocidad(this.velocidad ? 0 : this.ultimaVelocidad ?? 1);
-      else if (tecla === 'n' && this.estado.modo !== 'expansion') this.ordenar({ tipo: 'adelantar' });
-      else if (tecla === 'r') this.ordenar({ tipo: 'repararTodo' });
-      else if (tecla === 'h') this.interfaz.ocultar();
-      else if (tecla === 'i') this.interfaz.personaje.alternar();
-      else if (tecla === 'g' && vivo(this.estado)) this.ordenar({ tipo: 'automatico' });
-      else if (this.enCueva && ['x', 't', 'u', 'r', 'm'].includes(tecla)) this.interfaz.avisar('En la cueva el héroe está solo');
-      else if (tecla === 'x') this.alternarVenta();
-      else if (tecla === 't') this.interfaz.alternarArbol();
-      else if (tecla === 'u') this.interfaz.alternarArbol(true);
-      else if (tecla === 'b') this.cambiarCamara();
-      else if (tecla === 'm') this.viaje.alternar();
-      else if (tecla === 'z') this.ordenar({ tipo: 'volar' });
-      else if (tecla === 'tab' && this.enPrimera) this.tomarMouse();
-      else {
-        const poder = this.estado.heroe && poderesDe(this.estado.heroe)[TECLAS_PODER.indexOf(tecla)]; // la tecla es la del orden en que lo eligió
+        this.interfaz.avivar.alternar(false);
+      } else if (tecla === 'tab' && this.enPrimera) this.tomarMouse();
+      else if (accion === 'pausa' && !this.enPrimera) this.cambiarVelocidad(this.velocidad ? 0 : this.ultimaVelocidad ?? 1);
+      else if (accion === 'adelantar' && this.estado.modo !== 'expansion') this.ordenar({ tipo: 'adelantar' });
+      else if (accion === 'reparar' && !this.enCueva) this.ordenar({ tipo: 'repararTodo' });
+      else if (accion === 'ocultar') this.interfaz.ocultar();
+      else if (accion === 'equipo') this.interfaz.personaje.alternar();
+      else if (accion === 'automatico' && vivo(this.estado)) this.ordenar({ tipo: 'automatico' });
+      else if (this.enCueva && ['vender', 'mejoras', 'sugerida', 'reparar', 'viajar'].includes(accion)) this.interfaz.avisar('En la cueva el héroe está solo');
+      else if (accion === 'vender') this.alternarVenta();
+      else if (accion === 'mejoras') this.interfaz.alternarArbol();
+      else if (accion === 'sugerida') this.interfaz.alternarArbol(true);
+      else if (accion === 'camara') this.cambiarCamara();
+      else if (accion === 'viajar') this.viaje.alternar();
+      else if (accion === 'volar') this.ordenar({ tipo: 'volar' });
+      else if (accion?.startsWith('poder')) {
+        const poder = this.estado.heroe && poderesDe(this.estado.heroe)[Number(accion.slice(5)) - 1]; // el primero que eligió, el segundo...
         if (poder && vivo(this.estado)) this.ordenar({ tipo: 'poder', id: poder });
       }
     });

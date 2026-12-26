@@ -1,4 +1,5 @@
 import { abrirTorres } from './desbloqueo.js';
+import { crearAviva } from './nucleo.js';
 import { CONSTRUCCIONES, EPISODIO2, EQUIPO_BASE, EXPANSION, EXPERIENCIA, MAPA, MEJORAS, MUNDOS, RECURSOS_INICIALES, RITMO } from '../datos.js';
 import { bono, crearBonos } from './arbol.js';
 import { azar } from './azar.js';
@@ -88,7 +89,8 @@ export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'norma
     estado.heroe = crearHeroe(estado);
     agregarMascota(estado);
     agregarMisiones(estado);
-    estado.abiertas = []; // torres que ya se pueden construir
+    estado.abiertas = []; // lo que ya se puede construir de lo que tiene candado
+    estado.aviva = crearAviva();
     abrirTorres(estado);
   }
   else {

@@ -142,6 +142,8 @@
   <canvas id="minimapa" data-tip="Mapa|Tocá para mover la cámara." hidden></canvas>
 
   <div id="recordar" class="placa" role="status" hidden></div>
+  <div id="aviva" hidden></div>
+  <div id="ventana-avivar" class="placa" role="dialog" aria-label="Avivar el Núcleo" hidden></div>
   <footer id="menu">
     <div id="construir"></div>
     <div id="acciones">
@@ -238,30 +240,10 @@
         <aside id="tienda-detalle-grande"></aside>
       </section>
 
-      <section data-seccion="ayuda" hidden>
-        <dl>
-          <dt>Expansión</dt>
-          <dd>Solo podés construir donde hay luz. Los faroles la extienden, pero despiertan a todo lo que vive en esa zona: poné torres antes. Empezás con dos de las torres que llevás, y cada hoguera que encendés desbloquea otras. Seguí las misiones: cada una tiene su símbolo de luz, que se ve en la oscuridad, en el mapa y en el borde de la pantalla. Al encender todas las hogueras, después de romper la piedra oscura, se abre el portal. Si perdés una luz y no volvés, los monstruos retoman la zona. El héroe y tus guerreros no atraviesan las murallas: dejales puertas. Los monstruos no pasan por ellas.</dd>
-          <div id="ayuda-episodio2" hidden><dt>Episodio 2</dt>
-          <dd>Al vencer a Ella se abre un portal al final de la oscuridad: un solo camino, que se conquista tramo por tramo. Las puertas de sombra se abren al encender la hoguera de cada tramo. Hay cuevas grandes para el héroe solo, con fogones donde descansar, y a la Oscuridad Eterna solo se la lastima de verdad cuando le llega la luz de tu base.</dd></div>
-          <dt>Héroe</dt>
-          <dd>Está atado en la oscuridad, lejos y apartado de las hogueras: llevá tu luz hasta él y vencé a sus guardias. Después lo movés con WASD. Con cada hoguera que encendés elige un poder de su árbol: son 25, en cinco ramas, y llega a tener cinco. Para aprender uno hay que saber el de arriba, así que se elige un camino (se ve con la <kbd>I</kbd>). Su ki es su fuerza y su luz, y en la oscuridad lo pierde. Los enemigos que lo ven lo persiguen: sirve para traerlos a tus torres. Los enemigos que vence él sueltan equipo, cristal y esencia que lo cura. Al encender la segunda hoguera caen unas alas: tomalas antes de la tercera y va a poder volar. Si cae, deja su equipo ahí y vuelve al Núcleo. Al liberarlo te va a pedir que busques a su mascota, que lo sigue sola y le da fuerza cuando va perdiendo.</dd>
-          <dt>El portal</dt>
-          <dd>Al cruzarlo, el héroe aprende a viajar entre tus luces (<kbd>M</kbd>) y podés ver con sus ojos (<kbd>B</kbd>). Así los muros tapan la vista, chocás con lo que construiste y nada es automático: clic para pegar, clic derecho para cubrirte. Los muros no se saltan: se pasa por las puertas. El polvo negro marca dónde termina tu luz: del otro lado perdés ki. Hay cofres con casco, guantes, rodilleras y escudo que desde arriba no se ven. Ganás al vencer a Ella.</dd>
-          <dt>En el celular</dt>
-          <dd>La palanca de la izquierda mueve al héroe. Tocá para construir o elegir, arrastrá para mirar el mapa y usá dos dedos para acercar. Con los ojos del héroe, arrastrá para mirar. Las partidas y las brasas se guardan en cada equipo por separado.</dd>
-          <dt>Recursos</dt>
-          <dd>Lo que construís está en tres grupos: Luz, Recursos y Pelea. Las minas van sobre árboles, rocas, hierro y cristales, y no se agotan nunca; lo que tiene límite es cuánto podés guardar, y sube con cada hoguera. Arriba ves cuánto rinde cada recurso por minuto. Las vetas con aro dorado rinden cuatro veces más, pero se terminan. Los meteoritos traen regalos: tocalos cuando estén en tu luz.</dd>
-          <dt>Crecer</dt>
-          <dd>Las construcciones suben de nivel y eligen habilidades. En Mejoras (T) está todo junto: tus construcciones y las tres ramas del árbol. Se pagan con cristal y valen para toda la base. En la tienda, cada torre tiene además cinco mutaciones que quedan para siempre. Después de encender la primera hoguera, las torres de pelea se gastan: a los 25 minutos disparan más lento y a los 35 se caen. Con <kbd>R</kbd> las arreglás a todas juntas, pagando una parte de lo que costaron.</dd>
-          <dt>Tienda</dt>
-          <dd>Jugando ganás brasas. En la tienda comprás construcciones, reliquias que ayudan toda la partida, comienzos y ropa, y elegís qué llevar. Cada torre tiene su pareja: si llevás a las dos, juntas hacen algo más. Las mutaciones de las torres se pagan con piedras de meteoro (una por cada meteorito que recogés en Expansión) y unas pocas brasas.</dd>
-          <dt>Las músicas</dt>
-          <dd id="musicas"></dd>
-          <dt>Teclas</dt>
-          <dd><kbd>WASD</kbd> héroe, <kbd>Q</kbd> <kbd>E</kbd> <kbd>F</kbd> <kbd>C</kbd> <kbd>V</kbd> poderes, <kbd>Z</kbd> volar (con las alas), <kbd>1</kbd> a <kbd>0</kbd> construir, <kbd>Espacio</kbd> pausa, <kbd>T</kbd> mejoras, <kbd>U</kbd> subir lo sugerido, <kbd>I</kbd> equipo del héroe, <kbd>G</kbd> poderes automáticos, <kbd>B</kbd> cambiar de cámara y <kbd>M</kbd> viajar (después del portal), <kbd>X</kbd> vender varias, <kbd>R</kbd> reparar todo, <kbd>H</kbd> ocultar la interfaz, <kbd>Esc</kbd> soltar, flechas o arrastrar para mover la cámara, rueda para acercar.</dd>
-        </dl>
-        <button class="volver" data-ver="principal">Volver</button>
+      <section data-seccion="ayuda" id="ayuda" hidden>
+        <header><button class="volver" data-ver="principal">Volver</button><h2>Cómo se juega</h2></header>
+        <nav id="ayuda-temas"></nav>
+        <div id="ayuda-cuerpo"></div>
       </section>
     </div>
 

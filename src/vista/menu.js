@@ -3,8 +3,8 @@ import { bajarCopia, leerCopia, ponerCopia } from './copia.js';
 import { ganoExpansion, textoDiario } from './diario.js';
 import { LUGARES, MODOS_GUARDADOS, reponer } from './guardado.js';
 import { Apertura } from './apertura.js';
-import { alternarMusica, musicaActiva, probarTema } from './musica.js';
-import { TEMAS as MUSICAS } from './temas.js';
+import { Ayuda } from './ayuda.js';
+import { alternarMusica, musicaActiva } from './musica.js';
 import { borrarPerfil, guardarPerfil, perfil } from './perfil.js';
 import { Portada } from './portada.js';
 import { alternarSonido, sonar, sonidoActivo } from './sonido.js';
@@ -28,6 +28,7 @@ export class Menu {
   constructor(alElegir, alBorrar, iconos, alVaciar) {
     this.alVaciar = alVaciar;
     this.tienda = new Tienda(iconos);
+    this.ayuda = new Ayuda(iconos);
     this.tutorial = new Tutorial(iconos.modelos);
     this.alElegir = alElegir;
     this.alBorrar = alBorrar;
@@ -48,6 +49,7 @@ export class Menu {
       const d = b.dataset;
       if (d.continuar) this.alElegir({ guardada: this.guardada(d.continuar).estado });
       else if (d.borrar) this.borrar(d.borrar);
+      else if (d.ayuda || d.cambiar || d.restaurar) this.ayuda.tocar(d);
       else if (d.jugar === 'episodio2') this.nueva('expansion', 2);
       else if (d.jugar) this.nueva(d.jugar);
       else if (d.ver) this.ver(d.ver);
@@ -60,11 +62,9 @@ export class Menu {
       else if (b.id === 'ajuste-sonido') { alternarSonido(); this.rotulos(); sonar('farol'); }
       else if (b.id === 'ajuste-musica') { alternarMusica(); this.rotulos(); }
       else if (b.id === 'ajuste-pantalla') this.pantalla();
-      else if (d.musica) { probarTema(d.musica); this.rotulos(); }
     });
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.abierto) this.ver('principal'); });
     document.addEventListener('fullscreenchange', () => this.rotulos());
-    $('musicas').innerHTML = `Cambian solas según lo que pasa. Tocá una para escucharla.<span>${Object.entries(MUSICAS).map(([id, { nombre, cuando }]) => `<button data-musica="${id}"><b>${nombre}</b><small>${cuando}</small></button>`).join('')}</span>`;
     $('archivo-copia').onchange = (e) => { const [archivo] = e.target.files; e.target.value = ''; if (archivo) this.revisarCopia(archivo); };
   }
 
@@ -240,7 +240,7 @@ export class Menu {
 
   ver(cual) {
     for (const s of document.querySelectorAll('#menu-inicio [data-seccion]')) s.hidden = s.dataset.seccion !== cual;
-    $('presentacion').classList.toggle('ancho', cual === 'tienda' || cual === 'partidas');
+    $('presentacion').classList.toggle('ancho', cual === 'tienda' || cual === 'partidas' || cual === 'ayuda');
     $('presentacion').classList.toggle('en-tienda', cual === 'tienda');
     if (cual !== 'principal') $('presentacion').classList.add('sub'); // ya pasó la presentación: título chico y sin esperas
     $('menu-inicio').scrollTop = 0;
@@ -252,9 +252,10 @@ export class Menu {
     if (cual === 'nueva') this.opciones();
     // El episodio 2 no se nombra hasta ganar el primero. El diario recuerda a quien ganó antes de que se anotara en el perfil.
     if (!perfil.gano && ganoExpansion()) { perfil.gano = true; guardarPerfil(); }
-    for (const id of ['jugar-episodio2', 'ayuda-episodio2']) $(id).hidden = !perfil.gano;
+    $('jugar-episodio2').hidden = !perfil.gano;
     if (cual === 'partidas') this.listarPartidas();
     if (cual === 'tienda') this.tienda.mostrar();
+    if (cual === 'ayuda') this.ayuda.mostrar();
   }
 
   elegirOpcion(opcion, valor) {

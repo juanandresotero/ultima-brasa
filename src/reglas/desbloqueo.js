@@ -1,10 +1,13 @@
-// En Expansión las torres que llevás empiezan trabadas, salvo dos: cada hoguera que se enciende abre otras.
+// En Expansión, parte de lo que llevás empieza con candado: todas las torres menos dos, y los muros y las luces que se compran.
+// Se abren de a una, avivando el Núcleo (nucleo.js). Encender hogueras ya no abre nada.
 import { CONSTRUCCIONES, EXPANSION } from '../datos.js';
 
 const esTorre = (tipo) => CONSTRUCCIONES[tipo].familia === 'torre';
+/** Lo que puede tener candado: las torres, y los muros y faroles que no vienen de entrada. */
+const conCandado = (tipo) => esTorre(tipo) || (['muro', 'farol'].includes(CONSTRUCCIONES[tipo].familia) && Boolean(CONSTRUCCIONES[tipo].precio));
 const DANIO_PARA_EMPEZAR = 10; // por segundo: con menos que esto, una torre sola no defiende
 
-/** Se abren primero las que no piden hierro y pegan fuerte; después, en el orden del catálogo. */
+/** Arrancan abiertas las que no piden hierro y pegan fuerte; después, en el orden del catálogo. */
 function enOrden(equipo) {
   const dificil = (t) => {
     const { costo, danio, cadencia, guardia = 1 } = CONSTRUCCIONES[t]; // en el cuartel pegan todos sus guerreros
@@ -13,41 +16,26 @@ function enOrden(equipo) {
   return Object.keys(CONSTRUCCIONES).filter((t) => esTorre(t) && equipo.includes(t)).sort((a, b) => dificil(a) - dificil(b));
 }
 
-/** Cuántas tienen que estar abiertas con `prendidas` hogueras. Con la anteúltima ya están todas. */
-function cuantas(estado, total, prendidas) {
-  const { alEmpezar } = EXPANSION.torres;
-  const parte = Math.min(1, prendidas / Math.max(1, estado.hogueras.length - 1));
-  return alEmpezar + Math.ceil(Math.max(0, total - alEmpezar) * parte);
-}
-
-const prendidas = (estado) => estado.hogueras.filter((h) => h.encendidaEn !== undefined).length;
-
-/** Las que se sumarían con esa cantidad de hogueras. */
-function porAbrir(estado, hogueras) {
-  const torres = enOrden(estado.equipo);
-  const trabadas = torres.filter((t) => !estado.abiertas.includes(t));
-  return trabadas.slice(0, Math.max(0, cuantas(estado, torres.length, hogueras) - (torres.length - trabadas.length)));
-}
-
-/** Abre las que correspondan a las hogueras encendidas hasta ahora. Lo abierto no se vuelve a trabar. Devuelve las nuevas. */
+/** Deja abiertas las torres del principio. Lo abierto no se vuelve a cerrar. Devuelve las que abrió. */
 export function abrirTorres(estado) {
   if (estado.modo !== 'expansion') return [];
-  // Partidas de antes de que existiera esto: lo que ya construyó sigue siendo suyo.
+  // Partidas de antes de los candados: lo que ya construyó sigue siendo suyo.
   estado.abiertas ??= [...new Set(estado.construcciones.map((c) => c.tipo).filter(esTorre))];
-  const nuevas = porAbrir(estado, prendidas(estado));
+  // Y las de antes de avivar el Núcleo conservan los muros y las luces que llevaban: esos no tenían candado.
+  if (!estado.aviva) estado.abiertas.push(...estado.equipo.filter((t) => conCandado(t) && !esTorre(t) && !estado.abiertas.includes(t)));
+  const torres = enOrden(estado.equipo);
+  const ya = torres.filter((t) => estado.abiertas.includes(t)).length;
+  // El episodio 2 empieza con el héroe y la base ya hechos: ahí va todo abierto.
+  const nuevas = estado.episodio === 2 ? estado.equipo.filter((t) => conCandado(t) && !estado.abiertas.includes(t))
+    : torres.filter((t) => !estado.abiertas.includes(t)).slice(0, Math.max(0, EXPANSION.torres.alEmpezar - ya));
   estado.abiertas.push(...nuevas);
   return nuevas;
 }
 
-export const trabada = (estado, tipo) => Boolean(estado.abiertas) && esTorre(tipo) && !estado.abiertas.includes(tipo);
+export const trabada = (estado, tipo) => Boolean(estado.abiertas) && conCandado(tipo) && !estado.abiertas.includes(tipo);
 
-/** Las que abre la próxima hoguera. */
-export const proximasTorres = (estado) => (estado.abiertas ? porAbrir(estado, prendidas(estado) + 1) : []);
+/** Lo que lleva en el equipo y todavía tiene candado. */
+export const conCandadoAhora = (estado) => estado.equipo.filter((t) => trabada(estado, t));
 
-/** Cuándo se abre una torre trabada, para contarlo. */
-export function cuandoSeAbre(estado, tipo) {
-  const ya = prendidas(estado);
-  let faltan = 1;
-  while (faltan < estado.hogueras.length - ya && !porAbrir(estado, ya + faltan).includes(tipo)) faltan++;
-  return faltan === 1 ? 'Se desbloquea con la próxima hoguera que enciendas' : `Se desbloquea al encender ${faltan} hogueras más`;
-}
+/** Cómo se abre algo con candado, para contarlo. */
+export const cuandoSeAbre = () => 'Tiene candado: se abre avivando el Núcleo';

@@ -128,14 +128,25 @@ function desvio(estado, s, meta) {
 
 /** Dónde se para el guerrero número `i` de `n`: en ronda alrededor de su torre, en el primer lugar donde se pueda estar. */
 function puesto(estado, c, i, n) {
-  for (const radio of G.ronda) {
+  const centro = c.reunion ?? c; // si se los mandó a un lugar, forman ahí
+  for (const radio of c.reunion ? G.formacion : G.ronda) {
     for (const corrida of [0, 0.5, -0.5]) {
       const angulo = ((i + corrida) / n) * Math.PI * 2 + c.id; // cada cuartel los acomoda distinto
-      const [x, y] = [c.x + Math.cos(angulo) * radio, c.y + Math.sin(angulo) * radio];
+      const [x, y] = [centro.x + Math.cos(angulo) * radio, centro.y + Math.sin(angulo) * radio];
       if (libre(estado, x, y) && !construccionEn(estado, Math.round(x), Math.round(y))) return { x, y };
     }
   }
-  return c;
+  return centro;
+}
+
+/** Manda a los guerreros de una torre a esperar en un lugar de su zona. Tocando la torre misma, vuelven a rodearla. */
+export function reunir(estado, c, x, y) {
+  if (!CONSTRUCCIONES[c.tipo].guardia) return { ok: false, motivo: 'Esa torre no tiene guerreros' };
+  if (x === c.x && y === c.y) { delete c.reunion; return { ok: true }; }
+  if (distancia({ x, y }, c) > atributos(c).alcance) return { ok: false, motivo: 'Está fuera de la zona de esa torre' };
+  if (!libre(estado, x, y)) return { ok: false, motivo: 'Ahí no se pueden parar' };
+  c.reunion = { x, y };
+  return { ok: true };
 }
 
 /** El más cercano, descontando los que ya tienen quien los atienda. */

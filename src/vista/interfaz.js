@@ -7,6 +7,7 @@ import { iluminada } from '../reglas/luz.js';
 import { tramoAbierto } from '../reglas/camino.js';
 import { amoDe, faltanChispas, leFalta } from '../reglas/cueva.js';
 import { cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
+import { Avivar } from './avivar.js';
 import { gastada, gastadas, leQueda } from '../reglas/desgaste.js';
 import { cruzoPortal } from '../reglas/final.js';
 import { TACTIL } from './tactil.js';
@@ -63,6 +64,7 @@ export class Interfaz {
     this.personaje = new Personaje(partida, (id, contenido) => this.html(id, contenido));
     this.premios = new Premios(partida);
     this.recordatorio = new Recordatorio(partida, (donde) => this.alternarArbol(true, donde));
+    this.avivar = new Avivar(partida, (id, contenido) => this.html(id, contenido));
     this.nuevas = {}; // torre recién desbloqueada -> hasta cuándo brilla su botón
     $('tiempo').onclick = (e) => {
       const b = e.target.closest('[data-velocidad]');
@@ -208,6 +210,7 @@ export class Interfaz {
     if (orden === 'solapa') this.solapa = boton.dataset.solapa;
     else if (orden === 'cerrar') this.partida.soltar();
     else if (orden === 'caminos') this.alternarArbol(true, 'caminos');
+    else if (orden === 'apostar') { this.partida.apostando = this.partida.elegida; this.avisar('Tocá dónde tienen que esperar, dentro de la zona de la torre. Tocando la torre, vuelven a rodearla.', true); }
     else this.partida.ordenar({ tipo: orden, id: this.partida.elegida, atributo, nivel: Number(nivel), habilidad });
   }
 
@@ -486,6 +489,7 @@ export class Interfaz {
     this.heroe(estado);
     this.partida.viaje.actualizar(estado);
     this.personaje.actualizar(estado);
+    this.avivar.actualizar(estado);
     this.mision(estado);
     this.html('consejo', this.cartelAbierto ? '' : this.consejo(estado));
     for (const b of $('tiempo').children) b.classList.toggle('activo', Number(b.dataset.velocidad) === velocidad);
@@ -793,6 +797,7 @@ export class Interfaz {
       ${fila('p-vida', 'Vida')}
       <nav>${Object.entries(solapas).map(([id, [rotulo]]) => `<button data-orden="solapa" data-solapa="${id}" class="${id === activa ? 'activo' : ''}${id === 'elegir' ? ' nuevo' : ''}">${rotulo}</button>`).join('')}</nav>
       <section>${solapas[activa][1]}</section>
+      ${a.guardia ? '<button class="opcion" data-orden="apostar">Mandar a los guerreros<small>Elegí dónde esperan, dentro de la zona de la torre.</small></button>' : ''}
       <div class="pie"><button data-orden="reparar" id="p-reparar"></button>${costo ? `<button data-orden="demoler" title="Devuelve la mitad del costo">Vender</button>` : ''}</div>`;
   }
 }

@@ -21,6 +21,7 @@ import { pasoMisiones } from './misiones.js';
 import { pasoSalida } from './episodio2.js';
 import { pasoEterna } from './eterna.js';
 import { aparecer, prepararOleada, sortearBordes } from './oleadas.js';
+import { pasoDioses } from './nucleo.js';
 import { pasoSoldados } from './soldados.js';
 
 export const terminada = (estado) => estado.fase === 'victoria' || estado.fase === 'derrota';
@@ -84,6 +85,7 @@ function paso(estado, dt, eventos) {
   }
   pasoTorres(estado, dt, eventos);
   pasoSoldados(estado, dt, eventos);
+  pasoDioses(estado, dt, eventos);
   pasoSuelo(estado, dt, eventos);
   pasoVeneno(estado, dt, eventos);
   dejarBotin(estado, eventos);

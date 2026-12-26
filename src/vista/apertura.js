@@ -8,13 +8,15 @@ import { sonar, sonidoActivo } from './sonido.js';
 
 const MINIMO = 0.7; // segundos encendida antes de poder pasar al menú: un doble clic no la saltea
 const SALIDA = 1000; // milisegundos que tarda en irse
+const ACOMODA = 350; // milisegundos que se le da a la pantalla completa para quedarse quieta antes de encender
+const SIN_RESPUESTA = 1200;
 const AMBIENTE = { fuego: 0.6, bosque: 0.45 }; // qué se oye de fondo, y cuán fuerte
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 const ahora = () => performance.now() / 1000;
 const instalado = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches;
 
 export class Apertura {
-  fase = 'sin abrir'; // sin abrir -> espera -> encendida -> saliendo -> cerrada
+  fase = 'sin abrir'; // sin abrir -> espera -> (acomodando) -> encendida -> saliendo -> cerrada
 
   /** `alEntrar()`: avisa cuando se empieza a ir, para que el menú aparezca por debajo. */
   constructor(raiz, alEntrar) {
@@ -30,11 +32,14 @@ export class Apertura {
     this.escena = new EscenaApertura(fondo, frente);
     for (const palabra of this.raiz.querySelectorAll('h1 span')) palabra.innerHTML = [...palabra.textContent].map((letra) => `<b>${letra}</b>`).join('');
     this.raiz.querySelectorAll('h1 b').forEach((letra, i) => letra.style.setProperty('--n', i));
-    this.medir = () => this.raiz.style.setProperty('--u', `${this.escena.medir()}px`);
-    this.medir();
+    const medir = () => this.raiz.style.setProperty('--u', `${this.escena.medir()}px`);
+    medir();
+    // Al cambiar de tamaño (pasar a pantalla completa lo hace varias veces seguidas) se vuelve a pintar una sola vez, cuando se queda quieto:
+    // si no, cada cambio borraba el dibujo y se veían saltos.
+    this.medir = () => { clearTimeout(this.porMedir); this.porMedir = setTimeout(medir, 140); };
     this.tocar = (e) => {
       if (e.type === 'keydown' && (e.repeat || e.ctrlKey || e.altKey || e.metaKey || (e.key.length > 1 && e.key !== 'Enter'))) return;
-      if (this.fase === 'espera') this.encender();
+      if (this.fase === 'espera') this.pedirPantalla();
       else if (this.fase === 'encendida' && ahora() - this.encendida > MINIMO) this.entrar();
     };
     addEventListener('resize', this.medir);
@@ -55,11 +60,23 @@ export class Apertura {
     return true;
   }
 
+  /**
+   * Con el juego instalado, el primer toque pasa primero a pantalla completa, todavía a oscuras, y recién después se enciende:
+   * el cambio de pantalla hace saltar la imagen, y sobre lo negro no se nota.
+   */
+  pedirPantalla() {
+    if (!instalado() || document.fullscreenElement || !document.documentElement.requestFullscreen) return this.encender();
+    this.fase = 'acomodando';
+    const seguir = () => { if (this.fase === 'acomodando') { this.fase = 'espera'; this.encender(); } };
+    document.addEventListener('fullscreenchange', () => setTimeout(seguir, ACOMODA), { once: true });
+    setTimeout(seguir, SIN_RESPUESTA); // si el navegador no la deja o no avisa, se enciende igual
+    document.documentElement.requestFullscreen().catch(seguir);
+  }
+
   encender() {
     this.fase = 'encendida';
     this.encendida = ahora() - (quieto.matches ? 9 : 0); // sin animaciones aparece ya encendida
     this.raiz.classList.add('encendida');
-    if (instalado() && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); // si no lo deja, sigue en ventana
     despertarMusica();
     if (!sonidoActivo()) return;
     sonar('hoguera');
