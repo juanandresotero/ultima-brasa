@@ -1,0 +1,26 @@
+// La Forja: con la madera, la piedra y el hierro que sobran se hacen piezas para el héroe. Se elige qué pieza; la magia la pone la suerte.
+import { FORJA as F, HEROE } from '../datos.js';
+import { crearPieza, entregarPieza, lugaresMochila, vivo } from './heroe.js';
+
+/** De qué nivel sale una pieza ahora: uno más por cada hoguera encendida. */
+export const nivelForja = (estado) => Math.min(F.tope, F.base + (estado.hogueras ?? []).filter((h) => h.encendida).length);
+export const costoForja = (estado) => Object.fromEntries(Object.entries(F.costo).map(([r, n]) => [r, n * nivelForja(estado)]));
+
+/** Por qué no se puede forjar esa pieza, o null si se puede. */
+export function trabaForja(estado, ranura) {
+  const h = vivo(estado);
+  if (!estado.heroe) return 'En este modo no hay héroe';
+  if (!h) return estado.heroe.cautivo ? 'Todavía no encontraste al héroe' : 'Tu héroe está caído';
+  if (!HEROE.piezas[ranura]) return 'Eso no se puede forjar';
+  if (h.piezas[ranura] && h.mochila.length >= lugaresMochila(h)) return 'La mochila está llena: rompé algo primero';
+  if (Object.entries(costoForja(estado)).some(([r, n]) => estado.recursos[r] < n)) return 'No te alcanzan los materiales';
+  return null;
+}
+
+export function forjar(estado, ranura) {
+  const motivo = trabaForja(estado, ranura);
+  if (motivo) return { ok: false, motivo };
+  for (const [r, n] of Object.entries(costoForja(estado))) estado.recursos[r] -= n;
+  const pieza = crearPieza(estado, estado.nucleo, { ranura, minimo: nivelForja(estado), suerte: F.suerte });
+  return { ok: true, pieza, texto: entregarPieza(estado, pieza) };
+}

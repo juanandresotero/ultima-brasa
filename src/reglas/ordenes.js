@@ -1,3 +1,4 @@
+import { forjar } from './forja.js';
 import { CONSTRUCCIONES, DEVOLUCION_DEMOLER, DISTANCIA_ENEMIGO, VENTA, ENCARECE_TORRE, EXPANSION, habilidadesTipo, MAPA, MEJORAS, MEJORAS_DE, REPARAR } from '../datos.js';
 import { bono, subirNodo } from './arbol.js';
 import { alAlcance, PUERTA } from './camino.js';
@@ -236,6 +237,8 @@ const ORDENES = {
     return bien;
   },
 
+  /** Hace una pieza del héroe con materiales. */
+  forjar: (estado, { ranura }) => forjar(estado, ranura),
   agarrar: (estado, { id }) => agarrar(estado, id),
   equipar: (estado, { indice }) => equipar(estado, indice),
   desarmar: (estado, { indice }) => desarmar(estado, indice),
@@ -252,7 +255,7 @@ const ORDENES = {
   },
 };
 
-const SIN_CONSTRUCCION = ['cambiarPoder', 'avivar', 'invocar', 'construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'volar', 'agarrar'];
+const SIN_CONSTRUCCION = ['forjar', 'cambiarPoder', 'avivar', 'invocar', 'construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'volar', 'agarrar'];
 
 const DEL_HEROE = ['mover', 'poder', 'elegirPoder', 'automatico', 'volar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'agarrar']; // lo único que vale en la cueva
 

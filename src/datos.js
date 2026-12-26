@@ -457,7 +457,11 @@ export const MUNDOS = {
 // cada vez, de lo que queda entre partidas. brotes: yacimientos que nacen al hacer florecer un recurso, a `dondeBrota` casillas del Núcleo.
 // crece: cuánto más fuerte pega un poder de dios por cada vez que se avivó.
 // esperas: segundos que tarda el Núcleo en juntar cada carga de fuerza (la primera, la segunda…); luego: lo que tardan todas las que siguen.
-// maximo: cuántas veces se lo puede avivar en toda la partida; después queda en su máximo esplendor.
+// maximo: cuántas veces se lo puede avivar en toda la partida; después queda en su máximo esplendor. Cada hoguera del mundo guarda una de esas
+// cargas y la da la primera vez que se enciende; el reloj da las demás. Así, el que no avanza no llega al máximo.
+// La Forja: cambia lo que sobra en el depósito por piezas para el héroe. El nivel de la pieza crece con cada hoguera encendida, hasta `tope`: lo celestial solo sale peleando.
+// costo: por cada nivel de la pieza. suerte: la probabilidad de cada grado de magia.
+export const FORJA = { base: 3, tope: 7, costo: { madera: 400, piedra: 400, hierro: 400 }, suerte: [0.35, 0.42, 0.18, 0.05] };
 export const AVIVAR = { esperas: [300, 600], luego: 480, maximo: 10, brasas: 10, piedras: 2, brotes: 3, dondeBrota: [3, 8], crece: 0.3 };
 // Los poderes de dios: se aprenden avivando el Núcleo, quedan para toda la partida y se lanzan sobre el mapa. espera: segundos entre un uso y otro.
 // demora: lo que tarda en caer. dura: cuánto queda la zona. quema: daño por segundo. cura: parte de la vida por segundo.

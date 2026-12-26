@@ -43,7 +43,8 @@ const TEMAS = {
   ]],
   crecer: ['Crecer', [
     [{ obra: 'flechas', nivel: 3 }, 'Niveles y caminos', 'Todo lo construido sube de nivel con el uso. En el nivel 3 elige uno de dos caminos, para siempre. Miralos antes de decidir.'],
-    [{ svg: 'candado' }, 'Avivar el Núcleo', 'El Núcleo junta fuerza solo: a los 5 minutos, 10 después y luego cada 8. Cuando desborda de calor, lo avivás y elegís un regalo: abrir algo con candado, hacer florecer un recurso o un poder de dios. Son diez veces en toda la partida: no alcanza para todo.'],
+    [{ svg: 'candado' }, 'Avivar el Núcleo', 'Junta fuerza con el tiempo y con cada hoguera que encendés. Al avivarlo elegís un regalo: abrir un candado, un recurso o un poder de dios. Son diez en toda la partida.'],
+    [{ svg: 'llave' }, 'La Forja', 'Está en la ventana del héroe. Con los materiales que te sobran hace la pieza que elijas, de mejor nivel con cada hoguera encendida.'],
     [{ svg: 'pareja' }, 'Parejas', 'Cada torre tiene su pareja: juntas hacen algo más. En la Tienda, al tocar una torre se marca cuál es la suya.'],
     [{ svg: 'cristal' }, 'El árbol de Mejoras', 'Se paga con cristal y vale para toda la base. Tiene tres ramas: Luz, Recursos y Pelea.'],
     [{ svg: 'brasa' }, 'Brasas', 'Las ganás jugando, aunque pierdas. En la Tienda compran torres, reliquias, comienzos y ropa, que quedan para siempre.'],

@@ -1,7 +1,8 @@
-import { ARMAS, EVOLUCIONES, HEROE, MASCOTA, PODERES, TECLAS_PODER } from '../datos.js';
+import { ARMAS, EVOLUCIONES, FORJA, HEROE, MASCOTA, PODERES, TECLAS_PODER } from '../datos.js';
 import { nombreTecla, teclaDe } from './controles.js';
 import { armaDe, atributosHeroe, cristalDe, esMagica, esRara, evolucion, evolucionTrabada, lugaresMochila, magiaDe, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, valorGrado, vivo } from '../reglas/heroe.js';
 import { esMejor, ventaja } from '../reglas/equipo.js';
+import { costoForja, nivelForja, trabaForja } from '../reglas/forja.js';
 import { laminaHeroe, laminaPieza } from './laminas.js';
 import { CANDADO as CANDADO_PODER, emblema, tinte } from './poderes-dibujos.js';
 
@@ -36,15 +37,20 @@ export class Personaje {
     this.orden = 'tipo';
     this.rompiendo = false; // modo de romper tocando: cada pieza que se toca se vuelve cristal
     this.dudosa = null; // la pieza rara que tocó una vez en ese modo: esas piden dos toques
+    this.forjando = false; // en vez de la ficha se ve la Forja
+    this.forjada = null; // lo último que salió de ella, y cómo le queda
     this.filtro = ''; // qué ranura se ve en la mochila; vacío, todas
     $('personaje').onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      const { ver, equipar, desarmar, orden, filtro, fijar } = b.dataset;
+      const { ver, equipar, desarmar, orden, filtro, fijar, forjar } = b.dataset;
       if ('arbolPoderes' in b.dataset) { this.alternar(false); partida.interfaz.poderes.alternar(true); return; }
       if (b.id === 'per-romper') { if (partida.ordenar({ tipo: 'desarmarPeores', ranura: this.filtro })) this.mirando = null; return; }
-      if (b.id === 'per-tocando') { this.rompiendo = !this.rompiendo; this.dudosa = this.mirando = null; return; }
+      if (b.id === 'per-tocando') { this.rompiendo = !this.rompiendo; this.forjando = false; this.dudosa = this.mirando = null; return; }
+      if (b.id === 'per-forja') { this.forjando = !this.forjando; this.rompiendo = false; this.forjada = this.dudosa = this.mirando = null; return; }
+      if (forjar) return this.forjar(forjar);
       if (this.rompiendo && ver && !RANURAS.includes(ver)) return this.romper(Number(ver));
+      if (ver) this.forjando = false;
       if (fijar) this.fijar(fijar);
       else if (orden) this.orden = orden;
       else if (filtro !== undefined) this.filtro = filtro;
@@ -89,6 +95,18 @@ export class Personaje {
     this.actualizar(estado); // en el acto: si no, el toque siguiente caería sobre los lugares viejos
   }
 
+  /** Sale una pieza nueva. Se compara con la que llevaba antes de que se la ponga. */
+  forjar(ranura) {
+    const { estado } = this.partida;
+    const h = estado.heroe;
+    const antes = { ...h, piezas: { ...h.piezas } };
+    const tenia = new Set([...h.mochila, ...Object.values(h.piezas)]);
+    if (!this.partida.ordenar({ tipo: 'forjar', ranura })) return;
+    const pieza = [...h.mochila, ...Object.values(h.piezas)].find((p) => p && !tenia.has(p));
+    this.forjada = { pieza, mejora: antes.piezas[ranura] ? Math.round(ventaja(antes, pieza) * 100) : null };
+    this.actualizar(estado);
+  }
+
   poner(indice) {
     const { heroe } = this.partida.estado;
     const ranura = heroe.mochila[indice]?.ranura;
@@ -105,7 +123,7 @@ export class Personaje {
     $('personaje').hidden = !abrir;
     if (!abrir) return;
     this.mirando = this.dudosa = null;
-    this.rompiendo = false;
+    this.rompiendo = this.forjando = false;
     this.partida.interfaz.soloUna('personaje');
   }
 
@@ -121,7 +139,7 @@ export class Personaje {
     this.html('per-mochila-titulo', `Mochila<small>${h.mochila.length} de ${lugaresMochila(h)}</small>${h.mochila.length ? `<button id="per-tocando" class="${this.rompiendo ? 'activo' : ''}" data-tip="Romper tocando|Cada pieza que toques se rompe y te da cristal. Las verdes y violetas piden dos toques, y las bloqueadas no se rompen.">${this.rompiendo ? 'Terminar' : 'Romper tocando'}</button><button id="per-romper" data-tip="Romper lo que sobra|${this.filtro ? 'Solo de lo que estás mirando. ' : ''}Cambia por cristal lo que no es mejor que lo que lleva puesto, contando nivel y habilidades. No toca lo bloqueado, lo mágico, lo raro ni las armas de otro tipo del mismo nivel.">Romper lo que sobra${this.filtro ? ` (${this.filtro === 'arma' ? 'armas' : HEROE.piezas[this.filtro][0].toLowerCase()})` : ''}</button>` : ''}`);
     $('per-mochila').classList.toggle('rompiendo', this.rompiendo);
     this.html('per-filtros', this.filtros(h.mochila));
-    this.html('per-orden', Object.keys(ORDENES).map((o) => `<button data-orden="${o}" class="${o === this.orden ? 'activo' : ''}">Por ${o}</button>`).join(''));
+    this.html('per-orden', `<button id="per-forja" class="${this.forjando ? 'activo' : ''}" data-tip="La Forja|Hacé piezas para el héroe con la madera, la piedra y el hierro que te sobran.">${this.forjando ? 'Cerrar la Forja' : 'Forja'}</button>` + Object.keys(ORDENES).map((o) => `<button data-orden="${o}" class="${o === this.orden ? 'activo' : ''}">Por ${o}</button>`).join(''));
     const lugares = h.mochila.map((p, i) => i).filter((i) => !this.filtro || h.mochila[i].ranura === this.filtro).sort((a, b) => ORDENES[this.orden](h.mochila[a], h.mochila[b]) || a - b);
     // Después de los lugares que tiene, la hilera que le va a abrir la próxima brasa.
     const cerrados = (h.brasas ?? 0) < HEROE.hilerasMas ? `<span class="casillero cerrado" data-tip="Hilera cerrada|Se abre con la próxima hoguera.">${CANDADO}</span>`.repeat(HEROE.hilera) : '';
@@ -187,8 +205,21 @@ export class Personaje {
     return `<button class="casillero lleno m${magiaDe(p)}${esRara(p) ? ' rara' : ''}${this.mirando === i ? ' mirada' : ''}${this.dudosa?.p === p ? ' dudosa' : ''}" data-ver="${i}" style="--grado: ${color(p)}" aria-label="${nombrePieza(p)}, nivel ${p.grado}">${laminaPieza(p)}<b>${p.grado}</b>${p.fija ? CANDADO : ''}${mejor ? '<u></u>' : ''}</button>`;
   }
 
+  /** La Forja: qué sale, cuánto cuesta, y un botón por pieza. */
+  forja(estado) {
+    const nivel = nivelForja(estado);
+    const costo = Object.entries(costoForja(estado)).map(([r, n]) => `<span class="${estado.recursos[r] < n ? 'falta' : ''}"><i class="punto ${r}"></i>${n}</span>`).join('');
+    const sube = nivel < FORJA.tope ? ' Con cada hoguera que enciendas, sale un nivel mejor.' : ' Es lo mejor que da la Forja: lo de nivel 8 sale peleando.';
+    const botones = RANURAS.map((r) => `<button data-forjar="${r}" class="${trabaForja(estado, r) ? 'no' : ''}">${laminaPieza({ ranura: r, grado: nivel })}<small>${r === 'arma' ? 'Arma' : HEROE.piezas[r][0]}</small></button>`).join('');
+    const { pieza, mejora } = this.forjada ?? {};
+    const como = mejora === null ? 'Ya se la puso.' : mejora ? `Es ${Math.abs(mejora)} % ${mejora > 0 ? 'mejor' : 'peor'} que la que lleva. Está en la mochila.` : 'Vale lo mismo que la que lleva. Está en la mochila.';
+    const salio = pieza ? `<p class="salio" style="--grado: ${color(pieza)}">Salió <b>${nombrePieza(pieza)}</b>, ${HEROE.magias[magiaDe(pieza)].nombre.toLowerCase()}. ${como}</p>` : '<p class="salio">Elegí qué pieza hacer. Las habilidades salen por suerte.</p>';
+    return `<div class="forja"><header><h4>La Forja</h4><div class="costo">${costo}</div></header><p>Hace piezas de nivel ${nivel} de ${HEROE.grados.length}.${sube}</p><div class="moldes">${botones}</div>${salio}</div>`;
+  }
+
   /** La pieza elegida, comparada con la que lleva puesta. */
   detalle(h) {
+    if (this.forjando) return this.forja(this.partida.estado);
     if (this.rompiendo) return `<p class="ayuda rompe"><b>${this.dudosa ? `${nombrePieza(this.dudosa.p)} es ${HEROE.magias[magiaDe(this.dudosa.p)].nombre.toLowerCase()}: tocala otra vez para romperla.` : 'Estás rompiendo: cada pieza que toques se vuelve cristal.'}</b><br>Las verdes y violetas piden dos toques. Las bloqueadas no se rompen: se bloquean con clic derecho. Tenés ${Math.floor(this.partida.estado.recursos.cristal)} de cristal.</p>`;
     const deMochila = typeof this.mirando === 'number';
     const p = deMochila ? h.mochila[this.mirando] : h.piezas[this.mirando];

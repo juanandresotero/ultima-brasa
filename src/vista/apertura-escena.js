@@ -7,7 +7,10 @@ const MARGEN = 48; // lo que sobra a cada lado de las capas, para poder correrla
 const CORRE = { sol: 6, lejos: 12, niebla: 15, fuerte: 20, bruma: 30, bosque: 42, frente: 60 }; // cuánto se corre cada capa al mirar de costado
 const NEGRO = '2,3,7';
 const POZO = 105; // hasta dónde alumbra la brasa antes de encenderla
-const LLENO = 1500; // y después
+const HALO = 620; // al abrir alumbra hasta el título; después la oscuridad se cierra hasta el pozo
+const CIERRA = [1.1, 4.4]; // segundos entre los que se cierra (las letras acompañan: ap-comer, en apertura.css)
+export const COMIDO = 3.6; // desde acá el título ya no se lee
+const LLENO = 1500; // y después de encenderla
 const TECHO = 22; // altura a la que se apagan las chispas
 const TARDA_ARO = [0.5, 2.2]; // segundos, desde que se enciende, entre los que el fuego da la vuelta al sol
 const FLOJO = 0.5; // lo borroso se pinta a media definición: se ve igual y cuesta la cuarta parte
@@ -77,13 +80,13 @@ export class EscenaApertura {
     const { a, b } = this;
     const n = sorteo(7);
     const lejosMax = Math.hypot(a, b + BRASA.y);
-    // Ojos en lo negro. Los de más lejos se abren primero: cuanto más se espera, más cerca aparecen.
-    this.ojos = Array.from({ length: 96 }, (_, i) => {
+    // Ojos en lo negro. Los de más lejos se abren primero, siguiendo a la oscuridad que se cierra; donde estaba el título, cuando ya se lo comió.
+    this.ojos = Array.from({ length: 175 }, (_, i) => {
       const bosque = i < 30;
       const x = (n() - 0.5) * 2 * a;
-      const y = bosque ? suelo(x) - 14 - n() * 120 * entre((Math.abs(x) - 250) / 400) : mezcla(-b * 0.55, b, n());
+      const y = bosque ? suelo(x) - 14 - n() * 120 * entre((Math.abs(x) - 250) / 400) : mezcla(-b * 0.94, b, n());
       const d = Math.hypot(x - BRASA.x, y - BRASA.y);
-      return { x, y, d, bosque, t: 1.3 + n() * 3.4, fase: n() * TAU, ritmo: 0.2 + n() * 0.5, rojo: n() < 0.28, entra: 1 + (1 - d / lejosMax) * 22 + n() * 5, vuelve: 4 + n() * 8, abre: 0 };
+      return { x, y, d, bosque, t: 1.3 + n() * 3.4, fase: n() * TAU, ritmo: 0.2 + n() * 0.5, rojo: n() < 0.28, entra: Math.max(1.6 + (1 - d / lejosMax) * 4.5 + n() * 1.8, Math.abs(x) < 380 && Math.abs(y + 150) < 150 ? COMIDO + 0.2 + n() * 2 : 0), vuelve: 4 + n() * 8, abre: 0 };
     }).filter((o) => o.d > 190 && !(o.bosque && Math.abs(o.x) < 265) && !(Math.abs(o.x) < 260 && Math.abs(o.y - 398) < 34) && Math.hypot(o.x - HEROE.x, o.y - HEROE.y + 60) > 150);
     this.chispas = Array.from({ length: 84 }, () => ({ vida: n(), x: (n() - 0.5) * 22, v: 0.1 + n() * 0.2, d: (n() - 0.5) * 150, r: 0.7 + n() * 1.5, fase: n() * TAU, sube: 0.45 + n() * 0.55, orden: n() }));
     this.esquirlas = Array.from({ length: 80 }, () => ({ a: -Math.PI / 2 + (n() - 0.5) * 4.4, v: 240 + n() * 900, dura: 0.7 + n() * 1.1, r: 0.9 + n() * 1.9 }));
@@ -283,9 +286,10 @@ export class EscenaApertura {
     }
   }
 
-  /** Hasta dónde llega la luz: antes de encender, un pozo chico alrededor de la brasa; después, casi todo. */
+  /** Hasta dónde llega la luz: al abrir, el título; enseguida se cierra a un pozo chico alrededor de la brasa; encendida, casi todo. */
   alcance(t, e) {
-    return mezcla(POZO * (1 + Math.sin(t * 2.3) * 0.05), LLENO, frena(e / 1.5));
+    const v = entre((t - CIERRA[0]) / (CIERRA[1] - CIERRA[0]));
+    return mezcla(mezcla(HALO, POZO, v * v * (3 - 2 * v)) * (1 + Math.sin(t * 2.3) * 0.05), LLENO, frena(e / 1.5));
   }
 
   /** Lo que la luz no alcanza queda negro. */

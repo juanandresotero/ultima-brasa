@@ -1,7 +1,8 @@
 // La apertura: lo primero que se ve al entrar, antes del menú. Una brasa sola en lo negro.
+// El título está desde el primer instante; enseguida la oscuridad se cierra, se lo come letra por letra y lo negro se llena de ojos.
 // Espera, callada, a que la toquen: nunca se enciende sola. El primer toque la enciende: aparece el mundo y entran la música y el ambiente.
 // El segundo toque lleva al menú. Si el juego está instalado, con ese primer toque pasa además a pantalla completa (sin un toque el navegador no deja).
-import { EscenaApertura } from './apertura-escena.js';
+import { COMIDO, EscenaApertura } from './apertura-escena.js';
 import { despertarMusica } from './musica.js';
 import { tenderCama } from './paisaje.js';
 import { sonar, sonidoActivo } from './sonido.js';
@@ -30,8 +31,6 @@ export class Apertura {
     this.fase = 'espera';
     const [fondo, frente] = this.raiz.querySelectorAll('canvas');
     this.escena = new EscenaApertura(fondo, frente);
-    for (const palabra of this.raiz.querySelectorAll('h1 span')) palabra.innerHTML = [...palabra.textContent].map((letra) => `<b>${letra}</b>`).join('');
-    this.raiz.querySelectorAll('h1 b').forEach((letra, i) => letra.style.setProperty('--n', i));
     const medir = () => this.raiz.style.setProperty('--u', `${this.escena.medir()}px`);
     medir();
     // Al cambiar de tamaño (pasar a pantalla completa lo hace varias veces seguidas) se vuelve a pintar una sola vez, cuando se queda quieto:
@@ -75,6 +74,7 @@ export class Apertura {
 
   encender() {
     this.fase = 'encendida';
+    if (ahora() - this.abierta < COMIDO) this.raiz.classList.add('a-tiempo'); // todavía se leía el título: que no se apague para volver a prenderse
     this.encendida = ahora() - (quieto.matches ? 9 : 0); // sin animaciones aparece ya encendida
     this.raiz.classList.add('encendida');
     despertarMusica();

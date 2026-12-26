@@ -1,4 +1,4 @@
-// Avivar el Núcleo. Solo, con el tiempo, junta fuerza: cada carga permite avivarlo una vez (se guardan si no se usan), y cada vez se elige un solo regalo: abrir algo que tiene candado,
+// Avivar el Núcleo. Junta fuerza con el tiempo y con cada hoguera que se enciende: cada carga permite avivarlo una vez (se guardan si no se usan), y cada vez se elige un solo regalo: abrir algo que tiene candado,
 // hacer florecer un recurso cerca de la base, o aprender un poder de dios que después se lanza sobre el mapa.
 // Lo que cuesta (brasas y piedras de meteoro) lo cobra quien llama: no son de la partida.
 import { AVIVAR as A, CONSTRUCCIONES, DIOSES, ENEMIGOS } from '../datos.js';
@@ -12,8 +12,8 @@ import { iluminada } from './luz.js';
 
 export const RECURSOS = { madera: 'Árboles', piedra: 'Piedra', hierro: 'Hierro', cristal: 'Cristales' };
 
-/** `desde`: cuándo empezó a juntar. `veces`: cuántas cargas se gastaron. `avisadas`: cuántas ya se anunciaron. */
-export const crearAviva = (tiempo = 0) => ({ veces: 0, desde: tiempo, avisadas: 0, dioses: [], listos: {} });
+/** `piso`: las cargas que ya tenía una partida de cuando las diez salían solo por reloj: no se le sacan. `desde`: cuándo empezó a juntar. `veces`: cuántas cargas se gastaron. `avisadas`: cuántas ya se anunciaron. */
+export const crearAviva = (tiempo = 0) => ({ veces: 0, piso: 0, desde: tiempo, avisadas: 0, dioses: [], listos: {} });
 /** A los cuántos segundos de empezar junta la carga número `n`, contando desde 1. */
 export function cuandoSeJunta(n) {
   let t = 0;
@@ -25,17 +25,32 @@ export function avivaDe(estado) {
   const a = (estado.aviva ??= crearAviva(estado.tiempo));
   // Antes se guardaba cuándo quedaba listo: se le arma el reloj para que la próxima carga llegue en ese mismo momento.
   if (a.desde === undefined) Object.assign(a, { desde: (a.listoEn ?? estado.tiempo) - cuandoSeJunta(a.veces + 1), avisadas: a.veces });
+  a.piso ??= porReloj(a, estado.tiempo, A.maximo);
   return a;
 }
 /** Dónde se aviva: en Expansión, afuera de las cuevas y en el primer episodio. */
 export const seAviva = (estado) => estado.modo === 'expansion' && !estado.huella && estado.episodio !== 2;
 
+/** Cuántas cargas dio el reloj, hasta `tope`. */
+function porReloj({ desde }, tiempo, tope) {
+  let n = 0;
+  while (n < tope && desde + cuandoSeJunta(n + 1) <= tiempo + 1e-6) n++; // el reloj suma de a pasos y puede quedar un pelo corto
+  return n;
+}
+const hogueras = (estado) => estado.hogueras ?? [];
+/** Las que ya dieron su carga: aunque después se apaguen, no la devuelven. */
+const dadas = (estado) => hogueras(estado).filter((h) => h.encendida || h.encendidaEn !== undefined).length;
+/** Cuántas cargas da el reloj en toda la partida: las que no guardan las hogueras. */
+export const delReloj = (estado) => A.maximo - hogueras(estado).length;
 /** Cuántas cargas juntó hasta ahora, gastadas o no. */
 function juntadas(estado) {
-  const { desde } = avivaDe(estado);
-  let n = 0;
-  while (n < A.maximo && desde + cuandoSeJunta(n + 1) <= estado.tiempo + 1e-6) n++; // el reloj suma de a pasos y puede quedar un pelo corto
-  return n;
+  const a = avivaDe(estado);
+  return Math.max(a.piso, porReloj(a, estado.tiempo, delReloj(estado)) + dadas(estado));
+}
+/** Qué carga del reloj es la próxima que suma, contando desde 1. Null si las que faltan las tienen las hogueras. */
+function proximaDelReloj(estado) {
+  const n = juntadas(estado) + 1 - dadas(estado);
+  return n <= delReloj(estado) ? n : null;
 }
 /** Cuántas veces se lo puede avivar ahora. */
 export const cargas = (estado) => Math.max(0, juntadas(estado) - avivaDe(estado).veces);
@@ -43,13 +58,15 @@ export const cargas = (estado) => Math.max(0, juntadas(estado) - avivaDe(estado)
 export const quedanAvivadas = (estado) => Math.max(0, A.maximo - avivaDe(estado).veces);
 /** Ya dio todo lo que tenía: queda prendido al máximo para siempre. */
 export const enEsplendor = (estado) => quedanAvivadas(estado) === 0;
-/** Segundos que faltan para que junte la próxima carga. Infinito si ya juntó las diez. */
-export const faltaParaLaProxima = (estado) => (juntadas(estado) >= A.maximo ? Infinity : Math.max(0, avivaDe(estado).desde + cuandoSeJunta(juntadas(estado) + 1) - estado.tiempo));
+/** Segundos que faltan para que junte la próxima carga. Infinito si el reloj ya dio las suyas: la próxima llega con una hoguera. */
+export function faltaParaLaProxima(estado) {
+  const n = proximaDelReloj(estado);
+  return n === null ? Infinity : Math.max(0, avivaDe(estado).desde + cuandoSeJunta(n) - estado.tiempo);
+}
 /** De 0 a 1: cuánto lleva juntado de la próxima carga. */
 export function avanceDeCarga(estado) {
-  const n = juntadas(estado);
-  if (n >= A.maximo) return 1;
-  return 1 - faltaParaLaProxima(estado) / (cuandoSeJunta(n + 1) - cuandoSeJunta(n));
+  const n = proximaDelReloj(estado);
+  return n === null ? 0 : Math.max(0, 1 - faltaParaLaProxima(estado) / (cuandoSeJunta(n) - cuandoSeJunta(n - 1)));
 }
 /** Segundos que faltan para poder avivarlo: nada, si tiene una carga guardada. */
 export const faltaParaAvivar = (estado) => (cargas(estado) > 0 ? 0 : faltaParaLaProxima(estado));
@@ -66,6 +83,7 @@ export function avivar(estado, { que, cual }) {
   if (estado.modo !== 'expansion') return { ok: false, motivo: 'El Núcleo solo se aviva en Expansión' };
   if (enEsplendor(estado)) return { ok: false, motivo: 'El Núcleo ya está en su máximo esplendor: dio todo lo que tenía' };
   const falta = faltaParaAvivar(estado);
+  if (falta === Infinity) return { ok: false, motivo: 'Con el tiempo ya no junta más: la próxima carga la da la próxima hoguera que enciendas' };
   if (falta > 0) return { ok: false, motivo: `El Núcleo todavía se está juntando: falta ${Math.max(1, Math.ceil((falta - 1) / 60))} min` };
   if (!opcionesAvivar(estado)[que]?.includes(cual)) return { ok: false, motivo: 'Eso no se puede elegir' };
   const a = avivaDe(estado);

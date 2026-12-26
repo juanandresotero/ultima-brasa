@@ -1,7 +1,7 @@
 // Avivar el Núcleo: el cartel que muestra cuánta fuerza lleva juntada, la ventana donde se elige el regalo y los sellos de los poderes de dios,
 // que se muestran pegados al botón de Mejoras.
 import { AVIVAR, CONSTRUCCIONES, DIOSES } from '../datos.js';
-import { avanceDeCarga, avivaDe, cargas, enEsplendor, faltaParaAvivar, faltaParaInvocar, faltaParaLaProxima, opcionesAvivar, quedanAvivadas, RECURSOS, seAviva } from '../reglas/nucleo.js';
+import { avanceDeCarga, avivaDe, cargas, enEsplendor, faltaParaAvivar, faltaParaInvocar, faltaParaLaProxima, delReloj, opcionesAvivar, quedanAvivadas, RECURSOS, seAviva } from '../reglas/nucleo.js';
 import { guardarPerfil, perfil } from './perfil.js';
 import { sonar } from './sonido.js';
 
@@ -10,7 +10,8 @@ const reloj = (s) => `${Math.floor(s / 60)}:${String(Math.ceil(s % 60) % 60).pad
 const alcanza = () => perfil.brasas >= AVIVAR.brasas && perfil.meteoros >= AVIVAR.piedras;
 const PRECIO = `<span class="cuesta"><i class="piedra"></i>${AVIVAR.piedras}<i class="brasa"></i>${AVIVAR.brasas}</span>`;
 const [PRIMERA, SEGUNDA, LUEGO] = [...AVIVAR.esperas, AVIVAR.luego].map((s) => s / 60);
-const EXPLICA = `El Núcleo junta fuerza solo: la primera carga a los ${PRIMERA} minutos, la segunda ${SEGUNDA} después y luego una cada ${LUEGO}. Con cada carga lo avivás y elegís un regalo: abrir algo con candado, hacer florecer un recurso o un poder de dios. Las cargas se guardan. Son ${AVIVAR.maximo} en toda la partida: no alcanza para todo. Cada una cuesta ${AVIVAR.piedras} piedras de meteoro y ${AVIVAR.brasas} brasas.`;
+const CON_HOGUERA = 'La próxima carga llega cuando enciendas otra hoguera.';
+const explica = (reloj) => `El Núcleo junta fuerza de dos maneras: cada hoguera que encendés le da una carga, y otras ${reloj} las junta solo, la primera a los ${PRIMERA} minutos, la segunda ${SEGUNDA} después y luego una cada ${LUEGO}. Con cada carga lo avivás y elegís un regalo: abrir algo con candado, hacer florecer un recurso o un poder de dios. Las cargas se guardan. Son ${AVIVAR.maximo} en toda la partida: no alcanza para todo. Cada una cuesta ${AVIVAR.piedras} piedras de meteoro y ${AVIVAR.brasas} brasas.`;
 /** Escribe solo si cambió: así no se cortan las animaciones de al lado. */
 const poner = (elemento, texto) => { if (elemento.textContent !== texto) elemento.textContent = texto; };
 
@@ -86,16 +87,17 @@ export class Avivar {
     if (!sirve) return this.alternar(false);
     // El cartel se arma una vez y después solo se le cambian los números: rehacerlo en cada vuelta cortaba las animaciones de los sellos.
     const { dioses } = avivaDe(estado);
-    if (this.armado !== dioses.join() || !caja.firstChild) {
-      this.armado = dioses.join();
-      caja.innerHTML = `<button class="nucleo" data-tip="Avivar el Núcleo|${EXPLICA}"><i class="ascua"></i><b>Avivar el Núcleo</b><small></small><u></u><em></em><kbd data-tecla="adelantar"></kbd></button>`;
+    const clave = `${delReloj(estado)} ${dioses}`;
+    if (this.armado !== clave || !caja.firstChild) {
+      this.armado = clave;
+      caja.innerHTML = `<button class="nucleo" data-tip="Avivar el Núcleo|${explica(delReloj(estado))}"><i class="ascua"></i><b>Avivar el Núcleo</b><small></small><u></u><em></em><kbd data-tecla="adelantar"></kbd></button>`;
       sellos.innerHTML = dioses.map(sello).join(''); // los sellos van pegados al botón de Mejoras
     }
     const [falta, hay, boton] = [faltaParaAvivar(estado), cargas(estado), caja.firstChild];
     const pleno = enEsplendor(estado);
     boton.className = `nucleo ${pleno ? 'pleno' : hay ? (alcanza() ? 'listo' : 'caro') : 'espera'}`;
     poner(boton.querySelector('b'), pleno ? 'El Núcleo' : 'Avivar el Núcleo');
-    poner(boton.querySelector('small'), pleno ? 'Máximo esplendor' : hay ? (alcanza() ? 'Elegí tu regalo' : 'Faltan materiales') : `Junta fuerza: ${reloj(falta)}`);
+    poner(boton.querySelector('small'), pleno ? 'Máximo esplendor' : hay ? (alcanza() ? 'Elegí tu regalo' : 'Faltan materiales') : falta === Infinity ? 'Encendé otra hoguera' : `Junta fuerza: ${reloj(falta)}`);
     poner(boton.querySelector('em'), hay > 1 ? `×${hay}` : '');
     boton.querySelector('u').style.setProperty('--a', (hay || pleno ? 1 : avanceDeCarga(estado)).toFixed(3));
     for (const b of sellos.querySelectorAll('.sello')) {
@@ -116,9 +118,10 @@ export class Avivar {
     const obra = (t) => boton('abrir', t, `<i class="dibujo ${iconos.construccion(t, { nivel: 3, mut: estado.mutaciones?.[t] ?? 0 })}"></i>`, CONSTRUCCIONES[t].nombre, CONSTRUCCIONES[t].texto);
     const flor = (r) => boton('florecer', r, `<i class="punto ${r}"></i>`, RECURSOS[r], `Brotan ${AVIVAR.brotes} cerca del Núcleo, listos para una mina.`);
     const poder = (id) => boton('dios', id, `<i class="sello-chico" style="--tono: ${TONO[id]}">${SELLOS[id]}</i>`, DIOSES[id].nombre, DIOSES[id].texto);
-    const estadoAhora = falta ? `Todavía junta fuerza: falta ${reloj(falta)}.`
+    const proxima = faltaParaLaProxima(estado);
+    const estadoAhora = falta === Infinity ? CON_HOGUERA : falta ? `Todavía junta fuerza: falta ${reloj(falta)}.`
       : !alcanza() ? `Te faltan ${[perfil.meteoros < AVIVAR.piedras && 'piedras de meteoro', perfil.brasas < AVIVAR.brasas && 'brasas'].filter(Boolean).join(' y ')}.`
-        : hay > 1 ? `El Núcleo guarda ${hay} cargas: podés elegir ${hay} regalos, de a uno.` : quedanAvivadas(estado) === 1 ? 'Elegí tu último regalo.' : `Elegí uno solo. La próxima carga llega en ${reloj(faltaParaLaProxima(estado))}.`;
+        : hay > 1 ? `El Núcleo guarda ${hay} cargas: podés elegir ${hay} regalos, de a uno.` : quedanAvivadas(estado) === 1 ? 'Elegí tu último regalo.' : `Elegí uno solo. ${proxima === Infinity ? CON_HOGUERA : `La próxima carga llega en ${reloj(proxima)}.`}`;
     const quedan = quedanAvivadas(estado);
     const diez = Array.from({ length: AVIVAR.maximo }, (_, i) => `<i class="${i < quedan ? '' : 'usada'}"></i>`).join('');
     return `<button class="cerrar" aria-label="Cerrar">×</button><header><div><h2>Avivar el Núcleo</h2><div class="diez">${diez}<span>${quedan === 1 ? 'Es la última de toda la partida' : `Te quedan ${quedan} en toda la partida`}</span></div></div>
