@@ -42,14 +42,15 @@ function canto({ ctx }, sale, { hz, onda = 'sine', fuerza, vaiven, tono }) {
 }
 
 const CAMAS = {
-  pradera(t, s) { aire(t, s, { hz: 480, fuerza: 0.22, tono: [0.11, 170], vaiven: [0.17, 0.09] }); canto(t, s, { hz: 4300, fuerza: 0.02, vaiven: [[17, 0.5, 'square']] }); canto(t, s, { hz: 3850, fuerza: 0.014, vaiven: [[11, 0.5, 'square']] }); },
+  // Nada de tonos puros que se prenden y apagan: suenan a pitido de máquina. Los insectos son aire muy fino que tiembla.
+  pradera(t, s) { aire(t, s, { hz: 480, fuerza: 0.22, tono: [0.11, 170], vaiven: [0.17, 0.09] }); aire(t, s, { hz: 4300, q: 9, fuerza: 0.035, tono: [0.23, 300], vaiven: [0.4, 0.03] }); },
   bosque(t, s) { aire(t, s, { paso: 'highpass', hz: 2600, fuerza: 0.075, vaiven: [0.21, 0.045] }); aire(t, s, { hz: 330, fuerza: 0.3, q: 1.4, tono: [0.07, 120], vaiven: [0.13, 0.12] }); },
   montania(t, s) { aire(t, s, { hz: 520, q: 7, fuerza: 0.75, tono: [0.09, 230], vaiven: [0.15, 0.35] }); aire(t, s, { hz: 210, q: 2, fuerza: 0.35, tono: [0.05, 70] }); },
-  pantano(t, s) { aire(t, s, { paso: 'lowpass', hz: 260, fuerza: 0.3, vaiven: [0.1, 0.1] }); canto(t, s, { hz: 2750, fuerza: 0.013, vaiven: [[23, 0.5]] }); canto(t, s, { hz: 5200, fuerza: 0.009, vaiven: [[7, 0.5, 'square']] }); canto(t, s, { hz: 148, onda: 'triangle', fuerza: 0.05, vaiven: [[3.1, 0.5, 'square']], tono: [0.4, 14] }); },
+  pantano(t, s) { aire(t, s, { paso: 'lowpass', hz: 260, fuerza: 0.3, vaiven: [0.1, 0.1] }); aire(t, s, { hz: 2750, q: 7, fuerza: 0.03, tono: [0.31, 400], vaiven: [0.27, 0.025] }); },
   desierto(t, s) { aire(t, s, { hz: 1500, q: 0.8, fuerza: 0.16, tono: [0.13, 800], vaiven: [0.19, 0.1] }); aire(t, s, { paso: 'highpass', hz: 5200, fuerza: 0.05, vaiven: [0.31, 0.035] }); aire(t, s, { hz: 300, q: 3, fuerza: 0.35, tono: [0.08, 110] }); },
   abismo(t, s) { canto(t, s, { hz: 46, onda: 'triangle', fuerza: 0.35, tono: [0.09, 3] }); canto(t, s, { hz: 48.7, onda: 'triangle', fuerza: 0.3 }); aire(t, s, { hz: 700, q: 9, fuerza: 0.3, tono: [0.05, 330], vaiven: [0.12, 0.22] }); },
   agua(t, s) { aire(t, s, { hz: 620, q: 0.9, fuerza: 0.22, tono: [0.37, 190], vaiven: [0.51, 0.08] }); aire(t, s, { hz: 1900, q: 2.5, fuerza: 0.06, tono: [1.7, 500], vaiven: [0.83, 0.04] }); },
-  fuego(t, s) { aire(t, s, { paso: 'lowpass', hz: 380, fuerza: 0.4, vaiven: [2.3, 0.12] }); aire(t, s, { hz: 2400, q: 3, fuerza: 0.05, vaiven: [7.3, 0.045, 'square'] }); },
+  fuego(t, s) { aire(t, s, { paso: 'lowpass', hz: 380, fuerza: 0.4, vaiven: [2.3, 0.12] }); aire(t, s, { hz: 2400, q: 3, fuerza: 0.05, vaiven: [7.3, 0.04] }); },
 };
 
 export class Paisaje {
@@ -108,5 +109,5 @@ function masCerca(lista, { x, y }, tope) {
 /** Las minas que trabajan cerca se oyen picar. */
 function trabajar(estado, oido) {
   const mina = masCerca(estado.construcciones.filter((c) => c.recurso && iluminada(estado, c.x, c.y)), oido, 9);
-  if (mina) sonarEn('pico', mina.c, oido, 1.1);
+  if (mina) sonarEn('pico', mina.c, oido, 2.6);
 }
