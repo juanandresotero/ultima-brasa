@@ -51,6 +51,14 @@ export class PantallaArbol {
     this.rama = 'luz';
     this.camino = { tipo: null, confirma: null };
     this.obra = null; // qué tipo se mira en la pestaña Cristal
+    this.mirado = null; // la mejora del árbol que se explica abajo: la última por la que pasó el mouse
+    const mirar = (e) => {
+      const id = e.target.closest('[data-nodo]')?.dataset.nodo;
+      if (!id || id === this.mirado) return;
+      this.mirado = id;
+      this.actualizar(partida.estado);
+    };
+    for (const cuando of ['pointerover', 'focusin']) $('arbol').addEventListener(cuando, mirar);
     $('arbol').addEventListener('click', (e) => {
       const { rama, nodo, mejorar, verCamino, verObra, aprender, tipo, nivel, id } = e.target.closest('[data-rama], [data-nodo], [data-mejorar], [data-ver-camino], [data-ver-obra], [data-aprender]')?.dataset ?? {};
       if (rama) this.rama = rama;
@@ -90,6 +98,8 @@ export class PantallaArbol {
     const hay = disponibles(estado);
     const cuantas = this.cuantas(estado, hay);
     $('arbol').dataset.rama = rama;
+    $('arbol-detalle').hidden = DE_EXPANSION.includes(rama);
+    $('arbol-final').hidden = !DE_EXPANSION.includes(rama); // en las ramas, lo del final va en la bandeja
     this.html('arbol-cristal', `<i class="punto cristal"></i><b>${Math.floor(estado.recursos.cristal)}</b> de cristal`);
     const pestanias = [...(estado.modo === 'expansion' ? [['caminos', 'Caminos'], ['construcciones', 'Cristal']] : []), ...Object.entries(RAMAS).map(([id, { nombre }]) => [id, nombre])];
     this.html('arbol-pestanias', pestanias.map(([id, nombre]) =>
@@ -104,12 +114,26 @@ export class PantallaArbol {
       this.html('arbol-final', textoTienda(estado));
       return;
     }
-    this.html('arbol-ramas', this.filas(estado, rama).map(([fila, ids]) =>
+    const filas = this.filas(estado, rama);
+    const visibles = filas.flatMap(([, ids]) => ids);
+    if (!visibles.includes(this.mirado)) this.mirado = visibles.find((id) => estadoNodo(estado, id).es === 'libre') ?? visibles[0];
+    this.html('arbol-ramas', filas.map(([fila, ids]) =>
       `<section class="carril"><h3>${RAMAS[rama].caminos[fila]}</h3><div class="camino">${ids.map((id) => this.nodo(estado, id)).join('')}</div></section>`).join(''));
     const faltan = RANGOS_PARA_FINAL - rangosEn(estado, rama);
     const elegido = finalDe(estado, rama);
-    this.html('arbol-final', elegido ? `Tu final en esta rama es ${ARBOL[elegido].nombre}. Entra uno solo.`
-      : faltan > 0 ? `Los finales, a la derecha, se abren con ${RANGOS_PARA_FINAL} mejoras en esta rama: te faltan ${faltan}. Podés elegir uno solo.` : 'Podés elegir un solo final en esta rama, y no se puede cambiar después: los otros desaparecen.');
+    this.html('arbol-detalle', this.detalle(estado, this.mirado, elegido ? `Tu final en esta rama es ${ARBOL[elegido].nombre}. Entra uno solo.`
+      : faltan > 0 ? `Los finales, a la derecha, se abren con ${RANGOS_PARA_FINAL} mejoras en esta rama: te faltan ${faltan}. Podés elegir uno solo.` : 'Podés elegir un solo final en esta rama, y no se puede cambiar después: los otros desaparecen.'));
+  }
+
+  /** La bandeja de abajo: qué hace la mejora que se está mirando, cuánto lleva y cuánto cuesta o qué le falta. `nota`: lo del final de la rama. */
+  detalle(estado, id, nota) {
+    const n = ARBOL[id];
+    const { es, motivo } = estadoNodo(estado, id);
+    const [rango, rangos] = [rangoDe(estado, id), n.rangos ?? 1];
+    const costo = `<i class="punto cristal"></i>${costoNodo(estado, id)}`;
+    const pie = es === 'libre' ? `<strong class="libre">${costo}</strong><small>Tocala para subir</small>` : es === 'caro' ? `<strong class="caro">${costo}</strong><small>${motivo}</small>` : `<small>${motivo}</small>`;
+    return `<i class="cual ${es}">${n.torre ? `<i class="dibujo ${this.partida.iconos.construccion(n.torre)}"></i>` : simbolo(n.icono)}</i>
+      <div><h4>${n.nombre}${rangos > 1 ? `<em>${rango} de ${rangos}</em>` : ''}</h4><p>${n.texto}${rangos > 1 ? ' Se suma cada vez que la subís.' : ''}</p></div><div class="pie">${pie}</div><p class="nota">${nota}</p>`;
   }
 
   /** Caminos y Cristal: una lista a la izquierda, que se desliza sola. Al redibujarla tiene que quedar donde estaba. */
@@ -144,17 +168,15 @@ export class PantallaArbol {
 
   nodo(estado, id) {
     const n = ARBOL[id];
-    const { es, motivo } = estadoNodo(estado, id);
+    const { es } = estadoNodo(estado, id);
     const rango = rangoDe(estado, id);
     const rangos = n.rangos ?? 1;
     const previo = previoDe(estado, id);
-    const clases = ['nodo', es, rango && 'tiene', n.final && 'final', previo && (rangoDe(estado, previo) ? 'lazo vivo' : 'lazo')].filter(Boolean).join(' ');
+    const clases = ['nodo', es, rango && 'tiene', n.final && 'final', id === this.mirado && 'mirado', previo && (rangoDe(estado, previo) ? 'lazo vivo' : 'lazo')].filter(Boolean).join(' ');
     const dibujo = n.torre
       ? `<i class="dibujo ${this.partida.iconos.construccion(n.torre)}"></i>`
       : simbolo(n.icono);
-    const llevas = rangos > 1 ? ` Por rango: tenés ${rango} de ${rangos}.` : '';
-    const pie = es === 'libre' || es === 'caro' ? `data-precio="cristal:${costoNodo(estado, id)}"` : `data-costo="${motivo}"`;
-    return `<button class="${clases}" data-nodo="${id}" data-tip="${n.nombre}|${n.texto}${llevas}" ${pie}><span class="hexa"><span>${dibujo}</span></span><b>${n.nombre}</b><small>${
+    return `<button class="${clases}" data-nodo="${id}" aria-label="${n.nombre}: ${n.texto}"><span class="hexa"><span>${dibujo}</span></span><b>${n.nombre}</b><small>${
       Array.from({ length: rangos }, (_, i) => `<i class="${i < rango ? 'lleno' : ''}"></i>`).join('')}</small></button>`;
   }
 }

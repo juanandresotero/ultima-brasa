@@ -122,6 +122,7 @@ export class Interfaz {
 
   /** Cartelito con nombre, explicación y costo de lo que está bajo el mouse. `data-tip`: "título|texto". */
   senialar(elemento) {
+    if (elemento?.closest('#arbol [data-nodo]')) elemento = null; // las mejoras del árbol se explican adentro de su ventana
     this.senialado = elemento;
     $('pista').hidden = !elemento;
     if (!elemento) return;
@@ -137,11 +138,8 @@ export class Interfaz {
     const p = $('pista').getBoundingClientRect();
     const x = Math.min(innerWidth - p.width - 10, Math.max(10, r.left + r.width / 2 - p.width / 2));
     const y = r.top - p.height - 10;
-    // En el panel del héroe va al costado y en el árbol arriba a la derecha, para no taparlos.
-    const arbol = $('arbol').getBoundingClientRect();
-    const [px, py] = elemento.closest('#heroe') ? [$('heroe').getBoundingClientRect().right + 14, r.top - 12]
-      : elemento.closest('#arbol') ? [arbol.right - p.width - 56, arbol.top + 4]
-        : [x, y > 0 ? y : r.bottom + 10];
+    // En el panel del héroe va al costado, para no taparlo.
+    const [px, py] = elemento.closest('#heroe') ? [$('heroe').getBoundingClientRect().right + 14, r.top - 12] : [x, y > 0 ? y : r.bottom + 10];
     $('pista').style.transform = `translate(${Math.round(px)}px, ${Math.round(py)}px)`;
   }
 
