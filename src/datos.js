@@ -248,7 +248,8 @@ export const EXPANSION = {
   // Segundos entre uno y otro = ritmo / cuántos acechan. Depende de cuántos te rodean, nunca del
   // tiempo: si no te expandís, la oscuridad espera. Solo se cuelan exploradores livianos: mantienen
   // la alerta sin romper una defensa armada; lo pesado llega cuando encendés su nido.
-  filtraciones: { primero: 60, alcance: 12, ritmo: 330, minimo: 1.5, sinNadie: 5, tipos: { comun: 3, rapido: 1 } },
+  // `piedraRota`: desde que se rompe la piedra oscura se cuelan esa cantidad de veces más por minuto, para siempre.
+  filtraciones: { primero: 60, alcance: 12, ritmo: 330, minimo: 1.5, piedraRota: 1.15, sinNadie: 5, tipos: { comun: 3, rapido: 1 } },
   oscuridad: { danioRecibido: 0.6, alcance: 0.6 },
   vetaRica: { probabilidad: 0.14, desde: 20, cantidad: 600, factor: 4 },
   prision: { guardias: 6 }, // a qué distancia espera el héroe está en MUNDOS

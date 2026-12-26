@@ -187,7 +187,8 @@ function filtrar(estado, eventos) {
   const { x, y } = nido.miembros[entero(estado, 0, nido.miembros.length - 1)];
   crearEnemigo(estado, sortear(estado, F.tipos), x, y, nivelEn(estado, x, y));
   eventos.push({ tipo: 'suelto', x, y });
-  return (Math.max(F.minimo, F.ritmo / total) / multitud(estado)) * (1 + bono(estado, 'vigilia'));
+  const apuro = estado.piedra?.rota ? F.piedraRota : 1;
+  return (Math.max(F.minimo, F.ritmo / total) / multitud(estado) / apuro) * (1 + bono(estado, 'vigilia'));
 }
 
 // La mitad cae dentro de tu luz y la otra mitad afuera, para tentarte a ir a buscarlos.
