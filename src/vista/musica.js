@@ -73,6 +73,8 @@ function arrancar() {
   equipo.orquesta.volumen.gain.setTargetAtTime(VOLUMEN, ctx.currentTime, 1.5);
 }
 for (const evento of ['pointerdown', 'keydown']) addEventListener(evento, arrancar);
+/** Para quien sabe que ya se puede sonar sin esperar un toque (la apertura). */
+export const despertarMusica = arrancar;
 
 function armar(ctx) {
   const medidor = ctx.createAnalyser();

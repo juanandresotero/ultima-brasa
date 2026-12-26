@@ -2,6 +2,7 @@ import { DIFICULTADES, MUNDOS, RITMO } from '../datos.js';
 import { bajarCopia, leerCopia, ponerCopia } from './copia.js';
 import { ganoExpansion, textoDiario } from './diario.js';
 import { LUGARES, MODOS_GUARDADOS, reponer } from './guardado.js';
+import { Apertura } from './apertura.js';
 import { alternarMusica, musicaActiva, probarTema } from './musica.js';
 import { TEMAS as MUSICAS } from './temas.js';
 import { borrarPerfil, guardarPerfil, perfil } from './perfil.js';
@@ -19,7 +20,7 @@ const MODOS = {
 const OPCIONES = { dificultad: DIFICULTADES, tamanio: MUNDOS };
 
 /**
- * Menú de inicio: partidas guardadas, partida nueva con sus opciones, tienda y ayuda.
+ * Menú de inicio: la apertura (solo al entrar al juego), partidas guardadas, partida nueva con sus opciones, tienda y ayuda.
  * Avisa con `alElegir({ modo, guardada, lugar, semilla, guia })`; `alBorrar(estado)` borra una guardada.
  * `alVaciar()`: se está por borrar todo, y la partida que quedó abierta no tiene que volver a guardarse.
  */
@@ -32,6 +33,7 @@ export class Menu {
     this.alBorrar = alBorrar;
     this.guardadas = [];
     this.portada = new Portada($('portada'));
+    this.apertura = new Apertura($('apertura'), () => this.portada.mostrar());
     const menu = $('menu-inicio');
     const apuntar = (e) => {
       const b = e.target.closest('[data-jugar], [data-continuar]');
@@ -87,7 +89,8 @@ export class Menu {
     this.resumirGuardadas();
     this.rotulos();
     this.ver('principal');
-    this.portada.mostrar();
+    // Al entrar al juego va primero la apertura; la portada del menú arranca cuando ella se va.
+    if (!this.apertura.abrir()) this.portada.mostrar();
   }
 
   resumen(e) {

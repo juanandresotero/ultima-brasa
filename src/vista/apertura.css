@@ -1,0 +1,53 @@
+/* La apertura: lo primero que se ve, antes del menú. `--u` es cuánto mide una unidad del dibujo (la pone apertura.js);
+   las posiciones salen de ahí, para que el título caiga siempre adentro del sol. */
+body.en-apertura :is(#presentacion, #portada) { display: none; }
+#apertura { --u: 1px; position: fixed; inset: 0; z-index: 20; overflow: hidden; background: #020307; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transform-origin: 50% calc(50% + 188 * var(--u)); transition: opacity .9s ease-in, transform 1s cubic-bezier(.6, 0, .9, .5); }
+#apertura.saliendo { opacity: 0; transform: scale(1.5); } /* se entra por la brasa */
+#apertura canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#apertura-frente { z-index: 2; }
+
+/* Grano de película y bordes en sombra, por encima de todo. */
+#apertura::before { content: ''; position: absolute; inset: -80px; z-index: 3; pointer-events: none; opacity: .3; animation: ap-grano .6s steps(1) infinite;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .62 0 0 0 -.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"); }
+/* La sombra entra al encender, mientras se va lo negro que pinta la escena: la reemplaza sin que se note, y ya no cuesta nada por cuadro. */
+#apertura::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity 2.2s;
+  background: radial-gradient(circle at 50% calc(50% + 188 * var(--u)), transparent calc(330 * var(--u)), #0203074d calc(825 * var(--u)), #02030799 calc(1500 * var(--u))),
+    radial-gradient(ellipse at 50% 52%, transparent 52%, #020307b8 100%), linear-gradient(#020307a6, transparent 14%, transparent 84%, #020307c7); }
+#apertura.encendida::after { opacity: 1; }
+@keyframes ap-grano { 0% { transform: none; } 20% { transform: translate(-31px, 17px); } 40% { transform: translate(23px, -40px); } 60% { transform: translate(-52px, -9px); } 80% { transform: translate(38px, 44px); } }
+
+/* --- El título, escrito sobre el disco negro del sol --- */
+#apertura-titulo { position: absolute; z-index: 1; left: 50%; top: calc(50% - 150 * var(--u)); width: max-content; transform: translate(-50%, -50%); text-align: center; pointer-events: none; }
+#apertura h1 { margin: 0; font: 800 calc(184 * var(--u))/.78 'Grenze Gotisch', serif; }
+#apertura h1 span { display: block; white-space: nowrap; }
+#apertura h1 span:first-child { margin-right: -.1em; font-size: .5em; font-weight: 600; line-height: 1.05; letter-spacing: .1em; color: #ffe9bd; text-shadow: 0 0 calc(22 * var(--u)) #ff9d3c59; }
+#apertura h1 span:last-child { filter: drop-shadow(0 0 calc(30 * var(--u)) #ff7a1a99) drop-shadow(0 calc(3 * var(--u)) 0 #2c0d04); }
+#apertura h1 b { display: inline-block; font-weight: inherit; opacity: 0; }
+/* "Brasa" es metal al rojo: claro arriba, oscuro abajo. El relleno extra es para que el degradé no corte las puntas de las letras. */
+#apertura h1 span:last-child b { padding: .14em .03em; margin: -.14em -.03em; color: transparent; background: linear-gradient(#fff3d6 16%, #ffc46b 38%, #ff9d3c 56%, #e0691f 74%, #9c3c18 90%); -webkit-background-clip: text; background-clip: text; }
+#apertura.encendida h1 b { animation: ap-prender 1.15s calc(1.45s + var(--n) * .085s) both; }
+@keyframes ap-prender { 0% { opacity: 0; filter: blur(10px) brightness(5); transform: translateY(.07em) scale(1.14); } 35% { opacity: 1; filter: blur(1px) brightness(3.2); } 100% { opacity: 1; filter: none; transform: none; } }
+
+/* La línea con su rombo, y la frase. */
+#apertura-titulo i { display: block; position: relative; width: calc(330 * var(--u)); height: max(1px, calc(1.4 * var(--u))); margin: calc(24 * var(--u)) auto calc(16 * var(--u)); opacity: 0; transform: scaleX(0);
+  background: linear-gradient(90deg, transparent, #ff9d3c 28%, #ffe9bd 50%, #ff9d3c 72%, transparent); }
+#apertura-titulo i::after { content: ''; position: absolute; left: 50%; top: 50%; width: calc(9 * var(--u)); height: calc(9 * var(--u)); background: #ffe9bd; box-shadow: 0 0 calc(14 * var(--u)) calc(2 * var(--u)) #ff9d3c; transform: translate(-50%, -50%) rotate(45deg); }
+#apertura.encendida #apertura-titulo i { animation: ap-tender .9s 2.7s both; }
+@keyframes ap-tender { to { opacity: 1; transform: none; } }
+#apertura-titulo p { margin: 0; font-size: max(12px, calc(17.5 * var(--u))); line-height: 1.5; letter-spacing: .035em; color: #d3ccba; text-shadow: 0 1px 3px #000; opacity: 0; }
+#apertura.encendida #apertura-titulo p { animation: ap-aparecer 1.3s 3.1s both; }
+
+/* --- El cartel de abajo: primero invita a encender, después a entrar --- */
+#apertura > p { position: absolute; z-index: 4; left: 0; right: 0; top: calc(50% + 388 * var(--u)); margin: 0; text-align: center; font-size: max(12px, calc(15 * var(--u))); letter-spacing: .36em; text-indent: .36em; text-transform: uppercase; color: #efe8d6; text-shadow: 0 0 10px #000, 0 0 28px #ff7a1a80; pointer-events: none; opacity: 0; }
+#apertura > p::before, #apertura > p::after { content: ''; display: inline-block; vertical-align: middle; width: calc(54 * var(--u)); height: 1px; margin: 0 1.3em; background: linear-gradient(90deg, transparent, #ff9d3c); }
+#apertura > p::after { transform: scaleX(-1); }
+#apertura.lista:not(.encendida) #apertura-encender { animation: ap-aparecer 1.6s .9s both, ap-latir 2.8s 2.5s infinite; }
+#apertura.encendida #apertura-entrar { animation: ap-aparecer 1s 3.5s both, ap-latir 2.8s 4.5s infinite; }
+@keyframes ap-aparecer { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ap-latir { 0%, 100% { opacity: 1; } 50% { opacity: .42; } }
+
+@media (prefers-reduced-motion: reduce) {
+  #apertura, #apertura * , #apertura::before { transition: opacity .3s; animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  #apertura.saliendo { transform: none; }
+}

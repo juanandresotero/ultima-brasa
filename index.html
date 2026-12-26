@@ -29,10 +29,11 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23ff9d3c' d='M16 2 28 9v14l-12 7L4 23V9z'/></svg>">
   <link rel="stylesheet" href="src/vista/estilo.css">
   <link rel="stylesheet" href="src/vista/menu.css">
+  <link rel="stylesheet" href="src/vista/apertura.css">
   <link rel="stylesheet" href="src/vista/tutorial.css">
   <link rel="stylesheet" href="src/vista/hud.css">
 </head>
-<body class="en-menu">
+<body class="en-menu en-apertura">
   <div id="juego"></div>
   <div id="ojos"><i id="ojos-golpe"></i><i id="mira"></i><div id="brujula"></div><p id="ojos-luz"></p>
     <div id="ella" hidden><b>Ella</b><div class="medidor"><i id="ella-vida"></i></div><span id="ella-aviso"></span></div>
@@ -172,6 +173,17 @@
   </main>
 
   <main id="menu-inicio">
+    <div id="apertura">
+      <canvas aria-hidden="true"></canvas>
+      <div id="apertura-titulo">
+        <h1 aria-label="Última Brasa"><span>Última</span><span>Brasa</span></h1>
+        <i></i>
+        <p>El sol no se puso. Se apagó.<br>Queda una sola luz, y la cuidás vos.</p>
+      </div>
+      <canvas id="apertura-frente" aria-hidden="true"></canvas>
+      <p id="apertura-encender">Tocá para encender</p>
+      <p id="apertura-entrar">Tocá para entrar</p>
+    </div>
     <canvas id="portada" aria-hidden="true"></canvas>
     <div id="presentacion">
       <h1><span>Última</span><span>Brasa</span></h1>

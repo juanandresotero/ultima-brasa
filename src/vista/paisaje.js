@@ -71,6 +71,9 @@ export class Paisaje {
   }
 }
 
+/** Un fondo suelto, fuera de la partida (la apertura). Devuelve su perilla de volumen, que arranca en cero. */
+export const tenderCama = (cual) => tender(taller(), CAMAS[cual]);
+
 function tender(t, armar) {
   const perilla = t.ctx.createGain();
   perilla.gain.value = 0;
