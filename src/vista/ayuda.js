@@ -1,42 +1,49 @@
-// "Cómo se juega": pestañas con tarjetas ilustradas, en vez de un texto largo, y los controles, que se pueden cambiar.
+// "Cómo se juega": El mundo es un cuento por capítulos; las otras pestañas, tarjetas grandes con su dibujo animado; y los controles, que se pueden cambiar.
 import { HEROE } from '../datos.js';
 import { ACCIONES, cambiada, cambiarTecla, FIJAS, GRUPOS, nombreTecla, restaurarTeclas, teclaDe } from './controles.js';
+import { DIBUJOS } from './ayuda-dibujos.js';
 import { laminaHeroe, laminaPieza } from './laminas.js';
 import { perfil } from './perfil.js';
 
 const $ = (id) => document.getElementById(id);
 const SIN_PIEZAS = Object.fromEntries(Object.keys(HEROE.piezas).map((r) => [r, null]));
 
-// Cada tarjeta: qué se dibuja, título y texto. El dibujo es una construcción (tipo y nivel), una pieza de equipo, el héroe o un símbolo de luz.
+// "El mundo" es un cuento, de a un capítulo: su dibujo, el título, lo que pasó y qué quiere decir eso en el juego.
+const CUENTO = [
+  [{ svg: 'sol' }, 'El día que el sol se apagó', 'Fue una tarde cualquiera. El sol no se puso: se apagó, como una brasa que se queda sin aire. Todos esperaron que volviera a la mañana. No volvió. La noche que cayó no terminó nunca más.', 'El mundo entero empieza a oscuras. Lo único que se ve es lo que alumbra tu luz.'],
+  [{ obra: 'hoguera' }, 'Las grandes hogueras', 'Sin sol, la gente se juntó alrededor de las grandes hogueras del mundo viejo. Las cuidaron por turnos, mientras hubo quién. Después se fueron apagando, una por una, y con cada una se perdió una región.', 'Tu misión es encontrarlas y volver a encenderlas. Cada una que arde te da un premio y te acerca al final.'],
+  [{ svg: 'ojos' }, 'Lo que vive en lo oscuro', 'Donde ya no llegaba ninguna luz despertaron cosas que antes no se animaban a salir. No hablan y no se cansan. Se quedan en el borde de la tiniebla, mirando, y cada tanto alguna se arrima.', 'De la oscuridad se cuelan monstruos todo el tiempo. Y cuando encendés una zona nueva, despertás a todo lo que dormía ahí.'],
+  [{ obra: 'nucleo' }, 'La última brasa', 'De todo aquel fuego quedó una sola brasa encendida. La llaman el Núcleo. Alguien tiene que cuidarla, porque si se apaga no queda nada que encender. Ese alguien sos vos.', 'Alrededor del Núcleo armás tu base, y solo se construye donde hay luz: los faroles la llevan más lejos. Si el Núcleo cae, perdés.'],
+  [{ heroe: 1 }, 'El que quedó atado', 'Cuentan que alguien salió a buscar a quien apagó el sol. No volvió. Lo atraparon y lo dejaron atado lejos, donde no llega ninguna hoguera, con guardias que no duermen. Dicen que sigue vivo.', 'Llevá tu luz hasta él y vencé a sus guardias. Desde ese momento lo manejás vos, y con cada hoguera aprende un poder.'],
+  [{ svg: 'portal' }, 'Volver a encender', 'Si todas las hogueras vuelven a arder, la oscuridad ya no tiene dónde sostenerse y se abre un camino hacia la que apagó el sol. Nadie volvió de ahí para contar cómo es. Todavía.', 'Las misiones te llevan de a una, cada una con su símbolo de luz, que se ve en lo oscuro, en el mapa y en el borde de la pantalla.'],
+];
+const ROMANOS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+
+// Las otras pestañas: tarjetas grandes. El dibujo es una construcción (tipo y nivel), una pieza de equipo, el héroe, el zorro o uno de los de ayuda-dibujos.js.
 const TEMAS = {
-  mundo: ['El mundo', [
-    [{ luz: '#ff7a1a', negro: true }, 'El sol se apagó', 'No se puso: se apagó. La noche que cayó no terminó más, y de la oscuridad salieron cosas que la luz no dejaba entrar.'],
-    [{ obra: 'nucleo' }, 'Queda una brasa', 'El Núcleo es la última luz, y está a tu cuidado. Alrededor armás tu base. Si el Núcleo cae, perdés.'],
-    [{ obra: 'hoguera' }, 'Las hogueras', 'Eran las grandes luces del mundo viejo. Encenderlas de nuevo es tu misión: cada una te da un premio y te acerca al final.'],
-    [{ obra: 'farol' }, 'Solo se construye en la luz', 'Un farol enciende una zona nueva, pero despierta a todo lo que dormía ahí. Primero las torres, después el farol.'],
-    [{ luz: '#c58bff' }, 'La oscuridad no espera', 'De la tiniebla se cuelan monstruos todo el tiempo. Si perdés una luz y no volvés, retoman la zona.'],
-    [{ luz: '#ffe9bd' }, 'Las misiones te guían', 'Cada una tiene su símbolo de luz: se ve en lo oscuro, en el mapa y en el borde de la pantalla.'],
-  ]],
+  mundo: ['El mundo', []],
   base: ['Tu base', [
     [{ obra: 'mina', nivel: 3 }, 'Minas', 'Van sobre árboles, rocas, hierro o cristales, y no se agotan. Lo que tiene tope es cuánto guardás: sube con cada hoguera.'],
-    [{ obra: 'flechas', nivel: 6 }, 'Torres', 'Pelean solas. Llevás hasta seis, y cada una tiene su pareja: juntas hacen algo más. En la Tienda se ve cuál es.'],
+    [{ obra: 'flechas', nivel: 6 }, 'Torres', 'Pelean solas. Llevás hasta seis: empezás con dos y las demás tienen candado.'],
     [{ obra: 'cuartel', nivel: 3 }, 'Guerreros', 'El Cuartel saca guerreros que traban a lo que entra en su zona, mientras tus torres disparan. Tocalo para decirles dónde pararse.'],
     [{ obra: 'puerta' }, 'Murallas y puertas', 'Ni el héroe ni tus guerreros atraviesan una muralla: dejales puertas. Los monstruos no pasan por ellas.'],
-    [{ obra: 'canon', nivel: 9 }, 'Se gastan', 'Después de la primera hoguera las torres se gastan: a los 25 minutos tiran más lento y a los 35 se caen. Se arreglan todas juntas.'],
-    [{ luz: '#dcb8ff' }, 'Meteoritos', 'Caen cada tanto y traen regalos. Tocalos cuando estén en tu luz: además, cada uno deja una piedra de meteoro.'],
+    [{ svg: 'reloj' }, 'Se gastan', 'Después de la primera hoguera las torres se gastan: a los 25 minutos tiran más lento y a los 35 se caen. Se arreglan todas juntas.'],
+    [{ svg: 'meteoro' }, 'Meteoritos', 'Caen cada tanto y traen regalos. Tocalos cuando estén en tu luz: además, cada uno deja una piedra de meteoro.'],
   ]],
   heroe: ['El héroe', [
     [{ heroe: 1 }, 'Está atado', 'Empieza preso en la oscuridad, lejos. Llevá tu luz hasta él y vencé a sus guardias. Desde ahí lo manejás vos.'],
-    [{ luz: '#7fd4ff' }, 'El ki', 'Es su fuerza y su luz. En la oscuridad lo pierde y camina más lento; en la luz de tu base lo recupera.'],
+    [{ svg: 'ki' }, 'El ki', 'Es su fuerza y su luz. En la oscuridad lo pierde y camina más lento; en la luz de tu base lo recupera.'],
     [{ pieza: { ranura: 'arma', grado: 8 } }, 'Equipo', 'Lo sueltan los enemigos que él lastima. Va del palo de madera a la espada celestial, y tiene cuatro grados de magia: normal, mágico, especial y reliquia.'],
-    [{ heroe: 22 }, 'Poderes', 'Con cada hoguera elige un poder de su árbol: son 25, en cinco ramas, y llega a tener cinco. Para aprender uno hay que saber el de arriba.'],
+    [{ heroe: 22 }, 'Poderes', 'Con cada hoguera elige un poder de su árbol: son 25, en cinco ramas, y llega a tener cinco. Para aprender uno hay que saber el anterior.'],
     [{ zorro: true }, 'Ascua y las alas', 'Su guardiana lo sigue sola y le da fuerza cuando va perdiendo. Con la segunda hoguera caen unas alas: con ellas puede volar.'],
-    [{ luz: '#ffd27a' }, 'El portal', 'Al encender todo se abre un portal. Al cruzarlo podés ver con sus ojos y viajar entre tus luces. Del otro lado está la que apagó el sol.'],
+    [{ svg: 'portal' }, 'El portal', 'Al encender todo se abre un portal. Al cruzarlo podés ver con sus ojos y viajar entre tus luces. Del otro lado está la que apagó el sol.'],
   ]],
   crecer: ['Crecer', [
     [{ obra: 'tesla', nivel: 9 }, 'Niveles y caminos', 'Todo lo construido sube de nivel con el uso. En el nivel 3 elige uno de dos caminos, para siempre. Miralos antes de decidir.'],
-    [{ luz: '#6fe3e1' }, 'El árbol de Mejoras', 'Se paga con cristal y vale para toda la base. Tiene tres ramas: Luz, Recursos y Pelea.'],
-    [{ luz: '#ff9d3c' }, 'Brasas', 'Las ganás jugando, aunque pierdas. En la Tienda compran torres, reliquias, comienzos y ropa, que quedan para siempre.'],
+    [{ svg: 'candado' }, 'Avivar el Núcleo', 'Cada 5 minutos podés avivarlo y elegir un regalo: abrir algo con candado, hacer florecer un recurso o un poder de dios.'],
+    [{ svg: 'pareja' }, 'Parejas', 'Cada torre tiene su pareja: juntas hacen algo más. En la Tienda, al tocar una torre se marca cuál es la suya.'],
+    [{ svg: 'cristal' }, 'El árbol de Mejoras', 'Se paga con cristal y vale para toda la base. Tiene tres ramas: Luz, Recursos y Pelea.'],
+    [{ svg: 'brasa' }, 'Brasas', 'Las ganás jugando, aunque pierdas. En la Tienda compran torres, reliquias, comienzos y ropa, que quedan para siempre.'],
     [{ obra: 'flechas', nivel: 9, mut: 5 }, 'Mutaciones', 'Cada torre tiene cinco, que también quedan para siempre. Se pagan con piedras de meteoro y unas pocas brasas.'],
   ]],
   controles: ['Controles', []],
@@ -46,6 +53,7 @@ export class Ayuda {
   constructor(iconos) {
     this.iconos = iconos;
     this.tema = 'mundo';
+    this.pagina = 0; // el capítulo del cuento que se está leyendo
     this.cambiando = null; // la acción que espera su tecla nueva
     // Va antes que nadie: la tecla que se aprieta es la que se está eligiendo, no un atajo del menú.
     addEventListener('keydown', (e) => {
@@ -59,8 +67,9 @@ export class Ayuda {
   }
 
   /** Lo que se tocó adentro de la ayuda: `datos` es el dataset del botón. */
-  tocar({ ayuda, cambiar, restaurar }) {
+  tocar({ ayuda, cambiar, restaurar, pagina }) {
     if (ayuda) this.tema = ayuda;
+    else if (pagina !== undefined) this.pagina = Math.max(0, Math.min(CUENTO.length - 1, Number(pagina)));
     else if (cambiar) this.cambiando = this.cambiando === cambiar ? null : cambiar;
     else if (restaurar) restaurarTeclas();
     this.aviso = '';
@@ -70,16 +79,28 @@ export class Ayuda {
   mostrar() {
     if (this.tema !== 'controles') this.cambiando = null;
     $('ayuda-temas').innerHTML = Object.entries(TEMAS).filter(([k]) => k !== 'episodio2' || perfil.gano).map(([k, [nombre]]) => `<button data-ayuda="${k}" class="${k === this.tema ? 'activo' : ''}">${nombre}</button>`).join('');
-    $('ayuda-cuerpo').className = this.tema === 'controles' ? 'controles' : 'tarjetas';
-    $('ayuda-cuerpo').innerHTML = this.tema === 'controles' ? this.controles() : TEMAS[this.tema][1].map(([que, titulo, texto], i) => `<article style="--i: ${i}"><div class="dibujo-ayuda">${this.dibujo(que)}</div><h3>${titulo}</h3><p>${texto}</p></article>`).join('');
+    $('ayuda-cuerpo').className = { controles: 'controles', mundo: 'cuento' }[this.tema] ?? 'tarjetas';
+    $('ayuda-cuerpo').innerHTML = this.tema === 'controles' ? this.controles() : this.tema === 'mundo' ? this.cuento()
+      : TEMAS[this.tema][1].map(([que, titulo, texto], i) => `<article style="--i: ${i}"><div class="dibujo-ayuda">${this.dibujo(que)}</div><h3>${titulo}</h3><p>${texto}</p></article>`).join('');
   }
 
-  dibujo({ obra, nivel = 1, mut, pieza, heroe, zorro, luz, negro }) {
+  /** Un capítulo del cuento, en grande, y abajo todos, para ir a cualquiera. */
+  cuento() {
+    const [que, titulo, relato, enJuego] = CUENTO[this.pagina];
+    const ultimo = this.pagina === CUENTO.length - 1;
+    return `<div class="lamina">${this.dibujo(que)}</div>
+      <div class="relato"><small>Capítulo ${ROMANOS[this.pagina]} de ${ROMANOS[CUENTO.length - 1]}</small><h3>${titulo}</h3><p>${relato}</p>
+        <aside><b>En el juego</b>${enJuego}</aside>
+        <div class="pasar"><button class="volver" data-pagina="${this.pagina - 1}" ${this.pagina ? '' : 'disabled'}>Antes</button><button class="volver seguir" data-pagina="${ultimo ? 0 : this.pagina + 1}">${ultimo ? 'Leer de nuevo' : 'Seguir'}</button></div></div>
+      <nav class="capitulos">${CUENTO.map(([dibujo, nombre], i) => `<button data-pagina="${i}" class="${i === this.pagina ? 'activo' : ''}${i < this.pagina ? ' leido' : ''}"><i>${this.dibujo(dibujo)}</i><b>${ROMANOS[i]}</b><span>${nombre}</span></button>`).join('')}</nav>`;
+  }
+
+  dibujo({ obra, nivel = 1, mut, pieza, heroe, zorro, svg }) {
+    if (svg) return DIBUJOS[svg]();
     if (obra) return `<i class="dibujo ${this.iconos.construccion(obra, { nivel, mut, recurso: 'madera' })}"></i>`;
     if (pieza) return laminaPieza(pieza);
     if (heroe) return laminaHeroe({ nivel: heroe, piezas: SIN_PIEZAS });
-    if (zorro) return `<i class="dibujo ${this.iconos.zorro(perfil.puesto?.find((id) => id.startsWith('pelaje')) ?? 'fuego')}"></i>`;
-    return `<i class="luz-ayuda${negro ? ' negro' : ''}" style="--c: ${luz}"></i>`;
+    return `<i class="dibujo ${this.iconos.zorro('fuego')}"></i>`;
   }
 
   /** La lista de teclas: tocando una se la cambia por la próxima que se apriete. */

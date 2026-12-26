@@ -49,7 +49,7 @@ export class Menu {
       const d = b.dataset;
       if (d.continuar) this.alElegir({ guardada: this.guardada(d.continuar).estado });
       else if (d.borrar) this.borrar(d.borrar);
-      else if (d.ayuda || d.cambiar || d.restaurar) this.ayuda.tocar(d);
+      else if (d.ayuda || d.cambiar || d.restaurar || d.pagina !== undefined) this.ayuda.tocar(d);
       else if (d.jugar === 'episodio2') this.nueva('expansion', 2);
       else if (d.jugar) this.nueva(d.jugar);
       else if (d.ver) this.ver(d.ver);
@@ -242,6 +242,7 @@ export class Menu {
     for (const s of document.querySelectorAll('#menu-inicio [data-seccion]')) s.hidden = s.dataset.seccion !== cual;
     $('presentacion').classList.toggle('ancho', cual === 'tienda' || cual === 'partidas' || cual === 'ayuda');
     $('presentacion').classList.toggle('en-tienda', cual === 'tienda');
+    $('presentacion').classList.toggle('en-ayuda', cual === 'ayuda');
     if (cual !== 'principal') $('presentacion').classList.add('sub'); // ya pasó la presentación: título chico y sin esperas
     $('menu-inicio').scrollTop = 0;
     this.confirmar = null;

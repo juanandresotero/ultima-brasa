@@ -44,18 +44,42 @@ body.en-menu > :not(#menu-inicio, #juego, #version) { visibility: hidden; }
 /* --- Cómo se juega: pestañas arriba y tarjetas con su dibujo. La de controles es una lista de teclas que se pueden cambiar. --- */
 #ayuda > header { display: flex; align-items: center; gap: 20px; padding-bottom: 1.4vh; border-bottom: 1px solid #ff9d3c4d; } #ayuda > header .volver { margin: 0; } #ayuda h2 { margin: 0; font: 700 clamp(38px, 7vh, 58px)/.9 'Grenze Gotisch', serif; color: var(--brasa); }
 #ayuda-temas { display: flex; flex-wrap: wrap; gap: 6px; margin: 2vh 0; } #ayuda-temas button { padding: 9px 22px; font: 600 22px/1 'Grenze Gotisch', serif; color: #efe9d8; background: #0d1319b3; border: 0; border-radius: 0; } #ayuda-temas button.activo { color: #22150a; background: var(--brasa); }
-#ayuda-cuerpo.tarjetas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 1180px; }
-#ayuda article { display: grid; grid-template-columns: 92px 1fr; gap: 2px 16px; align-content: start; padding: 14px 16px; background: linear-gradient(120deg, #17110de6, #0a0e14e6 70%); box-shadow: inset 3px 0 var(--brasa); animation: subir .4s calc(var(--i) * 60ms) both; }
-.dibujo-ayuda { grid-row: 1 / 3; display: grid; place-items: center; width: 92px; height: 92px; background: radial-gradient(#ff9d3c33, transparent 68%); } .dibujo-ayuda .dibujo { display: block; width: 86px; height: 86px; background-position: center; background-size: contain; background-repeat: no-repeat; } .dibujo-ayuda svg { width: 78px; max-height: 90px; }
-.luz-ayuda { width: 46px; height: 46px; transform: rotate(45deg); background: radial-gradient(#fff, var(--c) 55%); box-shadow: 0 0 34px 8px var(--c); } .luz-ayuda.negro { border-radius: 50%; background: #05060a; box-shadow: 0 0 0 2px var(--c), 0 0 34px 6px var(--c); transform: none; width: 60px; height: 60px; }
-#ayuda article h3 { margin: 0; align-self: end; font: 600 27px/1 'Grenze Gotisch', serif; color: #ffe9bd; } #ayuda article p { margin: 0; font-size: 14.5px; line-height: 1.32; color: #d3ccba; }
+#presentacion.ancho.en-ayuda { width: min(1560px, 100%); }
+/* Tarjetas grandes: el dibujo arriba, con lugar para moverse, y el texto abajo. Llenan el alto de la pantalla. */
+#ayuda-cuerpo.tarjetas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(250px, calc((100vh - 245px) / 2)); gap: 14px; }
+#ayuda article { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 22px 18px; text-align: center; overflow: hidden; background: linear-gradient(#1a130ee6, #0a0e14e6 62%); box-shadow: inset 0 3px var(--brasa); animation: subir .45s calc(var(--i) * 70ms) both; }
+#ayuda article::before { content: ''; position: absolute; inset: 0 0 45%; background: radial-gradient(ellipse at 50% 55%, #ff9d3c2e, transparent 68%); pointer-events: none; }
+.dibujo-ayuda { flex: 1; min-height: 96px; display: grid; place-items: center; width: 100%; animation: ay-flota 4.5s calc(var(--i) * -.7s) ease-in-out infinite; }
+.dibujo-ayuda > * { height: min(100%, 190px); aspect-ratio: 1; transition: transform .3s; } .dibujo-ayuda .dibujo { display: block; background-position: center; background-size: contain; background-repeat: no-repeat; } #ayuda article:hover .dibujo-ayuda > * { transform: scale(1.12); }
+#ayuda article h3 { margin: 0; font: 600 clamp(28px, 3.6vh, 38px)/1 'Grenze Gotisch', serif; color: #ffe9bd; } #ayuda article p { margin: 0; max-width: 42ch; font-size: clamp(14.5px, 1.75vh, 17px); line-height: 1.35; color: #d3ccba; }
+/* Lo que se mueve adentro de los dibujos. */
+#ayuda svg .late { animation: ay-late 2.6s ease-in-out infinite; } #ayuda svg .gira { transform-box: fill-box; transform-origin: center; animation: ay-gira 16s linear infinite; } #ayuda svg .gira.reves { animation-direction: reverse; animation-duration: 11s; }
+#ayuda svg .parpadea { transform-box: fill-box; transform-origin: center; animation: ay-parpadea 3.4s ease-in-out infinite; } #ayuda svg .cae { animation: ay-cae .7s linear infinite; }
+#ayuda svg .aro { transform-box: fill-box; transform-origin: center; animation: ay-aro 1.8s ease-out infinite; } #ayuda svg .humo { opacity: 0; animation: ay-humo 3s ease-out infinite; }
+@keyframes ay-flota { 50% { transform: translateY(-7px); } } @keyframes ay-late { 50% { opacity: .55; } } @keyframes ay-gira { to { transform: rotate(360deg); } }
+@keyframes ay-parpadea { 0%, 42%, 58%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.08); } } @keyframes ay-cae { to { stroke-dashoffset: -9; } }
+@keyframes ay-aro { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.5); opacity: 0; } } @keyframes ay-humo { from { transform: translateY(14px); opacity: .5; } to { transform: translateY(-16px); opacity: 0; } }
+/* El cuento: la lámina a la izquierda, el relato a la derecha y, abajo, todos los capítulos. */
+#ayuda-cuerpo.cuento { display: grid; grid-template: minmax(0, 1fr) auto / minmax(260px, 38%) 1fr; gap: 2vh 3vw; min-height: calc(100vh - 235px); }
+.lamina { display: grid; place-items: center; background: radial-gradient(ellipse at 50% 50%, #ff9d3c38, #0a0e1400 70%), linear-gradient(#17110de6, #0a0e14e6); box-shadow: inset 0 3px var(--brasa); animation: ay-entra .6s both; }
+.lamina > * { width: min(74%, 52vh); aspect-ratio: 1; animation: ay-flota 5s ease-in-out infinite; } .lamina .dibujo { display: block; background-position: center; background-size: contain; background-repeat: no-repeat; }
+.relato { align-self: center; max-width: 62ch; animation: subir .5s .1s both; } .relato small { font-size: 15px; letter-spacing: .22em; text-transform: uppercase; color: var(--brasa); }
+#ayuda .relato h3 { margin: 6px 0 14px; font: 700 clamp(44px, 7vh, 76px)/.92 'Grenze Gotisch', serif; color: #ffe9bd; } .relato p { margin: 0 0 18px; font-size: clamp(17px, 2.3vh, 22px); line-height: 1.5; color: #e0d9c8; }
+.relato aside { padding: 12px 16px; font-size: clamp(15px, 1.9vh, 18px); line-height: 1.4; color: #d3ccba; background: #2a160899; box-shadow: inset 3px 0 var(--brasa); } .relato aside b { display: block; margin-bottom: 2px; font: 600 21px/1 'Grenze Gotisch', serif; color: var(--brasa); }
+.pasar { display: flex; gap: 8px; margin-top: 18px; } .pasar .volver { margin: 0; } .pasar .seguir { --i: none; padding-left: 20px; color: #22150a; background: var(--brasa); box-shadow: none; } .pasar .seguir::before { display: none; } .pasar .seguir:hover:not(:disabled) { color: #22150a; background: #ffc46b; }
+.capitulos { grid-column: 1 / 3; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; } .capitulos button { display: grid; grid-template-columns: 46px 1fr; gap: 0 10px; align-items: center; padding: 6px 10px; text-align: left; color: #8b929b; background: #0d1319cc; border: 0; border-radius: 0; }
+.capitulos i { grid-row: 1 / 3; width: 46px; height: 46px; filter: grayscale(.8) brightness(.7); } .capitulos i > * { display: block; width: 100%; height: 100%; background-position: center; background-size: contain; background-repeat: no-repeat; } .capitulos b { font: 600 18px/1 'Grenze Gotisch', serif; } .capitulos span { font-size: 12.5px; line-height: 1.15; }
+.capitulos .activo { color: #ffe9bd; background: linear-gradient(90deg, #4a2710, #1c1410); box-shadow: inset 0 -3px var(--brasa); } .capitulos .activo i, .capitulos .leido i { filter: none; } .capitulos .leido { color: #c9c3b2; } .capitulos svg .late, .capitulos svg .gira, .capitulos svg .parpadea, .capitulos svg .aro, .capitulos svg .humo, .capitulos svg .cae { animation: none; }
+@keyframes ay-entra { from { opacity: 0; transform: scale(.96); } }
+@media (max-width: 1000px) { #ayuda-cuerpo.cuento { grid-template: auto auto auto / 1fr; } .lamina > * { width: min(46%, 240px); } .capitulos { grid-column: 1; grid-template-columns: repeat(3, 1fr); } }
+@media (prefers-reduced-motion: reduce) { #ayuda svg *, .dibujo-ayuda, .lamina > * { animation: none !important; } }
 #ayuda .explica { max-width: 80ch; color: #c9c3b2; } #ayuda .explica b { color: var(--brasa); }
 #ayuda .grupos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; max-width: 1180px; margin-bottom: 16px; } #ayuda .grupos h3 { margin: 0 0 8px; font: 600 26px/1 'Grenze Gotisch', serif; color: var(--brasa); }
 #ayuda .grupos button, #ayuda .grupos div { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; margin-bottom: 4px; padding: 7px 10px; text-align: left; font-size: 14px; color: #ded7c5; background: #0d1319cc; border: 0; border-radius: 0; }
 #ayuda .grupos button:hover { background: #2a1d12; box-shadow: inset 3px 0 var(--brasa); } #ayuda .grupos div { opacity: .7; }
 #ayuda kbd { min-width: 34px; padding: 3px 8px; text-align: center; font-size: 13px; font-weight: 600; color: #ffe9bd; background: #1c2530; border: 1px solid #ffffff2e; border-radius: 3px; white-space: nowrap; }
 #ayuda .cambiada kbd { color: #22150a; background: var(--brasa); border-color: var(--brasa); } #ayuda .esperando { box-shadow: inset 0 0 0 2px var(--brasa); } #ayuda .esperando kbd { color: var(--brasa); background: none; border-color: transparent; }
-@media (max-width: 1000px) { #ayuda-cuerpo.tarjetas { grid-template-columns: repeat(2, minmax(0, 1fr)); } #ayuda .grupos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1000px) { #ayuda-cuerpo.tarjetas { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(230px, auto); } #ayuda .grupos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 #presentacion dl { margin: 0 0 20px; max-width: 540px; }
 #presentacion dt { font: 600 26px/1.1 'Grenze Gotisch', serif; color: var(--brasa); }
 #presentacion dd { margin: 2px 0 13px; color: #d9d3c2; }
