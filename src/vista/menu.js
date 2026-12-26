@@ -1,6 +1,6 @@
 import { DIFICULTADES, MUNDOS, RITMO } from '../datos.js';
 import { bajarCopia, leerCopia, ponerCopia } from './copia.js';
-import { textoDiario } from './diario.js';
+import { ganoExpansion, textoDiario } from './diario.js';
 import { LUGARES, MODOS_GUARDADOS } from './guardado.js';
 import { alternarMusica, musicaActiva } from './musica.js';
 import { guardarPerfil, perfil } from './perfil.js';
@@ -213,7 +213,9 @@ export class Menu {
     for (const [modo, [, texto]] of Object.entries(MODOS)) $(`detalle-${modo}`).textContent = modo === 'asedio' && perfil.record ? `${texto} Tu récord: ${perfil.record} noches.` : texto;
     $('tienda-detalle').textContent = `Tenés ${perfil.brasas} brasas. Torres, reliquias, comienzos y ropa para tu héroe.`;
     if (cual === 'nueva') this.opciones();
-    $('jugar-episodio2').hidden = !(perfil.gano || textoDiario().includes(': GANÓ')); // el diario recuerda a quien ganó antes de que existiera
+    // El episodio 2 no se nombra hasta ganar el primero. El diario recuerda a quien ganó antes de que se anotara en el perfil.
+    if (!perfil.gano && ganoExpansion()) { perfil.gano = true; guardarPerfil(); }
+    for (const id of ['jugar-episodio2', 'ayuda-episodio2']) $(id).hidden = !perfil.gano;
     if (cual === 'partidas') this.listarPartidas();
     if (cual === 'tienda') this.tienda.mostrar();
   }

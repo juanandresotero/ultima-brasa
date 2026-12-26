@@ -69,6 +69,9 @@ export function anotar(mundo, eventos) {
   escribir(lista.slice(-PARTIDAS));
 }
 
+/** ¿Ganó alguna vez Expansión? Las victorias de otros modos también se anotan, pero no cuentan. */
+export const ganoExpansion = () => leer().some((p) => p.titulo.startsWith('expansion') && p.renglones.some((r) => r.endsWith(': GANÓ')));
+
 /** Todo el diario como texto, para copiarlo. Vacío si todavía no se anotó nada. */
 export function textoDiario() {
   return leer().map((p) => `== ${p.titulo} (desde ${new Date(p.id).toLocaleString('es')})\n${p.renglones.join('\n')}`).join('\n\n');
