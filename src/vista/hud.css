@@ -81,6 +81,12 @@ body.noche #detalle { color: var(--mal); }
 /* Una sombra blanda detrás: la misión se lee aunque caiga encima de torres o de pasto claro. */
 #guia::before { content: ''; position: absolute; inset: -12px -40px -8px; z-index: -1; background: radial-gradient(ellipse closest-side, #04060bb0, #04060b70 55%, transparent); }
 body.con-ojos #guia::before, body.en-cueva #guia::before { display: none; }
+/* La cuenta regresiva de la mega oleada: mientras corre, ocupa el lugar de la misión. En los últimos 30 segundos se pone roja y en los últimos 10 late. */
+#cuenta[hidden] { display: none; } #cuenta:not([hidden]) ~ :is(#mision, #consejo) { display: none; } #cuenta { display: grid; justify-items: center; width: min(400px, 90vw); padding: 11px 26px 12px; text-align: center; background: linear-gradient(#4a1c12f2, #1a0c0af2 45%, #0b0809f2); border-radius: 14px; box-shadow: inset 0 1px 0 #ffb09a80, inset 0 0 0 1px #000, 0 10px 26px #000c, 0 0 0 1px #ff6b5766; }
+#cuenta b { font: 600 24px/1 var(--gotica); color: var(--hueso); } #cuenta strong { font: 700 68px/1 var(--gotica); font-variant-numeric: tabular-nums; color: #ffd27a; } #cuenta span { margin-top: 8px; font-size: 13.5px; color: #e6c9bd; }
+#cuenta .medidor { width: 100%; height: 11px; background: linear-gradient(#000, #2a1512); border-radius: 6px; } #cuenta .medidor i { background: linear-gradient(#ffffff80, transparent 45%), linear-gradient(90deg, #d8421c, #ffb658); border-radius: inherit; transition: width .3s linear; }
+#cuenta:is(.poco, .ya) strong { color: #ff7a5c; } #cuenta.ya strong { animation: cuenta-late 1s ease-in-out infinite; } @keyframes cuenta-late { 50% { transform: scale(1.14); color: #fff; } }
+body.con-ojos #cuenta { padding: 7px 20px 9px; zoom: .8; }
 /* Con el panel de una construcción abierto, la misión se angosta para no quedar tapada por él. */
 :root:not(.tactil) body:has(#panel:not([hidden])) #guia { width: min(720px, max(300px, 100vw - 800px)); }
 #mision { pointer-events: auto; padding: 0 34px; background: none; border: 0; text-align: center; text-shadow: inherit; }

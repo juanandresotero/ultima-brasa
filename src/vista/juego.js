@@ -750,7 +750,7 @@ class Partida extends Phaser.Scene {
     // A oscuras el héroe cambia el clima: música más tensa, colores fríos y bordes que se cierran.
     const perdido = !this.menu.abierto && Boolean(vivo(this.estado)?.enSombra);
     document.body.classList.toggle('en-sombra', perdido);
-    tensar(this.menu.abierto ? 0 : Math.max(perdido ? 0.6 : 0, venganza(this.estado) ? 0.8 : 0, Math.min(1, this.enCueva ? this.siguen(this.estado) / 6 : this.estado.enemigos.length / 12)));
+    tensar(this.menu.abierto ? 0 : Math.max(perdido ? 0.6 : 0, venganza(this.estado) ? (venganza(this.estado).tanda ? 0.8 : 0.5) : 0, Math.min(1, this.enCueva ? this.siguen(this.estado) / 6 : this.estado.enemigos.length / 12)));
     if (tiempo > (this.otraMusica ?? 0)) {
       this.otraMusica = tiempo + 250;
       ponerTema(this.menu.abierto ? 'portada' : gano(this.estado) ? 'amanecer' : situacion(this.estado));

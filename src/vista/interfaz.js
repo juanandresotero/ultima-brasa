@@ -323,7 +323,7 @@ export class Interfaz {
       else if (e.tipo === 'pideMascota') this.hablar('El héroe', `Gracias por soltarme. Pero no estoy completo: me falta ${MASCOTA.nombre}, mi guardiana, un zorro de fuego. Nos separaron cuando me atraparon. Puedo sentir dónde está: te la marqué en el mapa. Llevame hasta ella.`);
       else if (e.tipo === 'mascotaLibre') this.hablar('El héroe', `¡${MASCOTA.nombre}! Sabía que seguías viva. Ahora viene con nosotros: cuando me veas perdiendo una pelea, ella me va a dar fuerza. Llevemos la luz hasta una hoguera.`);
       else if (e.tipo === 'mision' && e.numero === 4) this.hablar('El héroe', 'Con esa hoguera la oscuridad se asustó: puso una piedra negra para sostenerse. Te la marqué. Solo yo puedo romperla, pero cuando se rompa va a caernos encima todo lo que hay ahí afuera, por todos lados y durante minutos. Reforzá la base entera antes de llevarme.');
-      else if (e.tipo === 'mision' && e.numero === 5) this.hablar('El héroe', `Se rompió… y la oscuridad lo sintió. Tenemos ${PIEDRA.venganza.demora} segundos antes de que lleguen, por todos lados. ¡Volvamos a la base! Repará todo y poné torres donde falten.`);
+      else if (e.tipo === 'mision' && e.numero === 5) this.hablar('El héroe', `Se rompió… y la oscuridad lo sintió. Tenemos ${PIEDRA.venganza.demora / 60} minutos antes de que lleguen, por todos lados. ¡Volvamos a la base! Repará todo y poné torres donde falten.`);
       else if (e.tipo === 'cueva' && e.cual === 'raices') this.hablar('El héroe', 'La luz no prende: algo teje la oscuridad más rápido de lo que la quemamos. Vive en esa cueva. Voy a entrar solo. Si encuentro un fogón, ahí descanso, y si caigo vuelvo desde ese lugar.');
       else if (e.tipo === 'cueva' && e.cual === 'foso') this.hablar('El héroe', 'El piso tiembla. Abajo hay un foso enorme, y algo del tamaño de una montaña que se mueve. Mientras siga vivo, esta hoguera no va a arder.');
       else if (e.tipo === 'puerta') this.noticia('Se abrió la puerta de sombra', `Empieza el tramo ${e.tramo} de ${EPISODIO2.tramos}. Lo que vive ahí es más fuerte: llevá faroles y torres antes de avanzar.`);
@@ -525,6 +525,7 @@ export class Interfaz {
     }).join('');
     this.html('recursos', recursos);
     const dia = estado.fase === 'dia';
+    this.contarAtras(estado);
     if (estado.huella) {
       const siguen = estado.enemigos.filter((e) => e.sigue && !ENEMIGOS[e.tipo].amo).length;
       const amo = amoDe(estado);
@@ -537,8 +538,8 @@ export class Interfaz {
       const enemigos = estado.enemigos.filter((e) => !e.dormida);
       const arden = hogueras.filter((h) => h.encendida).length;
       const v = venganza(estado);
-      document.body.classList.toggle('venganza', Boolean(v));
-      this.html('fase', estado.puertas ? `Tramo ${Math.min(tramoAbierto(estado), EPISODIO2.tramos)} de ${EPISODIO2.tramos}` : !v ? `Hogueras ${arden} de ${hogueras.length}` : v.tanda ? `Tanda ${v.tanda} de ${v.de}` : `Llegan en ${v.faltan} s`);
+      document.body.classList.toggle('venganza', Boolean(v && (v.tanda || v.faltan <= 30))); // mientras hay tiempo no hace falta alarmar
+      this.html('fase', estado.puertas ? `Tramo ${Math.min(tramoAbierto(estado), EPISODIO2.tramos)} de ${EPISODIO2.tramos}` : !v ? `Hogueras ${arden} de ${hogueras.length}` : v.tanda ? `Tanda ${v.tanda} de ${v.de}` : 'Preparate');
       this.html('llamas', hogueras.map((_, i) => `<i class="${i < arden ? 'arde' : ''}"></i>`).join(''));
       this.html('detalle', v && !v.tanda ? 'Prepará la base: atacan por todos lados' : enemigos.length ? `${enemigos.length} ${enemigos.length === 1 ? 'enemigo' : 'enemigos'} afuera` : estado.acechan ? `Acechan ${estado.acechan} cerca de tu luz` : estado.amanecio ? 'Volvió el sol' : 'La oscuridad espera');
     } else {
@@ -600,6 +601,20 @@ export class Interfaz {
     if (!p) return '';
     const lleno = p.nivel >= EXPERIENCIA.nivelMax ? 10 : Math.floor((p.puntos / paraSubir(p)) * 10); // de a décimos, para no redibujar a cada rato
     return `<em class="nivel${p.pendientes.length ? ' elegir' : ''}">${p.pendientes.length ? '!' : p.nivel}</em><i class="avance" style="--a: ${lleno * 10}%"></i>`;
+  }
+
+  /** Rota la piedra oscura, la cuenta regresiva hasta la mega oleada: grande, arriba en el medio, también con los ojos del héroe. */
+  contarAtras(estado) {
+    const faltan = estado.huella ? undefined : venganza(estado)?.faltan;
+    $('cuenta').hidden = faltan === undefined;
+    if (faltan === undefined) { this.faltaban = null; return; }
+    this.html('cuenta-num', `${Math.floor(faltan / 60)}:${String(faltan % 60).padStart(2, '0')}`);
+    $('cuenta-va').style.width = `${(faltan / PIEDRA.venganza.demora) * 100}%`;
+    $('cuenta').className = faltan <= 10 ? 'ya' : faltan <= 30 ? 'poco' : '';
+    for (const [aviso, titulo] of [[60, 'Falta un minuto'], [30, 'Faltan 30 segundos']]) {
+      if (this.faltaban > aviso && faltan <= aviso) this.noticia(titulo, 'La mega oleada viene de todos lados. Que el héroe vuelva a la base.', { mal: true });
+    }
+    this.faltaban = faltan;
   }
 
   /** De qué lado queda algo, dicho con palabras. */

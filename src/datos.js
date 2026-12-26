@@ -656,7 +656,7 @@ export const MISIONES = [
   { nombre: 'Encontrá al héroe', texto: 'Está atado lejos, donde no hay hogueras. Armá la base, llevá tu luz hasta él y vencé a sus guardias.' },
   { nombre: 'Encontrá a su guardiana', texto: 'Acercá al héroe hasta su mascota.' },
   { nombre: 'Encendé una hoguera', texto: 'Llevá tu luz hasta una y vencé a su guardián. Cada brasa que se enciende le enseña un poder al héroe.' },
-  { nombre: 'Rompé la piedra oscura', texto: 'Solo el héroe puede. Al romperse llega la oleada más grande de todas, por todos lados y durante minutos. Prepará la base antes.' },
+  { nombre: 'Rompé la piedra oscura', texto: 'Solo el héroe puede. Al romperse hay 3 minutos para prepararse, y después llega la oleada más grande de todas, por todos lados.' },
   { nombre: 'Encendé las hogueras, menos la última', texto: 'Cada una le enseña al héroe un poder nuevo. La última necesita algo más que luz.' },
   { nombre: 'Vencé al dragón de las tinieblas', texto: 'Duerme al fondo de una cueva, detrás de un bosque lleno de monstruos. El héroe va solo, sin torres. Sus chispas encienden la última hoguera.' },
   { nombre: 'Encendé la última hoguera', texto: 'El héroe ya tiene las chispas del dragón. Llevá tu luz hasta ella y vencé a su guardián.' },
@@ -696,7 +696,7 @@ export const PIEDRA = {
   aviso: 1, radioAviso: 10,
   // Al romperse hay `demora` segundos para prepararse y después llega la venganza: una tanda cada `cada` segundos,
   // siempre por los 8 rumbos de la base. `tandas`: cuántos por rumbo. `guardianes`: jefes que suma cada tanda.
-  venganza: { demora: 60, cada: 17, tandas: [1, 1, 1, 2, 1, 2, 2, 1, 2, 2], guardianes: [0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
+  venganza: { demora: 180, cada: 17, tandas: [1, 1, 1, 2, 1, 2, 2, 1, 2, 2], guardianes: [0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
   // La marea: una sola masa que se junta en lo oscuro con la tanda `seJunta` y arranca con la siguiente, toda al mismo
   // paso, derecho a las torres más juntas y fuertes. `cuantos`, por dificultad. `partes`: de qué está hecha.
   // Es siempre igual para cada dificultad: NO mira qué tan buena es tu defensa, así mejorarla siempre rinde. Viene a romper torres:
