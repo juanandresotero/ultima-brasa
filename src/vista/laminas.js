@@ -122,7 +122,7 @@ export function laminaHeroe({ nivel, piezas, traje, alas }) {
   const enMano = ARMAS_SVG[piezas.arma?.clase];
   const bota = piezas.botas && TONOS[piezas.botas.grado - 1];
   const joya = piezas.amuleto && TONOS[piezas.amuleto.grado - 1];
-  const [pc, pm, po] = metal ?? [ropa, ropa, ropaO];
+  const [pc, pm, po] = metal || [ropa, ropa, ropaO]; // sin armadura, o con una de tela o cuero, se ve su ropa. Con `??` la de cuero rompía la ficha entera
   return `<svg viewBox="0 0 220 300" aria-hidden="true">
     <defs><radialGradient id="lam-a"><stop offset="0" stop-color="${aura}" stop-opacity=".5"/><stop offset="1" stop-color="${aura}" stop-opacity="0"/></radialGradient></defs>
     <ellipse cx="110" cy="150" rx="${84 + e * 6}" ry="${120 + e * 7}" fill="url(#lam-a)" opacity="${0.35 + e * 0.15}"/>

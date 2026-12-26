@@ -7,7 +7,7 @@ import { situacion } from '../reglas/peligro.js';
 import { activo } from '../reglas/cueva.js';
 import { abrirTorres, cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
 import { construccionEn, crearEstado, dentro, meteoritoEn, porId, ritmoExpansion, tope, yacimientoEn } from '../reglas/estado.js';
-import { actualizarEquipo, actualizarPoderes, alcanzaCaido, caidoEn, magiaDe, poderesDe, vivo } from '../reglas/heroe.js';
+import { actualizarEquipo, actualizarPoderes, alcanzaCaido, caidoEn, entraPieza, magiaDe, poderesDe, vivo } from '../reglas/heroe.js';
 import { agregarMascota } from '../reglas/mascota.js';
 import { iluminada } from '../reglas/luz.js';
 import { actualizarMisiones, agregarMisiones, venganza } from '../reglas/misiones.js';
@@ -39,6 +39,7 @@ import { ambientar, sonar, sonarEventos, vocear } from './sonido.js';
 import { Vida } from './vida.js';
 import { Suelo } from './suelo.js';
 import { anotar } from './diario.js';
+import { avisarFalla } from './fallas.js';
 import { TACTIL, Tactil } from './tactil.js';
 import { Viaje } from './viaje.js';
 
@@ -736,7 +737,16 @@ class Partida extends Phaser.Scene {
     return enemigos.reduce((n, e) => n + (e.sigue ? (ENEMIGOS[e.tipo].amo ? 6 : 1) : 0), 0);
   }
 
+  /** Un error en medio de un cuadro frenaba el motor para siempre: la pantalla quedaba quieta. Ahora se avisa y el juego sigue. */
   update(tiempo, delta) {
+    try {
+      this.cuadro(tiempo, delta);
+    } catch (error) {
+      avisarFalla(error, this.enPrimera ? 'con los ojos del héroe' : 'en el mapa');
+    }
+  }
+
+  cuadro(tiempo, delta) {
     // A oscuras el héroe cambia el clima: música más tensa, colores fríos y bordes que se cierran.
     const perdido = !this.menu.abierto && Boolean(vivo(this.estado)?.enSombra);
     document.body.classList.toggle('en-sombra', perdido);
@@ -838,7 +848,10 @@ class Partida extends Phaser.Scene {
     const m = h && this.estado.meteoritos.find((o) => Math.hypot(o.x - h.x, o.y - h.y) < 1.1);
     if (m && iluminada(this.estado, m.x, m.y)) this.recoger(m.x, m.y);
     const caido = h && caidoEn(this.estado, h, 1.1);
-    if (caido) this.agarrar(caido);
+    // Lo que no pudo levantar no lo vuelve a intentar enseguida: si no, avisaba en cada cuadro.
+    if (!caido || (this.sinLevantar?.id === caido.id && this.sinLevantar.hasta > this.estado.tiempo)) return;
+    if (!alcanzaCaido(this.estado, caido) || !entraPieza(this.estado, caido.pieza)) { this.sinLevantar = { id: caido.id, hasta: this.estado.tiempo + 4 }; return; }
+    this.agarrar(caido);
   }
 
   vistaPrevia() {

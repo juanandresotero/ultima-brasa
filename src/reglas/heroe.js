@@ -98,7 +98,8 @@ export const nombrePieza = (pieza) => (esMagica(pieza) ? rasgoDe(pieza).nombre
   : pieza.ranura === 'arma' && (pieza.clase ?? 'espada') !== 'espada' ? `${armaDe(pieza).nombre} ${H.grados[pieza.grado - 1]}` : H.nombres[pieza.ranura][pieza.grado - 1]);
 export const rasgoDe = ({ ranura, rasgo }) => RASGOS[ranura][rasgo];
 /** Las habilidades de una pieza: ninguna si es normal, y hasta tres si es una reliquia. */
-export const rasgosDe = (pieza) => [pieza.rasgo, pieza.rasgo2, pieza.rasgo3].filter(Boolean).map((r) => RASGOS[pieza.ranura][r]);
+/** Las habilidades de una pieza. Si trae una que ya no existe (de una partida vieja), no cuenta: antes rompía todo lo que la mirara. */
+export const rasgosDe = (pieza) => [pieza.rasgo, pieza.rasgo2, pieza.rasgo3].map((r) => r && RASGOS[pieza.ranura]?.[r]).filter(Boolean);
 /** Su grado de magia, de 0 (normal) a 3 (reliquia ancestral). Las piezas del dragón son reliquias. */
 export const magiaDe = (pieza) => (esMagica(pieza) ? H.magias.length - 1 : rasgosDe(pieza).length);
 export const esRara = (pieza) => magiaDe(pieza) >= 2;
@@ -546,6 +547,7 @@ export function agarrar(estado, id) {
   if (!c) return { ok: false, motivo: 'Eso ya no está' };
   if (!vivo(estado)) return { ok: false, motivo: 'Tu héroe está caído' };
   if (!alcanzaCaido(estado, c)) return { ok: false, motivo: 'Está lejos: acercá al héroe para agarrarlo' };
+  if (!entraPieza(estado, c.pieza)) return { ok: false, motivo: 'No entra: la mochila está llena de piezas bloqueadas' };
   estado.caidos = estado.caidos.filter((o) => o !== c);
   return { ok: true, texto: entregar(estado, c.pieza) };
 }
@@ -621,6 +623,13 @@ function guardarPieza(estado, h, pieza) {
   if (pieza.fija) dejarCaer(estado, pieza, { x: Math.round(h.x), y: Math.round(h.y) }, []); // lo bloqueado no se rompe nunca: espera en el piso
   else desarmada(estado, pieza);
   return 'llena';
+}
+
+/** Si el héroe puede quedarse con esa pieza. Solo no puede con una bloqueada cuando no tiene dónde ponerla ni nada suelto para romper: volvería al piso. */
+export function entraPieza(estado, pieza) {
+  const h = estado.heroe;
+  if (!pieza.fija || !h.piezas[pieza.ranura] || h.mochila.length < lugaresMochila(h)) return true;
+  return (esMagica(pieza) && !esMagica(h.piezas[pieza.ranura])) || h.mochila.some((p) => !p.fija);
 }
 
 /** Cuánto entra en la mochila: cada brasa del héroe le suma una hilera, hasta cinco. */
