@@ -1,4 +1,5 @@
-import { COMBINACIONES, CONSTRUCCIONES, ENEMIGOS, EXPANSION, PIEDRA } from '../datos.js';
+import { COMBINACIONES, CONSTRUCCIONES, DESGASTE, ENEMIGOS, EXPANSION, PIEDRA } from '../datos.js';
+import { gastada } from './desgaste.js';
 import { bono } from './arbol.js';
 import { atributos } from './atributos.js';
 import { auras } from './auras.js';
@@ -91,7 +92,7 @@ export function pasoTorres(estado, dt, eventos) {
     if (c.recarga > 1e-9) continue;
     const propios = atributos(c);
     const b = refuerzos.get(c.id);
-    const a = { ...propios, danio: propios.danio * (1 + (b?.danio ?? 0)), cadencia: propios.cadencia * (1 + (b?.cadencia ?? 0)) };
+    const a = { ...propios, danio: propios.danio * (1 + (b?.danio ?? 0)), cadencia: propios.cadencia * (1 + (b?.cadencia ?? 0)) * (gastada(estado, c) ? DESGASTE.cadencia : 1) };
     if (tipo.reserva) {
       sembrar(estado, c, a, eventos);
       continue;

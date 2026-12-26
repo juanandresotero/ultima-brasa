@@ -164,6 +164,10 @@ const SONIDOS = {
   comboArde() { soplido(0.45, 300, 2600, 0.45); golpe(70, 0.3); },
   explosion() { soplido(0.5, 1400, 45, 0.8); golpe(62, 0.7); },
 
+  // Una torre que se gasta cruje; la que está por caerse, más.
+  gastada() { for (let i = 0; i < 3; i++) soplido(0.12, alAzar(320, 420), alAzar(220, 300), 0.22, { paso: 'bandpass', q: 6, espera: i * 0.16 }); golpe(70, 0.25, 0.5); },
+  porCaer() { SONIDOS.gastada(); golpe(52, 0.5, 0.7); soplido(0.4, 700, 120, 0.3, { espera: 0.7 }); },
+
   // Criaturas
   muerteComun() { garganta(alAzar(120, 160), 62, 0.38, { boca: 620, fuerza: 0.3 }); soplido(0.12, 700, 120, 0.2, { espera: 0.2 }); },
   muerteRapido() { garganta(alAzar(420, 540), 190, 0.2, { boca: 1700, ronca: 45, fuerza: 0.22 }); },

@@ -1,4 +1,4 @@
-import { DIFICULTADES, ENEMIGOS, EPISODIO2, EXPANSION, MAPA, OLEADAS, RITMO } from '../datos.js';
+import { DIFICULTADES, ENEMIGOS, EPISODIO2, EXPANSION, MAPA, OLEADAS, RESISTENCIA, RITMO } from '../datos.js';
 import { azar, entero } from './azar.js';
 
 export function sortearBordes(estado) {
@@ -58,7 +58,7 @@ export const multitud = (estado) => (estado.modo === 'expansion' && !estado.huel
 export function crearEnemigo(estado, tipo, x, y, nivel = estado.noche) {
   const expansion = estado.modo === 'expansion';
   const duro = dureza(estado, tipo);
-  const vida = duro * ENEMIGOS[tipo].vida * (1 + (expansion ? EXPANSION.peligro.vidaPorNivel : OLEADAS.vidaPorNoche) * (nivel - 1));
+  const vida = duro * RESISTENCIA * ENEMIGOS[tipo].vida * (1 + (expansion ? EXPANSION.peligro.vidaPorNivel : OLEADAS.vidaPorNoche) * (nivel - 1));
   const e = {
     id: estado.proximoId++, tipo, x, y, antesX: x, antesY: y, vida, vidaMax: vida, nivel,
     fuerza: duro * (expansion ? 1 + EXPANSION.peligro.danioPorNivel * (nivel - 1) : 1), nido: null,

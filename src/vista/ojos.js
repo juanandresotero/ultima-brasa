@@ -1,6 +1,7 @@
 // El mismo mundo, visto con los ojos del héroe. Solo dibuja: las reglas y la partida siguen siendo las de siempre.
 // Una casilla mide 1. x del mapa es x acá; y del mapa es z; la altura es y.
 import { CONSTRUCCIONES, ENEMIGOS, HEROE, PASO, TRAJES } from '../datos.js';
+import { gastada } from '../reglas/desgaste.js';
 import { construccionEn, dentro } from '../reglas/estado.js';
 import { eterna } from '../reglas/eterna.js';
 import { ella } from '../reglas/final.js';
@@ -204,8 +205,9 @@ export class Ojos extends Phaser.Scene {
       const { nivel } = c.progreso;
       const mut = estado.mutaciones?.[c.tipo] ?? 0;
       const { luz } = CONSTRUCCIONES[c.tipo];
-      poner(`c${c.id}`, `${c.tipo}-${forma(nivel)}-${nivel >= 7}-${c.recurso ?? ''}-${mut}`, RECETAS_3D[c.tipo], c, {
-        d: { nivel, recurso: c.recurso, mut, propio: true }, torre: c.id, luz: luz && [LUZ_DE[c.tipo] ?? 0xff9a48, luz * 1.35, 1.5, 1.7],
+      const vieja = gastada(estado, c);
+      poner(`c${c.id}`, `${c.tipo}-${forma(nivel)}-${nivel >= 7}-${c.recurso ?? ''}-${mut}${vieja ? '-gastada' : ''}`, RECETAS_3D[c.tipo], c, {
+        gastada: vieja, d: { nivel, recurso: c.recurso, mut, propio: true }, torre: c.id, luz: luz && [LUZ_DE[c.tipo] ?? 0xff9a48, luz * 1.35, 1.5, 1.7],
       });
     }
     const suelto = (que, lugar, luz, id = que, zona) => poner(`${id}-${lugar.x}-${lugar.y}`, zona ? `${que}-${zona}` : que, HALLADO_3D[que], lugar, { luz, quemado: que === 'meteorito', d: { zona }, giro: id === 'meteorito' || id === 'cofre' ? 0 : fijo(lugar.x, lugar.y) * 6 });
@@ -239,7 +241,8 @@ export class Ojos extends Phaser.Scene {
     luces.forEach(({ luz, d }, i) => luz.setVisible(i < LUCES * this.detalle ** 1.5 && d < LUZ_LEJOS));
   }
 
-  crearPieza({ clave, receta, x, y, d, tam = 1, torre, luz, giro = 0, quemado }) {
+  /** `gastada`: la torre queda torcida y sin color. */
+  crearPieza({ clave, receta, x, y, d, tam = 1, torre, luz, giro = 0, quemado, gastada: vieja }) {
     const w = this.mundo;
     const g = this.modelo(clave, receta, d);
     const mallas = [];
@@ -251,6 +254,7 @@ export class Ojos extends Phaser.Scene {
     const gira = g.giro && poner(g.giro, g.alto);
     // El resplandor es una mancha de luz: el del motor obligaba a dibujar todo dos veces.
     if (luz) mallas.push(w.addBillboard(x, base + luz[3], y, 'luz').setOrigin(0.5, 0.5).setUpright(false).setSize(1.7, 1.7).setTint(luz[0]).setAlpha(0.4).setLighting(false).setBlendMode('ADD'));
+    if (vieja) for (const m of mallas) if (!m.decal) { m.setTint(0x8a7a68); m.rotationX = 0.06; m.rotationZ = 0.09; }
     return { clave, tam, mallas, gira, torre, alto: base + g.alto * tam, luz: luz ? w.addLight(x, base + luz[3], y, luz[1], luz[0], luz[2]) : null };
   }
 

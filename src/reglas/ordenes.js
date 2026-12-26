@@ -1,4 +1,5 @@
-import { CONSTRUCCIONES, DEVOLUCION_DEMOLER, DISTANCIA_ENEMIGO, ENCARECE_TORRE, EXPANSION, habilidadesTipo, MAPA, MEJORAS, MEJORAS_DE, REPARAR } from '../datos.js';
+import { CONSTRUCCIONES, DESGASTE, DEVOLUCION_DEMOLER, DISTANCIA_ENEMIGO, ENCARECE_TORRE, EXPANSION, habilidadesTipo, MAPA, MEJORAS, MEJORAS_DE, REPARAR } from '../datos.js';
+import { cuidar, gastada } from './desgaste.js';
 import { bono, subirNodo } from './arbol.js';
 import { alAlcance, PUERTA } from './camino.js';
 import { atributos, cambiarProgreso } from './atributos.js';
@@ -96,8 +97,9 @@ export function costoReparar(estado, c) {
   const { costo, costoReparar: propio } = CONSTRUCCIONES[c.tipo];
   const faltante = 1 - c.vida / atributos(c).vidaMax;
   const total = propio ?? costo;
+  const desgaste = gastada(estado, c) ? DESGASTE.costo : 0; // arreglar una gastada cuesta aparte de lo roto
   return Object.fromEntries(
-    Object.entries(total).map(([r, n]) => [r, Math.ceil(n * REPARAR.fraccionCosto * (1 - bono(estado, 'reparar')) * faltante - 1e-9)]),
+    Object.entries(total).map(([r, n]) => [r, Math.ceil(n * (REPARAR.fraccionCosto * faltante + desgaste) * (1 - bono(estado, 'reparar')) - 1e-9)]),
   );
 }
 
@@ -116,12 +118,14 @@ export function mejorasDe({ tipo, progreso }) {
 export const aceptaMejora = (c, atributo) => mejorasDe(c).includes(atributo);
 
 function reparar(estado, c) {
-  if (c.vida >= atributos(c).vidaMax) return mal('No necesita reparación');
+  const vieja = gastada(estado, c);
+  if (c.vida >= atributos(c).vidaMax && !vieja) return mal('No necesita reparación');
   if (estado.tiempo - c.ultimoGolpe < REPARAR.esperaTrasGolpe) return mal('La están atacando');
   const costo = costoReparar(estado, c);
   if (!alcanza(estado, costo)) return mal('No te alcanzan los recursos');
   pagar(estado, costo);
   c.vida = atributos(c).vidaMax;
+  if (vieja) cuidar(estado, c);
   return bien;
 }
 

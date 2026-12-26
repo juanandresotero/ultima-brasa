@@ -119,6 +119,12 @@ export const EQUIPO_BASE = Object.keys(CONSTRUCCIONES).filter((t) => CONSTRUCCIO
 export const RENDIMIENTO = { cristal: 0.25, hierro: 0.5 };
 
 export const REPARAR = { fraccionCosto: 0.5, esperaTrasGolpe: 3 };
+// Las torres de pelea se gastan (reglas/desgaste.js). Nada pasa hasta encender la primera hoguera; desde ahí cada torre
+// aguanta `sana` segundos desde que se puso o se arregló. Después dispara más lento (`cadencia`), y a los `cae` segundos se cae.
+// costo: parte de lo que salió, que cuesta arreglarla. avisa: segundos antes de caerse en que se vuelve a avisar.
+export const DESGASTE = { sana: 25 * 60, cae: 35 * 60, cadencia: 0.65, costo: 0.3, avisa: 120 };
+// Todo lo que ataca aguanta más golpes: sube la dificultad sin sumar criaturas, que enlentecen la computadora.
+export const RESISTENCIA = 1.15;
 export const DEVOLUCION_DEMOLER = 0.5;
 export const ESCUDO = { espera: 5, recarga: 5 };
 

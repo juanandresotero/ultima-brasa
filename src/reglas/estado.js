@@ -154,6 +154,7 @@ export function agregarConstruccion(estado, tipo, x, y) {
     vida: 0,
     escudo: 0,
     ultimoGolpe: -Infinity,
+    cuidada: estado.tiempo, // desde cuándo corre su desgaste
     recarga: 0,
     extraido: 0,
     recurso: CONSTRUCCIONES[tipo].familia === 'mina' ? yacimientoEn(estado, x, y).tipo : null,

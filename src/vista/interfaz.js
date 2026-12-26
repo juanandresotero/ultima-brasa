@@ -1,4 +1,4 @@
-import { BIOMAS, CATEGORIAS, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, EXPANSION, EXPERIENCIA, HALLAZGOS, habilidadesTipo, HEROE, MASCOTA, MEJORAS, nombreTorre, PIEDRA, PODERES, RITMO } from '../datos.js';
+import { BIOMAS, CATEGORIAS, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, EXPANSION, EXPERIENCIA, HALLAZGOS, habilidadesTipo, HEROE, MASCOTA, MEJORAS, nombreTorre, PIEDRA, PODERES, RITMO, DESGASTE } from '../datos.js';
 import { atributos, habilidadesDe } from '../reglas/atributos.js';
 import { furia } from '../reglas/enemigos.js';
 import { alcanzaCaido, atributosHeroe, comoSeAprende, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, poderesDe, rasgosDe } from '../reglas/heroe.js';
@@ -7,6 +7,7 @@ import { iluminada } from '../reglas/luz.js';
 import { tramoAbierto } from '../reglas/camino.js';
 import { amoDe, faltanChispas, leFalta } from '../reglas/cueva.js';
 import { cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
+import { gastada, gastadas, leQueda } from '../reglas/desgaste.js';
 import { cruzoPortal } from '../reglas/final.js';
 import { TACTIL } from './tactil.js';
 import { misionesDe, objetivo, venganza } from '../reglas/misiones.js';
@@ -28,6 +29,7 @@ const DURA_NOTICIA = 8000;
 const MISION_GRANDE = 9000; // milisegundos que una misión nueva se muestra completa
 const DURA_CHARLA = 18000;
 const ESPERA_AVISO_LUZ = 10000;
+const ESPERA_AVISO_DESGASTE = 15000; // milisegundos entre dos avisos iguales sobre torres gastadas
 const COMO_VUELA = {
   murcielago: 'Vienen muchos, muerden y se apartan. Son los que menos aguantan.',
   avispon: 'Se queda lejos y tira aguijones: movete de costado para esquivarlos.',
@@ -225,9 +227,43 @@ export class Interfaz {
     $('dialogo').hidden = true;
   }
 
+  /** Las torres de pelea se gastan: lo cuenta cuando empieza, cuando se gastan, cuando están por caerse y cuando se caen. */
+  avisarDesgaste(eventos, estado) {
+    const D = DESGASTE;
+    const hay = (tipo) => eventos.some((e) => e.tipo === tipo);
+    const minutos = (s) => Math.round(s / 60);
+    // Varias torres puestas juntas se gastan con segundos de diferencia: con un aviso alcanza.
+    const toca = (que) => {
+      if (performance.now() - (this.avisosDesgaste?.[que] ?? -Infinity) < ESPERA_AVISO_DESGASTE) return false;
+      (this.avisosDesgaste ??= {})[que] = performance.now();
+      return true;
+    };
+    const viejas = gastadas(estado);
+    const n = viejas.length;
+    if (Math.floor(estado.tiempo) !== this.vioDesgaste) { // una vez por segundo: el botón de reparar late si hay algo gastado
+      this.vioDesgaste = Math.floor(estado.tiempo);
+      $('reparar').classList.toggle('gastadas', n > 0);
+      $('reparar').dataset.tip = n ? `Reparar todo (R)|Hay ${n} ${n === 1 ? 'torre gastada' : 'torres gastadas'}: con esto ${n === 1 ? 'queda' : 'quedan'} como ${n === 1 ? 'nueva' : 'nuevas'}.` : 'Reparar todo (R)|Arregla lo dañado, si te alcanzan los recursos.';
+    }
+    if (hay('desgasteEmpieza')) this.noticia('Las torres de pelea ahora se gastan', `Cada una aguanta ${minutos(D.sana)} minutos desde que la ponés o la arreglás. Después dispara más lento, y a los ${minutos(D.cae)} se cae. Te aviso cuando pase: con la R las arreglás a todas juntas, pagando una parte de lo que costaron. Muros, minas y faroles no se gastan.`);
+    if (hay('gastada') && toca('gastada')) {
+      const total = {};
+      for (const c of viejas) for (const [r, cuanto] of Object.entries(costoReparar(estado, c))) total[r] = (total[r] ?? 0) + cuanto;
+      const cuesta = Object.entries(total).filter(([, cuanto]) => cuanto).map(([r, cuanto]) => `${cuanto} de ${r}`).join(' y ');
+      this.noticia(n === 1 ? 'Una torre se gastó' : `${n} torres gastadas`, `${n === 1 ? 'Dispara' : 'Disparan'} más lento, y en ${minutos(D.cae - D.sana)} minutos se ${n === 1 ? 'cae' : 'caen'}. Con la R ${n === 1 ? 'la arreglás' : 'las arreglás a todas'}${cuesta ? `: cuesta ${cuesta}` : ''}.`, { mal: true });
+    }
+    if (hay('porCaer') && toca('porCaer')) {
+      const urgen = viejas.filter((c) => leQueda(estado, c) < D.avisa).length;
+      this.noticia(urgen === 1 ? 'Una torre está por caerse' : `${urgen} torres están por caerse`, `Les quedan menos de ${minutos(D.avisa)} minutos en pie. Arreglalas con la R.`, { mal: true });
+    }
+    const caidas = eventos.filter((e) => e.tipo === 'destruida' && e.gastada);
+    if (caidas.length && toca('caida')) this.noticia(caidas.length === 1 ? 'Se cayó una torre gastada' : `Se cayeron ${caidas.length} torres gastadas`, `${CONSTRUCCIONES[caidas[0].que].nombre}${caidas.length > 1 ? ' y otras' : ''}: nadie la arregló a tiempo.${n ? ' Las que siguen gastadas se arreglan con la R.' : ''}`, { mal: true });
+  }
+
   contar(eventos, estado) {
     if (eventos.some((e) => e.tipo === 'renace')) this.noticia('Segunda brasa', 'El Núcleo cayó y volvió a encenderse. No va a pasar otra vez.', { mal: true });
     if (estado.modo !== 'expansion') return;
+    this.avisarDesgaste(eventos, estado);
     const despiertan = eventos.filter((e) => e.tipo === 'despertar');
     if (despiertan.length) {
       const total = despiertan.reduce((n, e) => n + e.cantidad, 0);
@@ -665,8 +701,10 @@ export class Interfaz {
     medir('p-vida', c.vida, a.vidaMax);
     medir('p-escudo', c.escudo, a.escudoMax);
     medir('p-puntos', Math.floor(p.puntos), paraSubir(p));
-    $('p-reparar').disabled = c.vida >= a.vidaMax;
-    this.html('p-reparar', `Reparar ${c.vida < a.vidaMax ? htmlCosto(estado, costoReparar(estado, c)) : ''}`);
+    const vieja = gastada(estado, c);
+    $('p-reparar').disabled = c.vida >= a.vidaMax && !vieja;
+    const costo = c.vida < a.vidaMax || vieja ? htmlCosto(estado, costoReparar(estado, c)) : '';
+    this.html('p-reparar', vieja ? `Gastada: se cae en ${Math.max(1, Math.ceil(leQueda(estado, c) / 60))} min. Arreglar ${costo}` : `Reparar ${costo}`);
   }
 
   htmlPanel(estado, c, a, p) {

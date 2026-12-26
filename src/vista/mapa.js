@@ -1,5 +1,6 @@
-import { CONSTRUCCIONES, ENEMIGOS, HEROE, MAPA, PODERES } from '../datos.js';
+import { CONSTRUCCIONES, ENEMIGOS, HEROE, MAPA, PODERES, DESGASTE } from '../datos.js';
 import { atributos } from '../reglas/atributos.js';
+import { gastada, leQueda } from '../reglas/desgaste.js';
 import { construccionEn } from '../reglas/estado.js';
 import { radioLuz } from '../reglas/luz.js';
 import { barra, COLOR, figura, hacia, medio, poligono, T } from './base.js';
@@ -51,6 +52,7 @@ export function dibujar(capas, estado, v) {
   for (const c of visibles) {
     modelos.construccion(estado, c, v.efectos.apuntado.get(c.id) ?? -Math.PI / 2, v.efectos.tiros.get(c.id));
     animarConstruccion(obras, c, v);
+    if (gastada(estado, c)) dibujarGastada(destellos, frente, c, leQueda(estado, c), reloj);
   }
   modelos.terminar();
   if (!v.lejos) { dibujarVida(obras, frente, v.vida, ver); dibujarAire(obras, estado, v.vista, reloj); }
@@ -677,6 +679,16 @@ function dibujarSeleccion(g, estado, c) {
   if (alcance) circuloAlcance(g, c.x, c.y, alcance);
   if (aura) circuloAlcance(g, c.x, c.y, aura.radio, 0.1);
   else if (luz && estado.modo === 'expansion') circuloAlcance(g, c.x, c.y, radioLuz(estado, c.tipo), 0.04);
+}
+
+/** Una torre gastada: oscurecida, rajada y con una marca que late; en rojo y más rápido cuando está por caerse. */
+function dibujarGastada(luz, g, c, queda, reloj) {
+  const [x, y] = [medio(c.x), medio(c.y)];
+  g.fillStyle(0x140c06, 0.45).fillCircle(x, y - 3, 15);
+  g.lineStyle(1.5, 0x0a0604, 0.9).lineBetween(x - 9, y - 14, x - 3, y - 5).lineBetween(x - 3, y - 5, x - 7, y + 4).lineBetween(x + 8, y - 10, x + 3, y - 1).lineBetween(x + 3, y - 1, x + 7, y + 7);
+  const urge = queda < DESGASTE.avisa;
+  g.fillStyle(urge ? COLOR.mal : 0xffb445, 0.55 + Math.sin(reloj * (urge ? 9 : 3.5)) * 0.45).fillTriangle(x - 7, y - 18, x + 7, y - 18, x, y - 31);
+  g.fillStyle(0x1a120a).fillRect(x - 1, y - 27, 2, 5).fillRect(x - 1, y - 21, 2, 2);
 }
 
 // Se dibuja por encima de la oscuridad: un meteorito lejano se ve brillar y tienta a ir a buscarlo.
