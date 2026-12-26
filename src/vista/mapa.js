@@ -4,7 +4,7 @@ import { gastada, leQueda } from '../reglas/desgaste.js';
 import { construccionEn } from '../reglas/estado.js';
 import { radioLuz } from '../reglas/luz.js';
 import { barra, COLOR, figura, hacia, medio, poligono, T } from './base.js';
-import { CRIATURAS, CUADROS } from './criaturas.js';
+import { CRIATURAS, CUADROS, GUERRERO } from './criaturas.js';
 import { dibujarCaidos } from './botin.js';
 import { alDescubierto } from '../reglas/eterna.js';
 import { dibujarBoca, dibujarCueva, dibujarPuerta, dibujarSalida, efectoAliento, enElAire, marcarLugares } from './cueva.js';
@@ -67,7 +67,9 @@ export function dibujar(capas, estado, v) {
   }
   dibujarCaidos(frente, estado, v);
   criaturas.empezar();
-  v.efectos.censar(estado.enemigos);
+  const guerreros = estado.soldados ?? [];
+  v.efectos.censar(guerreros.length ? [...estado.enemigos, ...guerreros] : estado.enemigos);
+  for (const s of guerreros) if (ver(s.x, s.y)) dibujarGuerrero(criaturas, frente, estado, s, v);
   v.multitud = estado.enemigos.length > MULTITUD && estado.enemigos.filter((e) => ver(e.x, e.y)).length > MULTITUD;
   for (const e of estado.enemigos) if (ver(e.x, e.y)) dibujarEnemigo(criaturas, frente, estado, e, v);
   for (const e of v.efectos.lista) if (e.clase === 'muerte' && ver(e.datos.x, e.datos.y)) dibujarCaida(criaturas, frente, e);
@@ -126,6 +128,31 @@ const TAM_ENEMIGO = 1.1;
 const MULTITUD = 60; // con más que estos a la vista, lo chiquito se dibuja más simple
 const ENEMIGO_GRANDE = new Set(['jefe', 'ella', 'raiz', 'eterna']);
 const SEGUNDOS_GOLPE = 1; // cada cuánto pega un enemigo: al pegar, se abalanza
+const TAJO = 0.28; // segundos que dura, a la vista, el golpe de un guerrero
+const POSES_TAJO = 3; // en cuántos dibujos se reparte
+
+/** Un guerrero del cuartel: camina con su paso, mira al que enfrenta, baja la espada al pegar y muestra su vida si está herido. */
+function dibujarGuerrero(criaturas, frente, estado, s, { mezcla, efectos }) {
+  const [cx, cy] = [s.antesX + (s.x - s.antesX) * mezcla, s.antesY + (s.y - s.antesY) * mezcla];
+  const yo = efectos.cuerpo(s, cx, cy);
+  const avance = Math.hypot(cx - yo.x, cy - yo.y);
+  if (avance < 2) yo.paso = (yo.paso + (avance / GUERRERO.zancada) * CUADROS) % CUADROS;
+  yo.quieto = avance > 0.0004 ? 0 : yo.quieto + 1;
+  const camina = yo.quieto < 5;
+  if (s.vida < yo.vida - s.vidaMax * 0.012) yo.golpe = 0;
+  const lado = estado.tiempo - (s.pegoEn ?? -9) < 1.5 ? s.lado ?? 1 : efectos.mirarA(s.id, camina ? cx - yo.x : 0, s.lado ?? 1);
+  Object.assign(yo, { x: cx, y: cy, vida: s.vida });
+  const f = camina ? Math.floor(yo.paso) : 0;
+  const tajo = Math.max(0, 1 - (estado.tiempo - (s.pegoEn ?? -9)) / TAJO);
+  const pose = Math.ceil(tajo * POSES_TAJO);
+  const nace = Math.min(1, yo.nace / 0.4);
+  const [x, y] = [medio(cx) + lado * tajo * 5, medio(cy)];
+  criaturas.criatura(`g-${f}-${pose}`, (c) => GUERRERO.pintar(c, f, pose / POSES_TAJO), x, y, lado, GUERRERO.tam, { sx: 1, sy: 0.3 + 0.7 * nace, alfa: nace, blanco: yo.golpe < 0.07, tinte: null, vuelco: 0 });
+  if (s.vida < s.vidaMax) {
+    frente.fillStyle(0x0b0d0e, 0.75).fillRect(x - 10, y - 30, 20, 4);
+    frente.fillStyle(COLOR.vida, 1).fillRect(x - 9, y - 29, 18 * Math.max(0, s.vida / s.vidaMax), 2);
+  }
+}
 
 function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos, multitud }) {
   if (ENEMIGOS[e.tipo].amo) return dibujarAmo(criaturas, frente, estado, e, { mezcla, reloj, efectos });
@@ -566,6 +593,16 @@ const EFECTOS = {
   tandaPiedra: anillo(COLOR.mal, 11),
   comboHielo(g, d, t, luz) { esquirlas(g, medio(d.x), medio(d.y), t, 0xd8f6ff, 9, 46, d.x); anillo(0x9fe8ff, 1.8)(g, d, t, luz); },
   comboArde: anillo(0xff7a1a, 1.6),
+  // Una pareja de torres hizo lo suyo: un destello celeste, del color con que se las muestra juntas.
+  pareja(g, d, t, luz) { esquirlas(g, medio(d.x), medio(d.y), t, 0xbff6f5, 6, 30, d.x); anillo(0x6fe3e1, 1.1)(g, d, t, luz); },
+  tajoGuerrero(g, d, t) {
+    const angulo = Math.atan2(d.ay - d.y, d.ax - d.x);
+    g.lineStyle(3.5 * (1 - t) + 1, 0xfff1cf, 1 - t).beginPath();
+    g.arc(medio(d.x), medio(d.y), 17, angulo - 1 + t * 0.5, angulo + 1);
+    g.strokePath();
+  },
+  guerreroCae: anillo(COLOR.brasa, 0.9),
+  recluta: anillo(COLOR.brasa, 1.1),
   mareaAviso: anillo(COLOR.mal, 9),
   mareaSale: anillo(COLOR.mal, 14),
   oleadaVencida: anillo(COLOR.brasa, 14),

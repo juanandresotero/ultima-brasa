@@ -26,6 +26,19 @@ const REPARTO_COHETES = 2.2;
 const RADIO_ZARZA = 3;
 const PISA_MINA = 0.6;
 const DURA_MINA = 90;
+const DESCANSA_ATURDIDO = 2; // segundos sin que una pareja lo vuelva a dejar quieto
+const AVISA_PAREJA = 0.7; // segundos entre un aviso y otro de la misma pareja sobre el mismo enemigo
+
+// Las parejas que siguen la regla común: quién prepara al enemigo y quién gana algo al pegarle preparado.
+const PAREJAS = Object.values(COMBINACIONES).filter((c) => c.ventana);
+const PREPARA = Object.fromEntries(PAREJAS.map((c) => [c.torres[0], c]));
+const REMATA = Object.fromEntries(PAREJAS.map((c) => [c.torres[1], c]));
+
+/** Deja al enemigo listo para la pareja de esa torre, si tiene una que remate. */
+export function preparar(estado, e, tipo) {
+  const pareja = PREPARA[tipo];
+  if (pareja) (e.preparado ??= {})[pareja.id] = estado.tiempo + pareja.ventana;
+}
 
 export function daniarConstruccion(estado, c, cantidad, eventos, { atacante, explosion } = {}) {
   if (c.vida <= 0) return;
@@ -82,17 +95,22 @@ export function daniarEnemigo(estado, e, cantidad, eventos, { fuente, ignoraBlin
   }
 }
 
+/** Los atributos de una torre en este momento: con lo que le suman las que tiene cerca, y más lenta si está gastada. */
+export function enPelea(estado, c, refuerzos = auras(estado).refuerzos) {
+  const propios = atributos(c);
+  const b = refuerzos.get(c.id);
+  return { ...propios, danio: propios.danio * (1 + (b?.danio ?? 0)), cadencia: propios.cadencia * (1 + (b?.cadencia ?? 0)) * (gastada(estado, c) ? DESGASTE.cadencia : 1) };
+}
+
 /** Dispara todo lo que tenga cadencia: torres y también alguna mina armada. */
 export function pasoTorres(estado, dt, eventos) {
   const { refuerzos } = auras(estado);
   for (const c of estado.construcciones) {
     const tipo = CONSTRUCCIONES[c.tipo];
-    if (!tipo.cadencia) continue;
+    if (!tipo.cadencia || tipo.guardia) continue; // el cuartel no dispara: pelean sus guerreros (soldados.js)
     c.recarga -= dt;
     if (c.recarga > 1e-9) continue;
-    const propios = atributos(c);
-    const b = refuerzos.get(c.id);
-    const a = { ...propios, danio: propios.danio * (1 + (b?.danio ?? 0)), cadencia: propios.cadencia * (1 + (b?.cadencia ?? 0)) * (gastada(estado, c) ? DESGASTE.cadencia : 1) };
+    const a = enPelea(estado, c, refuerzos);
     if (tipo.reserva) {
       sembrar(estado, c, a, eventos);
       continue;
@@ -168,8 +186,10 @@ function romperHielo(estado, c, a, x, eventos) {
 /** Cuánto más fuerte que recién hecha pega una torre: lo que suma por nivel y mejoras. */
 const fuerzaDe = (c) => atributos(c).danio / CONSTRUCCIONES[c.tipo].danio;
 
-/** Un golpe de torre con todo lo que trae: frío, marca, veneno, aturdir, empujar, chupar vida. */
-function alcanzar(estado, c, a, x, danio, eventos) {
+/** Un golpe de torre con todo lo que trae: frío, marca, veneno, aturdir, empujar, chupar vida, y lo que gana si su pareja lo preparó. */
+export function alcanzar(estado, c, a, x, danio, eventos) {
+  const pareja = REMATA[c.tipo];
+  const listo = pareja && x.vida > 0 && x.preparado?.[pareja.id] > estado.tiempo ? pareja : null;
   if (a.freno) {
     const vigente = x.frenadoHasta > estado.tiempo;
     x.frenado = Math.min(FRENO_MAX, Math.max(vigente ? x.frenado : 0, a.freno));
@@ -184,13 +204,16 @@ function alcanzar(estado, c, a, x, danio, eventos) {
     aturdir(estado, x, a.aturde);
     if (a.sordera) x.sordoHasta = estado.tiempo + a.sordera;
   }
-  const opciones = { fuente: c, ignoraBlindaje: a.rompe, remata: a.remata, botin: a.botin, gemas: a.gemas, contraJefes: a.contraJefes };
+  const opciones = { fuente: c, ignoraBlindaje: a.rompe || listo?.rompe, remata: a.remata + (listo?.remata ?? 0), botin: a.botin, gemas: a.gemas, contraJefes: a.contraJefes };
   if (c.tipo === 'flechas' && x.aturdidoHasta > estado.tiempo) danio *= 1 + COMBINACIONES.blancoFacil.suma;
+  if (listo) danio *= 1 + (listo.suma ?? 0);
   const critico = a.critico && azar(estado) < a.critico;
   const antes = x.vida;
   daniarEnemigo(estado, x, danio * (critico ? 3 : 1), eventos, opciones);
   if (a.metralla) daniarEnemigo(estado, x, danio * a.metralla, eventos, opciones);
-  if (a.drena) alimentar(estado, c, (antes - Math.max(0, x.vida)) * a.drena);
+  if (a.drena) alimentar(estado, c, (antes - Math.max(0, x.vida)) * a.drena * (1 + (listo?.drena ?? 0)));
+  if (listo) rematar(estado, c, x, listo, eventos);
+  preparar(estado, x, c.tipo);
   if (a.veneno) envenenar(estado, x, a, c);
   if (a.revienta && antes > 0 && x.vida <= 0) {
     for (const o of estado.enemigos) if (o !== x && cerca(o, x, RADIO_REVIENTA)) daniarEnemigo(estado, o, a.danio * a.revienta, eventos, { fuente: c });
@@ -201,6 +224,15 @@ function alcanzar(estado, c, a, x, danio, eventos) {
   if (a.marca) marcar(estado, x, a.marca, a.marcaDura || 2);
   if (a.empuje) desplazar(estado, x, c, a.empuje);
   if (a.atrae) desplazar(estado, x, c, -Math.min(a.atrae, distancia(x, c) - 1));
+}
+
+/** Lo que le pasa, además del golpe, al que la pareja había preparado. */
+function rematar(estado, c, x, pareja, eventos) {
+  if (pareja.arde && x.vida > 0) x.arde = { danio: pareja.arde.danio * fuerzaDe(c), hasta: estado.tiempo + pareja.arde.dura, fuente: c };
+  if (pareja.aturde && estado.tiempo > (x.aturdidoHasta ?? 0) + DESCANSA_ATURDIDO) aturdir(estado, x, pareja.aturde);
+  if (estado.tiempo < (x.avisoPareja ?? 0)) return;
+  x.avisoPareja = estado.tiempo + AVISA_PAREJA;
+  eventos.push({ tipo: 'pareja', que: pareja.id, x: x.x, y: x.y });
 }
 
 /** Marcado: todos le hacen más daño. Queda la marca más fuerte y la que más dura. */
@@ -357,6 +389,7 @@ export function pasoSuelo(estado, dt, eventos) {
         e.frenado = Math.min(FRENO_MAX, Math.max(e.frenadoHasta > estado.tiempo ? e.frenado : 0, s.freno));
         e.frenadoHasta = Math.max(e.frenadoHasta, estado.tiempo + 0.3);
         if (s.marca) marcar(estado, e, s.marca, 0.3);
+        preparar(estado, e, c.tipo);
         daniarEnemigo(estado, e, s.danio * dt, eventos, { fuente: c });
       }
     } else if (estado.enemigos.some((e) => e.vida > 0 && !ENEMIGOS[e.tipo].vuela && cerca(e, s, PISA_MINA))) {

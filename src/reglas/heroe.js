@@ -2,7 +2,7 @@ import { ARMAS, AUTOMATICO as A, CIELO, CONSTRUCCIONES, CUEVA, ENEMIGOS, EVOLUCI
 import { azar, entero } from './azar.js';
 import { daniarEnemigo } from './combate.js';
 import { alAlcance, PUERTA } from './camino.js';
-import { bloqueada, construccionEn, dentro, distancia } from './estado.js';
+import { bloqueada, cierra, construccionEn, dentro, distancia } from './estado.js';
 import { iluminar } from './luz.js';
 import { golpearPiedra } from './misiones.js';
 import { multitud } from './oleadas.js';
@@ -168,15 +168,26 @@ function caminar(estado, h, avance) {
   if (!h.primera) h.mirando = Math.atan2(h.dy, h.dx); // con sus ojos, camina para un lado y mira para otro
   const paso = (avance / largo) * (h.primera ? H.primera.velocidad * (h.cubre ? H.primera.cubierto : 1) : 1);
   // Volando pasa por encima de todo, menos de una puerta de sombra: tampoco la rodea.
-  const libre = h.volando ? (x, y) => dentro(estado, Math.round(x), Math.round(y)) && alAlcance(estado, x, y) && estado.terreno[Math.round(y) * estado.lado + Math.round(x)] !== PUERTA : h.primera ? (x, y) => cabe(estado, h, x, y) : (x, y) => !bloqueada(estado, Math.round(x), Math.round(y));
+  const libre = h.volando ? (x, y) => dentro(estado, Math.round(x), Math.round(y)) && alAlcance(estado, x, y) && estado.terreno[Math.round(y) * estado.lado + Math.round(x)] !== PUERTA : h.primera ? (x, y) => cabe(estado, h, x, y) : (x, y) => !bloqueada(estado, Math.round(x), Math.round(y)) && !tapiado(estado, h, x, y);
   const [nx, ny] = [h.x + h.dx * paso, h.y + h.dy * paso];
   // Si choca de frente con un monte, resbala por el costado.
   if (libre(nx, ny)) [h.x, h.y] = [nx, ny];
   else if (libre(nx, h.y)) h.x = nx;
   else if (libre(h.x, ny)) h.y = ny;
+  if (!h.volando && !h.primera && tapiado(estado, h, nx, ny)) h.topoMuro = estado.tiempo; // para avisarle que hacen falta puertas
 }
 
-/** Con sus ojos no atraviesa lo construido, pero puede saltar muros y siempre salir de donde está. */
+const ESQUINAS = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+/** Visto de arriba pasa entre las torres, pero no a través de una muralla: para eso están las puertas. De una en la que quedó metido, siempre puede salir. */
+function tapiado(estado, h, x, y) {
+  const r = H.cuerpo;
+  return ESQUINAS.some(([dx, dy]) => {
+    const c = construccionEn(estado, Math.round(x + dx * r), Math.round(y + dy * r));
+    return cierra(c) && c !== construccionEn(estado, Math.round(h.x + dx * r), Math.round(h.y + dy * r));
+  });
+}
+
+/** Con sus ojos no atraviesa lo construido, salvo las puertas, pero puede saltar muros y siempre salir de donde está. */
 function cabe(estado, h, x, y) {
   const r = H.primera.cuerpo;
   const aca = construccionEn(estado, Math.round(h.x), Math.round(h.y));
@@ -184,7 +195,7 @@ function cabe(estado, h, x, y) {
     const [cx, cy] = [Math.round(x + dx), Math.round(y + dy)];
     if (bloqueada(estado, cx, cy)) return Math.round(h.x + dx) === cx && Math.round(h.y + dy) === cy;
     const c = construccionEn(estado, cx, cy);
-    if (!c || c === aca) return true;
+    if (!c || c === aca || CONSTRUCCIONES[c.tipo].paso) return true;
     return CONSTRUCCIONES[c.tipo].familia === 'muro' && (h.saltaHasta > estado.tiempo || Boolean(aca));
   });
 }

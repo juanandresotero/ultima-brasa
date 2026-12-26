@@ -58,6 +58,18 @@ export const MONSTRUOS_3D = {
     piezas: [-1, 1].map((l) => [[0.05, 1.26, l * 0.46], (m) => { m.rollo([0, 0, 0], [0.12, -0.38, l * 0.12], 0.13, 0.1, T.noche); m.rollo([0.12, -0.36, l * 0.12], [0.4, -0.52, l * 0.08], 0.095, 0.075, tono(T.noche, 0.85)); m.bola(0.44, -0.54, l * 0.08, 0.1, tono(T.noche, 0.7), 9); for (const k of [-0.07, -0.02, 0.03, 0.08]) curva(m, [[0.48, -0.55, l * 0.08 + k], [0.6, -0.6, l * 0.08 + k * 1.5], [0.64, -0.72, l * 0.08 + k * 1.6]], 0.026, T.crema); }, vaiven(0.22, l > 0 ? 0 : PI)]) },
 };
 
+// El guerrero del cuartel: no es un monstruo, pero camina y pelea con las mismas piezas. Acero, y la sobrevesta, el penacho y el escudo del color de la brasa.
+MONSTRUOS_3D.soldado = { sombra: 0.8, ojos: [0.13, 1.01, 0.05, 0.02, 0x20120a], anda: (f) => [abs(cos(f)) * 0.03, 0, -0.04],
+  cuerpo(m) {
+    m.tronco(0, 0.42, 0, 0.16, 0.19, 0.42, T.naranja, 8); m.bola(0, 0.84, 0, 0.2, T.acero, 8, 0.45); m.tronco(0, 0.4, 0, 0.18, 0.17, 0.1, T.carbon, 8);
+    m.bola(0.02, 1.0, 0, 0.125, T.piel, 8); m.tronco(0, 1.04, 0, 0.145, 0.09, 0.13, T.acero, 8); m.viga([0, 1.17, 0], [-0.17, 1.32, 0], 0.07, T.naranja, 0.01);
+  },
+  piezas: [
+    [[0.04, 0.8, 0.21], (m) => { m.rollo([0, 0, 0], [0.17, -0.2, 0.02], 0.05, 0.045, T.acero); m.rollo([0.2, -0.2, 0.07], [0.2, -0.2, 0.11], 0.21, 0.21, T.naranja, T.naranja, 10); m.bola(0.2, -0.2, 0.12, 0.055, T.crema, 6); }, vaiven(0.12, 0, 0.1)],
+    [[0.04, 0.8, -0.21], (m) => { m.rollo([0, 0, 0], [0.15, -0.18, 0], 0.05, 0.045, T.acero); m.viga([0.15, -0.18, 0], [0.56, 0.16, 0], 0.04, T.crema, 0.008); m.caja(0.15, -0.21, 0, 0.035, 0.035, 0.13, T.marron); }, vaiven(0.6, PI, -0.25)],
+    ...[-1, 1].map((l) => [[0, 0.42, l * 0.08], pierna(0.42, 0.06, T.carbon), vaiven(0.55, l > 0 ? 0 : PI)]),
+  ] };
+
 // Lo que no camina: la raíz y la Oscuridad Eterna.
 MONSTRUOS_3D.raiz = { sombra: 2.6, alto: 2.2, barra: 1.1, ojos: [0.36, 0.62, 0.12, 0.06, 0xff4a8a], anda: () => [0, 0, 0], late: 0.05,
   cuerpo(m) { m.bola(0, 0.5, 0, 0.42, T.vino, 14, 1.05); for (let i = 0; i < 7; i++) { const a = i * 0.9; const [x, z] = [cos(a), sin(a)]; curva(m, [[x * 0.3, 0, z * 0.3], [x * 0.75, 0.55, z * 0.75], [x * 0.95, 1.15 + (i % 3) * 0.3, z * 0.8], [x * 0.6, 1.7 + (i % 3) * 0.3, z * 0.45]], 0.13, T.noche); curva(m, [[x * 0.35, 0.05, z * 0.35], [x * 0.9, 0.12, z * 0.9], [x * 1.4, 0.02, z * 1.3]], 0.11, T.noche); } },

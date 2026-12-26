@@ -1,4 +1,4 @@
-import { BIOMAS, CATEGORIAS, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, EXPANSION, EXPERIENCIA, HALLAZGOS, habilidadesTipo, HEROE, MASCOTA, MEJORAS, nombreTorre, PIEDRA, PODERES, RITMO, DESGASTE } from '../datos.js';
+import { BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, EXPANSION, EXPERIENCIA, HALLAZGOS, habilidadesTipo, HEROE, MASCOTA, MEJORAS, nombreTorre, PIEDRA, PODERES, RITMO, DESGASTE } from '../datos.js';
 import { atributos, habilidadesDe } from '../reglas/atributos.js';
 import { furia } from '../reglas/enemigos.js';
 import { alcanzaCaido, atributosHeroe, comoSeAprende, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, poderesDe, rasgosDe } from '../reglas/heroe.js';
@@ -196,7 +196,8 @@ export class Interfaz {
     this.callar();
     this.nuevas = {};
     this.vistosEnElCielo.clear();
-    Object.assign(this, { explicoEmboscada: false, explicoBotin: false, misionVista: null });
+    Object.assign(this, { explicoEmboscada: false, explicoBotin: false, explicoPuertas: false, misionVista: null });
+    this.parejasVistas = new Set();
     document.body.classList.remove('venganza');
   }
 
@@ -351,6 +352,11 @@ export class Interfaz {
       else if (e.tipo === 'oleadaVencida') { this.noticia('Resististe la venganza', `Te dio: ${e.texto}.`); this.hablar('El héroe', 'Se fueron… Aguantamos todo lo que tenía. Ya nada sostiene a la oscuridad: encendamos las hogueras que faltan.'); }
       else if (e.tipo === 'piedraAviso') this.noticia('La piedra tiembla', 'Los que estaban cerca vienen a defenderla.', { mal: true });
       else if (e.tipo === 'piedraRota') this.noticia('Rompiste la piedra oscura', `Te dio: ${e.texto}.`);
+      else if (['pareja', 'comboHielo', 'comboArde'].includes(e.tipo)) {
+        // La primera vez que una pareja hace lo suyo, se cuenta: así se entiende por qué conviene llevarlas juntas.
+        const pareja = COMBINACIONES[{ comboHielo: 'estallido', comboArde: 'arde' }[e.tipo] ?? e.que];
+        if (!this.parejasVistas.has(pareja.id)) { this.parejasVistas.add(pareja.id); this.noticia(`Pareja: ${pareja.nombre}`, pareja.torres.map((t) => CONSTRUCCIONES[t].nombre).join(' + ')); }
+      }
       else if (e.tipo === 'emboscada' && !this.explicoEmboscada) {
         this.explicoEmboscada = true;
         this.noticia('La oscuridad te encontró', 'Mientras estés lejos de tu luz van a seguir saliendo a buscarte.', { mal: true });
@@ -468,6 +474,10 @@ export class Interfaz {
     const { estado, velocidad } = this.partida;
     const expansion = estado.modo === 'expansion';
     document.body.classList.toggle('noche', estado.fase === 'noche' || (expansion && estado.enemigos.some((e) => (estado.huella ? e.sigue : !e.dormida))));
+    if (!this.explicoPuertas && estado.tiempo - (estado.heroe?.topoMuro ?? -9) < 1) { // chocó con una muralla: se le cuenta de las puertas, una vez
+      this.explicoPuertas = true;
+      this.noticia('El héroe no atraviesa las murallas', 'Poné una Puerta: está junto a los muros, y también va encima de uno que ya hiciste. Pasan el héroe y tus guerreros; los monstruos, no.');
+    }
     this.barra(estado);
     this.menu(estado);
     this.panel(estado);
@@ -747,7 +757,8 @@ export class Interfaz {
       `<div class="fila"><span>${rotulo}</span><div class="medidor"><i id="${id}" class="${clase}"></i></div><span id="${id}-num"></span></div>`;
     const datos = [
       a.danio && [a.danio.toFixed(1), 'daño'],
-      a.cadencia && [a.cadencia.toFixed(1), 'tiros por s'],
+      a.cadencia && [a.cadencia.toFixed(1), a.guardia ? 'golpes por s' : 'tiros por s'],
+      a.guardia && [Math.round(a.guardia), 'guerreros'],
       a.alcance && [+a.alcance.toFixed(1), 'alcance'],
       a.produccion && [Math.round(a.produccion * 60), 'por minuto'],
       a.defensa && [a.defensa, 'defensa'],

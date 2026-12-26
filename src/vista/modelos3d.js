@@ -55,10 +55,27 @@ export const RECETAS_3D = {
   mina: mina(), minaProfunda: mina((m) => m.aro(0, 0.12, 0, 0.5, 0.08, ORO)), minaFortin: { ...mina((m) => enRonda(4, 0.46, (x, z) => m.caja(x, 0, z, 0.24, 0.42, 0.24, GRIS), Math.PI / 4)), alto: 1.2, giro: (m) => arco(m, 0.26, CREMA) },
   deposito: { cuerpo(m) { m.tronco(0, 0, 0, 0.42, 0.42, 0.95, MARRON, 10); for (const y of [0.2, 0.68]) m.aro(0, y, 0, 0.41, 0.06, ORO, 10); m.tronco(0, 0.95, 0, 0.55, 0.05, 0.42, OXIDO, 10); } },
   muro: muro('#8b9196'),
+  // La puerta: cuatro pilares y un dintel más alto que el muro, con el paso libre por los cuatro lados y la brasa colgada.
+  puerta: { cuerpo(m, d) {
+    const esquinas = [[-0.39, -0.39], [0.39, -0.39], [-0.39, 0.39], [0.39, 0.39]];
+    for (const [x, z] of esquinas) { m.caja(x, 0, z, 0.24, 1.5, 0.24, tono('#8b9196', 0.92)); m.caja(x, 0, z, 0.3, 0.16, 0.3, tono('#8b9196', 0.7)); }
+    m.caja(0, 1.5, 0, 1.06, 0.16, 1.06, d.nivel >= 7 ? ORO : '#8b9196');
+    for (const [x, z] of esquinas) m.caja(x * 0.92, 1.66, z * 0.92, 0.27, 0.18, 0.27, tono('#8b9196', 1.05));
+    m.viga([0, 1.5, 0], [0, 1.3, 0], 0.025, CARBON);
+  }, brillo(m) { m.cristal(0, 1.06, 0, 0.08, 0.24, LLAMA); } },
   muroPuas: muro('#8f7a58', (m) => enRonda(8, 0.42, (x, z) => m.tronco(x, 0.98, z, 0.06, 0, 0.32, CREMA, 4))),
   muroHierro: muro('#75838e', (m) => { for (const [x, z] of [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]]) for (const y of [0.3, 0.74]) m.bola(x, y, z, 0.05, CARBON, 5); }),
 
   flechas: { alto: 1.75, cuerpo(m, d) { const e = forma(d.nivel); m.tronco(0, 0, 0, 0.44, 0.4, 0.16, banda(d.nivel)); m.tronco(0, 0.16, 0, 0.31, 0.25, 1.15, VERDE); m.tronco(0, 1.31, 0, 0.3, 0.44, 0.16, tono(VERDE, 0.8)); enRonda(6, 0.37, (x, z) => m.caja(x, 1.47, z, 0.14, 0.15, 0.14, VERDE)); if (e === 3) enRonda(4, 0.44, (x, z) => m.viga([x, 1.35, z], [x * 1.4, 1.95, z * 1.4], 0.08, ORO, 0.01), 0.8); }, giro: (m, d) => arco(m, 0.4, d.nivel >= 9 ? ORO : MARRON) },
+  // El cuartel: un galpón de troncos con su portón, dos escudos y el estandarte de la brasa.
+  cuartel: { alto: 1, cuerpo(m, d) {
+    const e = forma(d.nivel);
+    m.caja(0, 0, 0, 0.86, 0.64, 0.86, MARRON); for (const x of [-0.43, 0.43]) for (const z of [-0.43, 0.43]) m.viga([x, 0, z], [x, 0.7, z], 0.11, tono(MARRON, 0.65));
+    m.tronco(0, 0.64, 0, 0.7, e >= 2 ? 0.5 : 0.04, e >= 2 ? 0.2 : 0.46, e === 3 ? ORO : e === 2 ? GRIS : tono(MARRON, 0.55), 4);
+    if (e >= 2) enRonda(4, 0.42, (x, z) => m.caja(x, 0.84, z, 0.2, 0.16, 0.2, e === 3 ? ORO : GRIS), Math.PI / 4);
+    for (const l of [-1, 1]) { m.caja(l * 0.44, 0, 0, 0.03, 0.44, 0.28, '#14100c'); for (const k of [-1, 1]) m.rollo([l * 0.44, 0.44, k * 0.27], [l * 0.47, 0.44, k * 0.27], 0.1, 0.1, NARANJA, CREMA, 9); }
+    m.viga([-0.3, 0.64, -0.3], [-0.3, 1.8, -0.3], 0.035, CREMA); m.caja(-0.13, 1.44, -0.3, 0.32, 0.3, 0.025, e === 3 ? ORO : NARANJA);
+  } },
   canon: { alto: 0.72, cuerpo(m, d) { m.tronco(0, 0, 0, 0.47, 0.42, 0.3, CARBON, 10); m.tronco(0, 0.3, 0, 0.36, 0.3, 0.16, d.nivel >= 7 ? ORO : tono(ROJO, 0.7), 10); }, giro(m, d) { const e = forma(d.nivel); m.bola(0, 0, 0, 0.27, ROJO, 8); for (const z of e === 3 ? [-0.14, 0.14] : [0]) { m.viga([0, 0, z], [0.62, 0.05, z], e === 3 ? 0.2 : 0.28, ROJO); m.viga([0.58, 0.05, z], [0.7, 0.06, z], e === 3 ? 0.26 : 0.36, banda(d.nivel)); } } },
   hielo: { alto: 1.4, cuerpo(m, d) { m.tronco(0, 0, 0, 0.46, 0.38, 0.14, d.nivel >= 7 ? ORO : tono(CELESTE, 0.6), 6); }, brillo(m, d) { const e = forma(d.nivel); m.cristal(0, 0.1, 0, 0.23, 1.25 + e * 0.2, CELESTE); enRonda(2 + e, 0.26, (x, z) => m.cristal(x, 0.1, z, 0.13, 0.6 + e * 0.1, CELESTE, x * 0.6, z * 0.6)); } },
   brasero: { alto: 1, cuerpo(m, d) { m.tronco(0, 0, 0, 0.42, 0.36, 0.14, CARBON); m.tronco(0, 0.14, 0, 0.14, 0.14, 0.32, CARBON, 6); m.tronco(0, 0.46, 0, 0.2, 0.45, 0.34, NARANJA); if (d.nivel >= 6) enRonda(4, 0.42, (x, z) => m.viga([x, 0.7, z], [x * 1.35, 1.15, z * 1.35], 0.1, d.nivel >= 9 ? ORO : CREMA, 0.01)); }, brillo: (m) => llama(m, 0, 0.74, 0, 0.24, 0.8) },

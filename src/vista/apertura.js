@@ -1,17 +1,17 @@
 // La apertura: lo primero que se ve al entrar, antes del menú. Una brasa sola en lo negro.
-// El primer toque la enciende: aparece el mundo y entran la música y el ambiente (los navegadores no dejan sonar antes de un toque).
-// El segundo toque lleva al menú. Si el navegador deja sonar sin tocar (el juego instalado), se enciende sola.
+// Espera, callada, a que la toquen: nunca se enciende sola. El primer toque la enciende: aparece el mundo y entran la música y el ambiente.
+// El segundo toque lleva al menú. Si el juego está instalado, con ese primer toque pasa además a pantalla completa (sin un toque el navegador no deja).
 import { EscenaApertura } from './apertura-escena.js';
-import { despertarMusica, musicaActiva } from './musica.js';
+import { despertarMusica } from './musica.js';
 import { tenderCama } from './paisaje.js';
-import { audio, sonar, sonidoActivo } from './sonido.js';
+import { sonar, sonidoActivo } from './sonido.js';
 
-const SOLA = 1.4; // segundos que espera antes de encenderse sola
 const MINIMO = 0.7; // segundos encendida antes de poder pasar al menú: un doble clic no la saltea
 const SALIDA = 1000; // milisegundos que tarda en irse
 const AMBIENTE = { fuego: 0.6, bosque: 0.45 }; // qué se oye de fondo, y cuán fuerte
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 const ahora = () => performance.now() / 1000;
+const instalado = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches;
 
 export class Apertura {
   fase = 'sin abrir'; // sin abrir -> espera -> encendida -> saliendo -> cerrada
@@ -40,13 +40,11 @@ export class Apertura {
     addEventListener('resize', this.medir);
     addEventListener('pointerdown', this.tocar);
     addEventListener('keydown', this.tocar);
-    this.equipo = sonidoActivo() || musicaActiva() ? audio() : null; // sin nada que sonar no hace falta esperar un toque
     this.abierta = this.antes = ahora();
     this.raiz.classList.add('lista');
     const cuadro = (ms) => {
       if (this.fase === 'cerrada') return;
       const t = ms / 1000;
-      if (this.fase === 'espera' && t - this.abierta > SOLA && (!this.equipo || this.equipo.state === 'running')) this.encender();
       this.escena.mouse = this.mouse;
       this.escena.dibujar(t - this.abierta, Math.min(0.1, Math.max(0, t - this.antes)), this.encendida ? t - this.encendida : -1, this.saliendo ? t - this.saliendo : -1);
       this.antes = t;
@@ -61,6 +59,7 @@ export class Apertura {
     this.fase = 'encendida';
     this.encendida = ahora() - (quieto.matches ? 9 : 0); // sin animaciones aparece ya encendida
     this.raiz.classList.add('encendida');
+    if (instalado() && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); // si no lo deja, sigue en ventana
     despertarMusica();
     if (!sonidoActivo()) return;
     sonar('hoguera');

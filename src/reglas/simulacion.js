@@ -21,6 +21,7 @@ import { pasoMisiones } from './misiones.js';
 import { pasoSalida } from './episodio2.js';
 import { pasoEterna } from './eterna.js';
 import { aparecer, prepararOleada, sortearBordes } from './oleadas.js';
+import { pasoSoldados } from './soldados.js';
 
 export const terminada = (estado) => estado.fase === 'victoria' || estado.fase === 'derrota';
 
@@ -59,6 +60,7 @@ function paso(estado, dt, eventos) {
   pasoConstrucciones(estado, dt, eventos);
   pasoDesgaste(estado, eventos);
   if (estado.fase === 'dia') {
+    pasoSoldados(estado, dt, eventos); // de día se forman y esperan en sus puestos
     estado.restante -= dt;
     if (estado.restante <= 1e-9) empezarNoche(estado, eventos);
     return;
@@ -81,6 +83,7 @@ function paso(estado, dt, eventos) {
     return;
   }
   pasoTorres(estado, dt, eventos);
+  pasoSoldados(estado, dt, eventos);
   pasoSuelo(estado, dt, eventos);
   pasoVeneno(estado, dt, eventos);
   dejarBotin(estado, eventos);

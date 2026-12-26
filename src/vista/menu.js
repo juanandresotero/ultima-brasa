@@ -28,7 +28,7 @@ export class Menu {
   constructor(alElegir, alBorrar, iconos, alVaciar) {
     this.alVaciar = alVaciar;
     this.tienda = new Tienda(iconos);
-    this.tutorial = new Tutorial(iconos.modelos, () => this.nueva('expansion', undefined, false, true));
+    this.tutorial = new Tutorial(iconos.modelos);
     this.alElegir = alElegir;
     this.alBorrar = alBorrar;
     this.guardadas = [];
@@ -223,7 +223,7 @@ export class Menu {
   }
 
   /** Va al primer lugar libre de ese modo. Si están los tres ocupados, no pisa nada: manda a elegir cuál borrar. */
-  nueva(modo, episodio, preguntar = true, guia = false) {
+  nueva(modo, episodio) {
     const lugar = this.lugarLibre(modo);
     if (lugar === undefined) {
       this.ver('partidas');
@@ -234,8 +234,8 @@ export class Menu {
     // `guia`: vio la historia y quiere que le enseñen a jugar jugando.
     const empezar = (guia = false) => this.alElegir({ modo, lugar, episodio, semilla: digitos ? Number(digitos) : undefined, guia });
     // La guía paso a paso es de la Expansión: en los otros modos no se promete lo que no hay.
-    if (preguntar && modo === 'expansion' && episodio !== 2) this.tutorial.preguntar(empezar);
-    else empezar(guia);
+    if (modo === 'expansion' && episodio !== 2) this.tutorial.preguntar(empezar);
+    else empezar();
   }
 
   ver(cual) {

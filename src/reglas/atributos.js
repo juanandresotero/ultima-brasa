@@ -2,7 +2,7 @@ import { CONSTRUCCIONES, EXPERIENCIA, habilidadesTipo, MEJORAS, RENDIMIENTO } fr
 
 const guardados = new WeakMap(); // progreso -> { variante: atributos ya calculados }
 const BASICOS = ['cadencia', 'alcance', 'alcanceMin', 'radio', 'freno', 'frenoDura', 'espinas', 'veneno', 'saltos',
-  'empuje', 'atrae', 'rebotes', 'dura', 'drena', 'remata', 'acelera', 'reserva', 'enfoque', 'aturde', 'sordera', 'marca', 'marcaDura', 'botin', 'cohetes'];
+  'empuje', 'atrae', 'rebotes', 'dura', 'drena', 'remata', 'acelera', 'reserva', 'enfoque', 'aturde', 'sordera', 'marca', 'marcaDura', 'botin', 'cohetes', 'guardia', 'aguante', 'bloqueo', 'leva'];
 const PARA_TODOS = ['escudo', 'regenera']; // sumas del árbol que valen aunque la construcción no las traiga
 
 /** Valores finales de una construcción: base + nivel + habilidades + mejoras + bonos de toda la partida (árbol, reliquias y mutaciones). */

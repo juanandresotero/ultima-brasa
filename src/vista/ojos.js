@@ -487,7 +487,7 @@ export class Ojos extends Phaser.Scene {
   moverBichos(estado, pos, reloj, aca, segundos) {
     const w = this.mundo;
     const cerca = [];
-    for (const e of estado.enemigos) {
+    for (const e of estado.soldados?.length ? [...estado.enemigos, ...estado.soldados] : estado.enemigos) { // los guerreros caminan con las mismas piezas
       if (!MONSTRUOS_3D[e.tipo]) continue; // Ella tiene su propio dibujo
       const d = Math.hypot(e.x - aca.x, e.y - aca.z);
       if (d < LEJOS) cerca.push({ e, d });
@@ -534,7 +534,7 @@ export class Ojos extends Phaser.Scene {
       if (tinte !== b.tinte) { b.tinte = tinte; for (const m of b.pieles) m.setTint(tinte); }
       const herido = e.vida < e.vidaMax && d < 16;
       if (herido) {
-        b.vida ??= w.addBillboard(0, 0, 0, '__WHITE').setLighting(false).setTint(0xff6b57);
+        b.vida ??= w.addBillboard(0, 0, 0, '__WHITE').setLighting(false).setTint(e.tipo === 'soldado' ? 0x7ccb6b : 0xff6b57);
         b.vida.setPosition(x, (aleteo ? b.alto : suelo) + (receta.alto ?? (e.tipo === 'jefe' ? 2.65 : 1.3)), z).setSize(Math.max(0.02, (e.vida / e.vidaMax) * (receta.barra ?? (e.tipo === 'jefe' ? 1.4 : 0.7))), 0.05);
       } else if (b.vida) { b.vida.destroy(); b.vida = null; }
     }
@@ -709,7 +709,7 @@ export class Ojos extends Phaser.Scene {
 }
 
 const PASO_LARGO = Math.PI / 1.3; // un paso cada 1,3 casillas, igual que el sonido de las pisadas con sus ojos
-const PASOS_POR_CASILLA = { raiz: 1, eterna: 1, comun: 7, rapido: 4.2, blindado: 9, explosivo: 8, jefe: 4.5 }; // radianes de paso por casilla que avanzan
+const PASOS_POR_CASILLA = { raiz: 1, eterna: 1, soldado: 7, comun: 7, rapido: 4.2, blindado: 9, explosivo: 8, jefe: 4.5 }; // radianes de paso por casilla que avanzan
 const DARDOS = { avispon: { tinte: 0xd8ff5a, tam: 0.45 }, guiverno: { tinte: 0xff8a3a, tam: 1.1 } }; // lo que tiran los del cielo
 const EFECTOS = {
   disparo(o, e, p) { tiro3D(o, e, p); },

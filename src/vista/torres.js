@@ -42,6 +42,21 @@ const CLASICAS = {
     },
     giro: (d) => { const e = forma(d.nivel); return { alto: [13, 17, 24, 29][e], pintar: (c) => { if (e === 3) for (const a of [-0.5, 0.5]) { c.save(); c.rotate(a); barra(c, C.crema, [0, 0], [19, 0], 2); c.restore(); } arcoGiro(c, [0.85, 0.95, 1, 1.1][e], e === 3 ? C.oro : C.crema); } }; },
   },
+  // Madera y cuero: el cuartel. Un galpón con su portón, escudos colgados y el estandarte de la brasa.
+  cuartel: {
+    cuerpo(c, d) {
+      const e = forma(d.nivel); const T = C.marron; const alto = [19, 22, 26, 28][e]; const techo = e === 3 ? C.oro : e === 2 ? C.gris : C.brea; piso(c, 24, 10);
+      if (e === 3) for (const l of [-1, 1]) punta(c, C.oro, l * 17, 8 - alto, l * 8, -16, 5, -l * 0.3);
+      cil(c, e >= 1 ? C.gris : C.carbon, 0, 17, 23, 5); cap(c, T, 0, 13, 38, alto, 3);
+      for (const x of [-12.5, 12.5]) barra(c, C.marron, [x, 12], [x, 15 - alto], 2.2);
+      if (e >= 2) for (const x of [-15, -5, 5, 15]) cap(c, techo, x, 15 - alto, 8, 7, 1); // almenas: ya es un fortín
+      else pol(c, techo, [[-23, 14 - alto], [-12, 2 - alto], [12, 2 - alto], [23, 14 - alto]]); // techo a dos aguas
+      cap(c, C.carbon, 0, 13, 11, 13, 5.5, { luz: 0, sombra: 2 });
+      for (const l of e >= 1 ? [-1, 1] : [1]) { orbe(c, C.naranja, l * 12.5, 4, 5.4, 1.6); c.beginPath(); c.arc(l * 12.5, 4, 1.9, 0, 7); c.fillStyle = C.crema[0]; c.fill(); }
+      const mastil = 4 - alto - [12, 15, 19, 21][e]; barra(c, C.crema, [-15, 14 - alto], [-15, mastil], 2);
+      pol(c, e === 3 ? C.oro : C.naranja, [[-14, mastil], [-1 + e, mastil + 2.5], [-5, mastil + 5.5], [-1 + e, mastil + 8.5], [-14, mastil + 11]]);
+    },
+  },
   // Rojo: el cañón.
   canon: {
     cuerpo(c, d) { const e = forma(d.nivel); piso(c, 23, 11); cil(c, C.carbon, 0, 13, [16, 18, 20, 21][e], [5, 6, 7, 7][e]); if (e >= 1) cil(c, e === 3 || d.nivel >= 7 ? C.oro : C.rojo, 0, [0, 8, 7, 7][e], [0, 14, 16, 17][e], 4); },
@@ -113,7 +128,7 @@ const CLASICAS = {
   },
 };
 
-const COLOR = { flechas: 'verde', canon: 'rojo', hielo: 'celeste', brasero: 'naranja', tesla: 'violeta', ballesta: 'arena', esporas: 'rosa', mortero: 'azul' };
+const COLOR = { flechas: 'verde', cuartel: 'marron', canon: 'rojo', hielo: 'celeste', brasero: 'naranja', tesla: 'violeta', ballesta: 'arena', esporas: 'rosa', mortero: 'azul' };
 /** Todas las torres: `color` es el nombre de su paleta en plano.js. */
 export const TORRES = Object.fromEntries(Object.entries({ ...CLASICAS, ...DE_TIENDA }).map(([tipo, receta]) => {
   const color = receta.color ?? COLOR[tipo];

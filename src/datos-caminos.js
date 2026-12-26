@@ -1,8 +1,29 @@
-// Los caminos de las torres: en el nivel 3 se elige uno de dos y el otro se pierde. Los pasos del 6 y del 9 llegan solos.
+// Los caminos: en el nivel 3 se elige uno de dos y el otro se pierde. Los pasos del 6 y del 9 llegan solos.
+// Los de `mina` y `muro` valen para toda su familia.
 // Cada paso se escribe como una habilidad (mult, suma); los campos se explican en datos.js y combate.js.
 const camino = (id, nombre, texto, ...pasos) => ({ id, nombre, texto, pasos: Object.fromEntries(pasos.map((p, i) => [(i + 1) * 3, p])) });
 
 export const CAMINOS = {
+  mina: [
+    camino('veta', 'Veta rica', 'Saca más. Para las minas que quedan bien adentro de tu luz.',
+      { nombre: 'Veta rica', texto: '+25 % de producción.', mult: { produccion: 0.25 } },
+      { nombre: 'Golpe de suerte', texto: '10 % de probabilidad de extraer el doble.', suma: { suerte: 0.1 } },
+      { nombre: 'Taladro', texto: '+50 % de producción.', mult: { produccion: 0.5 } }),
+    camino('puntales', 'Mina fuerte', 'Aguanta sola. Para las minas que quedan cerca de la oscuridad.',
+      { nombre: 'Puntales', texto: '+100 % de vida.', mult: { vida: 1 } },
+      { nombre: 'Coraza', texto: '+30 de escudo.', suma: { escudo: 30 } },
+      { nombre: 'Taller', texto: 'Repara 2 de vida por segundo a sus vecinos.', suma: { taller: 2 } }),
+  ],
+  muro: [
+    camino('espinas', 'Muro de espinas', 'Lastima al que lo golpea y se arregla solo.',
+      { nombre: 'Espinas', texto: 'Devuelve 3 de daño por golpe.', suma: { espinas: 3 } },
+      { nombre: 'Piedra viva', texto: '-2 al daño de cada golpe.', suma: { defensa: 2 } },
+      { nombre: 'Regeneración', texto: 'Recupera 2 de vida por segundo.', suma: { regenera: 2 } }),
+    camino('gruesos', 'Muro grueso', 'Pura resistencia. Para el frente.',
+      { nombre: 'Muros gruesos', texto: '+40 % de vida.', mult: { vida: 0.4 } },
+      { nombre: 'Runas', texto: '+40 de escudo.', suma: { escudo: 40 } },
+      { nombre: 'Antibombas', texto: 'Las explosiones hacen la mitad de daño.', suma: { antibombas: 0.5 } }),
+  ],
   flechas: [
     camino('flechas-tirador', 'Tirador certero', 'Pocos tiros, todos graves. Para cazar a los duros.',
       { nombre: 'Flecha pesada', texto: '+70 % de daño y +1 de alcance.', mult: { danio: 0.7 }, suma: { alcance: 1 } },
@@ -12,6 +33,16 @@ export const CAMINOS = {
       { nombre: 'Dos cuerdas', texto: 'Dispara a 2 enemigos a la vez.', suma: { blancos: 1 } },
       { nombre: 'Tres cuerdas', texto: 'Dispara a 3 enemigos a la vez.', suma: { blancos: 1 } },
       { nombre: 'Diluvio', texto: 'Cada flecha atraviesa y pega a otro que esté cerca.', suma: { perfora: 1 } }),
+  ],
+  cuartel: [
+    camino('cuartel-muralla', 'Muro de escudos', 'Aguantan lo que venga. Para frenar a la multitud mientras tus torres disparan.',
+      { nombre: 'Escudos de roble', texto: 'Los guerreros tienen 80 % más de vida.', mult: { aguante: 0.8 } },
+      { nombre: 'Sexto guerrero', texto: 'Sale un guerrero más.', suma: { guardia: 1 } },
+      { nombre: 'Formación cerrada', texto: 'Sus escudos resisten 4 más por golpe, y los caídos se reponen el doble de rápido.', mult: { leva: 1 }, suma: { bloqueo: 4 } }),
+    camino('cuartel-filo', 'Filo de guerra', 'Salen a matar. Limpian la zona sin esperar a las torres.',
+      { nombre: 'Espadas templadas', texto: '+70 % de daño.', mult: { danio: 0.7 } },
+      { nombre: 'Sexto guerrero', texto: 'Sale un guerrero más.', suma: { guardia: 1 } },
+      { nombre: 'Tajo amplio', texto: 'Cada golpe alcanza a todos los enemigos pegados e ignora el blindaje.', suma: { radio: 1.1, rompe: 1 } }),
   ],
   canon: [
     camino('canon-demoledora', 'Bala demoledora', 'Un golpe enorme. Voltea blindados y jefes.',
@@ -245,9 +276,26 @@ export const CAMINOS = {
   ],
 };
 
-// Lo que pasa cuando dos torres le pegan al mismo enemigo. Las reglas están en combate.js.
+// Las parejas: lo que pasa cuando dos torres le pegan al mismo enemigo. Cada torre tiene la suya (las flechas, dos). Las reglas están en combate.js.
+// torres: [la que prepara, la que remata]. Las tres primeras tienen su regla propia. En las demás, `ventana` son los segundos que el enemigo queda
+// preparado, y lo que sigue es lo que gana el remate: suma (más daño), rompe (ignora el blindaje), remata (lo termina con esa parte más de vida),
+// aturde (segundos quieto), arde (fuego que ignora el blindaje) y drena (cuánto más chupa).
 export const COMBINACIONES = {
   estallido: { torres: ['hielo', 'canon'], nombre: 'Estallido de hielo', texto: 'La torre de hielo lo congela. Si el cañón le pega mientras está congelado, estalla: recibe el doble y lastima a los de al lado.', pide: 'La torre de hielo congela desde el nivel 3.', suma: 1, alrededor: 0.4, radio: 1.8, maximo: 3 },
   arde: { torres: ['alambique', 'brasero'], nombre: 'Fuego que se contagia', texto: 'El alambique lo moja con ácido. Al pasar por el brasero se prende fuego y contagia a los de al lado.', pide: '', danio: 14, dura: 3, moja: 4, radio: 1.6 },
   blancoFacil: { torres: ['campana', 'flechas'], nombre: 'Blanco fácil', texto: 'La campana los deja quietos. A los que están quietos, las flechas les pegan el doble.', pide: '', suma: 1 },
+  cubierta: { torres: ['cuartel', 'flechas'], nombre: 'Tiro cubierto', texto: 'Los guerreros traban al enemigo. Al que tienen trabado, las flechas le pegan 60 % más.', ventana: 0.6, suma: 0.6 },
+  savia: { torres: ['esporas', 'zarza'], nombre: 'Savia envenenada', texto: 'Las esporas lo envenenan. Al envenenado, la zarza le pega 50 % más y le chupa el doble de vida.', ventana: 3, suma: 0.5, drena: 1 },
+  charco: { torres: ['brea', 'cohetes'], nombre: 'Charco en llamas', texto: 'La brea lo empapa. Si le cae un cohete, se prende fuego y arde 4 segundos.', ventana: 1.5, arde: { danio: 12, dura: 4 } },
+  matadero: { torres: ['arpon', 'sierra'], nombre: 'Al matadero', texto: 'El arpón lo arrastra hacia tu base. Al recién arrastrado, la sierra le pega el doble.', ventana: 4, suma: 1 },
+  campoMinado: { torres: ['fuelle', 'minera'], nombre: 'Campo minado', texto: 'El fuelle lo empuja hacia atrás. Si cae sobre una mina, la explosión le pega el doble y lo deja quieto 1 segundo.', ventana: 3, suma: 1, aturde: 1 },
+  sentencia: { torres: ['ojo', 'ballesta'], nombre: 'Sentencia', texto: 'El Ojo marca al más fuerte. Al marcado, la ballesta le ignora el blindaje y le pega 40 % más.', ventana: 4, suma: 0.4, rompe: true },
+  luzPartida: { torres: ['espejo', 'prisma'], nombre: 'Luz partida', texto: 'El espejo lo calienta. Cuando lo cruza la luz del prisma, se prende fuego 3 segundos.', ventana: 2, arde: { danio: 10, dura: 3 } },
+  carronia: { torres: ['cuervos', 'guillotina'], nombre: 'Carroña', texto: 'Los cuervos lo pican. Al picado, la guillotina lo termina cuando le queda 40 % de vida, en vez de 25 %.', ventana: 4, remata: 0.15 },
+  tormenta: { torres: ['molinete', 'tesla'], nombre: 'Tormenta de plomo', texto: 'El molinete lo llena de plomo. Al acribillado, el rayo le pega 50 % más y lo deja quieto medio segundo.', ventana: 2.5, suma: 0.5, aturde: 0.5 },
+  bombardeo: { torres: ['catapulta', 'mortero'], nombre: 'Bombardeo', texto: 'La piedra de la catapulta lo voltea. Al volteado, el mortero le pega 60 % más.', ventana: 4, suma: 0.6 },
 };
+for (const [id, c] of Object.entries(COMBINACIONES)) c.id = id;
+
+/** Con qué otras torres hace pareja una: [{ otra, combinacion }]. */
+export const parejasDe = (tipo) => Object.values(COMBINACIONES).filter((c) => c.torres.includes(tipo)).map((c) => ({ otra: c.torres.find((t) => t !== tipo), combinacion: c }));

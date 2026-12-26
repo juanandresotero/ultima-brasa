@@ -1,9 +1,12 @@
-// Las 24 torres y sus mutaciones. Los campos comunes a toda construcción se explican en datos.js.
+// Las 25 torres y sus mutaciones. Los campos comunes a toda construcción se explican en datos.js.
 // disparo: qué mecánica usa (combate.js). prefiere: a quién le apunta primero (por defecto, al más urgente).
+// El cuartel no dispara: saca `guardia` guerreros (reglas/soldados.js). Su daño, su cadencia y su alcance son los de ellos: lo que pega cada uno,
+// cuántas veces por segundo y hasta dónde cuidan. aguante: vida de cada guerrero. bloqueo: lo que su escudo le saca a cada golpe. leva: qué tan rápido se reponen.
 export const TORRES = {
   flechas: { nombre: 'Torre de flechas', texto: 'Rápida. Floja contra blindados.', costo: { madera: 30, piedra: 10 }, vida: 100, danio: 8, cadencia: 2, alcance: 5 },
+  cuartel: { nombre: 'Cuartel', texto: 'Saca 5 guerreros con espada y escudo. Cuidan la zona y traban a todo lo que entra.', costo: { madera: 50, piedra: 30 }, vida: 180, danio: 6, cadencia: 1, alcance: 4.5, guardia: 5, aguante: 70, bloqueo: 2, leva: 1, disparo: 'guardia' },
   canon: { nombre: 'Cañón', texto: 'Lento, con daño en área.', costo: { madera: 30, piedra: 50 }, vida: 120, danio: 30, cadencia: 0.5, alcance: 6, radio: 1.5 },
-  hielo: { nombre: 'Torre de hielo', texto: 'Frena a los enemigos.', costo: { madera: 30, piedra: 30 }, vida: 100, danio: 3, cadencia: 1, alcance: 4, freno: 0.4, frenoDura: 2 },
+  hielo: { precio: 150, nombre: 'Torre de hielo', texto: 'Frena a los enemigos.', costo: { madera: 30, piedra: 30 }, vida: 100, danio: 3, cadencia: 1, alcance: 4, freno: 0.4, frenoDura: 2 },
   brasero: { precio: 150, nombre: 'Brasero', texto: 'Quema sin parar a todo lo que tiene cerca.', costo: { madera: 60, piedra: 40 }, vida: 160, danio: 5, cadencia: 4, alcance: 2.4, disparo: 'fuego' },
   esporas: { precio: 180, nombre: 'Nido de esporas', texto: 'Envenena a un grupo. El veneno ignora el blindaje.', costo: { madera: 45, piedra: 25 }, vida: 90, danio: 2, cadencia: 0.6, alcance: 5, radio: 1.6, veneno: 9 },
   tesla: { precio: 180, nombre: 'Torre de rayos', texto: 'El rayo salta entre 4 enemigos.', costo: { madera: 40, piedra: 30, hierro: 20 }, vida: 110, danio: 14, cadencia: 0.9, alcance: 4.5, saltos: 3, disparo: 'rayo' },
@@ -30,9 +33,11 @@ for (const t of Object.values(TORRES)) Object.assign(t, { familia: 'torre', torr
 
 // Mutaciones: se compran en la tienda, una por una, y quedan para siempre. [nombre, mult, suma], como en ARBOL.
 // Se acumulan. Con la quinta, la torre pasa a llamarse como ella.
-export const PRECIO_MUTACION = [90, 180, 300, 450, 660];
+// Cada una cuesta piedras de meteoro (caen en Expansión: una por meteorito recogido) y unas pocas brasas.
+export const PRECIO_MUTACION = [{ piedras: 1, brasas: 25 }, { piedras: 2, brasas: 45 }, { piedras: 3, brasas: 70 }, { piedras: 4, brasas: 100 }, { piedras: 6, brasas: 150 }];
 export const MUTACIONES = {
   flechas: [['Cuerda trenzada', { cadencia: 0.1 }], ['Astil largo', {}, { alcance: 0.5 }], ['Punta de acero', { danio: 0.15 }], ['Ojo de cazador', {}, { critico: 0.1 }], ['Nido del halcón', { danio: 0.15 }, { perfora: 1 }]],
+  cuartel: [['Cuero curtido', { aguante: 0.15 }], ['Cuerno de llamada', { leva: 0.25 }], ['Acero templado', { danio: 0.15 }], ['Escudos de torre', {}, { bloqueo: 2 }], ['Guardia de la brasa', { aguante: 0.2 }, { guardia: 1 }]],
   canon: [['Pólvora seca', { danio: 0.1 }], ['Bala hueca', { radio: 0.15 }], ['Cureña firme', { cadencia: 0.15 }], ['Bala de plomo', { danio: 0.15 }, { rompe: 1 }], ['Trueno de hierro', { radio: 0.15 }, { aturde: 0.3 }]],
   hielo: [['Frío seco', {}, { frenoDura: 0.5 }], ['Aliento largo', {}, { alcance: 0.5 }], ['Hielo duro', { danio: 0.5 }, { freno: 0.05 }], ['Nevada', {}, { radio: 0.7 }], ['Corazón del invierno', { cadencia: 0.2 }, { congela: 0.1 }]],
   brasero: [['Leña dura', { danio: 0.1 }], ['Boca ancha', {}, { alcance: 0.25 }], ['Hierro al rojo', { danio: 0.15, vida: 0.2 }], ['Aceite hirviendo', {}, { veneno: 4 }], ['Boca del volcán', { danio: 0.2 }, { alcance: 0.35 }]],
@@ -58,7 +63,7 @@ export const MUTACIONES = {
   cohetes: [['Mecha pareja', { cadencia: 0.1 }], ['Carga prensada', { danio: 0.1 }], ['Aletas', {}, { alcance: 0.6 }], ['Casco grande', { radio: 0.15 }], ['Fin de fiesta', { danio: 0.1 }, { cohetes: 2 }]],
 };
 
-const EN_PORCENTAJE = { danio: 'daño', cadencia: 'cadencia', vida: 'vida', radio: 'radio', veneno: 'veneno', empuje: 'empuje', atrae: 'arrastre', dura: 'duración de los charcos', acelera: 'aceleración', enfoque: 'concentración', marcaDura: 'duración de la marca' };
+const EN_PORCENTAJE = { danio: 'daño', cadencia: 'cadencia', vida: 'vida', radio: 'radio', veneno: 'veneno', empuje: 'empuje', atrae: 'arrastre', dura: 'duración de los charcos', acelera: 'aceleración', enfoque: 'concentración', marcaDura: 'duración de la marca', aguante: 'vida de los guerreros', leva: 'rapidez para reponer guerreros' };
 const coma = (n) => String(+n.toFixed(2)).replace('.', ',');
 const cien = (n) => Math.round(n * 100);
 const SUMADO = {
@@ -67,6 +72,7 @@ const SUMADO = {
   aturde: (n) => `aturde ${coma(n)} s más`, freno: (n) => `frena ${cien(n)} % más`, frenoDura: (n) => `el frío dura ${coma(n)} s más`, veneno: (n) => `deja una herida de ${n} por segundo`,
   radio: (n) => `alcanza a los que están a ${coma(n)} casillas del blanco`, metralla: (n) => `un segundo golpe de ${cien(n)} % del daño`, remata: (n) => `termina al que le queda ${cien(n)} % más de vida`,
   drena: (n) => `recupera ${cien(n)} % más de lo que golpea`, marca: (n) => `los marcados reciben ${cien(n)} % más de daño`, rebotes: (n) => `${n} rebote más`,
+  bloqueo: (n) => `los escudos resisten ${n} más por golpe`, guardia: (n) => `${n} guerrero más`,
   reserva: (n) => `${n} ${n === 1 ? 'mina' : 'minas'} más`, botin: (n) => `+${n} de madera y piedra por enemigo`, cohetes: (n) => `${n} cohetes más`,
 };
 /** Qué hace una mutación, en palabras. */

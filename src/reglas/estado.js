@@ -19,6 +19,8 @@ export const familia = (c) => CONSTRUCCIONES[c.tipo].familia;
 export const construccionEn = (estado, x, y) => (dentro(estado, x, y) ? estado.casillas[indice(estado, x, y)] : null);
 export const bloqueada = (estado, x, y) => !dentro(estado, x, y) || estado.terreno[indice(estado, x, y)] !== 0;
 export const yacimientoEn = (estado, x, y) => estado.yacimientos.find((v) => v.x === x && v.y === y);
+/** ¿Es una muralla que corta el paso? Las puertas no. */
+export const cierra = (c) => Boolean(c) && CONSTRUCCIONES[c.tipo].familia === 'muro' && !CONSTRUCCIONES[c.tipo].paso;
 export const meteoritoEn = (estado, x, y) => estado.meteoritos.find((m) => m.x === x && m.y === y);
 export const porId = (estado, id) => estado.construcciones.find((c) => c.id === id);
 
@@ -47,6 +49,7 @@ export const crearMapaVacio = (lado) => ({
   versionLuz: 0,
   versionMapa: 0,
   enemigos: [],
+  soldados: [], // los guerreros de los cuarteles
   porAparecer: [],
   bordes: [],
   proximoId: 1,

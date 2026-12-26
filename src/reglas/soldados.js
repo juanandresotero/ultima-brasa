@@ -1,0 +1,187 @@
+// Los guerreros del cuartel. Salen de su torre, se paran alrededor y le hacen frente a todo lo que entra en su zona.
+// Al que alcanzan lo traban: deja de caminar y pelea con ellos (enemigos.js), mientras el resto de la base le dispara.
+// Son de su torre: pegan con su daño y su cadencia, cuidan hasta donde llega su alcance, y lo que la hace más dura los hace más duros.
+// Como el héroe, pasan entre las torres pero no a través de una muralla: salen por las puertas, y al que no pueden llegar lo dejan.
+import { CONSTRUCCIONES, ENEMIGOS, EXPANSION, GUERREROS as G } from '../datos.js';
+import { atributos } from './atributos.js';
+import { auras } from './auras.js';
+import { alcanzar, enPelea } from './combate.js';
+import { bloqueada, cierra, construccionEn, dentro, distancia, porId } from './estado.js';
+import { iluminada } from './luz.js';
+
+const TIPO = 'soldado';
+
+/** Los guerreros que tiene en pie una torre. */
+export const guerrerosDe = (estado, c) => (estado.soldados ?? []).filter((s) => s.de === c.id && s.vida > 0);
+
+/** Cuántos saca esa torre, con sus mejoras. */
+export const cupoDe = (c) => Math.round(atributos(c).guardia);
+
+/** Vida de cada guerrero: crece con todo lo que le da vida a su torre (nivel, mejoras, mutaciones). */
+const vidaDe = (c, a) => a.aguante * (a.vidaMax / CONSTRUCCIONES[c.tipo].vida);
+
+export function pasoSoldados(estado, dt, eventos) {
+  const soldados = (estado.soldados ??= []); // las partidas de antes no los tenían
+  const cuarteles = estado.construcciones.filter((c) => CONSTRUCCIONES[c.tipo].guardia);
+  if (!cuarteles.length && !soldados.length) return;
+  const { refuerzos } = auras(estado);
+  for (const c of cuarteles) {
+    const a = enPelea(estado, c, refuerzos);
+    const vidaMax = vidaDe(c, a);
+    const suyos = soldados.filter((s) => s.de === c.id && s.vida > 0);
+    reclutar(estado, c, a, suyos, vidaMax, eventos);
+    const zona = a.alcance * (iluminada(estado, c.x, c.y) ? 1 : EXPANSION.oscuridad.alcance);
+    const campo = desdeLaTorre(estado, c, Math.ceil(zona) + G.margen);
+    const amenazas = estado.enemigos.filter((e) => e.vida > 0 && !e.dormida && !ENEMIGOS[e.tipo].vuela && distancia(e, c) <= zona && llega(campo, e));
+    const encima = new Map(); // enemigo -> cuántos guerreros ya van por él: así se reparten
+    for (const s of suyos) {
+      [s.antesX, s.antesY] = [s.x, s.y];
+      if (vidaMax !== s.vidaMax) { s.vida += Math.max(0, vidaMax - s.vidaMax); s.vidaMax = vidaMax; }
+      const blanco = elegir(s, amenazas, encima);
+      if (!blanco) {
+        andar(estado, s, puesto(estado, c, s.puesto, Math.max(suyos.length, cupoDe(c))), G.velocidad * G.vuelve * dt);
+        s.vida = Math.min(s.vidaMax, s.vida + s.vidaMax * G.descansa * dt);
+        continue;
+      }
+      encima.set(blanco, (encima.get(blanco) ?? 0) + 1);
+      s.lado = Math.sign(blanco.x - s.x) || s.lado; // para dibujarlo de cara al que enfrenta
+      if (distancia(s, blanco) > G.toque) andar(estado, s, blanco, G.velocidad * dt, G.toque * 0.8);
+      else if (estado.tiempo >= s.golpeEn) pegar(estado, c, a, s, blanco, eventos);
+    }
+  }
+  estado.soldados = soldados.filter((s) => s.vida > 0 && porId(estado, s.de)); // sin su torre, se van
+}
+
+/** Repone de a uno. Los primeros salen enseguida; los que reemplazan a un caído tardan. */
+function reclutar(estado, c, a, suyos, vidaMax, eventos) {
+  const cupo = Math.round(a.guardia);
+  if (suyos.length >= cupo) { c.recluta = null; return; }
+  c.recluta ??= estado.tiempo + ((c.salieron ?? 0) < cupo ? G.primero : G.repone / a.leva);
+  if (estado.tiempo < c.recluta) return;
+  c.recluta = null;
+  c.salieron = (c.salieron ?? 0) + 1;
+  const ocupados = new Set(suyos.map((s) => s.puesto));
+  const s = { id: estado.proximoId++, tipo: TIPO, de: c.id, puesto: Array.from({ length: cupo }, (_, i) => i).find((i) => !ocupados.has(i)) ?? 0, x: c.x, y: c.y, antesX: c.x, antesY: c.y, vida: vidaMax, vidaMax, golpeEn: 0 };
+  estado.soldados.push(s);
+  suyos.push(s);
+  eventos.push({ tipo: 'recluta', x: c.x, y: c.y });
+}
+
+/** Por dónde camina un guerrero: ni montes, ni agua, ni murallas (por las puertas sí). */
+function libre(estado, x, y) {
+  const [cx, cy] = [Math.round(x), Math.round(y)];
+  return dentro(estado, cx, cy) && !bloqueada(estado, cx, cy) && !cierra(construccionEn(estado, cx, cy));
+}
+
+/**
+ * A cuántos pasos queda cada casilla de `origen`, caminando, dentro de un cuadrado de `radio` casillas. -1: no se llega.
+ * Es lo que hace falta para rodear una muralla y encontrar la puerta.
+ */
+function pasosDesde(estado, origen, radio) {
+  const [x0, y0, ancho] = [Math.round(origen.x) - radio, Math.round(origen.y) - radio, radio * 2 + 1];
+  const pasos = new Int16Array(ancho * ancho).fill(-1);
+  const cola = [radio * ancho + radio];
+  pasos[cola[0]] = 0;
+  for (let i = 0; i < cola.length; i++) {
+    const [x, y] = [cola[i] % ancho, Math.floor(cola[i] / ancho)];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const [nx, ny] = [x + dx, y + dy];
+      if (nx < 0 || ny < 0 || nx >= ancho || ny >= ancho || pasos[ny * ancho + nx] >= 0 || !libre(estado, x0 + nx, y0 + ny)) continue;
+      pasos[ny * ancho + nx] = pasos[cola[i]] + 1;
+      cola.push(ny * ancho + nx);
+    }
+  }
+  return { x0, y0, ancho, pasos };
+}
+const pasosA = ({ x0, y0, ancho, pasos }, x, y) => { const [cx, cy] = [Math.round(x) - x0, Math.round(y) - y0]; return cx < 0 || cy < 0 || cx >= ancho || cy >= ancho ? -1 : pasos[cy * ancho + cx]; };
+
+/** Hasta dónde llegan caminando los guerreros de esa torre. Sin murallas cerca no hace falta calcular nada: llegan a todos lados. Se rehace cuando cambia lo construido. */
+function desdeLaTorre(estado, c, radio) {
+  if (c.rutas?.version !== estado.versionMapa || c.rutas.radio !== radio) {
+    const hayMuralla = estado.construcciones.some((o) => cierra(o) && Math.abs(o.x - c.x) <= radio && Math.abs(o.y - c.y) <= radio);
+    c.rutas = { version: estado.versionMapa, radio, campo: hayMuralla ? pasosDesde(estado, c, radio) : null }; // `rutas` no se guarda con la partida
+  }
+  return c.rutas.campo;
+}
+const llega = (campo, e) => !campo || pasosA(campo, e.x, e.y) >= 0;
+
+/** ¿Se puede ir derecho de un punto al otro? */
+function despejado(estado, a, b) {
+  const tramos = Math.ceil(distancia(a, b) / 0.35);
+  for (let i = 1; i <= tramos; i++) if (!libre(estado, a.x + ((b.x - a.x) * i) / tramos, a.y + ((b.y - a.y) * i) / tramos)) return false;
+  return true;
+}
+
+/** La casilla vecina por la que conviene seguir para rodear lo que tapa el paso. Null si no hay por dónde. Se recuerda un momento: no cambia en cada paso. */
+function desvio(estado, s, meta) {
+  if (s.via?.hasta > estado.tiempo && distancia(s, s.via) > 0.05) return s.via;
+  const campo = pasosDesde(estado, meta, Math.ceil(distancia(s, meta)) + G.margen);
+  const [x, y] = [Math.round(s.x), Math.round(s.y)];
+  let mejor = null;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const pasos = pasosA(campo, x + dx, y + dy);
+    if (pasos >= 0 && (!mejor || pasos < mejor.pasos)) mejor = { x: x + dx, y: y + dy, pasos };
+  }
+  s.via = mejor && { ...mejor, hasta: estado.tiempo + G.repiensa };
+  return s.via;
+}
+
+/** Dónde se para el guerrero número `i` de `n`: en ronda alrededor de su torre, en el primer lugar donde se pueda estar. */
+function puesto(estado, c, i, n) {
+  for (const radio of G.ronda) {
+    for (const corrida of [0, 0.5, -0.5]) {
+      const angulo = ((i + corrida) / n) * Math.PI * 2 + c.id; // cada cuartel los acomoda distinto
+      const [x, y] = [c.x + Math.cos(angulo) * radio, c.y + Math.sin(angulo) * radio];
+      if (libre(estado, x, y) && !construccionEn(estado, Math.round(x), Math.round(y))) return { x, y };
+    }
+  }
+  return c;
+}
+
+/** El más cercano, descontando los que ya tienen quien los atienda. */
+function elegir(s, amenazas, encima) {
+  let mejor = null;
+  let menos = Infinity;
+  for (const e of amenazas) {
+    const cuesta = distancia(s, e) + (encima.get(e) ?? 0) * G.reparte;
+    if (cuesta < menos) [mejor, menos] = [e, cuesta];
+  }
+  return mejor;
+}
+
+/** Camina hacia la meta hasta quedar a `hasta` de ella: derecho si puede, y si no, rodeando. */
+function andar(estado, s, meta, paso, hasta = 0) {
+  if (distancia(s, meta) <= hasta + 0.02) return;
+  const derecho = despejado(estado, s, meta);
+  const rumbo = derecho ? meta : desvio(estado, s, meta);
+  if (!rumbo) return;
+  const d = distancia(s, rumbo);
+  if (d < 0.001) return;
+  const f = Math.min(derecho ? d - hasta : d, paso) / d;
+  const [x, y] = [s.x + (rumbo.x - s.x) * f, s.y + (rumbo.y - s.y) * f];
+  if (libre(estado, x, y)) [s.x, s.y] = [x, y];
+  else if (libre(estado, x, s.y)) s.x = x;
+  else if (libre(estado, s.x, y)) s.y = y;
+}
+
+function pegar(estado, c, a, s, blanco, eventos) {
+  s.golpeEn = estado.tiempo + 1 / a.cadencia;
+  s.pegoEn = estado.tiempo;
+  eventos.push({ tipo: 'tajoGuerrero', x: s.x, y: s.y, ax: blanco.x, ay: blanco.y });
+  const tocados = a.radio ? estado.enemigos.filter((e) => e.vida > 0 && !e.dormida && !ENEMIGOS[e.tipo].vuela && distancia(e, s) <= a.radio) : [blanco];
+  for (const e of tocados) alcanzar(estado, c, a, e, a.danio, eventos);
+}
+
+/** El guerrero que está tocando a ese enemigo, si hay alguno: es el que lo traba. */
+export function guerreroJunto(estado, e) {
+  for (const s of estado.soldados ?? []) if (s.vida > 0 && distancia(s, e) <= G.toque + 0.15) return s;
+  return null;
+}
+
+/** Un golpe a un guerrero. Su escudo le saca algo a cada uno. */
+export function daniarSoldado(estado, s, cantidad, eventos) {
+  if (s.vida <= 0) return;
+  const torre = porId(estado, s.de);
+  s.vida -= Math.max(1, cantidad - (torre ? atributos(torre).bloqueo : 0));
+  eventos.push({ tipo: s.vida > 0 ? 'golpeGuerrero' : 'guerreroCae', x: s.x, y: s.y });
+}

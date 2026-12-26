@@ -2,7 +2,7 @@
 import { CAMINOS } from './datos-caminos.js';
 import { TORRES } from './datos-torres.js';
 
-export { CAMINOS, COMBINACIONES } from './datos-caminos.js';
+export { CAMINOS, COMBINACIONES, parejasDe } from './datos-caminos.js';
 export { MUTACIONES, nombreTorre, PRECIO_MUTACION, textoMutacion, TORRES } from './datos-torres.js';
 
 export const PASO = 1 / 30;
@@ -43,6 +43,8 @@ export const CONSTRUCCIONES = {
 
   muro: { familia: 'muro', nombre: 'Muro', texto: 'Frena enemigos. Todos los muros aprenden juntos.', costo: { piedra: 5 }, vida: 150 },
   muroPuas: { familia: 'muro', precio: 120, nombre: 'Muro de púas', texto: 'Devuelve 6 de daño por cada golpe.', costo: { piedra: 8, madera: 4 }, vida: 150, espinas: 6 },
+  // paso: el héroe y los guerreros la cruzan; los monstruos no.
+  puerta: { familia: 'muro', nombre: 'Puerta', texto: 'Un arco en la muralla, con una brasa colgada. Pasan el héroe y tus guerreros; los monstruos, no.', costo: { piedra: 10, madera: 5 }, vida: 150, paso: true },
   muroHierro: { familia: 'muro', precio: 180, nombre: 'Muro de hierro', texto: 'Triple de vida y resiste 2 por golpe.', costo: { piedra: 6, hierro: 4 }, vida: 450, defensa: 2 },
 
   ...TORRES,
@@ -58,7 +60,7 @@ export const CONSTRUCCIONES = {
 };
 
 // Cuántos tipos de cada familia entran en el equipo que llevás a una partida.
-export const CUPOS = { mina: 2, muro: 2, torre: 6, apoyo: 2, farol: 3, reliquia: 3, comienzo: 1, traje: 1, pelaje: 1 };
+export const CUPOS = { mina: 2, muro: 3, torre: 6, apoyo: 2, farol: 3, reliquia: 3, comienzo: 1, traje: 1, pelaje: 1 };
 
 // Reliquias de la tienda: mejoras chicas para toda la partida. Se escriben igual que los nodos de ARBOL.
 export const RELIQUIAS = {
@@ -164,37 +166,8 @@ export const MEJORAS_DE = {
   otra: ['vida', 'escudo', 'defensa', 'regenera'], // el Núcleo y las hogueras
 };
 
-// mult: se suma al multiplicador del atributo. suma: se suma al valor final.
-export const HABILIDADES = {
-  mina: {
-    3: [
-      { id: 'veta', nombre: 'Veta rica', texto: '+25 % de producción.', mult: { produccion: 0.25 } },
-      { id: 'puntales', nombre: 'Puntales', texto: '+100 % de vida.', mult: { vida: 1 } },
-    ],
-    6: [
-      { id: 'suerte', nombre: 'Golpe de suerte', texto: '10 % de probabilidad de extraer el doble.', suma: { suerte: 0.1 } },
-      { id: 'coraza', nombre: 'Coraza', texto: '+30 de escudo.', suma: { escudo: 30 } },
-    ],
-    9: [
-      { id: 'taladro', nombre: 'Taladro', texto: '+50 % de producción.', mult: { produccion: 0.5 } },
-      { id: 'taller', nombre: 'Taller', texto: 'Repara 2 de vida por segundo a sus vecinos.', suma: { taller: 2 } },
-    ],
-  },
-  muro: {
-    3: [
-      { id: 'espinas', nombre: 'Espinas', texto: 'Devuelve 3 de daño por golpe.', suma: { espinas: 3 } },
-      { id: 'gruesos', nombre: 'Muros gruesos', texto: '+40 % de vida.', mult: { vida: 0.4 } },
-    ],
-    6: [
-      { id: 'piedraviva', nombre: 'Piedra viva', texto: '-2 al daño de cada golpe.', suma: { defensa: 2 } },
-      { id: 'runas', nombre: 'Runas', texto: '+40 de escudo.', suma: { escudo: 40 } },
-    ],
-    9: [
-      { id: 'regenera', nombre: 'Regeneración', texto: 'Recupera 2 de vida por segundo.', suma: { regenera: 2 } },
-      { id: 'antibombas', nombre: 'Antibombas', texto: 'Las explosiones hacen la mitad de daño.', suma: { antibombas: 0.5 } },
-    ],
-  },
-};
+// Entre qué se elige al subir de nivel. Se llena más abajo, con los caminos: en el nivel 3 se elige uno de dos.
+export const HABILIDADES = {};
 
 export const ENEMIGOS = {
   comun: { nombre: 'Común', vida: 40, danio: 8, velocidad: 1.2, desde: 1, peso: 5 },
@@ -265,13 +238,14 @@ export const EXPANSION = {
   torres: { alEmpezar: 2 }, // cuántas de las que llevás se pueden construir desde el principio; el resto las abren las hogueras
   nidos: { separacion: 7, desde: 13, base: 3, porCasilla: 0.16, avisa: 2, espera: 2.5, regreso: 120 },
   // Caen cada tanto, a veces dentro de tu luz y a veces lejos. Quedan ahí hasta que los recogés.
-  meteoritos: { primero: 90, min: 70, max: 130, maximo: 6, cerca: 0.5, lejos: 16, premios: { materiales: 4, hierro: 3, cristal: 3, brasas: 3, pieza: 2 } },
+  // piedras: las de meteoro que deja cada uno, para las mutaciones de la tienda.
+  meteoritos: { primero: 90, min: 70, max: 130, maximo: 6, cerca: 0.5, lejos: 16, piedras: 1, premios: { materiales: 4, hierro: 3, cristal: 3, brasas: 3, pieza: 2 } },
   peligro: { desde: 10, casillasPorNivel: 12, vidaPorNivel: 1.8, danioPorNivel: 0.5 },
   // Goteo constante: de a uno se cuelan los que acechan dormidos cerca de tu luz, por todos lados.
   // Segundos entre uno y otro = ritmo / cuántos acechan. Depende de cuántos te rodean, nunca del
   // tiempo: si no te expandís, la oscuridad espera. Solo se cuelan exploradores livianos: mantienen
   // la alerta sin romper una defensa armada; lo pesado llega cuando encendés su nido.
-  filtraciones: { primero: 60, alcance: 12, ritmo: 450, minimo: 2, sinNadie: 5, tipos: { comun: 3, rapido: 1 } },
+  filtraciones: { primero: 60, alcance: 12, ritmo: 330, minimo: 1.5, sinNadie: 5, tipos: { comun: 3, rapido: 1 } },
   oscuridad: { danioRecibido: 0.6, alcance: 0.6 },
   vetaRica: { probabilidad: 0.14, desde: 20, cantidad: 600, factor: 4 },
   prision: { guardias: 6 }, // a qué distancia espera el héroe está en MUNDOS
@@ -326,12 +300,21 @@ export const ENCARECE_TORRE = 0.15;
 // Si la noche se estira, los enemigos pegan cada vez más fuerte. Así ninguna noche es eterna.
 export const FURIA = { desde: 90, porSegundo: 0.05 };
 
+// Los guerreros del cuartel (reglas/soldados.js). toque: a qué distancia pegan y traban. ronda: a qué distancias de su torre se paran.
+// primero: segundos entre uno y otro al formarse. repone: segundos para reemplazar a un caído (lo divide la `leva` de la torre).
+// vuelve: a qué parte de su velocidad regresan al puesto. descansa: parte de su vida que recuperan por segundo sin enemigos a la vista.
+// reparte: cuántas casillas "pesa" cada compañero que ya va por un enemigo. margen: casillas de más que miran para rodear una muralla.
+export const GUERREROS = { velocidad: 2.7, toque: 0.9, ronda: [1.6, 2.3, 1], primero: 0.6, repone: 9, vuelve: 0.7, descansa: 0.06, reparte: 1.3, margen: 4, repiensa: 0.5 };
+
 export const DISTANCIA_ENEMIGO = 2; // no se construye más cerca que esto de un enemigo
 
 export const RUTAS = { costoMuro: 15, costoOtra: 10 };
 
-// Las torres eligen un camino, una sola vez, en el nivel 3.
+// Torres, minas y muros eligen un camino, una sola vez, en el nivel 3.
 for (const [tipo, caminos] of Object.entries(CAMINOS)) HABILIDADES[tipo] = { 3: caminos };
+
+/** Los dos caminos de un tipo: los suyos o los de su familia (minas, muros). */
+export const caminosDe = (tipo) => CAMINOS[tipo] ?? CAMINOS[CONSTRUCCIONES[tipo].familia];
 
 /** Entre qué se elige en cada nivel: { nivel: [opciones] }. La del tipo, o la de su familia (minas, muros). */
 export function habilidadesTipo(tipo) {
@@ -397,6 +380,7 @@ export const ARBOL = {
   bandera: { rama: 'pelea', lugar: [4, 0], pide: 'cazajefes', rangos: 3, icono: 'bandera', nombre: 'Voz de mando', texto: 'Estandartes, talleres, santuarios y faroles especiales llegan media casilla más lejos.', general: { aura: 0.5 } },
   furia: { rama: 'pelea', lugar: [5, 0], pide: 'bandera', final: true, icono: 'llama', nombre: 'Furia', texto: '+25 % de daño y +10 % de cadencia.', mult: { danio: 0.25, cadencia: 0.1 } },
   mFlechas: { rama: 'pelea', lugar: [1, 1], torre: 'flechas', rangos: 5, nombre: 'Maestro arquero', texto: 'Torre de flechas: +5 % de daño y 3 % de probabilidad de golpe triple.', en: 'flechas', mult: { danio: 0.05 }, suma: { critico: 0.03 } },
+  mCuartel: { rama: 'pelea', lugar: [1, 8], torre: 'cuartel', rangos: 5, nombre: 'Maestro de armas', texto: 'Cuartel: sus guerreros pegan 5 % más y tienen 6 % más de vida.', en: 'cuartel', mult: { danio: 0.05, aguante: 0.06 } },
   mCanon: { rama: 'pelea', lugar: [2, 1], torre: 'canon', rangos: 5, nombre: 'Maestro artillero', texto: 'Cañón: +5 % de daño y +6 % de radio.', en: 'canon', mult: { danio: 0.05, radio: 0.06 } },
   mHielo: { rama: 'pelea', lugar: [3, 1], torre: 'hielo', rangos: 5, nombre: 'Maestro del frío', texto: 'Torre de hielo: frena 3 % más y el frío dura 0,3 s más.', en: 'hielo', suma: { freno: 0.03, frenoDura: 0.3 } },
   mBrasero: { rama: 'pelea', lugar: [4, 1], torre: 'brasero', rangos: 5, nombre: 'Maestro del fuego', texto: 'Brasero: +5 % de daño y +0,12 de alcance.', en: 'brasero', mult: { danio: 0.05 }, suma: { alcance: 0.12 } },
@@ -447,7 +431,7 @@ export const DIFICULTADES = {
 // ki: parte de todo su aliento que le devuelve cada uno que él remata en el aire, para que la pelea pueda seguir.
 export const CIELO = { primera: 4, cada: 13, quedan: 1, maximo: 9, min: 11, max: 15, ve: 14, muerde: 1.05, toca: 0.55, seVan: 4, guivernoDesde: 30, ki: 0.05, nivel: 0.35 };
 
-export const EMBOSCADA = { primera: 7, cada: 18, base: 2, crece: 2, maximo: 16, min: 8, max: 12, ve: 20, enPaz: 0.5 };
+export const EMBOSCADA = { primera: 7, cada: 13.5, base: 2, crece: 2, maximo: 16, min: 8, max: 12, ve: 20, enPaz: 0.5 };
 
 // primera: a cuántas casillas del Núcleo queda la hoguera más cercana. Sin eso, todas quedan lejos por igual.
 // `prision`: a cuántas casillas del Núcleo está atado el héroe. Lejos, para que la primera misión se juegue un buen rato solo con la base.
@@ -463,6 +447,7 @@ export const BRASAS = { inicial: 200, hoguera: 50, piedra: 30, venganza: 60, hal
 // oscuridad lo deja más débil y más a ciegas.
 export const HEROE = {
   velocidad: 3.2, vida: 200, ki: 100,
+  cuerpo: 0.22, // lo que ocupa visto de arriba: no se cuela entre dos muros en diagonal
   vista: 4.5, // a esta distancia los enemigos lo ven y lo persiguen
   kiEnLuz: 5, kiEnSombra: 9, vidaSinKi: 20, curaEnLuz: 4, // por segundo
   // Fuera de la luz de la base le pesa todo: camina más lento, pega menos y le duele más. Paso oscuro lo evita.

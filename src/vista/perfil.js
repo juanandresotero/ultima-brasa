@@ -1,11 +1,11 @@
-// Lo que queda entre partidas: brasas, lo comprado en la tienda, lo que se lleva puesto y las opciones.
+// Lo que queda entre partidas: brasas, piedras de meteoro, lo comprado en la tienda, lo que se lleva puesto y las opciones.
 import { BRASAS, COMIENZOS, CONSTRUCCIONES, CUPOS, DIFICULTADES, EQUIPO_BASE, MUTACIONES, PELAJES, PRECIO_MUTACION, RELIQUIAS, TRAJES } from '../datos.js';
 
 const CLAVE = 'perfil';
-const FIJOS = ['mina', 'muro', 'farol']; // sin esto no se puede jugar: van siempre
+const FIJOS = ['mina', 'muro', 'puerta', 'farol']; // sin esto no se puede jugar: van siempre
 /** Lo que no se construye, por clase. Sus cupos están en CUPOS, igual que los de las familias. */
 export const EXTRAS = { reliquia: RELIQUIAS, comienzo: COMIENZOS, traje: TRAJES, pelaje: PELAJES };
-const nuevo = () => ({ brasas: BRASAS.inicial, comprados: [], equipo: [...EQUIPO_BASE], puesto: [], mutaciones: {}, dificultad: 'normal', tamanio: 'chico', record: 0, gano: false });
+const nuevo = () => ({ brasas: BRASAS.inicial, meteoros: 0, conCuartel: true, comprados: [], equipo: [...EQUIPO_BASE], puesto: [], mutaciones: {}, dificultad: 'normal', tamanio: 'chico', record: 0, gano: false });
 
 const claseDe = (id) => CONSTRUCCIONES[id]?.familia ?? Object.keys(EXTRAS).find((k) => EXTRAS[k][id]);
 export const articulo = (id) => { const clase = claseDe(id); return { id, clase, ...(CONSTRUCCIONES[id] ?? EXTRAS[clase]?.[id]) }; };
@@ -14,7 +14,9 @@ export const perfil = leer();
 
 function leer() {
   try {
-    const p = { ...nuevo(), ...JSON.parse(localStorage.getItem(CLAVE)) };
+    const guardado = JSON.parse(localStorage.getItem(CLAVE));
+    const p = { ...nuevo(), ...guardado };
+    if (guardado && !guardado.conCuartel) recibirCuartel(p);
     p.equipo = p.equipo.filter((t) => CONSTRUCCIONES[t] && !CONSTRUCCIONES[t].retirado); // por si cambió el catálogo
     p.puesto = p.puesto.filter((id) => claseDe(id));
     const van = {}; // si ahora entran menos de una clase, quedan las primeras; las otras siguen compradas
@@ -24,6 +26,15 @@ function leer() {
   } catch {
     return nuevo();
   }
+}
+
+/** Perfiles de antes del cuartel: la torre de hielo, que venía de entrada, sigue siendo suya; en el equipo su lugar lo toma el cuartel. */
+function recibirCuartel(p) {
+  if (!p.comprados.includes('hielo')) p.comprados.push('hielo');
+  if (p.equipo.includes('hielo')) p.equipo[p.equipo.indexOf('hielo')] = 'cuartel';
+  else if (!p.equipo.includes('cuartel')) p.equipo.push('cuartel'); // si no entra, el recorte de cupos lo saca
+  p.equipo = [...new Set(p.equipo)];
+  p.conCuartel = true;
 }
 
 let borrado = false;
@@ -60,16 +71,23 @@ export function comprar(id) {
   return null;
 }
 
-/** Lo que cuesta la próxima mutación de una torre, o null si ya tiene todas. */
+/** Lo que cuesta la próxima mutación de una torre, { piedras, brasas }, o null si ya tiene todas. */
 export const precioMutacion = (id) => PRECIO_MUTACION[perfil.mutaciones[id] ?? 0] ?? null;
+/** Lo que falta para pagarla, en palabras, o '' si alcanza. */
+export function faltaParaMutar(id) {
+  const { piedras, brasas } = precioMutacion(id);
+  const faltan = [piedras > perfil.meteoros && `${piedras - perfil.meteoros} ${piedras - perfil.meteoros === 1 ? 'piedra' : 'piedras'} de meteoro`, brasas > perfil.brasas && `${brasas - perfil.brasas} brasas`].filter(Boolean);
+  return faltan.join(' y ');
+}
 
 /** Compra la próxima mutación de una torre. Devuelve el motivo si no se pudo, o null. */
 export function mutar(id) {
   const precio = precioMutacion(id);
   if (!MUTACIONES[id] || precio === null) return 'Ya tiene todas sus mutaciones';
   if (!tiene(id)) return 'Primero comprá la torre';
-  if (perfil.brasas < precio) return `Te faltan ${precio - perfil.brasas} brasas. Se ganan jugando.`;
-  perfil.brasas -= precio;
+  if (faltaParaMutar(id)) return `Te faltan ${faltaParaMutar(id)}. Las piedras caen con los meteoritos, en Expansión.`;
+  perfil.brasas -= precio.brasas;
+  perfil.meteoros -= precio.piedras;
   perfil.mutaciones[id] = (perfil.mutaciones[id] ?? 0) + 1;
   guardarPerfil();
   return null;
@@ -89,6 +107,12 @@ export function alternar(id) {
   }
   guardarPerfil();
   return null;
+}
+
+/** Guarda las piedras de meteoro que se recogieron en la partida. */
+export function guardarPiedras(cantidad) {
+  perfil.meteoros += cantidad;
+  guardarPerfil();
 }
 
 /** Suma brasas según la dificultad y devuelve cuántas fueron. */

@@ -22,6 +22,16 @@ const pierna = (c, T, x, y, f, desfase, vaiven, largo, w = 5) => {
 /** Inclina lo que sigue alrededor de los pies. */
 const inclinar = (c, angulo, y = 8) => { c.translate(0, y); c.rotate(angulo); c.translate(0, -y); };
 
+/** El guerrero del cuartel: cota de acero, sobrevesta y escudo del color de la brasa, para que se lo distinga de lejos. `golpe`: de 0 a 1, cuánto bajó la espada. */
+export const GUERRERO = { r: 11, zancada: 0.85, tam: 1, pintar(c, f, golpe = 0) {
+  const p = paso(f); piso(c, 11, 4.5, 13); pierna(c, C.carbon, -2.5, 4, f, 0, 4, 8, 4.5); pierna(c, C.carbon, 2.5, 4, f, Math.PI, 4, 8, 4.5);
+  c.translate(0, rebote(f)); inclinar(c, 0.04 + golpe * 0.14);
+  c.save(); c.translate(-3, -6); c.rotate(-1.9 + golpe * 2.4 + p * 0.08); barra(c, C.crema, [0, 0], [16, 0], 2.6); barra(c, C.marron, [1, -3.5], [1, 3.5], 2.2); c.restore(); // la espada: arriba, y cae hacia adelante
+  pol(c, C.acero, [[-6.5, 6], [-5.5, -8], [5.5, -8], [6.5, 6]]); pol(c, C.naranja, [[-3.6, 6], [-3.2, -7], [3.2, -7], [3.6, 6]], { grosor: 1.2 });
+  orbe(c, C.piel, 1, -12.5, 5.2, 1.6); cap(c, C.acero, 0.4, -13, 12.5, 6.5, 4); punta(c, C.naranja, 0, -19, -7, -5, 3.4, 0.5);
+  orbe(c, C.naranja, 7.5 - golpe * 2.5, -1.5, 7); c.beginPath(); c.arc(7.5 - golpe * 2.5, -1.5, 2.4, 0, 7); c.fillStyle = C.crema[0]; c.fill(); // el escudo, adelante
+} };
+
 /** pie: dónde apoya. ojos: posición de la mirada, que se dibuja por encima de la oscuridad. `zancada`: casillas que avanza en una vuelta de pasos. */
 export const CRIATURAS = {
   // Verde musgo: el zombi. Arrastra los pies, se bambolea y manotea al frente.

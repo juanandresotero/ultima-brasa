@@ -31,7 +31,7 @@ import { Minimapa } from './minimapa.js';
 import { Ojos } from './ojos.js';
 import { nivelMusica, ponerTema, temaActual, tensar } from './musica.js';
 import { Oscuridad } from './oscuridad.js';
-import { brasasDe, equipoOrdenado, ganar, guardarPerfil, llevados, perfil } from './perfil.js';
+import { brasasDe, equipoOrdenado, ganar, guardarPerfil, guardarPiedras, llevados, perfil } from './perfil.js';
 import { Rotulos } from './rotulos.js';
 import { Paisaje } from './paisaje.js';
 import { ambientar, sonar, sonarEventos, vocear } from './sonido.js';
@@ -360,9 +360,11 @@ class Partida extends Phaser.Scene {
     }
     sonar('hallazgo');
     this.efectos.agregar('recogido', { x, y });
-    this.rotulos.decir(medio(x), medio(y) - 12, r.texto, { color: TINTA.meteorito, dura: 3.5, tam: 16 });
-    if (this.enPrimera) this.interfaz.avisar(r.texto, true);
+    const texto = r.piedras ? `${r.texto} y ${r.piedras} piedra de meteoro` : r.texto;
+    this.rotulos.decir(medio(x), medio(y) - 12, texto, { color: TINTA.meteorito, dura: 3.5, tam: 16 });
+    if (this.enPrimera) this.interfaz.avisar(texto, true);
     if (r.brasas) this.ganadas += ganar(r.brasas, this.estado.dificultad);
+    if (r.piedras) guardarPiedras(r.piedras);
   }
 
   /** La pieza tirada que está bajo el mouse. De lejos se le da más margen, para que no cueste acertarle. */

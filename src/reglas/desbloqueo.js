@@ -7,8 +7,8 @@ const DANIO_PARA_EMPEZAR = 10; // por segundo: con menos que esto, una torre sol
 /** Se abren primero las que no piden hierro y pegan fuerte; después, en el orden del catálogo. */
 function enOrden(equipo) {
   const dificil = (t) => {
-    const { costo, danio, cadencia } = CONSTRUCCIONES[t];
-    return (costo.hierro ? 2 : 0) + (danio * cadencia < DANIO_PARA_EMPEZAR ? 1 : 0);
+    const { costo, danio, cadencia, guardia = 1 } = CONSTRUCCIONES[t]; // en el cuartel pegan todos sus guerreros
+    return (costo.hierro ? 2 : 0) + (danio * cadencia * guardia < DANIO_PARA_EMPEZAR ? 1 : 0);
   };
   return Object.keys(CONSTRUCCIONES).filter((t) => esTorre(t) && equipo.includes(t)).sort((a, b) => dificil(a) - dificil(b));
 }

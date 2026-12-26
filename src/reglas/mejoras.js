@@ -1,5 +1,5 @@
 // Todo lo que se puede mejorar durante la partida, junto: el árbol, cada tipo de construcción y las habilidades por elegir.
-import { ARBOL, CAMINOS, CONSTRUCCIONES, MEJORAS, RAMAS } from '../datos.js';
+import { ARBOL, caminosDe, CONSTRUCCIONES, MEJORAS, RAMAS } from '../datos.js';
 import { alcanzables, costoNodo, estadoNodo } from './arbol.js';
 import { atributos } from './atributos.js';
 import { alcanza, costoMejora, mejorasDe, rangoMejora } from './ordenes.js';
@@ -26,11 +26,12 @@ function recortarVida(estado) {
   }
 }
 
-/** Partidas de antes de los caminos: esas torres olvidan sus habilidades sueltas y vuelven a elegir. */
+/** Partidas de antes de los caminos: lo que tenía habilidades sueltas las olvida y vuelve a elegir. Las minas y los muros conservan la del nivel 3, que ahora es su camino. */
 export function actualizarCaminos(estado) {
   for (const { tipo, progreso: p } of todosLosProgresos(estado)) {
-    if (!CAMINOS[tipo]) continue;
-    p.habilidades = p.habilidades.filter((id) => CAMINOS[tipo].some((c) => c.id === id));
+    const caminos = caminosDe(tipo);
+    if (!caminos) continue;
+    p.habilidades = p.habilidades.filter((id) => caminos.some((c) => c.id === id));
     p.pendientes = p.nivel >= 3 && !p.habilidades.length ? [3] : [];
   }
   recortarVida(estado);

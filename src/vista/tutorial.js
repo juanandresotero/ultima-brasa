@@ -49,24 +49,20 @@ class Fotos {
   }
 }
 
-/** `alJugar(guia)`: terminó el tutorial que abrió desde el menú y quiere empezar una partida. */
 export class Tutorial {
-  constructor(modelos, alJugar) {
+  constructor(modelos) {
     this.fotos = new Fotos(modelos);
     this.lienzo = $('tuto-lienzo');
     this.teclas = new Set();
     this.paginas = PAGINAS;
-    const cerrar = () => this.cerrar();
     $('tuto-si').onclick = () => this.abrir(this.alSeguir);
     $('tuto-no').onclick = () => this.salir();
     $('tuto-saltar').onclick = () => this.salir(this.conGuia); // se saltea la historia, no la guía
     $('tuto-atras').onclick = () => this.ir(this.pagina - 1);
     $('tuto-seguir').onclick = () => {
       if (this.pagina < this.paginas.length - 1) return this.ir(this.pagina + 1);
-      this.alSeguir ??= alJugar;
-      this.salir(this.conGuia);
+      this.salir(this.conGuia); // el que se abrió desde el menú no espera ninguna partida: vuelve al menú
     };
-    $('tuto-menu').onclick = cerrar;
     $('tuto-capitulos').onclick = (e) => { const b = e.target.closest('button'); if (b) this.ir(this.paginas.findIndex(([capitulo]) => capitulo === b.dataset.capitulo)); };
     addEventListener('keydown', (e) => this.tecla(e), true);
     addEventListener('keyup', (e) => this.teclas.delete(e.key.toLowerCase()));
@@ -132,9 +128,8 @@ export class Tutorial {
       return `<button data-capitulo="${nombre}" class="${nombre === capitulo ? 'actual' : ''}">${nombre}<span>${suyas.map((i) => `<i class="${i <= n ? 'si' : ''}"></i>`).join('')}</span></button>`;
     }).join('');
     $('tuto-atras').disabled = n === 0;
-    $('tuto-seguir').textContent = ultima ? 'Empezar a jugar' : 'Seguir';
+    $('tuto-seguir').textContent = !ultima ? 'Seguir' : this.conGuia ? 'Empezar a jugar' : 'Volver al menú';
     $('tuto-saltar').textContent = this.conGuia ? 'Saltar la historia' : 'Salir del tutorial';
-    $('tuto-menu').hidden = !ultima || this.conGuia;
     $('tuto-saltar').hidden = ultima;
     $('tuto-seguir').focus({ preventScroll: true });
   }

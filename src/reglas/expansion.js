@@ -117,7 +117,7 @@ const PREMIOS = {
     return `+${n} madera, +${n} piedra, +${cristal} cristal${pieza}`;
   },
   torre(estado, h) {
-    const tipo = ['flechas', 'canon', 'hielo'][entero(estado, 0, 2)];
+    const tipo = ['flechas', 'canon', 'cuartel'][entero(estado, 0, 2)];
     agregarConstruccion(estado, tipo, h.x, h.y);
     return `${CONSTRUCCIONES[tipo].nombre}: ahora es tuya`;
   },
@@ -202,28 +202,29 @@ function caerMeteorito(estado, eventos, cerca = azar(estado) < M.cerca) {
     const x = Math.round(c.x + Math.cos(a) * r);
     const y = Math.round(c.y + Math.sin(a) * r);
     if (bloqueada(estado, x, y) || iluminada(estado, x, y) !== cerca || ocupada(estado, x, y)) continue;
-    estado.meteoritos.push({ x, y, premio: sortear(estado, M.premios) });
+    const m = { x, y, premio: sortear(estado, M.premios) };
+    estado.meteoritos.push(m);
     eventos.push({ tipo: 'meteorito', x, y, cerca });
-    return;
+    return m;
   }
 }
 
-/** Los que trae un comienzo: caen dentro de la luz. */
+/** Los que trae un comienzo: caen dentro de la luz. No traen piedra de meteoro: si no, alcanzaría con empezar partidas para juntarlas. */
 export function sembrarMeteoritos(estado, cantidad) {
-  for (let i = 0; i < cantidad; i++) caerMeteorito(estado, [], true);
+  for (let i = 0; i < cantidad; i++) { const m = caerMeteorito(estado, [], true); if (m) m.regalado = true; }
 }
 
 const ocupada = (estado, x, y) =>
   construccionEn(estado, x, y) || yacimientoEn(estado, x, y) || meteoritoEn(estado, x, y)
   || [...estado.hallazgos, ...estado.hogueras].some((s) => s.x === x && s.y === y);
 
-/** Devuelve { ok, texto, brasas } o { ok: false, motivo }. Las brasas las guarda quien llama: no son de la partida. */
+/** Devuelve { ok, texto, brasas, piedras } o { ok: false, motivo }. Las brasas y las piedras de meteoro las guarda quien llama: no son de la partida. */
 export function recogerMeteorito(estado, x, y) {
   const m = estado.modo === 'expansion' && meteoritoEn(estado, x, y);
   if (!m) return { ok: false, motivo: 'Ahí no hay nada para recoger' };
   if (!iluminada(estado, x, y)) return { ok: false, motivo: 'Está a oscuras: acercá la luz para recogerlo' };
   estado.meteoritos = estado.meteoritos.filter((o) => o !== m);
-  return { ok: true, x, y, ...CARGAS[m.premio](estado, m) };
+  return { ok: true, x, y, piedras: m.regalado ? 0 : M.piedras, ...CARGAS[m.premio](estado, m) };
 }
 
 const CARGAS = {

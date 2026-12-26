@@ -10,6 +10,8 @@ import { sortearEnemigo } from './mundo.js';
 import { crearEnemigo } from './oleadas.js';
 import { blancoDeMarea } from './marea.js';
 import { rutasAlAndar, rutasHacia } from './rutas.js';
+import { daniarSoldado, guerreroJunto } from './soldados.js';
+import { preparar } from './combate.js';
 
 /** Lo que un monstruo ve en esa casilla: hay construcciones que aprenden a pasar inadvertidas. */
 function construccionEn(estado, x, y) {
@@ -56,6 +58,7 @@ export function pasoEnemigos(estado, dt, eventos) {
     const lento = frenan.reduce((m, f) => (enZona(f, e) ? Math.max(m, f.frena) : m), 0);
     const ciego = encandilar && iluminada(estado, Math.round(e.x), Math.round(e.y)) ? encandilar : 0;
     const avance = (e.marea ? PIEDRA.marea.velocidad : tipo.velocidad) * dt * (1 - lento) * (1 - ciego);
+    if (trabado(estado, e, tipo, eventos)) continue;
     if (perseguir(estado, e, tipo, avance, eventos) || estado.huella) continue; // en la cueva no buscan la luz: esperan al héroe
     const cx = Math.round(e.x);
     const cy = Math.round(e.y);
@@ -79,6 +82,20 @@ export function pasoEnemigos(estado, dt, eventos) {
       daniarConstruccion(estado, blanco, tipo.danio * e.fuerza * furia(estado) * contra(estado, e, blanco), eventos, { atacante: e });
     }
   }
+}
+
+/** Si lo alcanzó un guerrero, deja de caminar y pelea con él. A los jefes y a la marea no los frena nadie: los guerreros les pegan igual. */
+function trabado(estado, e, tipo, eventos) {
+  if (tipo.jefe || e.marea) return false;
+  const s = guerreroJunto(estado, e);
+  if (!s) return false;
+  preparar(estado, e, 'cuartel');
+  if (tipo.explota) explotar(estado, e, tipo, eventos);
+  else if (estado.tiempo >= e.golpeEn) {
+    e.golpeEn = estado.tiempo + SEGUNDOS_POR_GOLPE;
+    daniarSoldado(estado, s, tipo.danio * e.fuerza * furia(estado), eventos);
+  }
+  return true;
 }
 
 /** La marea viene a romper la defensa: al Núcleo casi no lo lastima. */
@@ -143,4 +160,5 @@ function explotar(estado, e, tipo, eventos) {
   }
   const h = vivo(estado);
   if (h && !h.volando && distancia(h, e) <= tipo.radio) daniarHeroe(estado, danio, eventos);
+  for (const s of estado.soldados ?? []) if (distancia(s, e) <= tipo.radio) daniarSoldado(estado, s, danio, eventos);
 }

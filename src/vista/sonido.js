@@ -200,6 +200,12 @@ const SONIDOS = {
   mazazo() { soplido(0.2, 500, 1500, 0.22, { paso: 'bandpass', q: 1.5 }); },
   mazazoDa() { SONIDOS.mazazo(); golpe(alAzar(50, 64), 1, 0.08); soplido(0.22, 1000, 70, 0.75, { espera: 0.08 }); metal(alAzar(120, 150), 0.25, 0.1, 0.08); chillido(0.16); },
   espada() { soplido(0.12, 5200, 1200, 0.18, { paso: 'bandpass', q: 2.5 }); },
+  // Los guerreros del cuartel: todo aire y golpes sordos, sin notas, que son muchos y pegan seguido.
+  tajoGuerrero() { soplido(0.1, 4600, 1300, 0.1, { paso: 'bandpass', q: 2.2 }); soplido(0.08, 1600, 300, 0.22, { espera: 0.05 }); },
+  golpeGuerrero() { soplido(0.07, 2400, 500, 0.3); golpe(alAzar(120, 150), 0.3, 0.01); },
+  guerreroCae() { garganta(alAzar(120, 150), 70, 0.28, { boca: 600, ronca: 24, fuerza: 0.35 }); soplido(0.25, 900, 120, 0.4, { espera: 0.08 }); },
+  recluta() { soplido(0.16, 500, 1700, 0.16); soplido(0.06, 3000, 900, 0.2, { espera: 0.16 }); },
+  pareja() { soplido(0.3, 700, 4200, 0.3, { paso: 'bandpass', q: 1.6 }); golpe(96, 0.4, 0.04); },
   espadaDa() { SONIDOS.espada(); metal(alAzar(520, 700), 0.12, 0.07, 0.04); soplido(0.12, 2600, 250, 0.6, { espera: 0.05 }); golpe(alAzar(85, 110), 0.75, 0.05); chillido(0.12); },
   escudo() { golpe(alAzar(80, 100), 0.95); metal(alAzar(260, 340), 0.3, 0.2); soplido(0.14, 1500, 200, 0.55); },
   salto() { soplido(0.16, 400, 1300, 0.18, { paso: 'bandpass', q: 1.5 }); golpe(alAzar(70, 85), 0.3, 0.42); soplido(0.07, 1100, 250, 0.2, { espera: 0.42 }); },
@@ -471,7 +477,7 @@ function ubicar(d, dx, oido, minimo = 0) {
 }
 
 const EN_TODOS_LADOS = 1e6;
-const PAUSA = { golpe: 0.16, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, comboHielo: 0.12, comboArde: 0.15, espada: 0.08, destruida: 0.12, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
+const PAUSA = { golpe: 0.16, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, comboHielo: 0.12, comboArde: 0.15, espada: 0.08, tajoGuerrero: 0.3, golpeGuerrero: 0.35, guerreroCae: 0.4, recluta: 0.5, pareja: 0.6, destruida: 0.12, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
 const LEJOS_SE_OYE = new Set(['puerta', 'raices', 'eternaEspera', 'eternaDespierta', 'despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'tandaPiedra', 'mareaAviso', 'mareaSale', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
 
 function nombrar(e, estado) {

@@ -1,9 +1,9 @@
 // La pestaña de construcciones en la ventana de mejoras, y el recordatorio que avisa cuando hay algo para mejorar.
-import { CAMINOS, CONSTRUCCIONES, MEJORAS, nombreTorre } from '../datos.js';
+import { CONSTRUCCIONES, MEJORAS, nombreTorre } from '../datos.js';
 import { alcanza, costoMejora, mejorasDe, rangoMejora } from '../reglas/ordenes.js';
 import { sinLlevar, sugerida, tiposConstruidos } from '../reglas/mejoras.js';
 import { porElegir } from './caminos.js';
-import { perfil, precioMutacion } from './perfil.js';
+import { faltaParaMutar, precioMutacion } from './perfil.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -43,10 +43,10 @@ export function htmlConstrucciones(estado, iconos, simbolo) {
 
 /** Lo que se mejora afuera de la partida, para que tampoco quede olvidado. */
 export function textoTienda(estado) {
-  const torres = estado.equipo.filter((t) => CONSTRUCCIONES[t].torre && precioMutacion(t) !== null && precioMutacion(t) <= perfil.brasas);
+  const torres = estado.equipo.filter((t) => CONSTRUCCIONES[t].torre && precioMutacion(t) !== null && !faltaParaMutar(t));
   const fuera = tiposConstruidos(estado).some((c) => sinLlevar(estado, c.tipo)) ? ' Lo que está fuera de tu equipo sigue funcionando; para construir más, sumalo en la Tienda.' : '';
   const vale = `Cada mejora vale para todas las de su tipo.${fuera}`;
-  return torres.length ? `${vale} Además, con tus ${perfil.brasas} brasas podés mutar en la Tienda: ${torres.map((t) => CONSTRUCCIONES[t].nombre).join(', ')}.` : vale;
+  return torres.length ? `${vale} Además, ya te alcanza para mutar en la Tienda: ${torres.map((t) => CONSTRUCCIONES[t].nombre).join(', ')}.` : vale;
 }
 
 const PRIMERO = 5; // segundos de partida hasta el primer aviso
@@ -84,7 +84,7 @@ export class Recordatorio {
     this.donde = pendiente ? 'caminos' : sugerida(estado, hay)?.en;
     $('recordar').hidden = false;
     const [titulo, texto, boton] = pendiente
-      ? [`${nombreDe(estado, pendiente.c.tipo)} llegó al nivel ${pendiente.nivel}`, CAMINOS[pendiente.c.tipo] ? 'Tiene dos caminos y elegís uno solo.' : 'Podés elegirle una habilidad.', 'Ver sus caminos']
+      ? [`${nombreDe(estado, pendiente.c.tipo)} llegó al nivel ${pendiente.nivel}`, 'Tiene dos caminos y elegís uno solo.', 'Ver sus caminos']
       : ['Tenés cristal para gastar', `Te alcanza para ${hay.total} ${hay.total === 1 ? 'mejora' : 'mejoras'}.`, 'Ver las mejoras (T)'];
     const html = `<b>${titulo}</b><small>${texto}</small><div><button><b>${boton}</b></button></div><footer><span></span><button data-despues>Después</button></footer>`;
     if (this.dicho === html) return;
