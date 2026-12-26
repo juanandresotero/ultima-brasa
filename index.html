@@ -158,11 +158,13 @@
   </div>
   <div id="ventana-avivar" class="placa" role="dialog" aria-label="Avivar el Núcleo" hidden></div>
   <footer id="menu">
-    <div id="construir"></div>
-    <!-- No son construcciones: son lo que se le hace a lo ya construido. Van al final de la barra, con otra forma. -->
-    <div id="herramientas">
-      <button id="reparar" aria-label="Reparar todo" data-tip="Reparar todo (R)|Arregla lo dañado, si te alcanzan los recursos."><kbd>R</kbd></button>
-      <button id="vender" aria-label="Vender" data-tip="Vender (X)|Tocá o arrastrá por encima de varias. Devuelve la mitad."><kbd>X</kbd></button>
+    <!-- La consola: todo lo que se construye y, al final, lo que se le hace a lo ya construido (con otra forma, para que no se confunda). -->
+    <div id="consola">
+      <div id="construir"></div>
+      <div id="herramientas">
+        <button id="reparar" aria-label="Reparar todo" data-tip="Reparar todo (R)|Arregla lo dañado, si te alcanzan los recursos."><kbd>R</kbd><i></i><span>Reparar</span></button>
+        <button id="vender" aria-label="Vender" data-tip="Vender (X)|Tocá o arrastrá por encima de varias. Devuelve la mitad."><kbd>X</kbd><i></i><span>Vender</span></button>
+      </div>
     </div>
     <div id="acciones">
       <button id="habilidades" aria-label="Elegir habilidad" data-tip="Elegir habilidad|Hay construcciones que aprendieron algo. Tocá para ir a la próxima." hidden></button>
