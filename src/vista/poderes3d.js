@@ -68,7 +68,7 @@ export const PODER_3D = {
 
   /** Una lanza que cruza el aire: el haz, la punta que vuela, el surco quemado que deja y el estallido donde termina. */
   lanza(o, e) {
-    const { largo } = PODERES.lanza;
+    const largo = e.largo ?? PODERES.lanza.largo;
     const [ux, uz] = [cos(e.angulo), sin(e.angulo)];
     const volando = o.vuelo > 1;
     const desde = volando ? o.aca.alto - 0.25 : o.terreno.piso(e.x, e.y) + 0.75;

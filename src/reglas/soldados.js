@@ -167,6 +167,7 @@ function andar(estado, s, meta, paso, hasta = 0) {
 function pegar(estado, c, a, s, blanco, eventos) {
   s.golpeEn = estado.tiempo + 1 / a.cadencia;
   s.pegoEn = estado.tiempo;
+  c.tiros = (c.tiros ?? 0) + 1;
   eventos.push({ tipo: 'tajoGuerrero', x: s.x, y: s.y, ax: blanco.x, ay: blanco.y });
   const tocados = a.radio ? estado.enemigos.filter((e) => e.vida > 0 && !e.dormida && !ENEMIGOS[e.tipo].vuela && distancia(e, s) <= a.radio) : [blanco];
   for (const e of tocados) alcanzar(estado, c, a, e, a.danio, eventos);

@@ -1,4 +1,4 @@
-import { CONSTRUCCIONES, DESGASTE, DEVOLUCION_DEMOLER, DISTANCIA_ENEMIGO, ENCARECE_TORRE, EXPANSION, habilidadesTipo, MAPA, MEJORAS, MEJORAS_DE, REPARAR } from '../datos.js';
+import { CONSTRUCCIONES, DESGASTE, DEVOLUCION_DEMOLER, DISTANCIA_ENEMIGO, VENTA, ENCARECE_TORRE, EXPANSION, habilidadesTipo, MAPA, MEJORAS, MEJORAS_DE, REPARAR } from '../datos.js';
 import { cuidar, gastada } from './desgaste.js';
 import { bono, subirNodo } from './arbol.js';
 import { alAlcance, PUERTA } from './camino.js';
@@ -7,7 +7,7 @@ import { agregarConstruccion, bloqueada, construccionEn, dentro, distancia, mete
 import { cuandoSeAbre, trabada } from './desbloqueo.js';
 import { recogerMeteorito } from './expansion.js';
 import { cambiarCamara, viajar } from './final.js';
-import { agarrar, desarmar, desarmarPeores, equipar, fijar, pedirPoder, saltar } from './heroe.js';
+import { agarrar, desarmar, desarmarPeores, equipar, fijar, elegirPoder, pedirPoder, saltar } from './heroe.js';
 import { iluminada } from './luz.js';
 import { volar } from './vuelo.js';
 
@@ -88,11 +88,18 @@ export function impedimento(estado, que, x, y) {
 
 /** Lo que se recupera al vender una construcción, o null si no se puede vender. */
 export function devolucion(estado, c) {
-  const { costo } = CONSTRUCCIONES[c.tipo];
+  const { costo, familia } = CONSTRUCCIONES[c.tipo];
+  if (!costo) return null;
+  if (c.pagado && sinEstrenar(c)) return { ...c.pagado }; // lo que costó, ni más ni menos: mover una torre recién puesta no se castiga
+  // Un muro golpeado vale según la vida que le queda: muy roto, casi nada.
+  const rotura = familia === 'muro' && c.progreso ? (c.vida / atributos(c).vidaMax) ** VENTA.rotura : 1;
   // Se cuenta sobre el precio ya rebajado: si no, construir y vender daría ganancia.
-  const parte = (DEVOLUCION_DEMOLER + bono(estado, 'venta')) * rebaja(estado, c.tipo);
-  return costo ? Object.fromEntries(Object.entries(costo).map(([r, n]) => [r, Math.floor(n * parte + 1e-9)])) : null;
+  const parte = (DEVOLUCION_DEMOLER + bono(estado, 'venta')) * rebaja(estado, c.tipo) * rotura;
+  return Object.fromEntries(Object.entries(costo).map(([r, n]) => [r, Math.floor(n * parte + 1e-9)]));
 }
+
+/** Una torre que casi no disparó, o un muro al que nadie le pegó. */
+const sinEstrenar = (c) => (CONSTRUCCIONES[c.tipo].familia === 'muro' ? c.ultimoGolpe === -Infinity : Boolean(CONSTRUCCIONES[c.tipo].torre) && (c.tiros ?? 0) < VENTA.tiros);
 
 export function costoReparar(estado, c) {
   const { costo, costoReparar: propio } = CONSTRUCCIONES[c.tipo];
@@ -135,9 +142,10 @@ const ORDENES = {
     const motivo = impedimento(estado, que, x, y);
     if (motivo) return mal(motivo);
     pagar(estado, costoEn(estado, que, x, y));
+    const pagado = { ...costoConstruir(estado, que) }; // lo que vale, sin descontar lo que se reemplaza: es lo que vuelve si se vende sin estrenar
     const viejo = reemplaza(estado, que, x, y);
     if (viejo) quitarConstruccion(estado, viejo);
-    agregarConstruccion(estado, que, x, y);
+    agregarConstruccion(estado, que, x, y).pagado = pagado;
     return bien;
   },
 
@@ -208,6 +216,8 @@ const ORDENES = {
   viajar: (estado, { x, y }) => viajar(estado, x, y),
 
   poder: (estado, { id }) => pedirPoder(estado, id),
+  /** Elige un poder del árbol del héroe, con la brasa que tenga sin usar. */
+  elegirPoder: (estado, { id }) => elegirPoder(estado, id),
   /** Prende o apaga que el héroe use los poderes por su cuenta. */
   automatico(estado) {
     if (!estado.heroe) return mal('En este modo no hay héroe');
@@ -232,9 +242,9 @@ const ORDENES = {
   },
 };
 
-const SIN_CONSTRUCCION = ['construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'automatico', 'mirar', 'saltar', 'camara', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'volar', 'agarrar'];
+const SIN_CONSTRUCCION = ['construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'volar', 'agarrar'];
 
-const DEL_HEROE = ['mover', 'poder', 'automatico', 'volar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'agarrar']; // lo único que vale en la cueva
+const DEL_HEROE = ['mover', 'poder', 'elegirPoder', 'automatico', 'volar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'agarrar']; // lo único que vale en la cueva
 
 export function ejecutar(estado, orden) {
   if (estado.fase === 'victoria' || estado.fase === 'derrota') return mal('La partida terminó');

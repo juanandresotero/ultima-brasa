@@ -128,6 +128,9 @@ export const DESGASTE = { sana: 25 * 60, cae: 35 * 60, cadencia: 0.65, costo: 0.
 // Todo lo que ataca aguanta más golpes: sube la dificultad sin sumar criaturas, que enlentecen la computadora.
 export const RESISTENCIA = 1.15;
 export const DEVOLUCION_DEMOLER = 0.5;
+// Una torre que tiró menos de `tiros` veces y un muro al que nadie le pegó se venden por lo que costaron. Un muro golpeado
+// vale según la vida que le queda, elevada a `rotura`: a la mitad de vida, un cuarto; muy roto, casi nada.
+export const VENTA = { tiros: 5, rotura: 2 };
 export const ESCUDO = { espera: 5, recarga: 5 };
 
 export const EXPERIENCIA = {
@@ -458,7 +461,7 @@ export const HEROE = {
   escudo: 0.35, // parte de cada golpe que frena el escudo
   fuerzaPorKi: 0.5, // con el ki lleno pega 50 % más
   porNivel: { vida: 0.1, danio: 0.1, ki: 0.06 },
-  // Con sus ojos: camina apenas más rápido, choca con lo construido, salta muros y pega solo adelante.
+  // Con sus ojos: camina apenas más rápido, choca con lo construido (pasa por las puertas) y pega solo adelante.
   // equipo: qué parte de la velocidad que suma lo que lleva puesto vale acá. De cerca, entera, parece que patina.
   primera: { velocidad: 1.15, equipo: 0.5, cuerpo: 0.28, salto: 0.6, angulo: 1, alcance: 0.6, cubierto: 0.5, frente: 1.2 },
   bloqueo: 0.55, // parte del golpe que frena si se cubre; cada grado del escudo suma
@@ -486,11 +489,26 @@ export const HEROE = {
   // que tarda en recuperar todo el aliento en el piso. minimo: parte del aliento que necesita para volver a despegar.
   alas: { desde: 2, min: 5, max: 16, toca: 1.2, velocidad: 1.6, aguante: [120, 140, 160, 180, 240], recarga: 8, minimo: 0.2, flecha: 4, golpe: { radio: 2.6, danio: 70, despuesDe: 1.5 } },
   // Hasta `gradoPleno` cada nivel suma entero; los de más arriba, la mitad.
-  grados: ['común', 'de hierro', 'de acero', 'de runas', 'de brasa', 'de luna', 'de sol', 'de estrella'], gradoPleno: 5,
-  rara: 0.15, raraDeJefe: 0.4, // probabilidad de que una pieza traiga dos rasgos en vez de uno
+  grados: ['de madera', 'de hueso', 'de hierro', 'de acero', 'de runas', 'de brasa', 'de luz', 'celestial'], gradoPleno: 5,
+  // Cómo se llama cada pieza según su nivel: del trapo al campo de fuerza. Las armas que no son espada llevan su nombre y el de `grados`.
+  nombres: {
+    arma: ['Palo de madera', 'Garrote', 'Espada de hierro', 'Espada de acero', 'Espada rúnica', 'Espada de brasa', 'Espada de luz', 'Espada celestial'],
+    armadura: ['Remera gastada', 'Cuero gastado', 'Cota de cuero', 'Cota de malla', 'Coraza de acero', 'Coraza de brasa', 'Armadura de luz', 'Campo de fuerza'],
+    amuleto: ['Piedrita atada', 'Colmillo', 'Dije de hierro', 'Medallón', 'Amuleto rúnico', 'Brasa engarzada', 'Lágrima de luz', 'Estrella cautiva'],
+    casco: ['Capucha rota', 'Gorro de cuero', 'Casco de hierro', 'Yelmo de acero', 'Yelmo rúnico', 'Yelmo de brasa', 'Corona de luz', 'Halo celestial'],
+    guantes: ['Vendas', 'Mitones de cuero', 'Guantes de hierro', 'Guanteletes', 'Guanteletes rúnicos', 'Puños de brasa', 'Manos de luz', 'Puños celestiales'],
+    rodilleras: ['Trapos atados', 'Rodilleras de cuero', 'Rodilleras de hierro', 'Grebas de acero', 'Grebas rúnicas', 'Grebas de brasa', 'Grebas de luz', 'Grebas celestiales'],
+    botas: ['Ojotas', 'Botas gastadas', 'Botas herradas', 'Botas de acero', 'Botas rúnicas', 'Botas de brasa', 'Botas de luz', 'Pasos celestiales'],
+    escudo: ['Tapa de barril', 'Rodela de madera', 'Escudo de hierro', 'Escudo de acero', 'Escudo rúnico', 'Escudo de brasa', 'Escudo de luz', 'Muro de fuerza'],
+  },
+  // Los cuatro grados de magia, por cuántas habilidades trae la pieza. El color se ve en su aura, en su luz y en su nombre.
+  magias: [{ nombre: 'Normal', color: '#b08a5c' }, { nombre: 'Mágico', color: '#5aa8ff' }, { nombre: 'Especial', color: '#58d67a' }, { nombre: 'Reliquia ancestral', color: '#e58bff' }],
+  // Probabilidad de cada grado de magia: en lo que suelta un enemigo cualquiera, y en lo de un jefe.
+  suerteMagia: { comun: [0.45, 0.37, 0.14, 0.04], jefe: [0.12, 0.4, 0.32, 0.16] },
   casillasPorGrado: 14, // cuanto más lejos del Núcleo aparece una pieza, mejor es
   piezaEnRuina: 0.4,
   mochila: 32, cristalPorGrado: 10, // lugares, y lo que da desarmar una pieza
+  hilera: 8, hilerasMas: 5, // cada brasa del héroe le suma una hilera a la mochila, hasta cinco
 };
 
 // Qué arma es. `danio` y `cadencia` multiplican a la espada; `alcance` se le suma, en casillas. Solo cuentan para
@@ -689,7 +707,8 @@ export const AUTOMATICO = {
   pausa: 0.8, // segundos entre un poder y otro
   reserva: 0.35, // en la oscuridad guarda esta parte del ki, salvo que esté mal
   vidaBaja: 0.4,
-  destello: 2, desafio: 3, amanecer: 5, // enemigos que justifican cada uno; un jefe alcanza solo
+  enemigos: [[50, 5], [30, 3], [0, 2]], // cuántos enemigos justifican un golpe alrededor, según el ki que gasta ([desde tanto, tantos]); un jefe alcanza solo
+  provoca: 3, curarse: 0.55, // enemigos pegados que justifican provocar, y con qué parte de la vida se cura
   kiParaPaso: 0.45, // con menos ki que esto y a oscuras, se cubre con Paso oscuro
 };
 
@@ -703,11 +722,48 @@ export const EVOLUCIONES = [
   { nivel: 20, nombre: 'Brasa viva', pide: { piedra: true, hogueras: 2, texto: 'encendé dos hogueras' } },
 ];
 
-// En el orden en que se aprenden: uno con cada hoguera que se enciende y, si faltan, con las lágrimas de sol.
+// El árbol de poderes del héroe: 25, en cinco ramas de cinco. Cada brasa (una hoguera encendida o, después, una lágrima de sol) le deja
+// elegir uno, y es para siempre: a lo sumo va a tener cinco. Para aprender uno hay que saber el de arriba de su rama, así que se elige un
+// camino: llegar al fondo de una rama, o quedarse con el principio de varias.
+// ki: lo que gasta. espera: segundos entre un uso y otro. ve: con qué efecto se dibuja y suena (el de uno de los cinco de siempre).
+// Lo que hace, según lo que traiga: radio + danio (golpea alrededor; con `lejos`, alrededor del enemigo más cercano a esa distancia),
+// largo + ancho + danio (una línea; con `abanico`, tres), aturde (segundos quietos), quema (por segundo, 4 segundos), empuja (casillas),
+// cura y respira (parte de la vida y del ki que devuelve), salto (casillas), repara (parte de la vida de lo construido alrededor),
+// provoca (los de lejos vienen por él), sinGasto (la oscuridad no le gasta ki) y don (lo que le suma por `dura` segundos).
+export const RAMAS_PODER = { brasa: ['Brasa', 'Fuego alrededor: contra muchos juntos.'], lanza: ['Lanza', 'Luz en línea: de lejos y a través de todos.'], guardia: ['Guardián', 'Aguantar y plantarse adelante.'], sombra: ['Sombra', 'Moverse y pelear lejos de la luz.'], vida: ['Vida', 'Curarse y sostener la base.'] };
+export const TECLAS_PODER = ['q', 'e', 'f', 'c', 'v']; // la del primero que aprende, la del segundo...
+export const PODERES_CLASICOS = ['destello', 'lanza', 'desafio', 'paso', 'amanecer']; // los que traían, en ese orden, las partidas de antes del árbol
+const rama = (cual, ...poderes) => Object.fromEntries(poderes.map(([id, datos], i) => [id, { rama: cual, fila: i + 1, ...datos }]));
 export const PODERES = {
-  destello: { tecla: 'q', nombre: 'Destello', texto: 'Golpea a todo lo que tenés alrededor.', ki: 20, espera: 6, radio: 2.5, danio: 60 },
-  lanza: { tecla: 'e', nombre: 'Lanza de luz', texto: 'Un rayo hacia el enemigo más cercano, que atraviesa a todos los que estén en línea. Siempre la tirás vos: en automático no sale.', ki: 25, espera: 8, largo: 7, ancho: 0.9, danio: 90 },
-  desafio: { tecla: 'f', nombre: 'Desafío', texto: 'Los enemigos de más lejos vienen por vos, y recibís la mitad de daño.', ki: 30, espera: 20, radio: 8, dura: 6 },
-  paso: { tecla: 'c', nombre: 'Paso oscuro', texto: 'Por un rato la oscuridad no te gasta ki.', ki: 20, espera: 25, dura: 12 },
-  amanecer: { tecla: 'v', nombre: 'Amanecer', texto: 'Estallás en luz: quema y aturde a todo lo que tenés cerca.', ki: 60, espera: 45, radio: 6, danio: 250, aturde: 2 },
+  ...rama('brasa',
+    ['destello', { nombre: 'Destello', texto: 'Golpea a todo lo que tenés alrededor.', ki: 20, espera: 6, radio: 2.5, danio: 60, ve: 'destello' }],
+    ['llamarada', { nombre: 'Llamarada', texto: 'Una ola de fuego: golpea alrededor y deja ardiendo 4 segundos.', ki: 25, espera: 10, radio: 3, danio: 45, quema: 14, ve: 'destello' }],
+    ['onda', { nombre: 'Onda de ascuas', texto: 'Golpea más lejos y empuja a todos hacia atrás.', ki: 30, espera: 12, radio: 4, danio: 80, empuja: 2, ve: 'amanecer' }],
+    ['lluvia', { nombre: 'Lluvia de brasas', texto: 'Cae sobre el enemigo más cercano y quema todo lo que tiene alrededor.', ki: 40, espera: 16, lejos: 8, radio: 3, danio: 150, ve: 'amanecer' }],
+    ['amanecer', { nombre: 'Amanecer', texto: 'Estallás en luz: quema y aturde a todo lo que tenés cerca.', ki: 60, espera: 45, radio: 6, danio: 250, aturde: 2, ve: 'amanecer' }]),
+  ...rama('lanza',
+    ['lanza', { nombre: 'Lanza de luz', texto: 'Un rayo hacia el enemigo más cercano, que atraviesa a todos los que estén en línea. Siempre la tirás vos: en automático no sale.', ki: 25, espera: 8, largo: 7, ancho: 0.9, danio: 90, ve: 'lanza' }],
+    ['dardo', { nombre: 'Dardo de luz', texto: 'Fino, llega lejos y casi no tiene espera.', ki: 10, espera: 3, largo: 9, ancho: 0.5, danio: 55, ve: 'lanza' }],
+    ['abanico', { nombre: 'Abanico', texto: 'Tres lanzas a la vez, abiertas.', ki: 30, espera: 10, largo: 6, ancho: 0.8, danio: 75, abanico: 0.4, ve: 'lanza' }],
+    ['clavo', { nombre: 'Lanza que clava', texto: 'Deja quietos un segundo y medio a los que atraviesa.', ki: 35, espera: 14, largo: 8, ancho: 0.9, danio: 130, aturde: 1.5, ve: 'lanza' }],
+    ['juicio', { nombre: 'Juicio', texto: 'Un rayo enorme que atraviesa todo lo que tenés adelante.', ki: 60, espera: 30, largo: 12, ancho: 1.6, danio: 340, ve: 'lanza' }]),
+  ...rama('guardia',
+    ['desafio', { nombre: 'Desafío', texto: 'Los enemigos de más lejos vienen por vos, y recibís la mitad de daño.', ki: 30, espera: 20, radio: 8, dura: 6, provoca: true, ve: 'desafio' }],
+    ['piel', { nombre: 'Piel de piedra', texto: 'Por 10 segundos recibís 40 % menos de daño.', ki: 20, espera: 25, dura: 10, don: { aguante: 0.4 }, ve: 'desafio' }],
+    ['espinas', { nombre: 'Espinas vivas', texto: 'Por 10 segundos devolvés entero cada golpe que te dan.', ki: 25, espera: 25, dura: 10, don: { espinas: 1 }, ve: 'desafio' }],
+    ['muralla', { nombre: 'Grito de muralla', texto: 'Deja quietos 2,5 segundos a todos los que tenés cerca, y los empuja.', ki: 35, espera: 28, radio: 4, aturde: 2.5, empuja: 1.5, ve: 'desafio' }],
+    ['firme', { nombre: 'Inquebrantable', texto: 'Por 6 segundos nada te lastima.', ki: 60, espera: 60, dura: 6, don: { aguante: 1 }, ve: 'desafio' }]),
+  ...rama('sombra',
+    ['paso', { nombre: 'Paso oscuro', texto: 'Por un rato la oscuridad no te gasta ki.', ki: 20, espera: 25, dura: 12, sinGasto: true, ve: 'paso' }],
+    ['zancada', { nombre: 'Zancada', texto: 'Saltás 5 casillas hacia donde mirás.', ki: 15, espera: 8, salto: 5, ve: 'paso' }],
+    ['velo', { nombre: 'Velo', texto: 'Por 8 segundos casi no te ven, y corrés 30 % más.', ki: 25, espera: 25, dura: 8, don: { sigilo: 0.8, velocidad: 0.3 }, ve: 'paso' }],
+    ['sed', { nombre: 'Sed de sombra', texto: 'Por 10 segundos te curás un cuarto del daño que hacés.', ki: 30, espera: 30, dura: 10, don: { robo: 0.25 }, ve: 'paso' }],
+    ['noche', { nombre: 'Noche propia', texto: 'Por 12 segundos pegás 60 % más y corrés 30 % más.', ki: 60, espera: 60, dura: 12, don: { fuerza: 0.6, velocidad: 0.3 }, ve: 'paso' }]),
+  ...rama('vida',
+    ['aliento', { nombre: 'Aliento', texto: 'Recuperás un cuarto de tu vida.', ki: 25, espera: 20, cura: 0.25, ve: 'destello' }],
+    ['respiro', { nombre: 'Respiro', texto: 'Recuperás la mitad del ki. No cuesta nada.', ki: 0, espera: 40, respira: 0.5, ve: 'destello' }],
+    ['serena', { nombre: 'Luz serena', texto: 'Por 8 segundos te curás solo y alumbrás 2 casillas más.', ki: 30, espera: 30, dura: 8, don: { regenera: 0.05, luz: 2 }, ve: 'destello' }],
+    ['bendicion', { nombre: 'Bendición', texto: 'Repara un 30 % a todo lo construido a 5 casillas y cura a tus guerreros.', ki: 40, espera: 40, radio: 5, repara: 0.3, ve: 'amanecer' }],
+    ['sol', { nombre: 'Sol interior', texto: 'Vida y ki llenos de golpe. Tarda dos minutos en volver.', ki: 0, espera: 120, cura: 1, respira: 1, ve: 'amanecer' }]),
 };
+

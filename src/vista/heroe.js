@@ -5,8 +5,8 @@ import { barra, COLOR, medio } from './base.js';
 import { CUADROS, pintarAlas, pintarHeroe, pintarZorro } from './criaturas.js';
 
 const KI = 0x7fd4ff;
-/** Color de cada grado de equipo, del común al de estrella. */
-export const GRADO_COLOR = [0xb9a98c, 0xaab4b8, 0xdfe6ea, 0xc58bff, 0xff9d3c, 0x8fb0ff, 0xffe14a, 0xff7ab8];
+/** Color de cada nivel de equipo, de la madera a la luz celestial. */
+export const GRADO_COLOR = [0x8f6a42, 0xb08a5c, 0xaab4b8, 0xdfe6ea, 0xc58bff, 0xff9d3c, 0xbfe6ff, 0xfff0a8];
 const AURA = [0xffb658, 0xffb658, 0xffc46b, 0xc58bff, 0xff9d3c];
 
 export const comoSeVe = ({ nivel, piezas, traje }) => ({

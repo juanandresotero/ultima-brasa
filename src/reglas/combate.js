@@ -122,6 +122,7 @@ export function pasoTorres(estado, dt, eventos) {
     }
     if (a.acelera || a.enfoque) seguirRacha(estado, c, a, blancos[0]);
     c.recarga += 1 / a.cadencia;
+    c.tiros = (c.tiros ?? 0) + 1; // para saber si se la puede vender como nueva
     const modo = tipo.disparo ?? c.tipo;
     for (const e of blancos) {
       const evento = { tipo: 'disparo', que: modo, id: c.id, x: c.x, y: c.y, ax: e.x, ay: e.y, radio: a.radio, vuela: ENEMIGOS[e.tipo].vuela };
@@ -374,6 +375,7 @@ function sembrar(estado, c, a, eventos) {
     return;
   }
   estado.suelo.push({ que: 'mina', x, y, de: c.id, hasta: estado.tiempo + DURA_MINA });
+  c.tiros = (c.tiros ?? 0) + 1;
   eventos.push({ tipo: 'disparo', que: 'siembra', id: c.id, x: c.x, y: c.y, ax: x, ay: y });
 }
 

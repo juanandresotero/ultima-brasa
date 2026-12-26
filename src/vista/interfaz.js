@@ -1,7 +1,7 @@
-import { BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, EXPANSION, EXPERIENCIA, HALLAZGOS, habilidadesTipo, HEROE, MASCOTA, MEJORAS, nombreTorre, PIEDRA, PODERES, RITMO, DESGASTE } from '../datos.js';
+import { BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, EXPANSION, EXPERIENCIA, HALLAZGOS, habilidadesTipo, HEROE, MASCOTA, MEJORAS, nombreTorre, PIEDRA, PODERES, RITMO, TECLAS_PODER, DESGASTE } from '../datos.js';
 import { atributos, habilidadesDe } from '../reglas/atributos.js';
 import { furia } from '../reglas/enemigos.js';
-import { alcanzaCaido, atributosHeroe, comoSeAprende, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, poderesDe, rasgosDe } from '../reglas/heroe.js';
+import { alcanzaCaido, atributosHeroe, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe } from '../reglas/heroe.js';
 import { construccionEn, dentro, meteoritoEn, porId, tope, yacimientoEn } from '../reglas/estado.js';
 import { iluminada } from '../reglas/luz.js';
 import { tramoAbierto } from '../reglas/camino.js';
@@ -94,6 +94,7 @@ export class Interfaz {
     $('heroe-poderes').onclick = (e) => {
       const poder = e.target.closest('[data-poder]');
       if (poder) partida.ordenar({ tipo: 'poder', id: poder.dataset.poder });
+      if (e.target.closest('[data-arbol-poderes]')) this.personaje.alternar(true);
       else if (e.target.closest('[data-volar]')) partida.ordenar({ tipo: 'volar' });
     };
     $('mision').onclick = () => {
@@ -307,7 +308,7 @@ export class Interfaz {
     }
     const hoguera = eventos.find((e) => e.tipo === 'hoguera' && e.nueva);
     const premia = hoguera && !this.partida.enPrimera && estado.fase === 'expansion';
-    if (premia) this.premiarHoguera(estado, hoguera, eventos.find((e) => e.tipo === 'poderNuevo')?.id);
+    if (premia) this.premiarHoguera(estado, hoguera, eventos.some((e) => e.tipo === 'poderNuevo'));
     for (const e of eventos) {
       if (premia && (e === hoguera || e.tipo === 'poderNuevo')) continue;
       if (e.tipo === 'hallazgo') this.noticia(`Encontraste: ${HALLAZGOS[e.que].nombre}`, `${HALLAZGOS[e.que].texto} Te dio: ${e.texto}.`, { relato: e.relato });
@@ -370,9 +371,9 @@ export class Interfaz {
       } else if (e.tipo === 'bolsa') this.noticia('Recuperaste tu equipo', 'El héroe volvió a ponerse lo que había perdido.');
       else if (e.tipo === 'nivelHeroe' && e.evolucion) this.noticia(`Tu héroe evolucionó: ${e.evolucion}`, 'Es más fuerte, y se le nota.');
       else if (e.tipo === 'poderNuevo') {
-        const p = PODERES[e.id];
-        this.noticia(`La brasa le enseñó: ${p.nombre}`, `Poder nuevo con la tecla ${p.tecla.toUpperCase()}. ${p.texto}`);
-        this.hablar('El héroe', `Esta brasa me enseñó algo: ${p.nombre}. Usalo con la tecla ${p.tecla.toUpperCase()}. ${p.texto}`);
+        this.noticia('La brasa te deja elegir un poder', 'Abrí al héroe (I) y elegí uno de su árbol. Es para siempre: para llegar a los del fondo hay que seguir una rama.');
+        if (estado.heroe.brasas <= HEROE.hilerasMas) this.noticia('La mochila creció', `La brasa le abrió una hilera más: ahora entran ${HEROE.mochila + HEROE.hilera * estado.heroe.brasas} piezas.`);
+        this.hablar('El héroe', 'Esta brasa me despertó algo. Puedo aprender un poder nuevo: elegilo vos, en mi árbol, con la I.');
       }
       else if (e.tipo === 'alas' && e.vuelven) {
         this.noticia('Volvieron las alas de ceniza', 'Están marcadas en dorado en el mapa. Con ellas el héroe pasa por encima de muros y montes (Z). Ahora no se apagan.');
@@ -704,12 +705,15 @@ export class Interfaz {
     $('heroe-foto').className = `dibujo ${this.partida.iconos.heroe(h)}`;
     $('heroe-portal').hidden = !cruzoPortal(estado);
     this.html('cambiar-camara', h.primera ? 'Ver desde arriba' : 'Ver con sus ojos');
-    $('heroe-auto').hidden = Boolean(h.primera) || !h.brasas;
+    $('heroe-auto').hidden = Boolean(h.primera) || !poderesDe(h).length;
     const mios = poderesDe(h);
-    this.html('heroe-poderes', Object.keys(PODERES).map((poder) => {
+    const quedan = porElegir(h);
+    this.html('heroe-poderes', TECLAS_PODER.map((letra, i) => {
+      const poder = mios[i];
+      // Un lugar vacío: si tiene una brasa sin usar, late y lleva a su árbol.
+      if (!poder) return i < mios.length + quedan ? `<button class="falta elegir" data-arbol-poderes data-tip="Poder para elegir|Tocá para abrir el árbol del héroe y elegir uno. Es para siempre."><b>+</b></button>` : `<button class="falta" data-arbol-poderes data-tip="Lugar libre|Cada brasa te deja elegir un poder del árbol del héroe."><b>${letra.toUpperCase()}</b></button>`;
       const p = PODERES[poder];
-      const tecla = TACTIL ? p.nombre.split(' ')[0] : p.tecla.toUpperCase();
-      if (!mios.includes(poder)) return `<button class="falta" data-tip="${p.nombre}|${comoSeAprende(estado, poder)}. ${p.texto}"><b>${tecla}</b></button>`;
+      const tecla = TACTIL ? p.nombre.split(' ')[0] : letra.toUpperCase();
       const espera = Math.ceil((h.listo[poder] ?? 0) - estado.tiempo);
       const listo = espera <= 0 && h.ki >= p.ki && !caido;
       return `<button data-poder="${poder}" class="${listo ? 'listo' : 'espera'}" style="--falta: ${Math.max(0, espera / p.espera).toFixed(2)}" data-tip="${p.nombre} (${tecla})|${p.texto}" data-costo="Gasta ${p.ki} de ki"><b>${tecla}</b>${espera > 0 ? `<small>${espera}</small>` : ''}</button>`;

@@ -540,7 +540,7 @@ const EFECTOS = {
     const color = { destello: COLOR.claro, lanza: 0xffd27a, desafio: COLOR.mal, paso: 0xc58bff, amanecer: COLOR.brasa }[d.id];
     if (d.id === 'lanza') {
       // Una punta de luz que sale del héroe y se afina mientras se apaga.
-      const { largo } = PODERES.lanza;
+      const largo = d.largo ?? PODERES.lanza.largo;
       const [ux, uy] = [Math.cos(d.angulo), Math.sin(d.angulo)];
       const punta = largo * T * Math.min(1, t * 5);
       for (const [grueso, tono, fuerza] of [[24, color, 0.3], [13, color, 0.6], [5, 0xffffff, 1]]) {

@@ -178,7 +178,7 @@ export class Mando {
     const falta = Math.ceil((h.listo.viaje ?? 0) - estado.tiempo);
     interfaz.html('ojos-teclas', vendiendo ? '<b>Vendiendo</b> Clic para vender lo que apuntás. X para terminar.'
       : obra ? `<b>${CONSTRUCCIONES[obra].nombre}</b> Clic para ponerlo, clic derecho para volver a la espada.`
-        : performance.now() > this.ayudaHasta ? '' : `<kbd>Clic</kbd> pegar <kbd>Clic der.</kbd> cubrirse <kbd>Espacio</kbd> saltar <kbd>M</kbd> viajar${falta > 0 ? ` (${falta} s)` : ''} <kbd>Tab</kbd> usar el mouse <kbd>B</kbd> ver desde arriba`);
+        : performance.now() > this.ayudaHasta ? '' : `<kbd>Clic</kbd> pegar <kbd>Clic der.</kbd> cubrirse <kbd>M</kbd> viajar${falta > 0 ? ` (${falta} s)` : ''} <kbd>Tab</kbd> usar el mouse <kbd>B</kbd> ver desde arriba`);
   }
 
   /** La luz de la base que queda más cerca: a dónde escapar. */

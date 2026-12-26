@@ -1,4 +1,4 @@
-import { CATEGORIAS, CONSTRUCCIONES, ENEMIGOS, EXPANSION, PASO, PODERES } from '../datos.js';
+import { CATEGORIAS, CONSTRUCCIONES, ENEMIGOS, EXPANSION, HEROE, PASO, TECLAS_PODER } from '../datos.js';
 import { migrarArbol } from '../reglas/arbol.js';
 import { actualizarCaminos, actualizarMejoras } from '../reglas/mejoras.js';
 import { atributos } from '../reglas/atributos.js';
@@ -6,7 +6,7 @@ import { situacion } from '../reglas/peligro.js';
 import { activo } from '../reglas/cueva.js';
 import { abrirTorres, cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
 import { construccionEn, crearEstado, dentro, meteoritoEn, porId, ritmoExpansion, tope, yacimientoEn } from '../reglas/estado.js';
-import { actualizarEquipo, actualizarPoderes, alcanzaCaido, caidoEn, esMagica, vivo } from '../reglas/heroe.js';
+import { actualizarEquipo, actualizarPoderes, alcanzaCaido, caidoEn, magiaDe, poderesDe, vivo } from '../reglas/heroe.js';
 import { agregarMascota } from '../reglas/mascota.js';
 import { iluminada } from '../reglas/luz.js';
 import { actualizarMisiones, agregarMisiones, venganza } from '../reglas/misiones.js';
@@ -382,7 +382,7 @@ class Partida extends Phaser.Scene {
     }
     sonar('bolsa');
     this.efectos.agregar('recogido', { x, y });
-    this.rotulos.decir(medio(x), medio(y) - 16, r.texto, { color: esMagica(pieza) ? TINTA.magia : TINTA.hallazgo, dura: 3.2, tam: 15 });
+    this.rotulos.decir(medio(x), medio(y) - 16, r.texto, { color: HEROE.magias[magiaDe(pieza)].color, dura: 3.2, tam: 15 });
     if (this.enPrimera) this.interfaz.avisar(r.texto, true);
   }
 
@@ -569,7 +569,7 @@ class Partida extends Phaser.Scene {
       else if (tecla === 'z') this.ordenar({ tipo: 'volar' });
       else if (tecla === 'tab' && this.enPrimera) this.tomarMouse();
       else {
-        const poder = Object.keys(PODERES).find((id) => PODERES[id].tecla === tecla);
+        const poder = this.estado.heroe && poderesDe(this.estado.heroe)[TECLAS_PODER.indexOf(tecla)]; // la tecla es la del orden en que lo eligió
         if (poder && vivo(this.estado)) this.ordenar({ tipo: 'poder', id: poder });
       }
     });

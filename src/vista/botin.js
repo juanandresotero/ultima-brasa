@@ -1,9 +1,11 @@
 // El equipo que quedó tirado: solo su contorno, hecho de luz. Va por encima de la oscuridad, así se ve desde lejos.
-import { alcanzaCaido, esMagica } from '../reglas/heroe.js';
+// El color y la luz dicen su grado de magia: el normal apenas se ve, el mágico brilla, el especial tiene su aro y la reliquia, una columna de luz.
+import { HEROE } from '../datos.js';
+import { alcanzaCaido, magiaDe } from '../reglas/heroe.js';
 import { medio } from './base.js';
-import { GRADO_COLOR } from './heroe.js';
 
-const MAGIA = 0x7df0ff;
+/** El color de cada grado de magia, como número. */
+export const COLOR_MAGIA = HEROE.magias.map((m) => parseInt(m.color.slice(1), 16));
 const NUCLEO = 0xfffaf0;
 
 // Siluetas en una grilla de 32, centradas en 0. Cada una es una o más líneas; `true` al final la cierra.
@@ -23,23 +25,26 @@ const SILUETAS = {
   escudo: [[[0, -14], [11, -10], [10, 3], [0, 14], [-10, 3], [-11, -10], true], [[0, -7], [0, 7]], [[-6, -2], [6, -2]]],
 };
 
-const colorDe = (pieza) => (esMagica(pieza) ? MAGIA : GRADO_COLOR[pieza.grado - 1]);
 
 /** `apuntado`: la pieza bajo el mouse. Las que el héroe ya alcanza brillan más y tienen un aro. */
 export function dibujarCaidos(g, estado, { reloj, ver, apuntado }) {
   for (const c of estado.caidos) {
     if (!ver(c.x, c.y)) continue;
-    const color = colorDe(c.pieza);
-    const magica = esMagica(c.pieza);
+    const magia = magiaDe(c.pieza);
+    const color = COLOR_MAGIA[magia];
     const alcanza = alcanzaCaido(estado, c);
     const late = 0.5 + Math.sin(reloj * 3 + c.id) * 0.5;
     const [x, piso] = [medio(c.x), medio(c.y) + 12];
     const y = piso - 16 - late * 3;
-    g.fillStyle(color, 0.12 + late * 0.06).fillEllipse(x, piso, 44, 16).fillStyle(color, 0.08).fillCircle(x, y, 25);
-    if (magica) for (const [ancho, alfa] of [[16, 0.07], [7, 0.13]]) g.fillStyle(color, alfa).fillRect(x - ancho / 2, piso - 110, ancho, 110);
+    if (magia) g.fillStyle(color, 0.08 + magia * 0.04 + late * 0.06).fillEllipse(x, piso, 44, 16).fillStyle(color, 0.05 + magia * 0.03).fillCircle(x, y, 20 + magia * 4);
+    if (magia >= 2) g.lineStyle(1.5, color, 0.35 + late * 0.3).strokeCircle(x, y, 24 + late * 4); // el aro del especial
+    if (magia >= 3) { // la reliquia: una columna de luz y chispas que suben
+      for (const [ancho, alfa] of [[18, 0.08], [8, 0.16], [3, 0.3]]) g.fillStyle(color, alfa).fillRect(x - ancho / 2, piso - 130, ancho, 130);
+      for (let i = 0; i < 4; i++) { const sube = (reloj * 0.5 + i * 0.25 + c.id * 0.13) % 1; g.fillStyle(0xfff3bd, 1 - sube).fillCircle(x + Math.sin(i * 2.1 + c.id) * 12, piso - sube * 110, 1.8); }
+    }
     if (alcanza) g.lineStyle(2, color, 0.55 + late * 0.35).strokeEllipse(x, piso, 42, 15);
     const s = c === apuntado ? 1.25 : 1;
-    const fuerte = alcanza || c === apuntado ? 1 : 0.7;
+    const fuerte = (alcanza || c === apuntado ? 1 : 0.7) * (magia ? 1 : 0.6);
     for (const linea of (SILUETAS[c.pieza.clase] ?? SILUETAS[c.pieza.ranura])) {
       const cerrada = linea.at(-1) === true;
       const puntos = (cerrada ? linea.slice(0, -1) : linea).map(([px, py]) => ({ x: x + px * s, y: y + py * s }));

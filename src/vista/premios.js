@@ -1,5 +1,6 @@
 // Al encender una hoguera el juego se frena, la cámara va al fuego y se muestran, de a uno, los premios y lo que cambió.
-import { BIOMAS, BRASAS, CONSTRUCCIONES, DIFICULTADES, EXPANSION, PODERES } from '../datos.js';
+import { BIOMAS, BRASAS, CONSTRUCCIONES, DIFICULTADES, EXPANSION, HEROE } from '../datos.js';
+import { lugaresMochila } from '../reglas/heroe.js';
 import { proximasTorres } from '../reglas/desbloqueo.js';
 import { tope } from '../reglas/estado.js';
 import { laminaPieza } from './laminas.js';
@@ -29,7 +30,7 @@ export class Premios {
     return !$('premios').hidden;
   }
 
-  /** `hoguera`: el evento. `poder`: el que aprendió el héroe, si aprendió uno. `alCerrar` se llama al seguir. */
+  /** `hoguera`: el evento. `poder`: si la brasa le dejó un poder para elegir. `alCerrar` se llama al seguir. */
   mostrar(estado, hoguera, poder, alCerrar) {
     this.alCerrar = alCerrar;
     this.desde = performance.now();
@@ -57,10 +58,9 @@ export class Premios {
 
   tarjetas(estado, { torres, pieza }, poder) {
     const { iconos } = this.partida;
-    const p = PODERES[poder];
     return [
       ...torres.map((t) => ({ clase: 'torre', dibujo: `<i class="dibujo ${iconos.construccion(t, { nivel: 3, mut: estado.mutaciones[t] })}"></i>`, que: 'Torre desbloqueada', nombre: CONSTRUCCIONES[t].nombre, texto: CONSTRUCCIONES[t].texto })),
-      p && { clase: 'poder', dibujo: `<i class="tecla">${TACTIL ? p.nombre[0] : p.tecla.toUpperCase()}</i>`, que: 'Poder del héroe', nombre: p.nombre, texto: p.texto },
+      poder && { clase: 'poder', dibujo: '<i class="tecla">+</i>', que: 'Poder del héroe', nombre: 'Elegí un poder', texto: `Abrí al héroe${TACTIL ? '' : ' (I)'} y elegí uno de su árbol. Es para siempre.` },
       { clase: 'pieza', dibujo: laminaPieza(pieza), que: 'Equipo', nombre: pieza.texto.split(/ \(|, /)[0], texto: pieza.texto.split(', ').at(-1).replace(/^./, (l) => l.toUpperCase()) },
       { clase: 'brasas', dibujo: '<i class="punto brasas"></i>', que: 'Para la tienda', nombre: `+${Math.round(BRASAS.hoguera * DIFICULTADES[estado.dificultad].brasas)} brasas`, texto: 'Quedan para siempre.' },
     ].filter(Boolean);
@@ -72,6 +72,7 @@ export class Premios {
     return [
       `Ahora entran <b>${tope(estado)}</b> de cada recurso (+${EXPANSION.almacen.porHoguera})`,
       'La hoguera ilumina una zona grande: ya podés construir ahí',
+      estado.heroe && estado.heroe.brasas <= HEROE.hilerasMas ? `La brasa le abrió una hilera a la mochila del héroe: ahora entran <b>${lugaresMochila(estado.heroe)}</b> piezas (+${HEROE.hilera})` : '',
       estado.puertas ? '<b>Se abrió la puerta de sombra</b>: el camino sigue' : '',
       total ? `Tenés <b>${total}</b> ${total === 1 ? 'mejora' : 'mejoras'} para subir: están todas en el botón Mejoras` : '',
       proximas.length ? `La próxima hoguera desbloquea: <b>${lista(proximas)}</b>` : '',

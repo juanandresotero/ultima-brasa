@@ -5,7 +5,8 @@ import { gastada } from '../reglas/desgaste.js';
 import { construccionEn, dentro } from '../reglas/estado.js';
 import { eterna } from '../reglas/eterna.js';
 import { ella } from '../reglas/final.js';
-import { esMagica } from '../reglas/heroe.js';
+import { magiaDe } from '../reglas/heroe.js';
+import { COLOR_MAGIA } from './botin.js';
 import { iluminada } from '../reglas/luz.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { objetivo } from '../reglas/misiones.js';
@@ -224,7 +225,7 @@ export class Ojos extends Phaser.Scene {
     // El humo sale de los tres meteoritos más cercanos.
     const caidos = estado.meteoritos.map((m) => ({ m, d: Math.hypot(m.x - hx, m.y - hy) })).filter((o) => o.d < LEJOS).sort((a, b) => a.d - b.d);
     this.humos.forEach((humo, i) => { const m = caidos[i]?.m; humo.emitting = Boolean(m); if (m) Object.assign(humo, { x: m.x, y: this.terreno.piso(m.x, m.y) + 0.3, z: m.y }); });
-    for (const c of estado.caidos) suelto(esMagica(c.pieza) ? 'caidoMagico' : 'caido', c, [esMagica(c.pieza) ? 0x7df0ff : 0xffe2a1, 2.5, 0.9, 0.6]);
+    for (const c of estado.caidos) { const magia = magiaDe(c.pieza); suelto(magia === 3 ? 'caidoMagico' : 'caido', c, [COLOR_MAGIA[magia], 1.4 + magia * 0.8, 0.45 + magia * 0.3, 0.6]); } // cuanto más mágico, más luz da
     for (const b of estado.bolsas) suelto('bolsa', b, [0xe8b64a, 3, 1, 0.6]);
     if (alasSueltas(estado)) suelto('alas', estado.alas, [0xff9d3c, 7, 1.8, 1]);
     for (const c of estado.cofres ?? []) suelto(c.abierto ? 'cofreAbierto' : 'cofre', c, !c.abierto && [0xffb445, 3.5, 1, 0.6], 'cofre');
