@@ -1,7 +1,7 @@
 // La pestaña de construcciones en la ventana de mejoras, y el recordatorio que avisa cuando hay algo para mejorar.
 import { CAMINOS, CONSTRUCCIONES, MEJORAS, nombreTorre } from '../datos.js';
 import { alcanza, costoMejora, mejorasDe, rangoMejora } from '../reglas/ordenes.js';
-import { sugerida, tiposConstruidos } from '../reglas/mejoras.js';
+import { sinLlevar, sugerida, tiposConstruidos } from '../reglas/mejoras.js';
 import { porElegir } from './caminos.js';
 import { perfil, precioMutacion } from './perfil.js';
 
@@ -29,7 +29,7 @@ const nombreDe = (estado, tipo) => { const mut = estado.mutaciones?.[tipo] ?? 0;
 /** Una ficha por cada tipo que tenés construido, con lo que se le mejora con cristal. */
 export function htmlConstrucciones(estado, iconos, simbolo) {
   const dibujo = (c) => `<i class="dibujo ${iconos.construccion(c.tipo, { recurso: c.recurso, nivel: c.progreso.nivel, mut: estado.mutaciones?.[c.tipo] ?? 0 })}"></i>`;
-  const fichas = tiposConstruidos(estado).map((c) => `<div class="tipo-obra">${dibujo(c)}<b>${nombreDe(estado, c.tipo)}</b><div>${mejorasDe(c).map((atributo) => {
+  const fichas = tiposConstruidos(estado).map((c) => `<div class="tipo-obra">${dibujo(c)}<b>${nombreDe(estado, c.tipo)}${sinLlevar(estado, c.tipo) ? '<small>En pie, fuera de tu equipo</small>' : ''}</b><div>${mejorasDe(c).map((atributo) => {
     const [rotulo, detalle, icono] = verMejora(c, atributo);
     const rango = rangoMejora(c, atributo);
     const lleno = rango >= MEJORAS.rangoMax;
@@ -44,7 +44,8 @@ export function htmlConstrucciones(estado, iconos, simbolo) {
 /** Lo que se mejora afuera de la partida, para que tampoco quede olvidado. */
 export function textoTienda(estado) {
   const torres = estado.equipo.filter((t) => CONSTRUCCIONES[t].torre && precioMutacion(t) !== null && precioMutacion(t) <= perfil.brasas);
-  const vale = 'Cada mejora vale para todas las de su tipo.';
+  const fuera = tiposConstruidos(estado).some((c) => sinLlevar(estado, c.tipo)) ? ' Lo que está fuera de tu equipo sigue funcionando; para construir más, sumalo en la Tienda.' : '';
+  const vale = `Cada mejora vale para todas las de su tipo.${fuera}`;
   return torres.length ? `${vale} Además, con tus ${perfil.brasas} brasas podés mutar en la Tienda: ${torres.map((t) => CONSTRUCCIONES[t].nombre).join(', ')}.` : vale;
 }
 

@@ -2,6 +2,7 @@
 import { CAMINOS, COMBINACIONES, CONSTRUCCIONES, EXPERIENCIA, habilidadesTipo, nombreTorre } from '../datos.js';
 import { cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
 import { paraSubir } from '../reglas/experiencia.js';
+import { sinLlevar, tiposConstruidos } from '../reglas/mejoras.js';
 
 const SIN_USAR = { nivel: 1, puntos: 0, habilidades: [], pendientes: [] };
 const PRIMERO = ['torre', 'mina', 'muro'];
@@ -9,12 +10,12 @@ const PRIMERO = ['torre', 'mina', 'muro'];
 const progresoDe = (estado, tipo) => estado.progresos[tipo] ?? SIN_USAR;
 const nombreDe = (estado, tipo) => { const mut = estado.mutaciones?.[tipo] ?? 0; return mut ? nombreTorre(tipo, mut) : CONSTRUCCIONES[tipo].nombre; };
 
-/** Los tipos de tu equipo que aprenden algo: primero las torres. */
-export const tiposConCamino = (estado) => estado.equipo.filter((t) => habilidadesTipo(t) && PRIMERO.includes(CONSTRUCCIONES[t].familia))
+/** Los tipos de tu equipo que aprenden algo, y los que quedaron en pie fuera de él: primero las torres. */
+export const tiposConCamino = (estado) => [...estado.equipo, ...tiposConstruidos(estado).map((c) => c.tipo).filter((t) => sinLlevar(estado, t))].filter((t) => habilidadesTipo(t) && PRIMERO.includes(CONSTRUCCIONES[t].familia))
   .sort((a, b) => PRIMERO.indexOf(CONSTRUCCIONES[a].familia) - PRIMERO.indexOf(CONSTRUCCIONES[b].familia));
 
 /** El que conviene mostrar al abrir: uno que esté esperando que elijas. */
-export const porElegir = (estado) => tiposConCamino(estado).find((t) => progresoDe(estado, t).pendientes.length);
+export const porElegir = (estado) => tiposConCamino(estado).find((t) => progresoDe(estado, t).pendientes.length && !sinLlevar(estado, t));
 
 const boton = ({ confirma }, tipo, nivel, id) => `<button class="elegir${confirma === id ? ' seguro' : ''}" data-aprender="${id}" data-tipo="${tipo}" data-nivel="${nivel}">${confirma === id ? 'Es para siempre. Tocá otra vez' : 'Elegir'}</button>`;
 

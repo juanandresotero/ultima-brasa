@@ -1,6 +1,6 @@
 // El mismo mundo, visto con los ojos del héroe. Solo dibuja: las reglas y la partida siguen siendo las de siempre.
 // Una casilla mide 1. x del mapa es x acá; y del mapa es z; la altura es y.
-import { CONSTRUCCIONES, HEROE, PASO, PODERES } from '../datos.js';
+import { CONSTRUCCIONES, HEROE, PASO, PODERES, TRAJES } from '../datos.js';
 import { construccionEn, dentro } from '../reglas/estado.js';
 import { eterna } from '../reglas/eterna.js';
 import { ella } from '../reglas/final.js';
@@ -14,14 +14,20 @@ import { fijo } from './base.js';
 import { GRADO_COLOR } from './heroe.js';
 import { Malla, tono } from './malla.js';
 import { crearMonstruo, MONSTRUOS_3D, posar, zorro3D } from './monstruos3d.js';
-import { ELLA_3D, ARMAS_3D, ESCUDO_3D, HALLADO_3D, RECETAS_3D, registrar } from './modelos3d.js';
+import { ELLA_3D, HALLADO_3D, RECETAS_3D, registrar } from './modelos3d.js';
+import { ARMAS_3D, BRAZO_3D, ESCUDO_3D, FLECHA_3D, MANO_3D, MUNECA } from './manos3d.js';
+import { C } from './plano.js';
 import { Portal3D } from './portal3d.js';
 import { Terreno3D } from './terreno3d.js';
 import { Tiniebla3D } from './tiniebla3d.js';
 import { forma } from './torres.js';
 
+const MANOS = 0.31; // tamaño de lo que lleva en las manos
+const CODO = [0.36, -0.46, 0.04]; // el derecho, visto desde los ojos
 const ALTURA = 0.95; // de los ojos
 const DELANTE = 1.6; // a qué distancia de los ojos se dibujan los símbolos de los lugares
+const ZORRO = 0.62; // tamaño de Ascua al lado de los monstruos
+const ZORRO_LEJOS = 1.9; // lo más cerca de los ojos que se dibuja
 const LEJOS = 40; // donde la niebla ya tapa todo
 const LUCES = 26; // cuántas se prenden a la vez: las más cercanas
 const LUZ_LEJOS = 30;
@@ -223,27 +229,36 @@ export class Ojos extends Phaser.Scene {
     this.puesto = null;
     this.hojaEspada = w.addContainer(0.2, -0.2, -0.36);
     this.brazo = w.addContainer(-0.2, -0.25, -0.38);
-    this.manos.add([this.hojaEspada, this.brazo]);
+    this.antebrazos = w.addContainer(0, 0, 0);
+    this.manos.add([this.hojaEspada, this.brazo, this.antebrazos]);
   }
 
-  /** El arma y el escudo toman el color del grado de lo que lleva puesto. */
+  /** El arma, el escudo y los guantes toman el color del grado de lo que lleva puesto; la manga, el de su ropa. */
   vestir(h) {
     const [arma, escudo, guantes] = ['arma', 'escudo', 'guantes'].map((r) => h.piezas[r]?.grado ?? 0);
     const clase = h.piezas.arma?.clase ?? 'espada';
-    const puesto = `${clase}-${arma}-${escudo}-${guantes}`;
+    const ropa = TRAJES[h.traje]?.ropa ?? 'marron';
+    const puesto = `${clase}-${arma}-${escudo}-${guantes}-${ropa}`;
     if (puesto === this.puesto) return;
     this.puesto = puesto;
-    for (const caja of [this.hojaEspada, this.brazo]) for (const m of [...caja.children]) m.destroy();
+    this.clase = clase;
+    for (const caja of [this.hojaEspada, this.brazo, this.antebrazos]) for (const m of [...caja.children]) m.destroy();
     const tinte = (g, base) => (g ? GRADO_COLOR[g - 1] : base);
-    const pieza = (clave, armar) => { if (!this.modelos.has(clave)) { const m = new Malla(); armar(m); this.modelos.set(clave, m.crear(this.mundo, clave)); } return this.mundo.addMesh(0, 0, 0, this.modelos.get(clave), 'materia-3d').setTint(0xb4aca4); };
-    const cuero = tinte(guantes, 0x6b4a30);
-    // Puño cerrado con sus dedos, muñequera y antebrazo.
-    const mano = (m, z) => {
-      m.bola(0, 0.08, z, 0.078, cuero, 9); for (let k = 0; k < 4; k++) m.rollo([0.055, 0.02 + k * 0.042, z - 0.05], [0.055, 0.02 + k * 0.042, z + 0.045], 0.026, 0.024, tono(cuero, 0.92 + (k % 2) * 0.12)); m.rollo([-0.05, 0.14, z + 0.03], [0.03, 0.17, z + 0.05], 0.028, 0.022, cuero);
-      m.rollo([0, 0.02, z], [-0.02, -0.12, z * 1.2], 0.082, 0.092, tono(cuero, 0.6)); m.rollo([-0.02, -0.12, z * 1.2], [-0.05, -0.6, z * 1.5 - 0.08], 0.075, 0.115, '#4c4238');
+    const pieza = (caja, clave, armar) => {
+      if (!this.modelos.has(clave)) { const m = new Malla(); armar(m); this.modelos.set(clave, m.crear(this.mundo, clave)); }
+      const malla = this.mundo.addMesh(0, 0, 0, this.modelos.get(clave), 'materia-3d').setTint(0xb4aca4).setRotation(0, Math.PI / 2, 0);
+      caja.add(malla);
+      return malla;
     };
-    this.hojaEspada.add(pieza(`${clase}-${arma}-${guantes}`, (m) => { ARMAS_3D[clase](m, tinte(arma, 0xc4ccd2)); mano(m, 0); }).setScale(0.31, 0.31, 0.31).setRotation(0, Math.PI / 2, 0));
-    this.brazo.add(pieza(`escudo-${escudo}`, (m) => ESCUDO_3D(m, tinte(escudo, 0x8a5a30))).setScale(0.23, 0.23, 0.23).setRotation(0, Math.PI / 2, 0));
+    const guante = { placa: tinte(guantes, 0x8d8478), manga: tono(C[ropa][1], 0.45) };
+    pieza(this.hojaEspada, `${clase}-${arma}`, (m) => ARMAS_3D[clase](m, tinte(arma, 0xc4ccd2)));
+    const derecha = pieza(this.hojaEspada, `mano-d-${guantes}`, (m) => MANO_3D(m, 1, guante));
+    this.flecha = clase === 'arco' ? pieza(this.hojaEspada, `flecha-${arma}`, (m) => FLECHA_3D(m, tinte(arma, 0xc4ccd2))) : null;
+    pieza(this.brazo, `escudo-${escudo}`, (m) => ESCUDO_3D(m, tinte(escudo, 0x8a5a30)));
+    const izquierda = pieza(this.brazo, `mano-i-${guantes}`, (m) => MANO_3D(m, -1, guante)).setPosition(0, -0.1, 0.09);
+    this.brazos = [[derecha, 1], [izquierda, -1]].map(([mano, lado]) => ({ mano, lado, malla: pieza(this.antebrazos, `brazo-${guantes}-${ropa}`, (m) => BRAZO_3D(m, guante)).setScale(MANOS, MANOS, MANOS) }));
+    this.hojaEspada.setScale(MANOS, MANOS, MANOS);
+    this.brazo.setScale(MANOS, MANOS, MANOS);
   }
 
   crearElla() {
@@ -327,8 +342,19 @@ export class Ojos extends Phaser.Scene {
     this.golpe = Math.min(1, this.golpe + segundos * 4);
     this.cubre = (this.cubre ?? 0) + ((h.cubre ? 1 : 0) - (this.cubre ?? 0)) * Math.min(1, segundos * 14);
     const [g, k, paso] = [Math.sin(this.golpe * Math.PI), this.cubre, Math.sin(this.pasos / 2) * 0.012];
-    this.hojaEspada.setPosition(0.21 - g * 0.24 + k * 0.05, -0.21 + paso + g * 0.05 - k * 0.05, -0.36 - g * 0.1).setRotation(-0.55 - g * 0.95, 0.15 + g * 0.5, 0.3 + g * 0.6);
-    this.brazo.setPosition(-0.23 + k * 0.17, -0.27 - paso + k * 0.15, -0.36 + k * 0.03).setRotation(0, 0.5 - k * 0.45, 0);
+    if (this.clase === 'arco') {
+      // Apoyado de costado para que no tape la mira; al tirar se va un poco para atrás y la flecha sale.
+      this.hojaEspada.setPosition(0.2 + k * 0.06, -0.17 + paso - k * 0.06, -0.42 + g * 0.06).setRotation(0.1 + g * 0.12, 0.12, -0.42 + g * 0.1);
+      this.flecha.setVisible(this.golpe > 0.75);
+    } else this.hojaEspada.setPosition(0.21 - g * 0.24 + k * 0.05, -0.21 + paso + g * 0.09 - k * 0.05, -0.38 - g * 0.1).setRotation(-0.55 - g * 0.95, 0.15 + g * 0.5, 0.3 + g * 0.6);
+    this.brazo.setPosition(-0.25 + k * 0.15, -0.22 - paso + k * 0.12 - g * 0.12, -0.42 + k * 0.02).setRotation(0, 0.5 - k * 0.45, 0);
+    // El antebrazo une siempre la muñeca con el codo, haga lo que haga la mano.
+    const [x, y, z] = CODO;
+    for (const { mano, lado, malla } of this.brazos) {
+      const m = this.manos.getLocalPoint(...Object.values(mano.getWorldPoint(MUNECA[0], MUNECA[1], MUNECA[2] * lado)));
+      const codo = this.manos.getWorldPoint(x * lado, y, z);
+      malla.setPosition(m.x, m.y, m.z).lookAt(codo.x, codo.y, codo.z);
+    }
   }
 
   moverBichos(estado, pos, reloj, aca, segundos) {
@@ -388,18 +414,26 @@ export class Ojos extends Phaser.Scene {
     this.moverZorro(estado, pos, reloj, segundos);
   }
 
+  /** Las reglas lo dejan pasar por encima del héroe: acá se corre a un costado, para no taparle la vista. */
+  apartado([x, z]) {
+    const { x: cx, z: cz } = this.mundo.camera;
+    const d = Math.hypot(x - cx, z - cz);
+    if (d >= ZORRO_LEJOS || d < 0.01) return [x, z];
+    return [cx + ((x - cx) / d) * ZORRO_LEJOS, cz + ((z - cz) / d) * ZORRO_LEJOS];
+  }
+
   moverZorro(estado, pos, reloj, segundos) {
     const m = estado.mascota;
     this.luzZorro.setIntensity(m?.anunciada ? 1.1 : 0);
     if (!m?.anunciada) return;
-    const [x, z] = pos(m);
+    const [x, z] = this.apartado(pos(m));
     const o = this.zorro ??= { ...crearMonstruo(this.mundo, 'zorro', zorro3D(m.pelaje), this.formas), fase: 0, anda: 0, giro: 0, x, z };
     const avance = Math.hypot(x - o.x, z - o.z);
     o.fase += Math.min(1, avance) * 7;
     o.anda += ((avance > 0.002 ? 1 : 0) - o.anda) * Math.min(1, segundos * 8);
     if (avance > 0.004) { const g = Math.atan2(z - o.z, x - o.x); o.giro += Math.atan2(Math.sin(g - o.giro), Math.cos(g - o.giro)) * Math.min(1, segundos * 8); }
     Object.assign(o, { x, z });
-    o.caja.setPosition(x, 0, z).setRotation(0, -o.giro, 0);
+    o.caja.setPosition(x, 0, z).setRotation(0, -o.giro, 0).setScale(ZORRO, ZORRO, ZORRO);
     o.sombra.setPosition(x, 0.014, z);
     posar(o, o.fase + (o.anda < 0.1 ? reloj * 2 : 0), o.anda);
     this.luzZorro.setPosition(x, 0.6, z);
