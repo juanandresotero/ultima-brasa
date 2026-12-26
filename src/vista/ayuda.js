@@ -21,7 +21,7 @@ const CUENTO = [
 ];
 const ROMANOS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 
-// Las otras pestañas: tarjetas grandes. Ningún dibujo muestra al héroe ni a su equipo ya crecidos: eso se descubre jugando.
+// Las otras pestañas: tarjetas grandes. Ningún dibujo muestra al héroe, a su equipo ni a las torres ya crecidos: eso se descubre jugando.
 // El dibujo es una construcción (tipo y nivel), una pieza de equipo, el héroe, el zorro o uno de los de ayuda-dibujos.js.
 const TEMAS = {
   mundo: ['El mundo', []],
@@ -42,12 +42,12 @@ const TEMAS = {
     [{ svg: 'portal' }, 'El portal', 'Al encender todo se abre un portal. Al cruzarlo podés ver con sus ojos y viajar entre tus luces. Del otro lado está la que apagó el sol.'],
   ]],
   crecer: ['Crecer', [
-    [{ obra: 'tesla', nivel: 9 }, 'Niveles y caminos', 'Todo lo construido sube de nivel con el uso. En el nivel 3 elige uno de dos caminos, para siempre. Miralos antes de decidir.'],
+    [{ obra: 'flechas', nivel: 3 }, 'Niveles y caminos', 'Todo lo construido sube de nivel con el uso. En el nivel 3 elige uno de dos caminos, para siempre. Miralos antes de decidir.'],
     [{ svg: 'candado' }, 'Avivar el Núcleo', 'Cada 5 minutos podés avivarlo y elegir un regalo: abrir algo con candado, hacer florecer un recurso o un poder de dios.'],
     [{ svg: 'pareja' }, 'Parejas', 'Cada torre tiene su pareja: juntas hacen algo más. En la Tienda, al tocar una torre se marca cuál es la suya.'],
     [{ svg: 'cristal' }, 'El árbol de Mejoras', 'Se paga con cristal y vale para toda la base. Tiene tres ramas: Luz, Recursos y Pelea.'],
     [{ svg: 'brasa' }, 'Brasas', 'Las ganás jugando, aunque pierdas. En la Tienda compran torres, reliquias, comienzos y ropa, que quedan para siempre.'],
-    [{ obra: 'flechas', nivel: 9, mut: 5 }, 'Mutaciones', 'Cada torre tiene cinco, que también quedan para siempre. Se pagan con piedras de meteoro y unas pocas brasas.'],
+    [{ obra: 'flechas', nivel: 1, mut: 1 }, 'Mutaciones', 'Cada torre tiene cinco, que también quedan para siempre. Se pagan con piedras de meteoro y unas pocas brasas.'],
   ]],
   controles: ['Controles', []],
 };
