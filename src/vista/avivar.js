@@ -77,9 +77,9 @@ export class Avivar {
     }
     const [falta, hay, boton] = [faltaParaAvivar(estado), cargas(estado), caja.firstChild];
     boton.className = `nucleo ${hay ? (alcanza() ? 'listo' : 'caro') : 'espera'}`;
-    poner(boton.querySelector('small'), hay ? (alcanza() ? 'Desborda de calor: elegí tu regalo' : 'Desborda, pero faltan piedras o brasas') : `Junta fuerza: ${reloj(falta)}`);
+    poner(boton.querySelector('small'), hay ? (alcanza() ? 'Elegí tu regalo' : 'Faltan materiales') : `Junta fuerza: ${reloj(falta)}`);
     poner(boton.querySelector('em'), hay > 1 ? `×${hay}` : '');
-    boton.querySelector('u').style.width = `${(hay ? 1 : avanceDeCarga(estado)) * 100}%`;
+    boton.querySelector('u').style.setProperty('--a', (hay ? 1 : avanceDeCarga(estado)).toFixed(3));
     for (const b of sellos.querySelectorAll('.sello')) {
       const id = b.dataset.dios;
       const espera = faltaParaInvocar(estado, id);
