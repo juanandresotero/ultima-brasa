@@ -1,4 +1,5 @@
-// Avivar el Núcleo: el cartel que muestra cuánta fuerza lleva juntada, la ventana donde se elige el regalo y los sellos de los poderes de dios.
+// Avivar el Núcleo: el cartel que muestra cuánta fuerza lleva juntada, la ventana donde se elige el regalo y los sellos de los poderes de dios,
+// que se muestran pegados al botón de Mejoras.
 import { AVIVAR, CONSTRUCCIONES, DIOSES } from '../datos.js';
 import { avanceDeCarga, avivaDe, cargas, faltaParaAvivar, faltaParaInvocar, faltaParaLaProxima, opcionesAvivar, RECURSOS, seAviva } from '../reglas/nucleo.js';
 import { guardarPerfil, perfil } from './perfil.js';
@@ -27,16 +28,16 @@ export class Avivar {
   constructor(partida, html) {
     this.partida = partida;
     this.html = html;
-    $('aviva').onclick = (e) => {
+    $('aviva').onclick = (e) => e.target.closest('button') && this.alternar();
+    $('dioses').onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      if (b.dataset.dios) { // elegir dónde cae: el próximo toque en el mapa
-        if (partida.invocando === b.dataset.dios) return partida.soltar(); // tocarlo otra vez lo suelta
-        if (faltaParaInvocar(partida.estado, b.dataset.dios) > 0) { sonar('error'); return partida.interfaz.avisar(`${DIOSES[b.dataset.dios].nombre} se está recargando`); }
-        partida.soltar();
-        partida.invocando = b.dataset.dios;
-        partida.interfaz.avisar(`${DIOSES[b.dataset.dios].nombre}: tocá en el mapa dónde lo querés. Con Esc se cancela.`, true);
-      } else this.alternar();
+      const id = b.dataset.dios; // se elige dónde cae con el próximo toque en el mapa
+      if (partida.invocando === id) return partida.soltar(); // tocarlo otra vez lo suelta
+      if (faltaParaInvocar(partida.estado, id) > 0) { sonar('error'); return partida.interfaz.avisar(`${DIOSES[id].nombre} se está recargando`); }
+      partida.soltar();
+      partida.invocando = id;
+      partida.interfaz.avisar(`${DIOSES[id].nombre}: tocá en el mapa dónde lo querés. Con Esc se cancela.`, true);
     };
     $('ventana-avivar').onclick = (e) => {
       const b = e.target.closest('button');
@@ -64,21 +65,22 @@ export class Avivar {
 
   actualizar(estado) {
     const sirve = seAviva(estado) && !this.partida.enPrimera;
-    const caja = $('aviva');
-    caja.hidden = !sirve;
+    const [caja, sellos] = [$('aviva'), $('dioses')];
+    caja.hidden = sellos.hidden = !sirve;
     if (!sirve) return this.alternar(false);
     // El cartel se arma una vez y después solo se le cambian los números: rehacerlo en cada vuelta cortaba las animaciones de los sellos.
     const { dioses } = avivaDe(estado);
     if (this.armado !== dioses.join() || !caja.firstChild) {
       this.armado = dioses.join();
-      caja.innerHTML = `<button class="nucleo" data-tip="Avivar el Núcleo|${EXPLICA}"><i class="ascua"></i><b>Avivar el Núcleo</b><small></small><u></u><em></em></button>${dioses.length ? `<div class="dioses">${dioses.map(sello).join('')}</div>` : ''}`;
+      caja.innerHTML = `<button class="nucleo" data-tip="Avivar el Núcleo|${EXPLICA}"><i class="ascua"></i><b>Avivar el Núcleo</b><small></small><u></u><em></em></button>`;
+      sellos.innerHTML = dioses.map(sello).join(''); // los sellos van pegados al botón de Mejoras
     }
     const [falta, hay, boton] = [faltaParaAvivar(estado), cargas(estado), caja.firstChild];
     boton.className = `nucleo ${hay ? (alcanza() ? 'listo' : 'caro') : 'espera'}`;
     poner(boton.querySelector('small'), hay ? (alcanza() ? 'Desborda de calor: elegí tu regalo' : 'Desborda, pero faltan piedras o brasas') : `Junta fuerza: ${reloj(falta)}`);
     poner(boton.querySelector('em'), hay > 1 ? `×${hay}` : '');
     boton.querySelector('u').style.width = `${(hay ? 1 : avanceDeCarga(estado)) * 100}%`;
-    for (const b of caja.querySelectorAll('.sello')) {
+    for (const b of sellos.querySelectorAll('.sello')) {
       const id = b.dataset.dios;
       const espera = faltaParaInvocar(estado, id);
       b.className = `sello ${espera ? 'espera' : 'listo'}${this.partida.invocando === id ? ' activo' : ''}`;

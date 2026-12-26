@@ -576,7 +576,8 @@ export class Interfaz {
     this.html('habilidades', `<b>${pendientes}</b>`);
     const hay = disponibles(estado);
     $('ver-arbol').classList.toggle('gratis', hay.pendientes.length > 0);
-    this.html('ver-arbol', hay.total ? `<b>${hay.total > 9 ? '9+' : hay.total}</b>` : '');
+    $('ver-arbol').classList.toggle('hay', hay.total > 0);
+    this.html('ver-arbol', `<i></i><span><b>Mejoras</b><small>${hay.pendientes.length ? 'Elegí un camino' : hay.total ? `${hay.total} para subir` : 'Nada por ahora'}</small></span><kbd>T</kbd>`);
     if (!this.premios.abierta && $('arbol').hidden) this.recordatorio.actualizar(estado, hay);
   }
 

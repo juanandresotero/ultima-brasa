@@ -207,7 +207,7 @@ class Partida extends Phaser.Scene {
     if (episodio === 2) this.recibirAlFinal();
     else if (!guardada && modo === 'expansion') {
       const faltan = estado.equipo.filter((t) => trabada(estado, t)).length;
-      if (faltan) this.interfaz.noticia('Torres por desbloquear', `Empezás con ${estado.abiertas.map((t) => CONSTRUCCIONES[t].nombre).join(' y ')}. ${faltan === 1 ? 'Lo otro' : `Lo demás (${faltan})`} tiene candado: se abre avivando el Núcleo, cada 5 minutos, con el botón de arriba a la derecha.`);
+      if (faltan) this.interfaz.noticia('Torres por desbloquear', `Empezás con ${estado.abiertas.map((t) => CONSTRUCCIONES[t].nombre).join(' y ')}. ${faltan === 1 ? 'Lo otro' : `Lo demás (${faltan})`} tiene candado: se abre avivando el Núcleo cuando junta fuerza (la primera vez, a los 5 minutos), con el botón que está encima del mapita.`);
       this.interfaz.noticia('Última Brasa', `Las ${this.estado.hogueras.length} hogueras mantenían vivo al mundo. Encontralas y volvé a encenderlas. Dicen que alguien sigue vivo, atado en la oscuridad, lejos de todas ellas. Semilla de este mundo: ${this.estado.semilla}.`);
     }
   }

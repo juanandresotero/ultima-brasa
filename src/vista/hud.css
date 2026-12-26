@@ -99,7 +99,7 @@ body:has(#dialogo:not([hidden])) #aviso { bottom: 236px; }
 
 /* --- Noticias y diálogo --- */
 /* En columna que da la vuelta: la noticia que no entra entera pasa a otra columna, que queda fuera y no se ve. Así ninguna queda cortada por la mitad. */
-#noticias { position: fixed; left: 0; top: 118px; width: 330px; max-height: calc(100vh - 460px); display: flex; flex-flow: column wrap; align-content: flex-start; gap: 6px; overflow: hidden; pointer-events: none; }
+#noticias { position: fixed; left: 0; top: 118px; width: 330px; max-height: calc(100vh - 560px); display: flex; flex-flow: column wrap; align-content: flex-start; gap: 6px; overflow: hidden; pointer-events: none; }
 .noticia.placa { width: 100%; box-sizing: border-box; flex: none; }
 .noticia.placa { position: relative; padding: 9px 40px 11px 38px; background: linear-gradient(90deg, #05080ceb 55%, transparent); border: 0; box-shadow: none; animation: entrar .35s; }
 .noticia.placa::before { left: 18px; right: auto; top: 17px; width: 8px; height: 8px; background: var(--brasa); transform: rotate(45deg); box-shadow: 0 0 12px 2px #ff9d3c80; }
@@ -144,9 +144,9 @@ body:has(#construir .activo, #vender.activo) #dialogo { pointer-events: none; op
 
 /* --- Abajo: construir y acciones --- */
 #menu { position: fixed; left: 14px; right: 14px; bottom: 10px; display: flex; justify-content: center; align-items: center; gap: 14px; pointer-events: none; }
-#minimapa:not([hidden]) ~ #menu { left: 172px; }
+#minimapa:not([hidden]) ~ #menu { left: 172px; } #menu { gap: 10px; }
 #menu button { pointer-events: auto; }
-#construir { flex: 1; display: flex; justify-content: center; align-items: flex-end; gap: 9px; }
+#construir { flex: 0 1 auto; min-width: 0; display: flex; justify-content: center; align-items: flex-end; gap: 9px; }
 /* Una sola fila de íconos. El emblema abre cada grupo; nombre y precio salen al pasar el mouse. */
 .categoria { --tono: #ffb347; --m: var(--m-llama); --t: 46px; display: flex; align-items: center; gap: 3px; padding: 4px 5px 4px 0; background: #1c1108e0; box-shadow: inset 0 0 0 1px #ffb34755; border-radius: 26px 26px 7px 7px; }
 .categoria.recursos { --tono: #a5d672; --m: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%3E%3Cpath%20d%3D'M3%207C8%202%2016%202%2021%207l-1%202c-2-1.500-4-2.400-6-2.800V22h-4V6.200C8%206.600%206%207.500%204%209z'%2F%3E%3C%2Fsvg%3E"); background: repeating-linear-gradient(90deg, #35281799 0 22px, #2a1f1299 22px 24px), #241a0fe0; box-shadow: inset 0 0 0 2px #5b452a; border-radius: 3px; }
@@ -168,13 +168,18 @@ body:has(#construir .activo, #vender.activo) #dialogo { pointer-events: none; op
 .obra kbd { position: absolute; left: 1px; top: -4px; z-index: 1; min-width: 13px; font-size: 10px; line-height: 13px; text-align: center; color: #fff; background: #0a0c10; box-shadow: 0 0 0 1px var(--tono); border-radius: 3px; }
 .obra.caro .dibujo { filter: grayscale(.9) brightness(.45); }
 
+/* Reparar y vender: al final de la barra, redondos y de acero, para que no se confundan con algo que se construye. */
+#herramientas { flex: none; display: flex; align-items: center; gap: 6px; padding: 5px 9px; background: #0e141be6; box-shadow: inset 0 0 0 1px #7fb2d955; border-radius: 30px; pointer-events: auto; }
+#herramientas button { position: relative; width: 44px; height: 44px; padding: 0; color: #d5e6f2; background: radial-gradient(circle at 50% 32%, #33475a, #121a24 78%); border-radius: 50%; box-shadow: inset 0 0 0 1.5px #7fb2d9; }
+#herramientas button::before { content: ''; position: absolute; inset: 11px; background: currentColor; -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; }
+#herramientas button:hover:not(:disabled) { color: #fff; background: radial-gradient(circle at 50% 32%, #4a6a86, #1a2633 78%); } #herramientas #vender.activo { color: #fff; background: radial-gradient(circle at 50% 32%, #d0452e, #6b1d12 78%); box-shadow: inset 0 0 0 1.5px #ffb3a6; }
+#herramientas kbd { position: absolute; left: -2px; top: -3px; min-width: 14px; font-size: 10px; line-height: 13px; text-align: center; color: #fff; background: #0a0c10; box-shadow: 0 0 0 1px #7fb2d9; border-radius: 3px; }
 #acciones { flex: none; display: flex; gap: 4px; }
 #acciones button { position: relative; width: 42px; height: 46px; padding: 0; color: #d9d3c2; background: #0b0f16e0; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
 #acciones button::before { content: ''; position: absolute; inset: 13px 11px; background: currentColor; -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; }
 #acciones b { position: absolute; left: 0; right: 0; bottom: 3px; font-size: 11px; line-height: 1; text-align: center; color: var(--hueso); } #acciones button:has(b)::before { inset: 8px 11px 17px; }
-#ver-arbol { --m: var(--m-arbol); } #vender { --m: var(--m-vender); } #reparar { --m: var(--m-reparar); } #adelantar { --m: var(--m-noche); } #habilidades { --m: var(--m-estrella); }
-#acciones button:hover:not(:disabled) { color: var(--brasa); background: #2a1c10; } #acciones #ver-arbol:has(b) { color: var(--cristal); }
-#acciones #vender.activo { background: #b03320; color: #fff; }
+#vender { --m: var(--m-vender); } #reparar { --m: var(--m-reparar); } #adelantar { --m: var(--m-noche); } #habilidades { --m: var(--m-estrella); }
+#acciones button:hover:not(:disabled) { color: var(--brasa); background: #2a1c10; }
 #acciones #habilidades { background: var(--brasa); color: #22150a; animation: avisar 1.8s infinite; } #acciones #habilidades b { color: #22150a; }
 @keyframes avisar { 50% { background: #ffc885; } }
 
@@ -240,7 +245,7 @@ body:has(#construir .activo, #vender.activo) #dialogo { pointer-events: none; op
 @media (max-height: 700px) { #arbol { zoom: .82; max-height: 114vh; } } @media (max-height: 470px) { #arbol { zoom: .56; width: min(1010px, 168vw); max-height: 172vh; } }
 
 /* --- Recordatorio de mejoras --- */
-#acciones #ver-arbol.gratis { color: #22150a; background: var(--brasa); animation: avisar 1.8s infinite; } #acciones #ver-arbol.gratis b { color: #22150a; }
+
 #recordar { position: fixed; right: 18px; bottom: 74px; z-index: 4; width: 270px; padding: 10px 12px 7px; cursor: pointer; background: #0b0f16f2; box-shadow: inset 0 2px var(--cristal), inset 0 0 0 1px var(--filo), 0 8px 24px #0009; animation: asoma .3s; } @keyframes asoma { from { transform: translateY(14px); opacity: 0; } }
 #recordar b { display: block; font-size: 15px; line-height: 1.15; color: var(--hueso); } #recordar small { display: block; font-size: 13px; line-height: 1.2; color: #c9c3b2; }
 #recordar > div { display: flex; gap: 6px; margin-top: 7px; } #recordar button { border: 0; border-radius: 0; background: #1a222c; color: var(--hueso); cursor: pointer; } #recordar > div button { flex: 1; padding: 7px 9px; text-align: left; box-shadow: inset 0 0 0 1px #6fe3e180; } #recordar button:hover { background: #2a1c10; box-shadow: inset 0 0 0 1px var(--brasa); }
@@ -267,7 +272,7 @@ body.con-ojos #ojos { display: block; }
 @keyframes apagar { from { opacity: 1; } }
 #ojos.peligro::after { content: ''; position: absolute; inset: 0; background: radial-gradient(transparent 45%, #ff301880); animation: asomar 2.8s; }
 body.con-ojos :is(#centro, #controles) { display: none; } body.con-ojos #guia { top: 50px; } body.con-ojos #dialogo { padding: 8px 20px 10px 12px; } body.con-ojos #dialogo-cara { width: 52px; height: 52px; } body.con-ojos #dialogo b { font-size: 20px; } body.con-ojos #dialogo p { font-size: 15px; margin: 2px 0 0; } body.con-ojos #consejo { display: none; } body.con-ojos:has(#dialogo:not([hidden])) #ojos-teclas { display: none; } body.con-ojos #barra::before { height: 110px; opacity: .7; }
-body.con-ojos #acciones button::before { inset: 8px 11px 17px; } body.con-ojos #acciones b { display: none; } body.con-ojos #acciones button::after { position: absolute; left: 0; right: 0; bottom: 4px; font-size: 11px; font-weight: 600; line-height: 1; } body.con-ojos #ver-arbol::after { content: 'T'; } body.con-ojos #vender::after { content: 'X'; } body.con-ojos #reparar::after { content: 'R'; }
+body.con-ojos #acciones button::before { inset: 8px 11px 17px; } body.con-ojos #acciones b { display: none; } body.con-ojos #acciones button::after { position: absolute; left: 0; right: 0; bottom: 4px; font-size: 11px; font-weight: 600; line-height: 1; }
 /* Con sus ojos y con mouse: el héroe abajo a la izquierda, sus poderes en el medio, el mapa arriba a la derecha. El centro queda libre. */
 body:has(#arbol:not([hidden])) #ojos-luz { visibility: hidden; } #ojos-luz { position: absolute; left: 50%; bottom: 138px; transform: translateX(-50%); margin: 0; padding: 3px 34px 4px; font-size: 14px; color: #b9f0a2; white-space: nowrap; background: linear-gradient(90deg, transparent, #060a0cb3 25% 75%, transparent); } #ojos-luz:empty { display: none; }
 #ojos-luz b { margin-right: 6px; font: 600 21px/1 var(--gotica); color: #d8b8ff; } .oscuro #ojos-luz { color: #e9e0f5; } #ojos-luz.urge { color: #ffd2c6; } #ojos-luz.urge b { color: #ff7a62; animation: avisar-texto .8s infinite; }
@@ -391,7 +396,7 @@ body.en-sombra #juego::before { opacity: 1; animation: cerrarse 3.4s infinite ea
 @media (prefers-reduced-motion: reduce) { body.en-sombra #juego::before { animation: none; } }
 @media (max-width: 1130px) { .categoria { --t: 32px; gap: 2px; } .categoria h4 { width: 20px; } #acciones button { width: 34px; height: 38px; } #acciones button::before { inset: 11px 9px; } }
 /* Modo limpio: queda solo el botón para volver. */
-body.limpio :is(#recursos, #centro, #tiempo, #guia, #noticias, #heroe, #minimapa, #menu, #guardar, #ir-menu, #panel) { display: none !important; } body.limpio #barra::before { display: none; } body.limpio #controles { grid-column: 3; }
+body.limpio :is(#recursos, #centro, #tiempo, #guia, #noticias, #heroe, #mando, #minimapa, #menu, #guardar, #ir-menu, #panel) { display: none !important; } body.limpio #barra::before { display: none; } body.limpio #controles { grid-column: 3; }
 
 /* --- Celular y tableta --- */
 #tactil, #girar { display: none; }
@@ -433,7 +438,7 @@ body.en-cueva #guia { top: 7px; } body.en-cueva #mision { gap: 7px; padding: 0 1
 .obra.nueva::before { background: #ffd98f; animation: avisar 1s infinite; } .obra.nueva { filter: drop-shadow(0 0 9px #ff9d3c); }
 
 /* Presentación de premios al encender una hoguera: el centro queda libre para ver el fuego. */
-body.premiando :is(#barra, #menu, #guia, #heroe, #minimapa, #noticias, #dialogo, #aviso, #pista, #tactil, #panel, #arbol, #personaje, #viaje) { visibility: hidden !important; }
+body.premiando :is(#barra, #menu, #guia, #heroe, #mando, #minimapa, #noticias, #dialogo, #aviso, #pista, #tactil, #panel, #arbol, #personaje, #viaje) { visibility: hidden !important; }
 #premios { position: fixed; inset: 0; z-index: 7; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 34px 20px 26px; text-align: center; background: radial-gradient(ellipse 46% 40% at 50% var(--fuego), #ff8a2a1f, #04060b99 70%, #04060be8); animation: asomar .5s; }
 #premios header em { font: 600 22px/1 var(--gotica); color: var(--hueso); } #premios h1 { margin: 2px 0 4px; font: 800 72px/.9 var(--gotica); color: var(--brasa); text-shadow: 0 0 50px #ff7a1aa6; } #premios p { margin: 0; font-size: 17px; color: #d9d3c2; }
 #premios footer { display: grid; justify-items: center; gap: 14px; width: 100%; } #premios ul { margin: 0; padding: 0; list-style: none; }
@@ -480,7 +485,24 @@ body:is(.en-menu, .premiando, .limpio) #alarmas { display: none; }
 #reparar.gastadas { outline: 2px solid #ffb445; outline-offset: 2px; animation: late-gastadas 1.2s ease-in-out infinite; } @keyframes late-gastadas { 50% { outline-color: transparent; } }
 
 /* --- Avivar el Núcleo: el cartel de la derecha, con los poderes de dios debajo, y la ventana donde se elige el regalo --- */
-#aviva { position: fixed; z-index: 3; top: 104px; right: 14px; display: grid; gap: 5px; width: 190px; } body.con-ojos #aviva, body.en-cueva #aviva, body:has(#panel:not([hidden])) #aviva { display: none; } /* el panel de una construcción ocupa ese lugar */
+/* El mando: encima del mapita, de arriba a abajo, Mejoras con los poderes de dios pegados, Avivar el Núcleo y el héroe. */
+#mando { position: fixed; z-index: 3; left: 10px; bottom: 164px; width: 326px; display: flex; flex-direction: column; gap: 7px; pointer-events: none; } #mando > * { pointer-events: auto; }
+:root:not(.tactil) body:not(.con-ojos) #mando { padding: 9px 9px 8px 11px; background: linear-gradient(90deg, #080b11eb, #080b11b8 78%, #080b1100); box-shadow: inset 3px 0 #ff9d3c8c; }
+:root:not(.tactil) body:not(.con-ojos) #mando #heroe { position: static; width: auto; padding-top: 7px; border-top: 1px solid #ffffff1c; }
+body.en-cueva #aviva, body.en-cueva #poderio, body.con-ojos #aviva, body.con-ojos #dioses { display: none; } #aviva[hidden], #dioses[hidden], #dioses:empty { display: none; }
+body:has(#minimapa[hidden]) #mando { bottom: 72px; } /* sin mapita (Oleadas y Asedio) baja hasta la barra */
+body.con-ojos #mando { display: contents; } :root:not(.tactil) body.con-ojos #poderio { position: fixed; z-index: 3; right: 18px; bottom: 14px; width: 190px; }
+.tactil #mando { left: auto; right: max(14px, env(safe-area-inset-right)); bottom: auto; top: 204px; width: 208px; } .tactil body.con-ojos #poderio { position: fixed; right: 14px; top: 132px; width: 170px; }
+/* Mejoras: el botón grande del mando. A su derecha, en la misma placa, los sellos de los poderes de dios cuando se aprenden. */
+#poderio { display: flex; align-items: stretch; background: #0b1016f2; box-shadow: inset 0 0 0 1px #41d2bf55; }
+#ver-arbol { --m: var(--m-arbol); position: relative; flex: 1; min-width: 0; display: grid; grid-template-columns: 36px 1fr; gap: 0 8px; align-items: center; min-height: 54px; padding: 6px 8px 6px 9px; text-align: left; color: #cfe9e4; background: linear-gradient(100deg, #12302e, #0b1016 85%); border: 0; border-radius: 0; box-shadow: inset 3px 0 var(--cristal); }
+#ver-arbol i { width: 36px; height: 40px; background: var(--cristal); -webkit-mask: var(--m) center / 26px no-repeat; mask: var(--m) center / 26px no-repeat; filter: drop-shadow(0 0 5px #41d2bf99); }
+#ver-arbol b { display: block; font: 600 23px/1 var(--gotica); color: var(--hueso); } #ver-arbol small { display: block; font-size: 12px; line-height: 1.15; white-space: nowrap; color: #9ab3ae; }
+#ver-arbol kbd { position: absolute; top: 3px; left: 5px; min-width: 16px; font-size: 10.5px; line-height: 15px; text-align: center; color: #cfe9e4; background: #0a0c10; box-shadow: 0 0 0 1px #41d2bf88; border-radius: 3px; }
+#ver-arbol:hover { background: linear-gradient(100deg, #1b4a46, #0f1a1f 85%); } #ver-arbol.hay { box-shadow: inset 3px 0 var(--cristal), 0 0 14px #41d2bf66; } #ver-arbol.hay small { color: var(--cristal); font-weight: 600; }
+#ver-arbol.gratis { color: #22150a; background: linear-gradient(100deg, var(--brasa), #b3661c); box-shadow: inset 3px 0 #ffe9bd, 0 0 18px #ff9d3c99; animation: avisar 1.8s infinite; } #ver-arbol.gratis :is(b, small) { color: #22150a; } #ver-arbol.gratis i { background: #22150a; filter: none; }
+#dioses { display: flex; align-items: center; gap: 5px; padding: 4px 7px; border-left: 1px solid #ffffff1f; }
+#aviva { display: grid; }
 /* El cartel del Núcleo: su ascua, cuánta fuerza lleva juntada (la raya de abajo) y, cuando desborda, el calor que lo recorre. */
 #aviva .nucleo { position: relative; display: grid; grid-template-columns: 30px 1fr; gap: 1px 10px; align-items: center; width: 100%; padding: 8px 12px 11px 10px; overflow: hidden; text-align: left; color: #ded7c5; background: #0b0f16e6; border: 0; border-radius: 0; box-shadow: inset 3px 0 #ffffff2e; }
 #aviva .nucleo b { font: 600 19px/1 var(--gotica); color: var(--hueso); } #aviva .nucleo small { grid-column: 2; font-size: 12px; color: #b9b4a6; }
@@ -492,15 +514,14 @@ body:is(.en-menu, .premiando, .limpio) #alarmas { display: none; }
 #aviva .nucleo.listo small { color: #ffd27a; } #aviva .nucleo.caro { box-shadow: inset 3px 0 #b78cff; }
 @keyframes aviva-gira { to { transform: rotate(1turn); } } @keyframes aviva-calor { 50% { background-position: 100% 0; box-shadow: inset 3px 0 var(--brasa), 0 0 30px #ff9d3ccc; } }
 /* Los poderes de dios: sellos redondos. El aro se va llenando mientras se recargan; listos, laten con su color y su dibujo se mueve. */
-#aviva .dioses { display: flex; justify-content: space-around; padding: 4px 0 30px; }
-#aviva .sello { --p: 1; position: relative; display: grid; place-items: center; width: 60px; height: 60px; padding: 0; border: 0; border-radius: 50%; background: conic-gradient(var(--tono) calc(var(--p) * 1turn), #ffffff24 0); box-shadow: 0 2px 8px #000c; transition: transform .15s; }
-#aviva .sello::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #33241a, #07090e 78%); }
-#aviva .sello svg { position: relative; width: 40px; height: 40px; overflow: visible; pointer-events: none; }
-#aviva .sello b { position: absolute; top: 100%; left: 50%; width: 64px; margin-top: 4px; transform: translateX(-50%); font: 600 11px/1.1 inherit; text-align: center; color: #b9b4a6; text-shadow: 0 1px 3px #000; }
-#aviva .sello.espera svg { filter: grayscale(1) brightness(.45); }
-#aviva .sello.espera::after { content: attr(data-falta); position: absolute; font: 700 16px/1 var(--gotica); color: #ffe9bd; text-shadow: 0 1px 4px #000, 0 0 2px #000; }
-#aviva .sello.listo { animation: sello-late 1.9s ease-in-out infinite; } #aviva .sello.listo b { color: var(--tono); } #aviva .sello:hover { transform: scale(1.1); }
-#aviva .sello.activo { transform: scale(1.14); box-shadow: 0 0 0 3px #fff8e6, 0 0 24px var(--tono); animation: none; }
+#dioses .sello { --p: 1; position: relative; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; background: conic-gradient(var(--tono) calc(var(--p) * 1turn), #ffffff24 0); box-shadow: 0 2px 8px #000c; transition: transform .15s; }
+#dioses .sello::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #33241a, #07090e 78%); }
+#dioses .sello svg { position: relative; width: 27px; height: 27px; overflow: visible; pointer-events: none; }
+#dioses .sello b { display: none; } /* el nombre sale al pasar el mouse */
+#dioses .sello.espera svg { filter: grayscale(1) brightness(.45); }
+#dioses .sello.espera::after { content: attr(data-falta); position: absolute; font: 700 14px/1 var(--gotica); color: #ffe9bd; text-shadow: 0 1px 4px #000, 0 0 2px #000; }
+#dioses .sello.listo { animation: sello-late 1.9s ease-in-out infinite; } #dioses .sello.listo b { color: var(--tono); } #dioses .sello:hover { transform: scale(1.1); }
+#dioses .sello.activo { transform: scale(1.14); box-shadow: 0 0 0 3px #fff8e6, 0 0 24px var(--tono); animation: none; }
 @keyframes sello-late { 50% { box-shadow: 0 0 18px var(--tono), 0 2px 8px #000c; } }
 .sello.listo .rueda, .sello-chico .rueda { transform-origin: 24px 24px; animation: aviva-gira 9s linear infinite; } .sello.listo .cae, .sello-chico .cae { animation: sello-cae 1.3s ease-in infinite; } .sello.listo .sube, .sello-chico .sube { animation: sello-sube 1.7s ease-in-out infinite; } .sube.lenta { animation-duration: 2.6s !important; }
 @keyframes sello-cae { from { transform: translate(8px, -8px); opacity: .25; } 60%, to { transform: none; opacity: 1; } } @keyframes sello-sube { 50% { transform: translateY(-4px); } }

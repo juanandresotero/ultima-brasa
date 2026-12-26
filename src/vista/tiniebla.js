@@ -15,6 +15,7 @@ uniform sampler2D uManto;
 uniform sampler2D uRuido;
 uniform sampler2D uCaras;
 uniform float uLado;
+uniform float uMargen; // casillas de tiniebla que se dibujan por fuera del mapa, de cada lado
 uniform float uReloj;
 varying vec2 outTexCoord;
 
@@ -22,13 +23,15 @@ float suerte(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 3
 
 void main ()
 {
-  vec2 p = vec2(outTexCoord.x, 1.0 - outTexCoord.y) * uLado; // en casillas
+  vec2 p = vec2(outTexCoord.x, 1.0 - outTexCoord.y) * (uLado + 2.0 * uMargen) - uMargen; // en casillas; fuera del mapa da menos de 0 o más que el lado
   vec3 lento = texture2D(uRuido, p / 23.0 + uReloj * vec2(0.0035, -0.0022)).rgb;
   vec3 fino = texture2D(uRuido, p / 9.0 + (lento.rb - 0.5) * 0.5 - uReloj * vec2(0.005, 0.0031)).rgb;
 
   // El borde de la luz no es un círculo: la oscuridad mete dedos de humo.
   vec2 dedos = (vec2(fino.r, lento.b) - 0.5) * 2.4 + (vec2(fino.b, fino.r) - 0.5) * 1.1;
-  float sombra = texture2D(uManto, outTexCoord + dedos / uLado).a;
+  // Por fuera del mapa no hay luz que valga: la tiniebla sigue, cerrada, hasta donde llegue la pantalla.
+  vec2 enManto = (vec2(p.x, uLado - p.y) + dedos) / uLado;
+  float sombra = (enManto.x < 0.0 || enManto.x > 1.0 || enManto.y < 0.0 || enManto.y > 1.0) ? 0.955 : texture2D(uManto, enManto).a;
   if (sombra < 0.01) { gl_FragColor = vec4(0.0); return; }
   float borde = sombra * (1.0 - sombra) * 4.0;
   float densa = clamp(sombra + (fino.r - 0.5) * 0.7 * borde, 0.0, 1.0);
@@ -57,15 +60,15 @@ void main ()
   gl_FragColor = vec4(max(color, 0.0) * alfa, alfa);
 }`;
 
-/** Devuelve el objeto que pinta la oscuridad, o null si esta PC no tiene placa que la calcule. */
-export function crearTiniebla(escena, lado, tamanio) {
+/** Devuelve el objeto que pinta la oscuridad, o null si esta PC no tiene placa que la calcule. `margen`: casillas que sigue por fuera del mapa. */
+export function crearTiniebla(escena, lado, casilla, margen = 0) {
   if (escena.renderer.type !== Phaser.WEBGL) return null;
   prepararTexturas(escena.textures);
   return escena.add.shader({
     name: 'Tiniebla', fragmentSource: HUMO,
-    initialUniforms: { uManto: 0, uRuido: 1, uCaras: 2, uLado: lado },
+    initialUniforms: { uManto: 0, uRuido: 1, uCaras: 2, uLado: lado, uMargen: margen },
     setupUniforms: (poner) => poner('uReloj', escena.game.loop.getDuration() % 7200),
-  }, 0, 0, tamanio, tamanio, ['manto', 'ruido', 'caras']).setOrigin(0);
+  }, -margen * casilla, -margen * casilla, (lado + margen * 2) * casilla, (lado + margen * 2) * casilla, ['manto', 'ruido', 'caras']).setOrigin(0);
 }
 
 function prepararTexturas(texturas) {

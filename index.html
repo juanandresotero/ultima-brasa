@@ -117,6 +117,13 @@
       <p id="per-mascota"></p>
     </section>
   </aside>
+  <!-- El mando: lo que se maneja desde el Núcleo y el héroe, todo junto encima del mapita. -->
+  <div id="mando">
+  <div id="poderio">
+    <button id="ver-arbol" aria-label="Mejoras" data-tip="Mejoras (T)|Todo lo que podés subir, en un solo lugar: la base entera, cada construcción y sus caminos."></button>
+    <div id="dioses"></div>
+  </div>
+  <div id="aviva" hidden></div>
   <aside id="heroe" hidden>
     <div id="heroe-cara" data-tip="Ver al héroe (I)|Equipo, mochila, números y poderes."><i id="heroe-foto" class="dibujo"></i><b id="heroe-nivel"></b></div>
     <div id="heroe-datos">
@@ -134,6 +141,7 @@
     <div id="heroe-portal" hidden><button id="cambiar-camara" data-tip="Cambiar de cámara (B)|Ver con los ojos del héroe. Ahí los poderes, los golpes y el escudo los manejás vos.">Ver con sus ojos</button><button id="abrir-viaje" data-tip="Viajar (M)|Aparece al lado de cualquiera de tus luces.">Viajar</button></div>
     <small id="heroe-estado"></small>
   </aside>
+  </div>
   <aside id="viaje" class="placa" hidden><button class="cerrar" aria-label="Cerrar">×</button><h2>Viajar</h2><p id="viaje-texto"></p><div id="viaje-plano"><canvas id="viaje-mapa"></canvas><div id="viaje-lugares"></div></div></aside>
   <div id="tactil"><div id="palanca"><i></i></div>
     <div id="t-botones"><button data-accion="cubrir">Cubrir</button><button data-accion="atacar" id="t-atacar">Pegar</button></div></div>
@@ -148,15 +156,16 @@
     <nav id="pod-ramas"></nav>
     <div id="pod-cuerpo"></div>
   </div>
-  <div id="aviva" hidden></div>
   <div id="ventana-avivar" class="placa" role="dialog" aria-label="Avivar el Núcleo" hidden></div>
   <footer id="menu">
     <div id="construir"></div>
+    <!-- No son construcciones: son lo que se le hace a lo ya construido. Van al final de la barra, con otra forma. -->
+    <div id="herramientas">
+      <button id="reparar" aria-label="Reparar todo" data-tip="Reparar todo (R)|Arregla lo dañado, si te alcanzan los recursos."><kbd>R</kbd></button>
+      <button id="vender" aria-label="Vender" data-tip="Vender (X)|Tocá o arrastrá por encima de varias. Devuelve la mitad."><kbd>X</kbd></button>
+    </div>
     <div id="acciones">
       <button id="habilidades" aria-label="Elegir habilidad" data-tip="Elegir habilidad|Hay construcciones que aprendieron algo. Tocá para ir a la próxima." hidden></button>
-      <button id="ver-arbol" aria-label="Mejoras" data-tip="Mejoras (T)|Todo lo que podés subir, en un solo lugar. El número es lo que ya podés hacer."></button>
-      <button id="vender" aria-label="Vender" data-tip="Vender (X)|Tocá o arrastrá por encima de varias. Devuelve la mitad."></button>
-      <button id="reparar" aria-label="Reparar todo" data-tip="Reparar todo (R)|Arregla lo dañado, si te alcanzan los recursos."></button>
       <button id="adelantar" aria-label="Adelantar la noche" data-tip="Adelantar la noche (N)|Te da recursos por los segundos que faltan."></button>
     </div>
   </footer>
