@@ -647,6 +647,7 @@ const EFECTOS = {
   mascotaLibre: anillo(COLOR.brasa, 3),
   animo: anillo(COLOR.brasa, 2.2),
   oleadaPiedra: anillo(COLOR.mal, 16),
+  hordaNucleo: anillo(COLOR.mal, 13),
   tandaPiedra: anillo(COLOR.mal, 11),
   comboHielo(g, d, t, luz) { esquirlas(g, medio(d.x), medio(d.y), t, 0xd8f6ff, 9, 46, d.x); anillo(0x9fe8ff, 1.8)(g, d, t, luz); },
   comboArde: anillo(0xff7a1a, 1.6),

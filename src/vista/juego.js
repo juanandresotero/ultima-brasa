@@ -659,7 +659,7 @@ class Partida extends Phaser.Scene {
     const subidas = eventos.filter((e) => e.tipo === 'nivelHeroe');
     const subida = subidas.findLast((e) => e.evolucion) ?? subidas.at(-1);
     if (subida) this.rotulos.decir(medio(subida.x), medio(subida.y) - 34, subida.evolucion ?? `Nivel ${subida.nivel}`, { color: TINTA.brasas, dura: subida.evolucion ? 3 : 1.5, tam: subida.evolucion ? 20 : 15 });
-    if (eventos.some((e) => e.tipo === 'despertar' || e.tipo === 'meteorito' || e.tipo === 'heroeCae' || e.tipo === 'oleadaPiedra' || e.tipo === 'tandaPiedra' || e.tipo === 'piedraRota' || ['puerta', 'eternaDespierta', 'lluviaCae'].includes(e.tipo) || e.tipo === 'dragonDespierta' || e.tipo === 'dragonCae' || e.tipo === 'dragonVencido')) this.cameras.main.shake(500, 0.004);
+    if (eventos.some((e) => e.tipo === 'despertar' || e.tipo === 'meteorito' || e.tipo === 'heroeCae' || e.tipo === 'oleadaPiedra' || e.tipo === 'hordaNucleo' || e.tipo === 'tandaPiedra' || e.tipo === 'piedraRota' || ['puerta', 'eternaDespierta', 'lluviaCae'].includes(e.tipo) || e.tipo === 'dragonDespierta' || e.tipo === 'dragonCae' || e.tipo === 'dragonVencido')) this.cameras.main.shake(500, 0.004);
     if (eventos.some((e) => ['heroeCae', 'heroeVuelve', 'heroeLibre'].includes(e.tipo))) {
       if (!this.enPrimera) this.cameras.main.shake(520, 0.009);
       this.rumbo = ''; // se vuelve a leer el teclado

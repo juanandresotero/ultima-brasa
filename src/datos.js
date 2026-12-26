@@ -453,16 +453,23 @@ export const MUNDOS = {
   grande: { nombre: 'Grande', lado: 192, hogueras: 5, primera: 35, prision: 40 },
 };
 
-// Avivar el Núcleo (reglas/nucleo.js). espera: segundos desde que empieza la partida, y entre una vez y otra. brasas y piedras: lo que cuesta
-// cada vez, de lo que queda entre partidas. brotes: yacimientos que nacen al hacer florecer un recurso, a `dondeBrota` casillas del Núcleo.
-// crece: cuánto más fuerte pega un poder de dios por cada vez que se avivó.
-// esperas: segundos que tarda el Núcleo en juntar cada carga de fuerza (la primera, la segunda…); luego: lo que tardan todas las que siguen.
-// maximo: cuántas veces se lo puede avivar en toda la partida; después queda en su máximo esplendor. Cada hoguera del mundo guarda una de esas
-// cargas y la da la primera vez que se enciende; el reloj da las demás. Así, el que no avanza no llega al máximo.
 // La Forja: cambia lo que sobra en el depósito por piezas para el héroe. El nivel de la pieza crece con cada hoguera encendida, hasta `tope`: lo celestial solo sale peleando.
 // costo: por cada nivel de la pieza. suerte: la probabilidad de cada grado de magia.
 export const FORJA = { base: 3, tope: 7, costo: { madera: 400, piedra: 400, hierro: 400 }, suerte: [0.35, 0.42, 0.18, 0.05] };
-export const AVIVAR = { esperas: [300, 600], luego: 480, maximo: 10, brasas: 10, piedras: 2, brotes: 3, dondeBrota: [3, 8], crece: 0.3 };
+// Avivar el Núcleo (reglas/nucleo.js). espera: segundos desde que empieza la partida, y entre una vez y otra. brasas y piedras: lo que cuesta
+// cada vez, de lo que queda entre partidas. brotes: yacimientos que nacen al hacer florecer un recurso, a `dondeBrota` casillas del Núcleo.
+// crece: cuánto más fuerte pega un poder de dios por cada vez que se avivó.
+// esperas: segundos que tarda el Núcleo en juntar cada carga de fuerza (la primera, la segunda, la tercera); luego: lo que tardan todas las que siguen.
+// Mientras tenga una sin usar, el reloj no corre: no se acumulan.
+// pide: desde qué carga hace falta haber avanzado, y en qué. Hasta entonces el reloj queda quieto; cuando se cumple, recién ahí empieza a contar la espera.
+// maximo: cuántas veces se lo puede avivar en toda la partida; después queda en su máximo esplendor.
+// horda: lo que cuesta avivarlo. A los `demora` segundos atacan por los 8 rumbos: cuántos por rumbo y cuántos jefes, según qué vez sea. La décima es
+// menos de la mitad de lo que trae romper la piedra oscura (PIEDRA.venganza), que tiene que seguir siendo lo más grande de la partida.
+export const AVIVAR = {
+  horda: { demora: 10, porRumbo: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11], jefes: [0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
+  pide: { piedra: 3, segundaHoguera: 4 },
+  esperas: [300, 600, 480], luego: 600, maximo: 10, brasas: 10, piedras: 2, brotes: 3, dondeBrota: [3, 8], crece: 0.3,
+};
 // Los poderes de dios: se aprenden avivando el Núcleo, quedan para toda la partida y se lanzan sobre el mapa. espera: segundos entre un uso y otro.
 // demora: lo que tarda en caer. dura: cuánto queda la zona. quema: daño por segundo. cura: parte de la vida por segundo.
 export const DIOSES = {
@@ -708,7 +715,7 @@ export const PIEDRA = {
   aviso: 1, radioAviso: 10,
   // Al romperse hay `demora` segundos para prepararse y después llega la venganza: una tanda cada `cada` segundos,
   // siempre por los 8 rumbos de la base. `tandas`: cuántos por rumbo. `guardianes`: jefes que suma cada tanda.
-  venganza: { demora: 180, cada: 17, tandas: [1, 1, 1, 2, 1, 2, 2, 1, 2, 2], guardianes: [0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
+  venganza: { demora: 180, cada: 17, tandas: [1, 1, 2, 2, 2, 2, 3, 2, 3, 3], guardianes: [0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
   // La marea: una sola masa que se junta en lo oscuro con la tanda `seJunta` y arranca con la siguiente, toda al mismo
   // paso, derecho a las torres más juntas y fuertes. `cuantos`, por dificultad. `partes`: de qué está hecha.
   // Es siempre igual para cada dificultad: NO mira qué tan buena es tu defensa, así mejorarla siempre rinde. Viene a romper torres:
@@ -717,7 +724,7 @@ export const PIEDRA = {
   marea: {
     seJunta: 9, cuantos: { facil: 35, normal: 50, dificil: 70 }, partes: { blindado: 0.3, explosivo: 0.35, comun: 0.35 },
     velocidad: 1.1, lejos: 12, desdeLaLuz: 3, porCasilla: 3, vecinas: 5, ve: 1.5,
-    vida: { facil: 0.8, normal: 1.2, dificil: 2.5 }, firme: 3, alNucleo: 0.02, seDeshace: 0.05,
+    vida: { facil: 0.8, normal: 1.2, dificil: 2.5 }, firme: 3, alNucleo: 0.015, seDeshace: 0.05,
   },
 };
 

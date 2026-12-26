@@ -153,7 +153,9 @@ function vengarse(estado, eventos) {
   p.tanda ??= 0;
   if (p.tanda < V.tandas.length) {
     if (estado.tiempo < p.oleadaEn) return;
-    const cantidad = rodearBase(estado, V.tandas[p.tanda], V.guardianes[p.tanda]);
+    const nuevos = rodearBase(estado, V.tandas[p.tanda], V.guardianes[p.tanda]);
+    for (const e of nuevos) e.venganza = true;
+    const cantidad = nuevos.length;
     p.tanda++;
     p.oleadaEn += V.cada;
     const { x, y } = estado.nucleo;
@@ -182,8 +184,8 @@ function rodear(estado, centro, porRumbo) {
   }, porRumbo).map((e) => { e.caza = true; return e; }).length; // van hacia la piedra mientras siga en pie; después, hacia tu luz
 }
 
-/** Salen de donde termina tu luz, por todos lados. Los guardianes, por rumbos al azar. */
-function rodearBase(estado, porRumbo, guardianes) {
+/** Salen de donde termina tu luz, por todos lados. Los guardianes, por rumbos al azar. Devuelve los que salieron. */
+export function rodearBase(estado, porRumbo, guardianes) {
   const tope = estado.lado / 2 - 4;
   const nuevos = porCadaRumbo(estado, estado.nucleo, (en, sirve) => {
     let borde = 0;
@@ -195,8 +197,7 @@ function rodearBase(estado, porRumbo, guardianes) {
     const { x, y, nivel } = nuevos[entero(estado, 0, nuevos.length - 1)];
     nuevos.push(crearEnemigo(estado, 'jefe', x, y, nivel));
   }
-  for (const e of nuevos) e.venganza = true;
-  return nuevos.length;
+  return nuevos;
 }
 
 /** Crea `porRumbo` enemigos en cada uno de los 8 rumbos, en el lugar que diga `buscar(en, sirve)`. Salen de a uno. */

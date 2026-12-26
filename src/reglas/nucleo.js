@@ -1,4 +1,4 @@
-// Avivar el Núcleo. Junta fuerza con el tiempo y con cada hoguera que se enciende: cada carga permite avivarlo una vez (se guardan si no se usan), y cada vez se elige un solo regalo: abrir algo que tiene candado,
+// Avivar el Núcleo. Junta fuerza con el tiempo, y a partir de la tercera pide avanzar en la partida: cada carga permite avivarlo una vez (hasta que no se usa, no empieza a juntar la que sigue), y cada vez se elige un solo regalo: abrir algo que tiene candado,
 // hacer florecer un recurso cerca de la base, o aprender un poder de dios que después se lanza sobre el mapa.
 // Lo que cuesta (brasas y piedras de meteoro) lo cobra quien llama: no son de la partida.
 import { AVIVAR as A, CONSTRUCCIONES, DIOSES, ENEMIGOS } from '../datos.js';
@@ -9,65 +9,49 @@ import { conCandadoAhora } from './desbloqueo.js';
 import { bloqueada, construccionEn, dentro, distancia, meteoritoEn, yacimientoEn } from './estado.js';
 import { atributosHeroe, vivo } from './heroe.js';
 import { iluminada } from './luz.js';
+import { rodearBase } from './misiones.js';
 
 export const RECURSOS = { madera: 'Árboles', piedra: 'Piedra', hierro: 'Hierro', cristal: 'Cristales' };
 
-/** `piso`: las cargas que ya tenía una partida de cuando las diez salían solo por reloj: no se le sacan. `desde`: cuándo empezó a juntar. `veces`: cuántas cargas se gastaron. `avisadas`: cuántas ya se anunciaron. */
-export const crearAviva = (tiempo = 0) => ({ veces: 0, piso: 0, desde: tiempo, avisadas: 0, dioses: [], listos: {} });
-/** A los cuántos segundos de empezar junta la carga número `n`, contando desde 1. */
-export function cuandoSeJunta(n) {
-  let t = 0;
-  for (let i = 0; i < n; i++) t += A.esperas[i] ?? A.luego;
-  return t;
-}
+/** `juntas`: cuántas cargas juntó. `veces`: cuántas gastó. `reloj`: segundos que lleva hacia la próxima. `hordas`: las que ya vienen, por haberlo avivado. */
+export const crearAviva = () => ({ veces: 0, juntas: 0, reloj: 0, hordas: [], dioses: [], listos: {} });
+const espera = (n) => A.esperas[n - 1] ?? A.luego;
 /** Lo que lleva avivado. Las partidas que no lo tenían arrancan de cero, con la primera espera por delante. */
 export function avivaDe(estado) {
-  const a = (estado.aviva ??= crearAviva(estado.tiempo));
-  // Antes se guardaba cuándo quedaba listo: se le arma el reloj para que la próxima carga llegue en ese mismo momento.
-  if (a.desde === undefined) Object.assign(a, { desde: (a.listoEn ?? estado.tiempo) - cuandoSeJunta(a.veces + 1), avisadas: a.veces });
-  a.piso ??= porReloj(a, estado.tiempo, A.maximo);
+  const a = (estado.aviva ??= crearAviva());
+  // Antes las cargas salían de cuentas con la hora: las que ya había juntado se conservan, y también lo que llevaba de la próxima.
+  if (a.juntas === undefined) {
+    a.juntas = Math.max(a.veces, a.avisadas ?? 0, a.listoEn <= estado.tiempo ? a.veces + 1 : 0);
+    let empezo = a.desde ?? 0;
+    if (a.desde !== undefined) for (let n = 1; n <= a.juntas; n++) empezo += espera(n);
+    a.reloj = Math.max(0, Math.min(espera(a.juntas + 1), a.listoEn !== undefined && a.desde === undefined ? espera(a.juntas + 1) - Math.max(0, a.listoEn - estado.tiempo) : estado.tiempo - empezo));
+    a.hordas = [];
+  }
   return a;
 }
 /** Dónde se aviva: en Expansión, afuera de las cuevas y en el primer episodio. */
 export const seAviva = (estado) => estado.modo === 'expansion' && !estado.huella && estado.episodio !== 2;
 
-/** Cuántas cargas dio el reloj, hasta `tope`. */
-function porReloj({ desde }, tiempo, tope) {
-  let n = 0;
-  while (n < tope && desde + cuandoSeJunta(n + 1) <= tiempo + 1e-6) n++; // el reloj suma de a pasos y puede quedar un pelo corto
-  return n;
-}
-const hogueras = (estado) => estado.hogueras ?? [];
-/** Las que ya dieron su carga: aunque después se apaguen, no la devuelven. */
-const dadas = (estado) => hogueras(estado).filter((h) => h.encendida || h.encendidaEn !== undefined).length;
-/** Cuántas cargas da el reloj en toda la partida: las que no guardan las hogueras. */
-export const delReloj = (estado) => A.maximo - hogueras(estado).length;
-/** Cuántas cargas juntó hasta ahora, gastadas o no. */
-function juntadas(estado) {
-  const a = avivaDe(estado);
-  return Math.max(a.piso, porReloj(a, estado.tiempo, delReloj(estado)) + dadas(estado));
-}
-/** Qué carga del reloj es la próxima que suma, contando desde 1. Null si las que faltan las tienen las hogueras. */
-function proximaDelReloj(estado) {
-  const n = juntadas(estado) + 1 - dadas(estado);
-  return n <= delReloj(estado) ? n : null;
+const encendidasAlgunaVez = (estado) => (estado.hogueras ?? []).filter((h) => h.encendida || h.encendidaEn !== undefined).length;
+/** Qué hay que lograr para que siga juntando fuerza, o null si el reloj corre. */
+export function lePide(estado) {
+  const n = avivaDe(estado).juntas + 1;
+  if (n >= A.pide.piedra && !estado.piedra?.rota) return estado.piedra ? 'Rompé la piedra oscura' : 'Encendé la primera hoguera';
+  return n >= A.pide.segundaHoguera && encendidasAlgunaVez(estado) < 2 ? 'Encendé la segunda hoguera' : null;
 }
 /** Cuántas veces se lo puede avivar ahora. */
-export const cargas = (estado) => Math.max(0, juntadas(estado) - avivaDe(estado).veces);
+export const cargas = (estado) => { const a = avivaDe(estado); return Math.max(0, a.juntas - a.veces); };
 /** Cuántas le quedan en toda la partida, contando las que todavía no juntó. */
 export const quedanAvivadas = (estado) => Math.max(0, A.maximo - avivaDe(estado).veces);
 /** Ya dio todo lo que tenía: queda prendido al máximo para siempre. */
 export const enEsplendor = (estado) => quedanAvivadas(estado) === 0;
-/** Segundos que faltan para que junte la próxima carga. Infinito si el reloj ya dio las suyas: la próxima llega con una hoguera. */
+/** Segundos que faltan para que junte la próxima carga. Infinito si ya juntó las diez, si tiene una sin usar o si está esperando que la partida avance. */
 export function faltaParaLaProxima(estado) {
-  const n = proximaDelReloj(estado);
-  return n === null ? Infinity : Math.max(0, avivaDe(estado).desde + cuandoSeJunta(n) - estado.tiempo);
+  const a = avivaDe(estado);
+  return a.juntas >= A.maximo || cargas(estado) > 0 || lePide(estado) ? Infinity : Math.max(0, espera(a.juntas + 1) - a.reloj);
 }
 /** De 0 a 1: cuánto lleva juntado de la próxima carga. */
-export function avanceDeCarga(estado) {
-  const n = proximaDelReloj(estado);
-  return n === null ? 0 : Math.max(0, 1 - faltaParaLaProxima(estado) / (cuandoSeJunta(n) - cuandoSeJunta(n - 1)));
-}
+export const avanceDeCarga = (estado) => { const a = avivaDe(estado); return Math.min(1, a.reloj / espera(a.juntas + 1)); };
 /** Segundos que faltan para poder avivarlo: nada, si tiene una carga guardada. */
 export const faltaParaAvivar = (estado) => (cargas(estado) > 0 ? 0 : faltaParaLaProxima(estado));
 
@@ -83,7 +67,7 @@ export function avivar(estado, { que, cual }) {
   if (estado.modo !== 'expansion') return { ok: false, motivo: 'El Núcleo solo se aviva en Expansión' };
   if (enEsplendor(estado)) return { ok: false, motivo: 'El Núcleo ya está en su máximo esplendor: dio todo lo que tenía' };
   const falta = faltaParaAvivar(estado);
-  if (falta === Infinity) return { ok: false, motivo: 'Con el tiempo ya no junta más: la próxima carga la da la próxima hoguera que enciendas' };
+  if (falta === Infinity) return { ok: false, motivo: `El Núcleo no junta más fuerza por ahora. ${lePide(estado)} y vuelve a juntar` };
   if (falta > 0) return { ok: false, motivo: `El Núcleo todavía se está juntando: falta ${Math.max(1, Math.ceil((falta - 1) / 60))} min` };
   if (!opcionesAvivar(estado)[que]?.includes(cual)) return { ok: false, motivo: 'Eso no se puede elegir' };
   const a = avivaDe(estado);
@@ -96,6 +80,7 @@ export function avivar(estado, { que, cual }) {
     texto = `Brotaron ${brotes} de ${RECURSOS[cual].toLowerCase()} cerca del Núcleo`;
   }
   a.veces++;
+  a.hordas.push({ en: estado.tiempo + A.horda.demora, vez: a.veces });
   return { ok: true, texto };
 }
 
@@ -133,18 +118,37 @@ export function invocar(estado, { id, x, y }, eventos = []) {
   return { ok: true };
 }
 
-/** Cada carga que junta el Núcleo se anuncia una sola vez: es el momento en que desborda de calor. */
-function anunciarCargas(estado, eventos) {
+/** El reloj de la próxima carga, que se anuncia al llegar: es el momento en que el Núcleo desborda de calor. */
+function juntarFuerza(estado, dt, eventos) {
   if (!seAviva(estado)) return;
-  const [a, n] = [avivaDe(estado), juntadas(estado)];
-  if (n <= a.avisadas) return;
-  a.avisadas = n;
-  eventos.push({ tipo: 'nucleoFuerte', x: estado.nucleo.x, y: estado.nucleo.y, cargas: n - a.veces });
+  const a = avivaDe(estado);
+  if (a.juntas >= A.maximo || cargas(estado) > 0 || lePide(estado)) return;
+  a.reloj += dt;
+  if (a.reloj < espera(a.juntas + 1) - 1e-6) return; // el reloj suma de a pasos y puede quedar un pelo corto
+  a.juntas++;
+  a.reloj = 0;
+  eventos.push({ tipo: 'nucleoFuerte', x: estado.nucleo.x, y: estado.nucleo.y, cargas: cargas(estado) });
 }
+
+/** Lo que cuesta avivarlo: la oscuridad lo siente y ataca por todos lados. */
+function soltarHordas(estado, eventos) {
+  const a = avivaDe(estado);
+  if (!a.hordas?.length || !seAviva(estado)) return;
+  for (const { vez } of a.hordas.filter((h) => h.en <= estado.tiempo)) {
+    const cantidad = rodearBase(estado, A.horda.porRumbo[vez - 1], A.horda.jefes[vez - 1]).length;
+    eventos.push({ tipo: 'hordaNucleo', x: estado.nucleo.x, y: estado.nucleo.y, cantidad, jefe: A.horda.jefes[vez - 1] > 0 });
+  }
+  a.hordas = a.hordas.filter((h) => h.en > estado.tiempo);
+}
+/** Segundos que faltan para que ataque la horda que despertó, o undefined si no viene ninguna. */
+export const faltaParaLaHorda = (estado) => { const en = estado.aviva?.hordas?.[0]?.en; return en === undefined ? undefined : Math.max(0, Math.ceil(en - estado.tiempo)); };
+/** Cuántos atacan si se lo aviva ahora. */
+export const tamanioHorda = (estado) => { const v = avivaDe(estado).veces; return (A.horda.porRumbo[v] ?? 0) * 8 + (A.horda.jefes[v] ?? 0); };
 
 /** El Núcleo junta fuerza, y lo que hacen los poderes de dios mientras duran. */
 export function pasoDioses(estado, dt, eventos) {
-  anunciarCargas(estado, eventos);
+  juntarFuerza(estado, dt, eventos);
+  soltarHordas(estado, eventos);
   if (!estado.zonas?.length) return;
   const adentro = (algo, z) => distancia(algo, z) <= z.radio;
   for (const z of estado.zonas) {

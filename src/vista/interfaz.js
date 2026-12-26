@@ -1,4 +1,4 @@
-import { BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, EXPANSION, EXPERIENCIA, HALLAZGOS, habilidadesTipo, HEROE, MASCOTA, MEJORAS, nombreTorre, PIEDRA, PODERES, RITMO, TECLAS_PODER } from '../datos.js';
+import { AVIVAR, BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, EXPANSION, EXPERIENCIA, HALLAZGOS, habilidadesTipo, HEROE, MASCOTA, MEJORAS, nombreTorre, PIEDRA, PODERES, RITMO, TECLAS_PODER } from '../datos.js';
 import { atributos, habilidadesDe } from '../reglas/atributos.js';
 import { furia } from '../reglas/enemigos.js';
 import { alcanzaCaido, atributosHeroe, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, siempreAMano } from '../reglas/heroe.js';
@@ -7,6 +7,7 @@ import { iluminada } from '../reglas/luz.js';
 import { tramoAbierto } from '../reglas/camino.js';
 import { amoDe, faltanChispas, leFalta } from '../reglas/cueva.js';
 import { cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
+import { faltaParaLaHorda } from '../reglas/nucleo.js';
 import { Avivar } from './avivar.js';
 import { Poderes } from './poderes.js';
 import { cruzoPortal } from '../reglas/final.js';
@@ -324,6 +325,7 @@ export class Interfaz {
       else if (e.tipo === 'ellaEspera') this.hablar('El héroe', 'Ella ya sabe que vamos. Los disparos se frenan con el escudo o con un muro. Pero cuando su ojo se ponga rojo, el escudo no alcanza: hay que estar detrás de algo. Y llevemos faroles, que su lugar es pura oscuridad.');
       else if (e.tipo === 'ellaDespierta') this.noticia('Ella abrió los ojos', 'Si te alejás mucho, se cura.', { mal: true });
       else if (e.tipo === 'ellaLlama') this.noticia('Ella llamó a los suyos', 'Vienen a defenderla.', { mal: true });
+      else if (e.tipo === 'hordaNucleo') this.noticia('¡Atacan por todos lados!', `Son ${e.cantidad}${e.jefe ? ', y traen un guardián' : ''}. Vienen a apagar el Núcleo.`, { mal: true });
       else if (e.tipo === 'oleadaPiedra') this.hablar('El héroe', '¡Ahí vienen! Por todos lados. Y esto recién empieza: cada tanda va a ser peor. ¡Aguantemos!');
       else if (e.tipo === 'mareaAviso') { this.hablar('El héroe', `Algo enorme se está juntando en lo oscuro. Son ${e.cantidad}, todos juntos, y miran a tus torres más fuertes: vienen de ${this.rumboDesde(e.blanco, e)}. Tenés ${PIEDRA.venganza.cada} segundos. ¡Repará y reforzá ese lado!`); this.noticia('Se junta la marea', 'Va a romper. Los explosivos abren el paso: que tus torres no estén todas pegadas.', { mal: true }); }
       else if (e.tipo === 'mareaSale') this.noticia('¡Viene la marea!', 'Todos a la vez, derecho a tu defensa principal. El hielo los frena; aturdirlos sirve de a ratos.', { mal: true });
@@ -600,18 +602,22 @@ export class Interfaz {
     return `<em class="nivel${p.pendientes.length ? ' elegir' : ''}">${p.pendientes.length ? '!' : p.nivel}</em><i class="avance" style="--a: ${lleno * 10}%"></i>`;
   }
 
-  /** Rota la piedra oscura, la cuenta regresiva hasta la mega oleada: grande, arriba en el medio, también con los ojos del héroe. */
+  /** Rota la piedra oscura o avivado el Núcleo, la cuenta regresiva hasta que ataquen: grande, arriba en el medio, también con los ojos del héroe. */
   contarAtras(estado) {
-    const faltan = estado.huella ? undefined : venganza(estado)?.faltan;
+    const [mega, horda] = estado.huella ? [] : [venganza(estado)?.faltan, faltaParaLaHorda(estado)];
+    const esHorda = horda !== undefined && !(mega <= horda); // si vienen las dos, la que llega antes
+    const faltan = esHorda ? horda : mega;
     $('cuenta').hidden = faltan === undefined;
     if (faltan === undefined) { this.faltaban = null; return; }
+    this.html('cuenta-que', esHorda ? 'La horda llega en' : 'La mega oleada llega en');
+    this.html('cuenta-dice', esHorda ? 'La oscuridad sintió al Núcleo: atacan por todos lados' : 'Repará, reforzá y poné torres por todos lados');
     this.html('cuenta-num', `${Math.floor(faltan / 60)}:${String(faltan % 60).padStart(2, '0')}`);
-    $('cuenta-va').style.width = `${(faltan / PIEDRA.venganza.demora) * 100}%`;
+    $('cuenta-va').style.width = `${(faltan / (esHorda ? AVIVAR.horda : PIEDRA.venganza).demora) * 100}%`;
     $('cuenta').className = faltan <= 10 ? 'ya' : faltan <= 30 ? 'poco' : '';
     for (const [aviso, titulo] of [[60, 'Falta un minuto'], [30, 'Faltan 30 segundos']]) {
-      if (this.faltaban > aviso && faltan <= aviso) this.noticia(titulo, 'La mega oleada viene de todos lados. Que el héroe vuelva a la base.', { mal: true });
+      if (!esHorda && this.faltaban > aviso && faltan <= aviso) this.noticia(titulo, 'La mega oleada viene de todos lados. Que el héroe vuelva a la base.', { mal: true });
     }
-    this.faltaban = faltan;
+    this.faltaban = esHorda ? null : faltan;
   }
 
   /** De qué lado queda algo, dicho con palabras. */

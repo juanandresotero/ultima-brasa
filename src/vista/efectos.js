@@ -6,7 +6,7 @@ const DURACION = {
   tajoGuerrero: 0.16, guerreroCae: 0.55, recluta: 0.6, obraLista: 0.5, pareja: 0.45, nucleoFuerte: 3.6,
   espada: 0.16, poder: 0.6, heroeCae: 1.3, heroeLibre: 1.8, heroeVuelve: 1.2,
   poderNuevo: 1.6, portal: 2.5, portalCruzado: 2, viaje: 1, lagrima: 1.5, cofre: 1, guardia: 1.2, ellaDespierta: 1.8, ellaLlama: 1, ellaMira: 0.6,
-  pideMascota: 2.5, mascotaLibre: 1.8, animo: 1, oleadaPiedra: 2, tandaPiedra: 1.4, comboHielo: 0.5, comboArde: 0.45, mareaAviso: 2.5, mareaSale: 2, oleadaVencida: 2.5, piedraAviso: 1.2, piedraRota: 2,
+  pideMascota: 2.5, mascotaLibre: 1.8, animo: 1, oleadaPiedra: 2, hordaNucleo: 2, tandaPiedra: 1.4, comboHielo: 0.5, comboArde: 0.45, mareaAviso: 2.5, mareaSale: 2, oleadaVencida: 2.5, piedraAviso: 1.2, piedraRota: 2,
   puerta: 2.2, fogon: 1.4, raices: 2, eternaDespierta: 2.5, eternaLlama: 1.4, eternaCarga: 1, lluviaCae: 0.55,
   cueva: 2.5, entraCueva: 1.2, saleCueva: 1.2, faltanChispas: 1.6, cofreMagico: 1.4, dragonDespierta: 1.8, dragonAliento: 0.7, dragonCae: 0.6, dragonLlama: 1, dragonVencido: 2.5, chispas: 2.2,
   avisa: 0.5, esfuma: 0.45, volar: 0.6, aterrizar: 0.5, alas: 2.5, alasTomadas: 1.8,

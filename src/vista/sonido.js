@@ -249,6 +249,7 @@ const SONIDOS = {
   oleadaPiedra() { SONIDOS.despertar(); [0, 1.1, 2.2].forEach((e) => { nota(62, 55, 1, { onda: 'sawtooth', fuerza: 0.35, espera: e }); nota(92.5, 82, 1, { onda: 'sawtooth', fuerza: 0.2, espera: e }); }); },
   tandaPiedra() { nota(73, 49, 1.8, { onda: 'sawtooth', fuerza: 0.3 }); nota(73, 49, 1.4, { onda: 'sawtooth', fuerza: 0.25, espera: 0.7 }); garganta(80, 40, 1.6, { boca: 400, ronca: 16, fuerza: 0.5, espera: 0.5 }); },
   mareaAviso() { SONIDOS.piedraAviso(); [0.6, 1.3, 1.9, 2.4].forEach((e) => garganta(alAzar(44, 60), 34, 1.4, { boca: 300, ronca: 12, fuerza: 0.5, espera: e })); },
+  hordaNucleo() { SONIDOS.oleadaPiedra(); },
   mareaSale() { SONIDOS.oleadaPiedra(); [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75].forEach((e) => golpe(alAzar(40, 54), 0.7, e)); },
   oleadaVencida() { SONIDOS.hoguera(); },
   piedraAviso() { SONIDOS.despertar(); metal(61, 2.5, 0.35); },
@@ -506,7 +507,7 @@ function trueno(espera, fuerza) {
 
 const EN_TODOS_LADOS = 1e6;
 const PAUSA = { obraLista: 0.25, golpe: 0.16, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, comboHielo: 0.12, comboArde: 0.15, espada: 0.08, tajoGuerrero: 0.3, golpeGuerrero: 0.35, guerreroCae: 0.4, recluta: 0.5, pareja: 0.6, destruida: 0.12, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
-const LEJOS_SE_OYE = new Set(['nucleoFuerte', 'puerta', 'raices', 'eternaEspera', 'eternaDespierta', 'despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'tandaPiedra', 'mareaAviso', 'mareaSale', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'heroeVuelve', 'heroeLibre', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
+const LEJOS_SE_OYE = new Set(['nucleoFuerte', 'puerta', 'raices', 'eternaEspera', 'eternaDespierta', 'despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'hordaNucleo', 'tandaPiedra', 'mareaAviso', 'mareaSale', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'heroeVuelve', 'heroeLibre', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
 
 function nombrar(e, estado) {
   if (e.tipo === 'fin') return e.fase;
