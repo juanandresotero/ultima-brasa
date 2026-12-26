@@ -49,9 +49,11 @@ export class PantallaArbol {
     this.html = html;
     this.rama = 'luz';
     this.camino = { tipo: null, confirma: null };
+    this.obra = null; // qué tipo se mira en la pestaña Cristal
     $('arbol').addEventListener('click', (e) => {
-      const { rama, nodo, mejorar, verCamino, aprender, tipo, nivel, id } = e.target.closest('[data-rama], [data-nodo], [data-mejorar], [data-ver-camino], [data-aprender]')?.dataset ?? {};
+      const { rama, nodo, mejorar, verCamino, verObra, aprender, tipo, nivel, id } = e.target.closest('[data-rama], [data-nodo], [data-mejorar], [data-ver-camino], [data-ver-obra], [data-aprender]')?.dataset ?? {};
       if (rama) this.rama = rama;
+      else if (verObra) this.obra = verObra;
       else if (nodo) partida.ordenar({ tipo: 'arbol', nodo });
       else if (mejorar) partida.ordenar({ tipo: 'mejorar', id: Number(id), atributo: mejorar });
       else if (verCamino) this.camino = { tipo: verCamino, confirma: null };
@@ -97,7 +99,7 @@ export class PantallaArbol {
       return;
     }
     if (rama === 'construcciones') {
-      this.html('arbol-ramas', htmlConstrucciones(estado, this.partida.iconos, simbolo));
+      this.html('arbol-ramas', htmlConstrucciones(estado, this.partida.iconos, simbolo, this.obra));
       this.html('arbol-final', textoTienda(estado));
       return;
     }

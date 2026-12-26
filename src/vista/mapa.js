@@ -715,7 +715,8 @@ function dibujarSeleccion(g, estado, c) {
   const { alcance } = atributos(c);
   const { aura, luz } = CONSTRUCCIONES[c.tipo];
   if (alcance) circuloAlcance(g, c.x, c.y, alcance);
-  if (c.reunion) { // el lugar donde se mandó a esperar a los guerreros: un banderín
+  if (c.reunion) { // el lugar donde se mandó a esperar a los guerreros: un banderín, y alrededor la zona que cuidan desde ahí
+    circuloAlcance(g, c.reunion.x, c.reunion.y, alcance, 0.07);
     const [x, y] = [medio(c.reunion.x), medio(c.reunion.y)];
     g.lineStyle(1.5, COLOR.brasa, 0.5).lineBetween(medio(c.x), medio(c.y), x, y);
     g.lineStyle(2.5, 0xffe9bd, 1).lineBetween(x, y + 8, x, y - 16).fillStyle(COLOR.brasa, 1).fillTriangle(x, y - 16, x + 13, y - 11, x, y - 6);

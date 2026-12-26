@@ -1,10 +1,12 @@
 // Los guerreros del cuartel. Salen de su torre, se paran alrededor y le hacen frente a todo lo que entra en su zona.
 // Al que alcanzan lo traban: deja de caminar y pelea con ellos (enemigos.js), mientras el resto de la base le dispara.
-// Son de su torre: pegan con su daño y su cadencia, cuidan hasta donde llega su alcance, y lo que la hace más dura los hace más duros.
+// Son de su torre: pegan con su daño y su cadencia, y lo que la hace más dura los hace más duros. La torre dice hasta dónde se los puede mandar;
+// después mandan ellos: cuidan su propia zona, igual de grande, alrededor de donde esperan. Mandados al borde, pelean más lejos que la torre.
 // Como el héroe, pasan entre las torres pero no a través de una muralla: salen por las puertas, y al que no pueden llegar lo dejan.
 import { CONSTRUCCIONES, ENEMIGOS, EXPANSION, GUERREROS as G } from '../datos.js';
 import { atributos } from './atributos.js';
 import { auras } from './auras.js';
+import { azar } from './azar.js';
 import { alcanzar, enPelea } from './combate.js';
 import { bloqueada, cierra, construccionEn, dentro, distancia, porId } from './estado.js';
 import { iluminada } from './luz.js';
@@ -30,20 +32,25 @@ export function pasoSoldados(estado, dt, eventos) {
     const vidaMax = vidaDe(c, a);
     const suyos = soldados.filter((s) => s.de === c.id && s.vida > 0);
     reclutar(estado, c, a, suyos, vidaMax, eventos);
+    const centro = c.reunion ?? c; // donde esperan: ahí está el medio de la zona que cuidan
     const zona = a.alcance * (iluminada(estado, c.x, c.y) ? 1 : EXPANSION.oscuridad.alcance);
-    const campo = desdeLaTorre(estado, c, Math.ceil(zona) + G.margen);
-    const amenazas = estado.enemigos.filter((e) => e.vida > 0 && !e.dormida && !ENEMIGOS[e.tipo].vuela && distancia(e, c) <= zona && llega(campo, e));
+    const campo = desdeSuLugar(estado, c, centro, Math.ceil(zona) + G.margen);
+    const amenazas = estado.enemigos.filter((e) => e.vida > 0 && !e.dormida && !ENEMIGOS[e.tipo].vuela && distancia(e, centro) <= zona && llega(campo, e));
     const encima = new Map(); // enemigo -> cuántos guerreros ya van por él: así se reparten
     for (const s of suyos) {
       [s.antesX, s.antesY] = [s.x, s.y];
       if (vidaMax !== s.vidaMax) { s.vida += Math.max(0, vidaMax - s.vidaMax); s.vidaMax = vidaMax; }
       const blanco = elegir(s, amenazas, encima);
       if (!blanco) {
-        andar(estado, s, puesto(estado, c, s.puesto, Math.max(suyos.length, cupoDe(c))), G.velocidad * G.vuelve * dt);
+        // Cada vez que vuelve de pelear, o lo mandan a otro lado, se para en un lugar cualquiera de por ahí: no forman.
+        if (!s.lugar || s.peleaba || s.lugar.cx !== centro.x || s.lugar.cy !== centro.y) s.lugar = dondePararse(estado, centro, suyos);
+        s.peleaba = false;
+        andar(estado, s, s.lugar, G.velocidad * G.vuelve * dt);
         s.vida = Math.min(s.vidaMax, s.vida + s.vidaMax * G.descansa * dt);
         continue;
       }
       encima.set(blanco, (encima.get(blanco) ?? 0) + 1);
+      s.peleaba = true;
       s.lado = Math.sign(blanco.x - s.x) || s.lado; // para dibujarlo de cara al que enfrenta
       if (distancia(s, blanco) > G.toque) andar(estado, s, blanco, G.velocidad * dt, G.toque * 0.8);
       else if (estado.tiempo >= s.golpeEn) pegar(estado, c, a, s, blanco, eventos);
@@ -60,8 +67,7 @@ function reclutar(estado, c, a, suyos, vidaMax, eventos) {
   if (estado.tiempo < c.recluta) return;
   c.recluta = null;
   c.salieron = (c.salieron ?? 0) + 1;
-  const ocupados = new Set(suyos.map((s) => s.puesto));
-  const s = { id: estado.proximoId++, tipo: TIPO, de: c.id, puesto: Array.from({ length: cupo }, (_, i) => i).find((i) => !ocupados.has(i)) ?? 0, x: c.x, y: c.y, antesX: c.x, antesY: c.y, vida: vidaMax, vidaMax, golpeEn: 0 };
+  const s = { id: estado.proximoId++, tipo: TIPO, de: c.id, x: c.x, y: c.y, antesX: c.x, antesY: c.y, vida: vidaMax, vidaMax, golpeEn: 0 };
   estado.soldados.push(s);
   suyos.push(s);
   eventos.push({ tipo: 'recluta', x: c.x, y: c.y });
@@ -95,11 +101,11 @@ function pasosDesde(estado, origen, radio) {
 }
 const pasosA = ({ x0, y0, ancho, pasos }, x, y) => { const [cx, cy] = [Math.round(x) - x0, Math.round(y) - y0]; return cx < 0 || cy < 0 || cx >= ancho || cy >= ancho ? -1 : pasos[cy * ancho + cx]; };
 
-/** Hasta dónde llegan caminando los guerreros de esa torre. Sin murallas cerca no hace falta calcular nada: llegan a todos lados. Se rehace cuando cambia lo construido. */
-function desdeLaTorre(estado, c, radio) {
-  if (c.rutas?.version !== estado.versionMapa || c.rutas.radio !== radio) {
-    const hayMuralla = estado.construcciones.some((o) => cierra(o) && Math.abs(o.x - c.x) <= radio && Math.abs(o.y - c.y) <= radio);
-    c.rutas = { version: estado.versionMapa, radio, campo: hayMuralla ? pasosDesde(estado, c, radio) : null }; // `rutas` no se guarda con la partida
+/** Hasta dónde llegan caminando los guerreros desde donde esperan. Sin murallas cerca no hace falta calcular nada: llegan a todos lados. Se rehace cuando cambia lo construido. */
+function desdeSuLugar(estado, c, centro, radio) {
+  if (c.rutas?.version !== estado.versionMapa || c.rutas.radio !== radio || c.rutas.x !== centro.x || c.rutas.y !== centro.y) {
+    const hayMuralla = estado.construcciones.some((o) => cierra(o) && Math.abs(o.x - centro.x) <= radio && Math.abs(o.y - centro.y) <= radio);
+    c.rutas = { version: estado.versionMapa, radio, x: centro.x, y: centro.y, campo: hayMuralla ? pasosDesde(estado, centro, radio) : null }; // `rutas` no se guarda con la partida
   }
   return c.rutas.campo;
 }
@@ -126,17 +132,17 @@ function desvio(estado, s, meta) {
   return s.via;
 }
 
-/** Dónde se para el guerrero número `i` de `n`: en ronda alrededor de su torre, en el primer lugar donde se pueda estar. */
-function puesto(estado, c, i, n) {
-  const centro = c.reunion ?? c; // si se los mandó a un lugar, forman ahí
-  for (const radio of c.reunion ? G.formacion : G.ronda) {
-    for (const corrida of [0, 0.5, -0.5]) {
-      const angulo = ((i + corrida) / n) * Math.PI * 2 + c.id; // cada cuartel los acomoda distinto
-      const [x, y] = [centro.x + Math.cos(angulo) * radio, centro.y + Math.sin(angulo) * radio];
-      if (libre(estado, x, y) && !construccionEn(estado, Math.round(x), Math.round(y))) return { x, y };
-    }
+/** Un lugar cualquiera donde esperar, cerca del centro y sin pisar a un compañero. Si no encuentra, el centro mismo. */
+function dondePararse(estado, centro, suyos) {
+  const [cerca, lejos] = G.desparramo;
+  for (let intento = 0; intento < 14; intento++) {
+    const [angulo, r] = [azar(estado) * Math.PI * 2, cerca + azar(estado) * (lejos - cerca)];
+    const [x, y] = [centro.x + Math.cos(angulo) * r, centro.y + Math.sin(angulo) * r];
+    if (!libre(estado, x, y) || construccionEn(estado, Math.round(x), Math.round(y))) continue;
+    if (suyos.some((o) => o.lugar && distancia(o.lugar, { x, y }) < G.aparte)) continue;
+    return { x, y, cx: centro.x, cy: centro.y };
   }
-  return centro;
+  return { x: centro.x, y: centro.y, cx: centro.x, cy: centro.y };
 }
 
 /** Manda a los guerreros de una torre a esperar en un lugar de su zona. Tocando la torre misma, vuelven a rodearla. */

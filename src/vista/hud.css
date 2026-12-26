@@ -228,11 +228,14 @@ body:has(#construir .activo, #vender.activo) #dialogo { pointer-events: none; op
 
 /* --- Mejoras de las construcciones --- */
 #arbol:is([data-rama=construcciones], [data-rama=caminos]) #arbol-ramas { display: block; }
-.tipos-obra { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
-.tipo-obra { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 4px 7px; padding: 6px 7px 7px; background: #0e131a; box-shadow: inset 0 0 0 1px var(--filo); }
-.tipo-obra > .dibujo { width: 40px; height: 40px; } .tipo-obra > b { font-size: 14px; line-height: 1.1; } .tipo-obra > b small { display: block; margin-top: 3px; color: var(--brasa); } .tipo-obra > div { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-#arbol .tipo-obra button { display: grid; justify-items: center; gap: 2px; padding: 5px 0 4px; } .tipo-obra svg { width: 17px; height: 17px; fill: #6d747d; } .tipo-obra small { font-size: 12px; line-height: 1; color: #8b929b; }
-#arbol .tipo-obra .alcanza { box-shadow: inset 0 0 0 1px #6fe3e180; } .tipo-obra .alcanza svg { fill: var(--cristal); } .tipo-obra .alcanza small { color: var(--hueso); } .tipo-obra .completo svg { fill: var(--brasa); }
+/* La pestaña Cristal: el tipo elegido con sus cuatro mejoras en grande. Usa el mismo armado que Caminos. */
+.mejoras-obra { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.mejoras-obra article { display: grid; justify-items: center; gap: 6px; padding: 16px 12px 14px; text-align: center; background: #0e131a; box-shadow: inset 0 0 0 1px var(--filo); }
+.mejoras-obra svg { width: 46px; height: 46px; fill: #6d747d; } .mejoras-obra h4 { margin: 0; font: 600 25px/1 var(--gotica); color: var(--hueso); } .mejoras-obra p { margin: 0; min-height: 2.5em; font-size: 14px; line-height: 1.25; color: #c9c3b2; }
+.mejoras-obra .rangos { display: flex; gap: 6px; margin: 2px 0 4px; } .mejoras-obra .rangos i { width: 11px; height: 11px; transform: rotate(45deg); background: #0a0e14; box-shadow: 0 0 0 1px #ffffff40; } .mejoras-obra .rangos .si { background: linear-gradient(135deg, #cffff5, #41d2bf); box-shadow: 0 0 0 1px #6fe3e1, 0 0 7px #41d2bf; }
+#arbol .mejoras-obra button { width: 100%; padding: 8px 6px; font-weight: 600; color: #062a2c; background: var(--cristal); border: 0; border-radius: 0; } #arbol .mejoras-obra button:disabled { color: #8b929b; background: #161b22; opacity: 1; } .mejoras-obra button .punto { filter: brightness(.3); }
+.mejoras-obra .alcanza { box-shadow: inset 0 0 0 1px #6fe3e180; } .mejoras-obra .alcanza svg { fill: var(--cristal); } .mejoras-obra .completo { box-shadow: inset 0 0 0 1px var(--brasa); } .mejoras-obra .completo svg { fill: var(--brasa); } .mejoras-obra .completo .rangos .si { background: linear-gradient(135deg, #ffe9bd, #ff8a2a); box-shadow: 0 0 0 1px #ffc46b, 0 0 7px #ff9d3c; }
+@media (max-width: 900px) { .mejoras-obra { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 #arbol-pestanias button { gap: 8px; } @media (max-width: 1100px) { #arbol-pestanias button { flex-wrap: wrap; } }
 @media (max-height: 700px) { #arbol { zoom: .82; max-height: 114vh; } } @media (max-height: 470px) { #arbol { zoom: .56; width: min(1010px, 168vw); max-height: 172vh; } }
 
@@ -464,7 +467,7 @@ body:is(.en-menu, .premiando, .limpio) #alarmas { display: none; }
 #reparar.gastadas { outline: 2px solid #ffb445; outline-offset: 2px; animation: late-gastadas 1.2s ease-in-out infinite; } @keyframes late-gastadas { 50% { outline-color: transparent; } }
 
 /* --- Avivar el Núcleo: el cartel de la derecha, con los poderes de dios debajo, y la ventana donde se elige el regalo --- */
-#aviva { position: fixed; z-index: 3; top: 104px; right: 14px; display: grid; gap: 5px; width: 190px; } body.con-ojos #aviva, body.en-cueva #aviva { display: none; }
+#aviva { position: fixed; z-index: 3; top: 104px; right: 14px; display: grid; gap: 5px; width: 190px; } body.con-ojos #aviva, body.en-cueva #aviva, body:has(#panel:not([hidden])) #aviva { display: none; } /* el panel de una construcción ocupa ese lugar */
 #aviva button { display: grid; gap: 1px; padding: 7px 12px; text-align: left; color: #ded7c5; background: #0b0f16e6; border: 0; border-radius: 0; box-shadow: inset 3px 0 #ffffff2e; }
 #aviva b { font: 600 19px/1 var(--gotica); color: var(--hueso); } #aviva small { font-size: 12px; color: #b9b4a6; }
 #aviva .listo { box-shadow: inset 3px 0 var(--brasa); animation: late-lugar 1.6s ease-in-out infinite; } #aviva .listo small { color: var(--brasa); } #aviva .caro { box-shadow: inset 3px 0 #b78cff; }

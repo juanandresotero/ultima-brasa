@@ -303,12 +303,12 @@ export const ENCARECE_TORRE = 0.15;
 // Si la noche se estira, los enemigos pegan cada vez más fuerte. Así ninguna noche es eterna.
 export const FURIA = { desde: 90, porSegundo: 0.05 };
 
-// Los guerreros del cuartel (reglas/soldados.js). toque: a qué distancia pegan y traban. ronda: a qué distancias de su torre se paran.
+// Los guerreros del cuartel (reglas/soldados.js). toque: a qué distancia pegan y traban.
 // primero: segundos entre uno y otro al formarse. repone: segundos para reemplazar a un caído (lo divide la `leva` de la torre).
 // vuelve: a qué parte de su velocidad regresan al puesto. descansa: parte de su vida que recuperan por segundo sin enemigos a la vista.
 // reparte: cuántas casillas "pesa" cada compañero que ya va por un enemigo. margen: casillas de más que miran para rodear una muralla.
-// formacion: a qué distancias se paran del punto que se les marcó, cuando se los manda a un lugar.
-export const GUERREROS = { velocidad: 2.7, toque: 0.9, ronda: [1.6, 2.3, 1], formacion: [1, 1.7, 0.5], primero: 0.6, repone: 9, vuelve: 0.7, descansa: 0.06, reparte: 1.3, margen: 4, repiensa: 0.5 };
+// desparramo: entre qué distancias del lugar donde esperan se para cada uno, al azar. aparte: lo mínimo que se separan entre sí.
+export const GUERREROS = { velocidad: 2.7, toque: 0.9, desparramo: [0.6, 2.1], aparte: 0.75, primero: 0.6, repone: 9, vuelve: 0.7, descansa: 0.06, reparte: 1.3, margen: 4, repiensa: 0.5 };
 
 export const DISTANCIA_ENEMIGO = 2; // no se construye más cerca que esto de un enemigo
 

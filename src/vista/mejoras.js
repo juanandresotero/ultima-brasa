@@ -26,19 +26,32 @@ export const verMejora = (c, atributo) => ATRIBUTOS[atributo].map((x) => (typeof
 
 const nombreDe = (estado, tipo) => { const mut = estado.mutaciones?.[tipo] ?? 0; return mut ? nombreTorre(tipo, mut) : CONSTRUCCIONES[tipo].nombre; };
 
-/** Una ficha por cada tipo que tenés construido, con lo que se le mejora con cristal. */
-export function htmlConstrucciones(estado, iconos, simbolo) {
+/**
+ * La pestaña Cristal, armada como la de Caminos: a la izquierda cada tipo que tenés construido, y a la derecha el elegido,
+ * con sus cuatro mejoras en grande: qué da cada una, cuántas lleva y cuánto cuesta la próxima. `elegido`: el tipo que se está mirando.
+ */
+export function htmlConstrucciones(estado, iconos, simbolo, elegido) {
   const dibujo = (c) => `<i class="dibujo ${iconos.construccion(c.tipo, { recurso: c.recurso, nivel: c.progreso.nivel, mut: estado.mutaciones?.[c.tipo] ?? 0 })}"></i>`;
-  const fichas = tiposConstruidos(estado).map((c) => `<div class="tipo-obra">${dibujo(c)}<b>${nombreDe(estado, c.tipo)}${sinLlevar(estado, c.tipo) ? '<small>En pie, fuera de tu equipo</small>' : ''}</b><div>${mejorasDe(c).map((atributo) => {
+  const tipos = tiposConstruidos(estado);
+  const c = tipos.find((o) => o.tipo === elegido) ?? tipos[0];
+  if (!c) return '<p class="explica">Todavía no construiste nada: las mejoras aparecen acá cuando tengas algo en pie.</p>';
+  const llevadas = (o) => mejorasDe(o).reduce((t, a) => t + rangoMejora(o, a), 0);
+  const lista = tipos.map((o) => {
+    const puede = mejorasDe(o).some((a) => rangoMejora(o, a) < MEJORAS.rangoMax && alcanza(estado, costoMejora(o, a)));
+    return `<button data-ver-obra="${o.tipo}" class="${o === c ? 'activo' : ''}${puede ? ' espera' : ''}">${dibujo(o)}<span><b>${nombreDe(estado, o.tipo)}</b><small>${llevadas(o)} de ${mejorasDe(o).length * MEJORAS.rangoMax} mejoras${puede ? ' · podés subir' : ''}</small></span></button>`;
+  }).join('');
+  const tarjetas = mejorasDe(c).map((atributo) => {
     const [rotulo, detalle, icono] = verMejora(c, atributo);
     const rango = rangoMejora(c, atributo);
     const lleno = rango >= MEJORAS.rangoMax;
     const costo = costoMejora(c, atributo);
     const clase = lleno ? 'completo' : alcanza(estado, costo) ? 'alcanza' : 'caro';
-    return `<button class="${clase}" data-mejorar="${atributo}" data-id="${c.id}" aria-label="${rotulo}" data-tip="${rotulo}: ${nombreDe(estado, c.tipo)}|${detalle}. Tenés ${rango} de ${MEJORAS.rangoMax}." ${
-      lleno ? 'data-costo="Ya está al máximo"' : `data-precio="cristal:${costo.cristal}"`}>${simbolo(icono)}<small>${lleno ? 'Máx.' : costo.cristal}</small></button>`;
-  }).join('')}</div></div>`).join('');
-  return `<div class="tipos-obra">${fichas}</div>`;
+    const puntos = Array.from({ length: MEJORAS.rangoMax }, (_, i) => `<i class="${i < rango ? 'si' : ''}"></i>`).join('');
+    return `<article class="${clase}">${simbolo(icono)}<h4>${rotulo}</h4><p>${detalle}.</p><div class="rangos" aria-label="${rango} de ${MEJORAS.rangoMax}">${puntos}</div>
+      <button data-mejorar="${atributo}" data-id="${c.id}" ${lleno || clase === 'caro' ? 'disabled' : ''}>${lleno ? 'Al máximo' : `Subir <i class="punto cristal"></i> ${costo.cristal}`}</button></article>`;
+  }).join('');
+  return `<div class="mapa-caminos"><nav>${lista}</nav><section><header>${dibujo(c)}<div><h3>${nombreDe(estado, c.tipo)}</h3><small>${sinLlevar(estado, c.tipo) ? 'Sigue en pie, fuera de tu equipo. ' : ''}Cada mejora vale para todas las de su tipo, las que ya hiciste y las que hagas.</small></div></header>
+    <div class="mejoras-obra">${tarjetas}</div></section></div>`;
 }
 
 /** Lo que se mejora afuera de la partida, para que tampoco quede olvidado. */
