@@ -499,7 +499,7 @@ export function ambientar(segundos, estado) {
     const d = antes ? Math.hypot(h.x - antes.x, h.y - antes.y) : 0;
     antes = { x: h.x, y: h.y };
     if (d < 2) andado += d;
-    if (andado > (h.volando ? 2.2 : 0.95)) {
+    if (andado > (h.volando ? 2.2 : h.primera ? 1.3 : 0.95)) { // con sus ojos, al compás del vaivén de la vista
       andado = 0;
       if (h.volando) SONIDOS.aletazo();
       else SONIDOS.paso(estado.huella ? 'cueva' : estado.modo === 'expansion' ? biomaEn(estado, Math.round(h.x), Math.round(h.y)) : 'pradera');

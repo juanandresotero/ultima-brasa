@@ -467,8 +467,9 @@ export const HEROE = {
   escudo: 0.35, // parte de cada golpe que frena el escudo
   fuerzaPorKi: 0.5, // con el ki lleno pega 50 % más
   porNivel: { vida: 0.1, danio: 0.1, ki: 0.06 },
-  // Con sus ojos: camina más rápido, choca con lo construido, salta muros y pega solo adelante.
-  primera: { velocidad: 1.45, cuerpo: 0.28, salto: 0.6, angulo: 1, alcance: 0.6, cubierto: 0.5, frente: 1.2 },
+  // Con sus ojos: camina apenas más rápido, choca con lo construido, salta muros y pega solo adelante.
+  // equipo: qué parte de la velocidad que suma lo que lleva puesto vale acá. De cerca, entera, parece que patina.
+  primera: { velocidad: 1.15, equipo: 0.5, cuerpo: 0.28, salto: 0.6, angulo: 1, alcance: 0.6, cubierto: 0.5, frente: 1.2 },
   bloqueo: 0.55, // parte del golpe que frena si se cubre; cada grado del escudo suma
   viaje: 8, // segundos entre un viaje y otro
   nivelMax: 25, revive: 20,

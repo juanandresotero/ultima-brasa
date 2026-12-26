@@ -88,6 +88,9 @@ export function atributosHeroe(h) {
   const con = (ranura) => 1 + H.piezas[ranura][1] * valorGrado(h.piezas[ranura]?.grado ?? 0);
   const arma = armaDe(h.piezas.arma);
   const rasgo = (k) => RANURAS.reduce((t, r) => t + (h.piezas[r] ? rasgosDe(h.piezas[r]).reduce((s, x) => s + (x[k] ?? 0), 0) : 0), 0);
+  // Lo que le suma de velocidad el equipo. Con sus ojos vale una parte: entero, de cerca, se ve como si patinara.
+  const deEquipo = con('rodilleras') * con('botas') * (1 + rasgo('velocidad'));
+  const ligereza = h.primera ? 1 + (deEquipo - 1) * H.primera.equipo : deEquipo;
   const don = (k) => h.bonos?.general[k] ?? 0;
   // La oscuridad le quita una parte de cada cosa; el árbol le devuelve algo de lo que pierde.
   const enSombra = (k) => (h.enSombra ? 1 + (H.sombra[k] - 1) * (1 - don('heroeSombra')) : 1);
@@ -102,7 +105,7 @@ export function atributosHeroe(h) {
     cadencia: H.espada.cadencia * arma.cadencia * (1 + rasgo('cadencia')),
     alcance: H.espada.alcance + arma.alcance + rasgo('largo'),
     blancos: arma.blancos + rasgo('blancos'),
-    velocidad: H.velocidad * con('rodilleras') * con('botas') * (h.volando ? H.alas.velocidad : 1) * (1 + rasgo('velocidad')) * enSombra('velocidad'),
+    velocidad: H.velocidad * ligereza * (h.volando ? H.alas.velocidad : 1) * enSombra('velocidad'),
     curaEnLuz: H.curaEnLuz * (1 + rasgo('cura')),
     kiEnLuz: H.kiEnLuz * (1 + rasgo('recargaKi')),
     kiEnSombra: H.kiEnSombra * Math.max(0.2, 1 + rasgo('gastoKi')) * (1 - don('heroeKi')),

@@ -694,7 +694,7 @@ export class Ojos extends Phaser.Scene {
   }
 }
 
-const PASO_LARGO = Math.PI / 0.95; // un paso cada 0,95 casillas, igual que el sonido de las pisadas
+const PASO_LARGO = Math.PI / 1.3; // un paso cada 1,3 casillas, igual que el sonido de las pisadas con sus ojos
 const PASOS_POR_CASILLA = { raiz: 1, eterna: 1, comun: 7, rapido: 4.2, blindado: 9, explosivo: 8, jefe: 4.5 }; // radianes de paso por casilla que avanzan
 const DARDOS = { avispon: { tinte: 0xd8ff5a, tam: 0.45 }, guiverno: { tinte: 0xff8a3a, tam: 1.1 } }; // lo que tiran los del cielo
 const EFECTOS = {
