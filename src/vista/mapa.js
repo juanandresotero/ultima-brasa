@@ -63,7 +63,7 @@ export function dibujar(capas, estado, v) {
   if (!v.lejos) { dibujarVida(obras, frente, v.vida, ver); dibujarAire(obras, estado, v.vista, reloj); }
   dibujarLuces(luces, estado, visibles, v);
   oscuridad.dibujar(frente, v);
-  for (const m of estado.meteoritos) if (ver(m.x, m.y)) dibujarMeteorito(frente, m, reloj);
+  for (const m of estado.meteoritos) if (ver(m.x, m.y)) { surcoMeteorito(bajo, m, reloj); dibujarMeteorito(frente, m, reloj); }
   for (const p of estado.puertas ?? []) if (!p.abierta) dibujarPuerta(frente, p, reloj, ver);
   if (estado.cueva && ver(estado.cueva.x, estado.cueva.y)) dibujarBoca(frente, estado.cueva, reloj);
   if (estado.huella) {
@@ -542,9 +542,16 @@ const EFECTOS = {
     const cae = Math.min(1, t / 0.55);
     const [x, y] = [medio(d.x) + (1 - cae) * 300, medio(d.y) - (1 - cae) * 480];
     if (cae < 1) {
-      g.lineStyle(9, 0xc58bff, 0.35).lineBetween(x, y, x + 75, y - 120);
-      g.lineStyle(3, 0xf6e8ff, 0.9).lineBetween(x, y, x + 45, y - 72);
-      g.fillStyle(0xffffff).fillCircle(x, y, 8);
+      // Su sombra en el piso, que se achica y se oscurece: así se entiende que pasa por el aire y no por encima de las torres.
+      g.fillStyle(0x000000, 0.12 + cae * 0.3).fillEllipse(medio(d.x), medio(d.y) + 4, 70 - cae * 34, 36 - cae * 18);
+      for (let i = 22; i >= 0; i--) { // la estela: fuego que se afina y se vuelve humo violeta
+        const k = i / 22;
+        const [px, py] = [x + k * 100 + Math.sin(i * 2.3 + t * 40) * 5 * k, y - k * 160 + Math.cos(i * 1.9 + t * 34) * 4 * k];
+        g.fillStyle(k > 0.55 ? 0x7a5aa8 : k > 0.25 ? 0xc58bff : 0xff9d3c, (1 - k) * 0.42).fillCircle(px, py, 11 * (1 - k * 0.8));
+      }
+      for (let i = 9; i >= 0; i--) g.fillStyle(0xfff3d0, 0.55 * (1 - i / 10)).fillCircle(x + i * 4.2, y - i * 6.7, 5.5 * (1 - i / 11));
+      poligono(g, 0x3a2e48, x, y, 10, 7, t * 30);
+      poligono(g, 0xffb060, x - 1, y + 1, 6, 6, -t * 24);
     } else {
       const s = (t - 0.55) / 0.45;
       g.fillStyle(0xf6e8ff, 0.5 * (1 - s)).fillCircle(x, y, 60 * Math.sqrt(s));
@@ -874,12 +881,33 @@ function dibujarObra(g, c, k, reloj) {
 }
 
 // Se dibuja por encima de la oscuridad: un meteorito lejano se ve brillar y tienta a ir a buscarlo.
+/** Lo que el meteorito le hizo al suelo: la quemadura y el surco por donde entró. Va en la capa del piso: pasa por debajo de torres y muros. */
+function surcoMeteorito(g, m, reloj) {
+  const [x, y] = [medio(m.x), medio(m.y)];
+  g.fillStyle(0x0b0908, 0.22).fillEllipse(x + 6, y + 1, 92, 50).fillStyle(0x0b0908, 0.3).fillEllipse(x + 2, y + 3, 66, 36);
+  // Entró en diagonal: el surco es hondo cerca de la piedra y se afina hasta perderse.
+  const PASOS = 9;
+  const en = (k) => [x + 12 + k * 62, y - 4 - k * 43 + Math.sin(k * 5 + m.x) * 3];
+  for (const [ancho, color, alfa, corre] of [[11, 0x4a3a2c, 0.5, 2.5], [8, 0x17110e, 0.62, 0], [4, 0x060505, 0.6, 0.5]]) {
+    for (let i = 0; i < PASOS; i++) {
+      const k = i / PASOS;
+      const [px, py] = en(k);
+      g.fillStyle(color, alfa * (1 - k) ** 0.8).fillEllipse(px, py + corre, ancho * 2 * (1 - k * 0.72), ancho * 1.25 * (1 - k * 0.72));
+    }
+  }
+  for (let i = 0; i < 9; i++) { // terrones que saltaron a los costados, y brasas que siguen prendidas adentro
+    const k = 0.08 + (i / 9) * 0.8;
+    const [px, py] = en(k);
+    const lado = i % 2 ? 1 : -1;
+    g.fillStyle(i % 3 ? 0x3d322b : 0x54443a, 0.85 * (1 - k * 0.6)).fillCircle(px + lado * 6 * (1 - k * 0.5), py + lado * 9 * (1 - k * 0.5), 2.6 * (1 - k * 0.5));
+    if (i < 6) g.fillStyle(0xff7a2c, (0.45 + Math.sin(reloj * 3 + i * 1.7 + m.x) * 0.3) * (1 - k)).fillCircle(px + Math.sin(i * 4) * 3, py, 1.7);
+  }
+}
+
 function dibujarMeteorito(g, m, reloj) {
   const [x, y] = [medio(m.x), medio(m.y)];
   const pulso = (reloj * 0.6 + m.x * 0.37) % 1;
-  // La tierra quemada y el surco por donde entró.
-  g.fillStyle(0x0b0908, 0.5).fillEllipse(x, y + 4, 62, 34);
-  figura(g, 0x0b0908, [x + 6, y - 2], [x + 16, y + 6], [x + 52, y - 30], [x + 46, y - 34]);
+  g.fillStyle(0x0b0908, 0.55).fillEllipse(x, y + 5, 40, 22); // el fondo del cráter
   g.lineStyle(2, 0xc58bff, 0.7 * (1 - pulso)).strokeCircle(x, y, 12 + pulso * 34);
   // El borde del cráter y la piedra clavada de costado, con las grietas todavía al rojo.
   for (let i = 0; i < 7; i++) { const [px, py] = hacia(x, y + 5, 0.5 + i * 0.52, 19); g.fillStyle(i % 2 ? 0x2a2422 : 0x3d322b).fillCircle(px, py * 0.5 + (y + 5) * 0.5 + 3, 5 + (i % 3)); }

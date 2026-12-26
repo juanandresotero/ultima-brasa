@@ -22,7 +22,7 @@ export const DIBUJOS = {
   /** El portal: aros de luz que giran. */
   portal: () => svg(`${halo('portal', '#ffd27a')}<ellipse class="gira" cx="60" cy="60" rx="44" ry="50" fill="none" stroke="#ffb658" stroke-width="5" stroke-dasharray="20 12"/><ellipse class="gira reves" cx="60" cy="60" rx="32" ry="38" fill="none" stroke="#ffe9bd" stroke-width="3" stroke-dasharray="10 9"/><ellipse class="late" cx="60" cy="60" rx="20" ry="26" fill="#fff6d8"/>`),
   /** Un meteorito como los del juego: la piedra violeta clavada en su cráter, con las grietas al rojo y el aro que late. */
-  meteoro: () => svg(`<ellipse cx="60" cy="86" rx="50" ry="20" fill="#0b0908"/><path d="M70 74 112 22 104 16 60 70z" fill="#0b0908" opacity=".8"/>
+  meteoro: () => svg(`<ellipse cx="60" cy="86" rx="50" ry="20" fill="#0b0908"/>
     <ellipse class="aro" cx="60" cy="82" rx="30" ry="13" fill="none" stroke="#c58bff" stroke-width="2.500"/>
     ${[[28, 90, 8], [44, 98, 7], [62, 100, 8], [80, 97, 7], [94, 88, 8]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#33291f"/>`).join('')}
     <path d="M38 78 44 54 62 44 82 54 86 78 70 92 48 90z" fill="#15111a"/><path d="M42 76 47 56 62 48 78 56 82 76 68 87 50 86z" fill="#3a2e48"/><path d="M47 56 62 48 60 62 50 70z" fill="#55456b"/>
