@@ -7,6 +7,7 @@ import { dentro, distancia } from './estado.js';
 import { daniarHeroe, vivo } from './heroe.js';
 import { biomaEn, lejania, nivelEn } from './mundo.js';
 import { crearEnemigo, multitud } from './oleadas.js';
+import { cambiarAliento } from './vuelo.js';
 
 const vuela = (e) => Boolean(ENEMIGOS[e.tipo].vuela);
 
@@ -140,7 +141,7 @@ const PELEA = {
     ir(estado, e, ronda(estado, e, h, 3.6), dt);
     if (distancia(e, h) < T.desde) { e.embiste = { sale: t + T.avisa, hasta: t + T.avisa + T.dura }; eventos.push({ tipo: 'avisa', x: e.x, y: e.y }); }
   },
-  // Se esfuma y aparece a su espalda. Su golpe duele poco, pero le chupa el ki que lo sostiene en el aire.
+  // Se esfuma y aparece a su espalda. Su golpe duele poco, pero le chupa el aliento que lo sostiene en el aire.
   espectro(estado, e, T, h, dt, eventos) {
     const d = distancia(e, h);
     if (estado.tiempo >= (e.saltaEn ??= estado.tiempo + T.salta * (0.4 + azar(estado) * 0.6)) && d > 1.6) {
@@ -153,7 +154,7 @@ const PELEA = {
       return;
     }
     if (d > 0.8) ir(estado, e, h, dt);
-    if (morder(estado, e, T, h, eventos)) h.ki = Math.max(0, h.ki - T.chupa);
+    if (morder(estado, e, T, h, eventos)) cambiarAliento(h, -T.chupa / 100);
   },
   // Gira alrededor y escupe fuego en abanico. Si lo tiene encima, muerde.
   guiverno(estado, e, T, h, dt, eventos) {

@@ -4,6 +4,7 @@ import { atributosHeroe, llega } from '../reglas/heroe.js';
 import { ella } from '../reglas/final.js';
 import { fuentesDeLuz, radioLuz } from '../reglas/luz.js';
 import { objetivo } from '../reglas/misiones.js';
+import { aliento } from '../reglas/vuelo.js';
 import { simboloDe, simboloSVG } from './simbolos.js';
 import { impedimento } from '../reglas/ordenes.js';
 import { TACTIL } from './tactil.js';
@@ -197,9 +198,9 @@ export class Mando {
     const h = estado.heroe;
     $('ojos').classList.toggle('oscuro', oscuro);
     const queda = Math.ceil(h.ki / a.kiEnSombra);
-    interfaz.html('ojos-luz', estado.amanecio || h.muertoHasta ? '' : !oscuro ? (h.volando ? '' : h.ki < a.kiMax - 1 ? 'En la luz: recuperás ki' : 'En la luz')
+    interfaz.html('ojos-luz', estado.amanecio || h.muertoHasta ? '' : !oscuro ? (h.volando ? `Volando: aliento para ${Math.floor(aliento(h) / 60)}:${String(Math.floor(aliento(h) % 60)).padStart(2, '0')}` : h.ki < a.kiMax - 1 ? 'En la luz: recuperás ki' : 'En la luz')
       : queda > 0 ? `<b>En la tiniebla</b> ki para ${queda} s` : '<b>Sin ki</b> la tiniebla te lastima');
-    $('ojos-luz').classList.toggle('urge', oscuro && queda <= 4);
+    $('ojos-luz').classList.toggle('urge', (oscuro && queda <= 4) || (h.volando && aliento(h) < 15));
   }
 
   /** ¿Hay un enemigo donde llega el arma, justo adelante? */

@@ -444,7 +444,7 @@ export const DIFICULTADES = {
 // Cuando el héroe vuela fuera de la luz de la base: a los `primera` segundos sale la primera bandada y después cada `cada`, si
 // de la anterior no quedan más de `quedan`. Aparecen entre `min` y `max` casillas. seVan: segundos que tardan en irse si baja.
 // nivel: van a la par del héroe (su nivel por esto), aunque la zona sea más tranquila.
-// ki: parte del máximo que devuelve cada uno que él remata en el aire, para que la pelea pueda seguir.
+// ki: parte de todo su aliento que le devuelve cada uno que él remata en el aire, para que la pelea pueda seguir.
 export const CIELO = { primera: 4, cada: 13, quedan: 1, maximo: 9, min: 11, max: 15, ve: 14, muerde: 1.05, toca: 0.55, seVan: 4, guivernoDesde: 30, ki: 0.05, nivel: 0.35 };
 
 export const EMBOSCADA = { primera: 7, cada: 18, base: 2, crece: 2, maximo: 16, min: 8, max: 12, ve: 20, enPaz: 0.5 };
@@ -497,7 +497,9 @@ export const HEROE = {
   },
   // Volar gasta ki por segundo, pero arriba la oscuridad no lo consume. Nadie de a pie lo alcanza: ahí pelea con los del cielo (CIELO).
   // A los del piso solo les llegan los poderes y las flechas, que gastan ki; al bajar golpea alrededor.
-  alas: { desde: 2, min: 5, max: 16, toca: 1.2, velocidad: 1.6, ki: 3, kiMinimo: 15, flecha: 4, golpe: { radio: 2.6, danio: 70, despuesDe: 1.5 } },
+  // aguante: segundos que aguanta volando con cada forma del héroe; la última da el salto más grande. recarga: segundos
+  // que tarda en recuperar todo el aliento en el piso. minimo: parte del aliento que necesita para volver a despegar.
+  alas: { desde: 2, min: 5, max: 16, toca: 1.2, velocidad: 1.6, aguante: [120, 140, 160, 180, 240], recarga: 8, minimo: 0.2, flecha: 4, golpe: { radio: 2.6, danio: 70, despuesDe: 1.5 } },
   // Hasta `gradoPleno` cada nivel suma entero; los de más arriba, la mitad.
   grados: ['común', 'de hierro', 'de acero', 'de runas', 'de brasa', 'de luna', 'de sol', 'de estrella'], gradoPleno: 5,
   rara: 0.15, raraDeJefe: 0.4, // probabilidad de que una pieza traiga dos rasgos en vez de uno

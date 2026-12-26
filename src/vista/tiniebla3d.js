@@ -5,6 +5,7 @@ import { fijo } from './base.js';
 const LEJOS = 24; // hasta dónde se ve el polvo
 const NUBES = 64; // cuántas hay a la vez, como mucho
 const HONDO = 3; // casillas que el polvo entra en lo oscuro
+const MANTO = 2.3; // a qué altura queda la tapa de la tiniebla, que solo se ve desde arriba
 const TINTA = '6,4,12';
 
 export class Tiniebla3D {
@@ -27,6 +28,9 @@ export class Tiniebla3D {
     for (let j = 0; j < lado; j++) for (let i = 0; i < lado; i++) { const k = j * n + i; caras.push(k, k + n, k + 1, k + 1, k + n, k + n + 1); }
     mundo.createGeometry('tiniebla-hoja', v, uv, caras);
     this.piso = mundo.addMesh(0, 0, 0, 'tiniebla-hoja', 'tiniebla-piso').setLighting(false).setTransparent().setDoubleSided();
+    // Volando no se puede espiar adentro de lo oscuro: desde arriba, la tiniebla es un manto cerrado a la altura de la nube.
+    // Es un plano que mira para arriba: de a pie no se ve, y son dos triángulos, así que no pesa nada.
+    this.manto = mundo.addPlane((lado - 1) / 2, MANTO, (lado - 1) / 2, lado, lado, 'tiniebla-piso').setLighting(false);
     this.nubes = Array.from({ length: NUBES }, () => mundo.addBillboard(0, 0, 0, 'polvo-3d').setLighting(false).setTransparent().setVisible(false));
     this.borde = [];
     this.version = -1;
@@ -43,6 +47,7 @@ export class Tiniebla3D {
     const { estado } = this;
     const hay = !estado.amanecio;
     this.piso.setVisible(hay);
+    this.manto.setVisible(hay);
     if (!hay) { for (const n of this.nubes) n.setVisible(false); return; }
     const casilla = `${Math.round(x)}-${Math.round(z)}`;
     if (this.version !== estado.versionLuz || casilla !== this.casilla) {

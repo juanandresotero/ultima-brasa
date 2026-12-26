@@ -6,7 +6,7 @@ import { bloqueada, construccionEn, dentro, distancia } from './estado.js';
 import { iluminar } from './luz.js';
 import { golpearPiedra } from './misiones.js';
 import { multitud } from './oleadas.js';
-import { pasoVuelo } from './vuelo.js';
+import { cambiarAliento, pasoVuelo } from './vuelo.js';
 
 const RANURAS = Object.keys(H.piezas);
 const sinPiezas = () => Object.fromEntries(RANURAS.map((r) => [r, null]));
@@ -223,7 +223,7 @@ function pegar(estado, h, e, cantidad, eventos) {
 export function dejarBotin(estado, eventos) {
   for (const e of estado.enemigos) if (e.vida <= 0 && e.delHeroe > 0) {
     const h = estado.heroe;
-    if (h.volando && e.remato && ENEMIGOS[e.tipo].vuela) { const { kiMax } = atributosHeroe(h); h.ki = Math.min(kiMax, h.ki + kiMax * CIELO.ki); }
+    if (h.volando && e.remato && ENEMIGOS[e.tipo].vuela) cambiarAliento(h, CIELO.ki); // cada uno que remata arriba le devuelve aliento
     soltar(estado, h, e, eventos);
   }
 }

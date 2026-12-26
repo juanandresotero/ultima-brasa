@@ -12,7 +12,7 @@ import { cruzoPortal } from '../reglas/final.js';
 import { TACTIL } from './tactil.js';
 import { misionesDe, objetivo, venganza } from '../reglas/misiones.js';
 import { simboloDe, simboloSVG } from './simbolos.js';
-import { alasSueltas } from '../reglas/vuelo.js';
+import { aguante, alasSueltas, aliento, descansado } from '../reglas/vuelo.js';
 import { disponibles } from '../reglas/mejoras.js';
 import { paraSubir } from '../reglas/experiencia.js';
 import { alcanza, mejorasDe, rangoMejora, costoConstruir, costoMejora, costoEn, costoReparar, reemplaza } from '../reglas/ordenes.js';
@@ -28,6 +28,8 @@ const BORDES = ['norte', 'este', 'sur', 'oeste'];
 const DURA_NOTICIA = 8000;
 const MISION_GRANDE = 9000; // milisegundos que una misión nueva se muestra completa
 const DURA_CHARLA = 18000;
+/** Segundos como minutos y segundos: 1:05. */
+const reloj = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const ESPERA_AVISO_LUZ = 10000;
 const ESPERA_AVISO_DESGASTE = 15000; // milisegundos entre dos avisos iguales sobre torres gastadas
 const COMO_VUELA = {
@@ -342,11 +344,12 @@ export class Interfaz {
         this.noticia('Alas de ceniza', 'Cayeron en la oscuridad: están marcadas en dorado en el mapa. Se apagan si encendés la tercera hoguera antes de tomarlas.');
         this.hablar('El héroe', 'Algo con alas cayó allá afuera… Con eso podría volar. Llevame antes de encender la próxima hoguera, o se van a apagar.');
       }
-      else if (e.tipo === 'alasTomadas') this.noticia('Ahora tu héroe vuela', `Con la Z despega y baja. Pasa por encima de todo y nadie de a pie lo alcanza, pero gasta ki. A los de abajo les llegan los poderes y, con sus ojos, las flechas. Lejos de tu luz te van a salir a buscar los que vuelan: contra ellos sirve cualquier arma. Al bajar, golpea alrededor.`);
+      else if (e.tipo === 'alasTomadas') this.noticia('Ahora tu héroe vuela', `Con la Z despega y baja. Pasa por encima de todo y nadie de a pie lo alcanza. No gasta ki, pero se cansa: aguanta unos dos minutos, y más con cada forma nueva del héroe. En el piso recupera el aliento en pocos segundos. A los de abajo les llegan los poderes y, con sus ojos, las flechas. Lejos de tu luz te van a salir a buscar los que vuelan: contra ellos sirve cualquier arma. Al bajar, golpea alrededor.`);
       else if (e.tipo === 'cielo' && !this.vistosEnElCielo.has(e.que)) {
         this.vistosEnElCielo.add(e.que); // cada uno se presenta una sola vez
         this.noticia(`En el cielo: ${ENEMIGOS[e.que].nombre}`, `${COMO_VUELA[e.que]} Si bajás, te dejan.`, { mal: true });
       }
+      else if (e.tipo === 'cansado') this.avisar('Se quedó sin aliento: en unos segundos puede volver a volar');
       else if (e.tipo === 'alasPerdidas') this.noticia('Las alas se apagaron', 'La tercera hoguera ardió antes de que las tomaras. Puede que vuelvan más adelante.', { mal: true });
       else if (e.tipo === 'agotada') this.noticia('Veta agotada', 'Esa mina dorada ya dio todo.');
       else if (e.tipo === 'meteorito') this.noticia('Cayó un meteorito', e.cerca ? 'Dentro de tu luz: tocalo para recogerlo.' : 'Lejos, en la oscuridad. Va a quedar ahí hasta que llegues con tu luz.');
@@ -670,7 +673,7 @@ export class Interfaz {
       const espera = Math.ceil((h.listo[poder] ?? 0) - estado.tiempo);
       const listo = espera <= 0 && h.ki >= p.ki && !caido;
       return `<button data-poder="${poder}" class="${listo ? 'listo' : 'espera'}" style="--falta: ${Math.max(0, espera / p.espera).toFixed(2)}" data-tip="${p.nombre} (${tecla})|${p.texto}" data-costo="Gasta ${p.ki} de ki"><b>${tecla}</b>${espera > 0 ? `<small>${espera}</small>` : ''}</button>`;
-    }).join('') + (h.alas ? `<button data-volar class="${h.volando ? 'listo volando' : h.ki >= HEROE.alas.kiMinimo && !caido ? 'listo' : 'espera'}" data-tip="${h.volando ? 'Bajar' : 'Volar'} (Z)|Pasa por encima de montes, agua y muros, y nadie de a pie lo alcanza. Contra los que vuelan sirve cualquier arma, y cada uno que mata le devuelve ki. A los de abajo solo les llegan los poderes y, con sus ojos, las flechas (${HEROE.alas.flecha} de ki cada una). Al bajar golpea a los que estén cerca." data-costo="Gasta ${HEROE.alas.ki} de ki por segundo"><b>${TACTIL ? (h.volando ? 'Bajar' : 'Volar') : 'Z'}</b></button>` : ''));
+    }).join('') + (h.alas ? `<button data-volar class="${h.volando ? 'listo volando' : descansado(h) && !caido ? 'listo' : 'espera'}" data-tip="${h.volando ? 'Bajar' : 'Volar'} (Z)|Pasa por encima de montes, agua y muros, y nadie de a pie lo alcanza. Contra los que vuelan sirve cualquier arma, y cada uno que mata le devuelve aliento. A los de abajo solo les llegan los poderes y, con sus ojos, las flechas (${HEROE.alas.flecha} de ki cada una). Al bajar golpea a los que estén cerca." data-costo="${h.volando ? `Le queda aliento para ${reloj(aliento(h))}` : descansado(h) ? `Aguanta ${reloj(aguante(h))} volando. No gasta ki` : 'Recuperando el aliento'}"><b>${TACTIL ? (h.volando ? 'Bajar' : 'Volar') : 'Z'}</b></button>` : ''));
     const m = estado.mascota;
     const espera = Math.ceil(m.listaEn - estado.tiempo);
     const dice = !m.anunciada || !m.libre ? `Le falta su guardiana, ${MASCOTA.nombre}.` : h.animo ? `${MASCOTA.nombre} lo anima: +${Math.round(MASCOTA.fuerza * 100)} % de daño` : espera > 0 ? `${MASCOTA.nombre} descansa ${espera} s` : `${MASCOTA.nombre} lo acompaña.`;
