@@ -40,6 +40,7 @@ const SIMBOLOS = {
 export const simbolo = (cual) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${SIMBOLOS[cual]}"/></svg>`;
 
 const FILA_MAESTROS = 1;
+const DE_PESTANIA = { caminos: 'bandera', construcciones: 'gema', luz: 'sol', recursos: 'pico', pelea: 'mira' }; // el símbolo de cada una
 const DE_EXPANSION = ['caminos', 'construcciones']; // en Oleadas cada torre crece por su lado y se ve en su panel
 
 /** Ventana de mejoras: los caminos, las construcciones y las tres ramas del árbol, cada una en su pestaña. Cada fila del árbol es un camino que termina en un final. */
@@ -89,26 +90,34 @@ export class PantallaArbol {
     const hay = disponibles(estado);
     const cuantas = this.cuantas(estado, hay);
     $('arbol').dataset.rama = rama;
-    this.html('arbol-cristal', `<i class="punto cristal"></i> ${Math.floor(estado.recursos.cristal)} de cristal`);
+    this.html('arbol-cristal', `<i class="punto cristal"></i><b>${Math.floor(estado.recursos.cristal)}</b> de cristal`);
     const pestanias = [...(estado.modo === 'expansion' ? [['caminos', 'Caminos'], ['construcciones', 'Cristal']] : []), ...Object.entries(RAMAS).map(([id, { nombre }]) => [id, nombre])];
     this.html('arbol-pestanias', pestanias.map(([id, nombre]) =>
-      `<button data-rama="${id}" class="${id === rama ? 'activo' : ''}" aria-pressed="${id === rama}"><b>${nombre}</b>${cuantas[id] ? `<em>${cuantas[id]} ${id === 'caminos' ? 'para elegir' : 'para subir'}</em>` : `<small>${DE_EXPANSION.includes(id) ? '' : this.avance(estado, id)}</small>`}</button>`).join(''));
+      `<button data-rama="${id}" class="${id === rama ? 'activo' : ''}" aria-pressed="${id === rama}">${simbolo(DE_PESTANIA[id])}<b>${nombre}</b>${cuantas[id] ? `<em>${cuantas[id]} ${id === 'caminos' ? 'para elegir' : 'para subir'}</em>` : `<small>${DE_EXPANSION.includes(id) ? 'Nada por ahora' : this.avance(estado, id)}</small>`}</button>`).join(''));
     if (rama === 'caminos') {
-      this.html('arbol-ramas', htmlCaminos(estado, this.camino, this.partida.iconos));
-      this.html('arbol-final', '');
+      this.lista(htmlCaminos(estado, this.camino, this.partida.iconos));
+      this.html('arbol-final', 'Cada tipo de construcción sube de nivel con el uso, y todas las de su tipo siguen el mismo camino.');
       return;
     }
     if (rama === 'construcciones') {
-      this.html('arbol-ramas', htmlConstrucciones(estado, this.partida.iconos, simbolo, this.obra));
+      this.lista(htmlConstrucciones(estado, this.partida.iconos, simbolo, this.obra));
       this.html('arbol-final', textoTienda(estado));
       return;
     }
     this.html('arbol-ramas', this.filas(estado, rama).map(([fila, ids]) =>
-      `<h3>${RAMAS[rama].caminos[fila]}</h3><div class="camino">${ids.map((id) => this.nodo(estado, id)).join('')}</div>`).join(''));
+      `<section class="carril"><h3>${RAMAS[rama].caminos[fila]}</h3><div class="camino">${ids.map((id) => this.nodo(estado, id)).join('')}</div></section>`).join(''));
     const faltan = RANGOS_PARA_FINAL - rangosEn(estado, rama);
     const elegido = finalDe(estado, rama);
     this.html('arbol-final', elegido ? `Tu final en esta rama es ${ARBOL[elegido].nombre}. Entra uno solo.`
       : faltan > 0 ? `Los finales, a la derecha, se abren con ${RANGOS_PARA_FINAL} mejoras en esta rama: te faltan ${faltan}. Podés elegir uno solo.` : 'Podés elegir un solo final en esta rama, y no se puede cambiar después: los otros desaparecen.');
+  }
+
+  /** Caminos y Cristal: una lista a la izquierda, que se desliza sola. Al redibujarla tiene que quedar donde estaba. */
+  lista(contenido) {
+    const antes = $('arbol-ramas').querySelector('nav')?.scrollTop ?? 0;
+    this.html('arbol-ramas', contenido);
+    const nav = $('arbol-ramas').querySelector('nav');
+    if (nav && nav.scrollTop !== antes) nav.scrollTop = antes;
   }
 
   /** Cuánto lleva de lo que puede llegar a tener. De los finales sin elegir cuenta uno. */
