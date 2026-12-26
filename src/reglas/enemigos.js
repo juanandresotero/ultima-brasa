@@ -30,7 +30,7 @@ export function pasoEnemigos(estado, dt, eventos) {
   for (const e of [...estado.enemigos]) {
     if (estado.fase === 'derrota') return;
     const tipo = ENEMIGOS[e.tipo];
-    if (tipo.propia) continue; // Ella se mueve en final.js y el dragón, en cueva.js
+    if (tipo.propia || tipo.vuela) continue; // Ella se mueve en final.js, el dragón en cueva.js y los del cielo en cielo.js
     e.antesX = e.x;
     e.antesY = e.y;
     if (e.vida <= 0 || e.quietoHasta > estado.tiempo) continue;

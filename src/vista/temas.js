@@ -92,7 +92,7 @@ export const TEMAS = {
     } },
 
   // Te vieron: tambores que corren y cuerdas cortitas, de a tres.
-  persecucion: { nombre: 'Te vieron', cuando: 'Lo persiguen en la cueva', paso: 0.145, nivel: 0.62, entra: 0.2, urge: 3, golpe: true, fondo: { zumbido: 0.3 },
+  persecucion: { nombre: 'Te vieron', cuando: 'Lo persiguen en la cueva o en el cielo', paso: 0.145, nivel: 0.62, entra: 0.2, urge: 3, golpe: true, fondo: { zumbido: 0.3 },
     tocar(b, i, t) {
       const sube = [0, 0, 1, 0, 3, 1][vuelta(i, 24) % 6];
       if ([0, 3, 6, 8, 10].includes(i % 12)) b.timbal(t, i % 12 ? 45 : 40, i % 12 ? 0.32 : 0.6);

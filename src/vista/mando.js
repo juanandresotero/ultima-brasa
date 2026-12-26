@@ -1,6 +1,6 @@
 // Los controles de la primera persona y lo que se ve encima: mira, brújula y la vida de Ella.
 import { CONSTRUCCIONES, ENEMIGOS } from '../datos.js';
-import { atributosHeroe } from '../reglas/heroe.js';
+import { atributosHeroe, llega } from '../reglas/heroe.js';
 import { ella } from '../reglas/final.js';
 import { fuentesDeLuz, radioLuz } from '../reglas/luz.js';
 import { objetivo } from '../reglas/misiones.js';
@@ -206,6 +206,7 @@ export class Mando {
   alAlcance(estado, alcance) {
     const { x, y } = estado.heroe;
     return estado.enemigos.some((e) => {
+      if (!llega(estado.heroe, e)) return false;
       const d = Math.hypot(e.x - x, e.y - y) - (ENEMIGOS[e.tipo].cuerpo ?? 0);
       return d < alcance && Math.abs(alFrente(Math.atan2(e.y - y, e.x - x) - this.mira.giro)) < 0.6;
     });

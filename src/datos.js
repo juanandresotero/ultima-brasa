@@ -196,6 +196,12 @@ export const ENEMIGOS = {
   blindado: { nombre: 'Blindado', vida: 120, danio: 12, velocidad: 0.8, blindaje: 5, desde: 4, peso: 2, agresivo: true },
   explosivo: { nombre: 'Explosivo', vida: 50, danio: 80, velocidad: 1.4, radio: 1.5, desde: 5, peso: 1.5, explota: true },
   jefe: { nombre: 'Jefe', vida: 2500, danio: 50, velocidad: 0.6, agresivo: true, llama: 3, cadaCuanto: 10, jefe: true },
+  // Los del cielo: solo salen cuando el héroe vuela (reglas/cielo.js). grupo: de cuántos a cuántos vienen. cada: segundos entre golpes.
+  murcielago: { nombre: 'Murciélago de ceniza', vuela: true, vida: 22, danio: 6, velocidad: 4.6, grupo: [3, 5], cada: 1, aparta: 1.1 },
+  avispon: { nombre: 'Avispón del pantano', vuela: true, vida: 36, danio: 9, velocidad: 3.4, grupo: [2, 3], cada: 2.4, lejos: 4.6, tiro: { desde: 9, velocidad: 7, dura: 2 } },
+  gargola: { nombre: 'Gárgola', vuela: true, vida: 95, danio: 20, velocidad: 2.8, blindaje: 3, grupo: [1, 2], desde: 6, avisa: 0.75, embestida: 3.6, dura: 0.8, descansa: 1.7 },
+  espectro: { nombre: 'Espectro', vuela: true, vida: 50, danio: 7, velocidad: 2.4, grupo: [1, 3], cada: 1.3, salta: 4.5, duda: 0.8, chupa: 10 },
+  guiverno: { nombre: 'Guiverno', vuela: true, vida: 260, danio: 15, velocidad: 4, blindaje: 2, grupo: [1, 1], junto: ['murcielago', 2], cada: 2.8, lejos: 3.8, tiro: { desde: 9, velocidad: 5.5, dura: 2.4 } },
   // La última enemiga. Se maneja sola (reglas/final.js). cuerpo: cuánto ocupa. cura: parte de su vida por segundo si te alejás.
   ella: {
     nombre: 'Ella', vida: 15000, danio: 0, velocidad: 0.9, jefe: true, propia: true, soloConOjos: true, cuerpo: 1.2, desdeTorres: 0.25,
@@ -279,11 +285,12 @@ export const EXPANSION = {
 };
 
 export const BIOMAS = {
-  pradera: { nombre: 'Pradera', enemigos: { comun: 5, rapido: 1 }, yacimientos: { madera: 5, piedra: 5 }, monte: 0.8, agua: 0.86 },
-  bosque: { nombre: 'Bosque muerto', enemigos: { comun: 3, rapido: 6 }, yacimientos: { madera: 6, piedra: 2, cristal: 2, hierro: 1 }, monte: 0.76, agua: 0.8 },
-  montania: { nombre: 'Sierra quebrada', enemigos: { comun: 4, blindado: 5 }, yacimientos: { madera: 2, piedra: 6, cristal: 3, hierro: 4 }, monte: 0.62, agua: 0.9 },
-  abismo: { nombre: 'El abismo', enemigos: { comun: 3, rapido: 3, blindado: 3, explosivo: 3 }, yacimientos: { madera: 3, piedra: 3, cristal: 4, hierro: 3 }, monte: 0.8, agua: 0.9 },
-  pantano: { nombre: 'Pantano', enemigos: { comun: 5, explosivo: 4, rapido: 1 }, yacimientos: { madera: 4, piedra: 3, cristal: 3, hierro: 2 }, monte: 0.82, agua: 0.62 },
+  pradera: { nombre: 'Pradera', enemigos: { comun: 5, rapido: 1 }, cielo: { murcielago: 4, avispon: 1, guiverno: 1 }, yacimientos: { madera: 5, piedra: 5 }, monte: 0.8, agua: 0.86 },
+  bosque: { nombre: 'Bosque muerto', enemigos: { comun: 3, rapido: 6 }, cielo: { murcielago: 5, espectro: 1, guiverno: 1 }, yacimientos: { madera: 6, piedra: 2, cristal: 2, hierro: 1 }, monte: 0.76, agua: 0.8 },
+  montania: { nombre: 'Sierra quebrada', enemigos: { comun: 4, blindado: 5 }, cielo: { gargola: 5, murcielago: 1, guiverno: 2 }, yacimientos: { madera: 2, piedra: 6, cristal: 3, hierro: 4 }, monte: 0.62, agua: 0.9 },
+  desierto: { nombre: 'El desierto', enemigos: { comun: 3, rapido: 5, blindado: 2 }, cielo: { avispon: 2, gargola: 2, murcielago: 1, guiverno: 2 }, yacimientos: { madera: 3, piedra: 5, cristal: 2, hierro: 4 }, monte: 0.8, agua: 0.94 },
+  abismo: { nombre: 'El abismo', enemigos: { comun: 3, rapido: 3, blindado: 3, explosivo: 3 }, cielo: { espectro: 5, gargola: 1, guiverno: 2 }, yacimientos: { madera: 3, piedra: 3, cristal: 4, hierro: 3 }, monte: 0.8, agua: 0.9 },
+  pantano: { nombre: 'Pantano', enemigos: { comun: 5, explosivo: 4, rapido: 1 }, cielo: { avispon: 5, murcielago: 1, guiverno: 1 }, yacimientos: { madera: 4, piedra: 3, cristal: 3, hierro: 2 }, monte: 0.82, agua: 0.62 },
 };
 export const ENEMIGO_DESDE = { blindado: 20, explosivo: 20, rapido: 14 }; // distancia al Núcleo
 
@@ -428,6 +435,12 @@ export const DIFICULTADES = {
 // Cuando el héroe anda por la oscuridad: a los `primera` segundos salen los primeros y después cada `cada`. Son `base`, más
 // `crece` según cuántas hogueras arden, y la dificultad los multiplica. Aparecen entre `min` y `max` casillas.
 // ve: desde dónde lo siguen. enPaz: qué parte queda si eligió Tierra en paz.
+// Cuando el héroe vuela fuera de la luz de la base: a los `primera` segundos sale la primera bandada y después cada `cada`, si
+// de la anterior no quedan más de `quedan`. Aparecen entre `min` y `max` casillas. seVan: segundos que tardan en irse si baja.
+// nivel: van a la par del héroe (su nivel por esto), aunque la zona sea más tranquila.
+// ki: parte del máximo que devuelve cada uno que él remata en el aire, para que la pelea pueda seguir.
+export const CIELO = { primera: 4, cada: 13, quedan: 1, maximo: 9, min: 11, max: 15, ve: 14, muerde: 1.05, toca: 0.55, seVan: 4, guivernoDesde: 30, ki: 0.05, nivel: 0.35 };
+
 export const EMBOSCADA = { primera: 7, cada: 18, base: 2, crece: 2, maximo: 16, min: 8, max: 12, ve: 20, enPaz: 0.5 };
 
 // primera: a cuántas casillas del Núcleo queda la hoguera más cercana. Sin eso, todas quedan lejos por igual.
@@ -462,7 +475,7 @@ export const HEROE = {
   costoNivel: 30, curvaNivel: 1.5, // para subir desde el nivel n hacen falta costoNivel * n^curvaNivel puntos
   // Experiencia por vencer a cada uno, repartida según el daño que hizo él. No depende de cuánta vida
   // tengan: si no, lejos de la base subiría cada vez más rápido.
-  experiencia: { comun: 10, rapido: 8, blindado: 22, explosivo: 14, jefe: 250, ella: 0, dragon: 400, tejedora: 700, coloso: 1100, raiz: 250, eterna: 0 },
+  experiencia: { comun: 10, rapido: 8, blindado: 22, explosivo: 14, murcielago: 8, avispon: 14, gargola: 24, espectro: 20, guiverno: 70, jefe: 250, ella: 0, dragon: 400, tejedora: 700, coloso: 1100, raiz: 250, eterna: 0 },
   experienciaPorNivel: 0.2, // cuánto más vale cada nivel del enemigo
   // Equipo: nombre y cuánto suma cada grado (al daño, a la vida y al ki).
   piezas: { arma: ['Espada', 0.25], armadura: ['Armadura', 0.3], amuleto: ['Amuleto', 0.3], casco: ['Casco', 0.12], guantes: ['Guantes', 0.1], rodilleras: ['Rodilleras', 0.05], botas: ['Botas', 0.05], escudo: ['Escudo', 0.07] },
@@ -470,12 +483,13 @@ export const HEROE = {
   // Lo que deja cada enemigo al que él lastimó, lo remate quien lo remate. pieza: probabilidad de equipo, que se multiplica
   // por `ayudo` si apenas lo tocó y sube hasta `solo` si le sacó toda la vida. mejor: de que salga un grado más alto.
   botin: {
-    pieza: { comun: 0.09, rapido: 0.08, blindado: 0.24, explosivo: 0.16, jefe: 1, ella: 0, dragon: 0, tejedora: 0, coloso: 0, raiz: 1, eterna: 0 }, mejor: 0.2, piezasDeJefe: 3,
+    pieza: { comun: 0.09, rapido: 0.08, blindado: 0.24, explosivo: 0.16, murcielago: 0.07, avispon: 0.12, gargola: 0.24, espectro: 0.18, guiverno: 0.8, jefe: 1, ella: 0, dragon: 0, tejedora: 0, coloso: 0, raiz: 1, eterna: 0 }, mejor: 0.2, piezasDeJefe: 3,
     ayudo: 1.35, solo: 2, alcanza: 2.2, enPiso: 40, // desde cuántas casillas lo agarra, y cuántas piezas quedan tiradas a la vez
     esencia: 0.3, cura: 0.1, ki: 0.15, // vida y ki que devuelve, como parte del máximo
     cristal: 0.25, cuantoCristal: 4,
   },
-  // Volar gasta ki por segundo. Nadie de a pie lo alcanza, y arriba solo llegan los poderes y las flechas; al bajar golpea alrededor.
+  // Volar gasta ki por segundo, pero arriba la oscuridad no lo consume. Nadie de a pie lo alcanza: ahí pelea con los del cielo (CIELO).
+  // A los del piso solo les llegan los poderes y las flechas, que gastan ki; al bajar golpea alrededor.
   alas: { desde: 2, min: 5, max: 16, toca: 1.2, velocidad: 1.6, ki: 3, kiMinimo: 15, flecha: 4, golpe: { radio: 2.6, danio: 70, despuesDe: 1.5 } },
   // Hasta `gradoPleno` cada nivel suma entero; los de más arriba, la mitad.
   grados: ['común', 'de hierro', 'de acero', 'de runas', 'de brasa', 'de luna', 'de sol', 'de estrella'], gradoPleno: 5,

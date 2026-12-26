@@ -8,7 +8,7 @@ const MONTES = 6;
 const ARBOLES = 5;
 const CUMBRES = 5;
 const LOSAS = 4;
-const ROCA = { pradera: 0xeef4e6, bosque: 0xe6d6c2, montania: 0xffffff, pantano: 0xc8dcd2, abismo: 0xb8a2cc };
+const ROCA = { pradera: 0xeef4e6, bosque: 0xe6d6c2, montania: 0xffffff, pantano: 0xc8dcd2, abismo: 0xb8a2cc, desierto: 0xf0c08a };
 /** Dónde vale la pena dibujar monte: no en las puntas del mundo redondo ni lejos del camino del episodio 2. */
 const tieneMonte = ({ recorrido, lado }, x, y) => (recorrido ? recorrido[y * lado + x] >= 0 : Math.hypot(x - lado / 2, y - lado / 2) < lado / 2);
 /** La roca toma el tono de su región, más clara o más oscura por zonas. */
@@ -18,6 +18,7 @@ const ADORNOS = {
   pradera: { verde: ['pastizal', 'flor', 'mata', 'pastizal', 'florOro', 'helecho'], seco: ['piedrita', 'mata', 'pastizal'] },
   bosque: { verde: ['helecho', 'arbolMuerto', 'tronco', 'helecho', 'hongo'], seco: ['tocon', 'hueso', 'arbolMuerto', 'tronco'] },
   montania: { verde: ['pastizal', 'mata', 'piedrita'], seco: ['roca', 'piedrita', 'hueso', 'roca'] },
+  desierto: { verde: ['cactus', 'pastizal', 'cactus', 'piedrita'], seco: ['hueso', 'cactus', 'roca', 'piedrita'] },
   abismo: { verde: ['arbolMuerto', 'hongo', 'hueso'], seco: ['hueso', 'roca', 'arbolMuerto', 'tocon'] },
   pantano: { verde: ['junco', 'hongo', 'helecho', 'junco'], seco: ['tocon', 'hueso', 'hongo'] },
 };
@@ -586,6 +587,7 @@ function crearTexturas(escena) {
     hacer(nombre, 32, 34, (c) => { for (const [x, y] of [[9, 12], [19, 8], [22, 18]]) { trazo(c, '#35503a', 1.5, [x, y], [(x + 16) / 2, 30]); circulo(c, 'rgba(20,30,24,0.5)', x + 0.6, y + 0.8, 3.2); circulo(c, petalo, x, y, 2.8); circulo(c, centro, x, y, 1.1); } });
   }
   hacer('piedrita', 32, 32, (c) => { circulo(c, '#4a5259', 12, 19, 6); circulo(c, '#7d868b', 11, 17, 4); circulo(c, '#59626a', 21, 22, 4); });
+  hacer('cactus', 48, 56, (c) => { const T = ['#2f4a2c', '#4f7f4a']; for (const [w, tinte] of [[11, T[0]], [8, T[1]]]) { trazo(c, tinte, w, [24, 50], [24, 10]); trazo(c, tinte, w * 0.75, [24, 34], [36, 34], [36, 20]); trazo(c, tinte, w * 0.75, [24, 40], [12, 40], [12, 28]); } trazo(c, 'rgba(190,220,150,.5)', 1.4, [22, 48], [22, 12]); circulo(c, '#f07a9a', 24, 6, 3); });
   hacer('hueso', 32, 32, (c) => { trazo(c, '#b9b29b', 3, [8, 22], [22, 13]); for (const [x, y] of [[7, 21], [9, 24], [21, 11], [24, 14]]) circulo(c, '#cfc8b0', x, y, 2.4); });
   hacer('tronco', 32, 32, (c) => { trazo(c, '#2c2118', 5, [16, 28], [15, 12]); trazo(c, '#2c2118', 2.5, [15, 18], [6, 9]); trazo(c, '#2c2118', 2.5, [15, 14], [23, 5]); trazo(c, '#5b4633', 1.5, [14, 27], [14, 13]); });
   hacer('hongo', 32, 32, (c) => { for (const [x, y, r] of [[11, 14, 6], [21, 19, 4.5]]) { trazo(c, '#a8a68c', 3, [x, y], [x, y + 8]); circulo(c, '#5f4a78', x, y, r); circulo(c, '#a48bc0', x - 1.5, y - 1.5, r * 0.35); } });

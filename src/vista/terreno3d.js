@@ -3,17 +3,29 @@ import { dentro } from '../reglas/estado.js';
 import { biomaEn } from '../reglas/mundo.js';
 import { BIOMA_COLOR, fijo } from './base.js';
 import { Malla, tono } from './malla.js';
-import { ADORNOS_3D, ORILLA_3D } from './adornos3d.js';
+import { ADORNOS_3D, CIMA_3D, ORILLA_3D } from './adornos3d.js';
 import { ruido, trazarCaminos } from './suelo.js';
 import { crearTexturas3D } from './texturas3d.js';
 
 const LLENA = 60000 * 3; // números que entran en una pieza: tres por vértice
 const PLANTAS = 14; // hasta dónde se ven pastos y árboles secos, contando desde el borde de cada parcela
 const TROZO = 16; // casillas por lado de cada parcela
-const BIOMA_ROCA = { pradera: 0x7d867b, bosque: 0x75695a, montania: 0x808793, pantano: 0x5f7a70, abismo: 0x5c4c6c };
-const CIMA = { pradera: 0x6d8f56, bosque: 0x7d7a48, montania: 0xd9e2ee, pantano: 0x4f8468, abismo: 0x8d6ab0 }; // lo que cubre la punta de los montes
+const BIOMA_ROCA = { pradera: 0x7d867b, bosque: 0x75695a, montania: 0x808793, pantano: 0x5f7a70, abismo: 0x3f3450, desierto: 0xb06a42 };
+const CIMA = { pradera: 0x6d8f56, bosque: 0x7d7a48, montania: 0xd9e2ee, pantano: 0x4f8468, abismo: 0x5a3f7a, desierto: 0xe0b878 }; // lo que cubre la punta de los montes
 const TIERRA = [104, 86, 62];
-const BARRO = { pradera: 0x6b5f45, bosque: 0x5a4632, montania: 0x767b86, pantano: 0x3f4a38, abismo: 0x3d3048 }; // la orilla del agua
+const BARRO = { pradera: 0x6b5f45, bosque: 0x5a4632, montania: 0x767b86, pantano: 0x3f4a38, abismo: 0x3d3048, desierto: 0x8a6c44 }; // la orilla del agua
+// Cómo es el monte de cada zona. alto: en el borde, una casilla adentro y más adentro. ondula y salta: lomas suaves o quiebres.
+// pico: cuánto sube cada punta. abre: cuánto se ensancha al pie. linea: desde qué altura se cubre. escalon: lo corta en terrazas.
+// franjas: los colores de sus capas. arriba: qué tan seguido le crece algo encima.
+const MONTE = {
+  pradera: { alto: [0.75, 1.2, 1.55], ondula: 0.7, salta: 0.1, pico: 0.15, abre: 0.5, linea: 0.3, arriba: 0.2 }, // lomas con pasto
+  bosque: { alto: [1.05, 1.5, 1.85], ondula: 0.5, salta: 0.3, pico: 0.25, abre: 0.3, linea: 0.95, arriba: 0.42 }, // barrancas tapadas de árboles
+  montania: { alto: [1.5, 2.5, 3.4], ondula: 0.9, salta: 0.9, pico: 1.9, abre: 0.12, linea: 2, arriba: 0.1 }, // picos con nieve
+  pantano: { alto: [0.7, 1.05, 1.3], ondula: 0.6, salta: 0.25, pico: 0.2, abre: 0.55, linea: 0.7, arriba: 0.3 }, // lomos de barro
+  abismo: { alto: [1.4, 2.2, 2.9], ondula: 0.5, salta: 1.3, pico: 1.5, abre: 0.02, linea: 2.6, arriba: 0.16 }, // púas negras
+  desierto: { alto: [1.35, 2.05, 2.7], ondula: 0.7, salta: 0, pico: 0, abre: 0.22, linea: 9, escalon: 0.62, franjas: [0x8f4a2e, 0xc07a4a, 0xa65a38, 0xd9a066, 0xb06a42], arriba: 0.07 }, // mesetas en capas
+};
+const BRILLA = 0x9a4ce0; // las vetas de las púas del abismo
 const GRANO = 0.42; // la textura del piso se estira: menos repetición
 const ARRIBA = [[0, 1, 0], [0, 1, 0], [0, 1, 0]];
 const rgb = ([r, g, b]) => (Math.min(255, Math.round(r)) << 16) | (Math.min(255, Math.round(g)) << 8) | Math.min(255, Math.round(b));
@@ -38,10 +50,10 @@ export class Terreno3D {
       const d = Math.hypot(t.x - x, t.y - y) - TROZO * 0.71;
       if (!t.formas && d < 0) this.terminar(t); // la que está pisando no puede esperar
       if (!t.formas) continue;
-      for (const que of ['suelo', 'plantas', 'agua']) {
-        const cerca = d < (que === 'plantas' ? PLANTAS : lejos);
+      for (const que of ['suelo', 'plantas', 'luces', 'agua']) {
+        const cerca = d < (que === 'plantas' || que === 'luces' ? PLANTAS : lejos);
         if (cerca === Boolean(t[que])) continue;
-        if (cerca) t[que] = t.formas[que].map(([clave, textura]) => this.mundo.addMesh(t.x, 0, t.y, clave, textura).setTextureRepeat(1).setReflection(que === 'agua' ? 0.4 : 0));
+        if (cerca) t[que] = t.formas[que].map(([clave, textura]) => this.mundo.addMesh(t.x, 0, t.y, clave, textura).setTextureRepeat(1).setReflection(que === 'agua' ? 0.4 : 0).setLighting(que !== 'luces'));
         else { for (const m of t[que]) m.destroy(); t[que] = null; }
       }
     }
@@ -72,6 +84,14 @@ export class Terreno3D {
     if (this.enObra?.t === t) this.enObra = null;
   }
 
+  /** Hasta dónde llega el monte en ese lugar: quien vuela tiene que pasar por encima. */
+  alto(x, y) {
+    const [i, j] = [Math.round(x), Math.round(y)];
+    if (tipoEn(this.estado, i, j) !== 1) return 0;
+    const f = MONTE[biomaEn(this.estado, Math.max(0, Math.min(this.estado.lado - 1, i)), Math.max(0, Math.min(this.estado.lado - 1, j)))];
+    return f.alto[2] + f.ondula * 0.5 + f.pico * 0.6;
+  }
+
   /** El agua corre despacio. */
   correr(reloj) {
     for (const t of this.trozos) for (const m of t.agua ?? []) m.setTextureScroll(reloj * 0.03, Math.sin(reloj * 0.4) * 0.05);
@@ -83,6 +103,8 @@ export class Terreno3D {
     const { lado, terreno } = estado;
     const pisos = new Map(); // uno por zona: cada una tiene su textura
     const [agua, montes] = [new Malla(), new Malla()];
+    const luces = new Malla(); // lo que alumbra solo
+    montes.luces = luces;
     const tierras = [new Malla()]; // el motor no acepta piezas muy grandes: si una se llena, sigue en otra
     for (let y = t.j * TROZO; y < Math.min(lado, (t.j + 1) * TROZO); y++) {
       yield;
@@ -90,7 +112,14 @@ export class Terreno3D {
         const que = terreno[y * lado + x];
         if (tierras.at(-1).v.length > LLENA) tierras.push(new Malla());
         const tierra = tierras.at(-1);
-        if (que === 1) { if (!estado.recorrido || estado.recorrido[y * lado + x] >= 0) monte(montes, estado, x, y); continue; }
+        tierra.luces = luces;
+        if (que === 1) {
+          if (estado.recorrido && estado.recorrido[y * lado + x] < 0) continue;
+          const pico = monte(montes, estado, x, y);
+          const zona = biomaEn(estado, x, y);
+          if (fijo(x, y, 120) < MONTE[zona].arriba) encima([tierra, luces], pico[1] - 0.12, () => CIMA_3D[zona][Math.floor(fijo(x, y, 121) * CIMA_3D[zona].length)](tierra, pico[0], pico[2], 0.8 + fijo(x, y, 122) * 0.4));
+          continue;
+        }
         const [a, b, c, d] = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]];
         const bioma = biomaEn(estado, x, y);
         if (!pisos.has(bioma)) pisos.set(bioma, new Malla());
@@ -114,7 +143,7 @@ export class Terreno3D {
     for (const [bioma, piso] of pisos) { piso.uv = piso.uv.map((v) => v * GRANO); suelo.push(...forma(piso, `piso-${bioma}`, `piso-${bioma}`)); }
     const plantas = [];
     for (const [k, tierra] of tierras.entries()) { yield; plantas.push(...forma(tierra, `plantas${k}`, 'materia-3d', { apoya: true })); }
-    t.formas = { suelo, plantas, agua: forma(agua, 'agua', 'agua-3d') };
+    t.formas = { suelo, plantas, luces: forma(luces, 'luces'), agua: forma(agua, 'agua', 'agua-3d') };
   }
 }
 
@@ -180,42 +209,54 @@ function coloresDelPiso(estado) {
   return salida;
 }
 
+/** Hace algo en las mallas y lo sube a esa altura. */
+function encima(mallas, y, hacer) {
+  const desde = mallas.map((m) => m.v.length);
+  hacer();
+  mallas.forEach((m, k) => { for (let i = desde[k] + 1; i < m.v.length; i += 3) m.v[i] += y; });
+}
+
 /**
  * Una casilla de monte. Los montes son macizos: suben hacia adentro. Todo lo que comparten dos casillas (las esquinas y
  * las aristas de las paredes) se calcula por punto del mapa, así no quedan rendijas.
+ * Devuelve su punta.
  */
 function monte(m, estado, x, y) {
   const es = (a, b) => !dentro(estado, a, b) || estado.terreno[b * estado.lado + a] === 1;
+  const enMapa = (v) => Math.max(0, Math.min(estado.lado - 1, v));
   const bioma = biomaEn(estado, x, y);
+  const F = MONTE[bioma];
   const [roca, cima] = [tono(BIOMA_ROCA[bioma], 0.92 + fijo(x, y, 83) * 0.16), CIMA[bioma]];
   const hondo = (a, b) => {
     for (let j = -2; j < 2; j++) for (let i = -2; i < 2; i++) if (!es(a + i, b + j)) return i >= -1 && i < 1 && j >= -1 && j < 1 ? 0 : 1;
     return 2;
   };
-  const alto = (a, b) => [1.2, 1.95, 2.5][hondo(a, b)] + ruido(a / 2.6, b / 2.6, 79) * 0.8 + (fijo(a, b, 80) - 0.5) * 0.5;
+  const deEsquina = (a, b) => MONTE[biomaEn(estado, enMapa(a), enMapa(b))]; // la zona sale del punto: así dos casillas vecinas coinciden
+  const terraza = (f, v) => (f.escalon ? Math.max(1, Math.round(v / f.escalon)) * f.escalon : v);
+  const alto = (a, b) => { const f = deEsquina(a, b); return terraza(f, f.alto[hondo(a, b)] + ruido(a / 2.6, b / 2.6, 79) * f.ondula + (fijo(a, b, 80) - 0.5) * f.salta); };
   /** La arista de una esquina a la altura `t` (0 el piso, 1 el borde de arriba): abajo se abre hacia donde no hay monte. */
   const arista = (a, b, t) => {
     let [ax, az] = [0, 0];
     for (const [i, j] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) if (!es(a + i, b + j)) { ax += i + 0.5; az += j + 0.5; }
     const n = Math.hypot(ax, az) || 1;
     const k = Math.round(t * 3);
-    const sale = (1 - t) * 0.2 + (fijo(a, b, 180 + k) - 0.4) * 0.12;
+    const sale = (1 - t) * deEsquina(a, b).abre + (fijo(a, b, 180 + k) - 0.4) * 0.12;
     return [a - 0.5 + (ax / n) * sale + (fijo(a, b, 81) - 0.5) * 0.2, alto(a, b) * t, b - 0.5 + (az / n) * sale + (fijo(a, b, 82) - 0.5) * 0.2];
   };
-  const linea = bioma === 'montania' ? 1.75 : 2; // desde qué altura se cubre
+  const linea = F.linea;
   /** Más clara cuanto más alta, y arriba de todo cubierta de nieve, musgo o lo que toque. */
-  const pintar = (p, f = 1) => (p[1] > linea + (fijo(Math.round(p[0] * 3), Math.round(p[2] * 3), 92) - 0.5) * 0.9 ? tono(cima, 0.82 + f * 0.14) : tono(roca, (0.72 + Math.min(1, p[1] / 3) * 0.5) * f));
+  const pintar = (p, f = 1) => (F.franjas ? tono(F.franjas[Math.max(0, Math.floor(p[1] / 0.31)) % F.franjas.length], 0.9 * f) : p[1] > linea + (fijo(Math.round(p[0] * 3), Math.round(p[2] * 3), 92) - 0.5) * 0.9 ? tono(cima, 0.82 + f * 0.14) : tono(roca, (0.72 + Math.min(1, p[1] / 3) * 0.5) * f));
   const e = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]];
   const borde = e.map(([a, b]) => arista(a, b, 1));
   const media = borde.reduce((s, p) => s + p[1], 0) / 4;
-  const pico = [x + (fijo(x, y, 84) - 0.5) * 0.5, media + 0.12 + fijo(x, y, 85) ** 2 * 0.95, y + (fijo(x, y, 86) - 0.5) * 0.5];
+  const pico = [x + (fijo(x, y, 84) - 0.5) * 0.5, media + (F.escalon ? 0.02 : 0.08) + fijo(x, y, 85) ** 2 * F.pico, y + (fijo(x, y, 86) - 0.5) * 0.5];
   const centro = [x, 0, y];
   const lados = [[0, -1], [1, 0], [0, 1], [-1, 0]];
   for (let i = 0; i < 4; i++) {
     const [a, b] = [borde[i], borde[(i + 1) % 4]];
     // La ladera se quiebra a mitad de camino.
     const q = [0, 1, 2].map((k) => (a[k] + b[k]) * 0.27 + pico[k] * 0.46);
-    q[1] += (fijo(x * 2 + i, y * 3, 93) - 0.6) * 0.22;
+    if (!F.escalon) q[1] += (fijo(x * 2 + i, y * 3, 93) - 0.6) * 0.22;
     const f = 0.88 + ((i * 3) % 4) * 0.08;
     m.tri(a, b, q, [pintar(a, f), pintar(b, f), pintar(q, f)], centro); m.tri(b, pico, q, [pintar(b, f), pintar(pico, f * 1.1), pintar(q, f)], centro); m.tri(pico, a, q, [pintar(pico, f * 1.1), pintar(a, f), pintar(q, f)], centro);
     const [dx, dz] = lados[i];
@@ -233,12 +274,14 @@ function monte(m, estado, x, y) {
       for (let n = 0; n < 2; n++) {
         const g = 0.82 + fijo(x * 3 + k, y * 3 + i * 2 + n, 88) * 0.3;
         const [p1, p2, p3, p4] = [previa[n], previa[n + 1], esta[n + 1], esta[n]];
-        const c = [p1, p2, p3, p4].map((p) => (k === 3 ? pintar(p, g) : tono(roca, (0.66 + Math.min(1, p[1] / 3) * 0.5) * g)));
+        const c = [p1, p2, p3, p4].map((p) => (k === 3 || F.franjas || p[1] > linea ? pintar(p, g) : tono(roca, (0.66 + Math.min(1, p[1] / 3) * 0.5) * g)));
         m.tri(p1, p2, p3, [c[0], c[1], c[2]], centro); m.tri(p1, p3, p4, [c[0], c[2], c[3]], centro);
       }
       previa = esta;
     }
     // Lo que se fue desprendiendo.
     for (let k = 0; k < 3; k++) if (fijo(x * 3 + k, y * 3 + i, 89) < 0.42) { const u = fijo(x + k, y + i, 90) - 0.5; const r = 0.08 + fijo(x + i, y + k, 91) ** 2 * 0.26; m.bola(x + dx * 0.7 + dz * u, r * 0.35, y + dz * 0.7 + dx * u, r, tono(roca, 0.8 + k * 0.12), 5, 0.8); }
+    if (bioma === 'abismo' && fijo(x + i, y, 123) < 0.3) m.luces.cristal(x + dx * 0.52, 0.3 + fijo(x, y + i, 124) * 0.8, y + dz * 0.52, 0.045, 0.45, BRILLA, dx * 0.16, dz * 0.16);
   }
+  return pico;
 }

@@ -11,6 +11,7 @@ import { animarConstruccion, animarYacimiento } from './dibujos.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { dibujarAlas, dibujarBolsa, dibujarHeroe, dibujarMascota } from './heroe.js';
 import { dibujarOjos } from './oscuridad.js';
+import { dibujarAire, dibujarVida } from './vida-mapa.js';
 import { dibujarSimbolos } from './simbolos.js';
 
 /** Mancha de luz con borde suave, para teñirla y repetirla. */
@@ -52,6 +53,7 @@ export function dibujar(capas, estado, v) {
     animarConstruccion(obras, c, v);
   }
   modelos.terminar();
+  if (!v.lejos) { dibujarVida(obras, frente, v.vida, ver); dibujarAire(obras, estado, v.vista, reloj); }
   dibujarLuces(luces, estado, visibles, v);
   oscuridad.dibujar(frente, v);
   for (const m of estado.meteoritos) if (ver(m.x, m.y)) dibujarMeteorito(frente, m, reloj);
@@ -71,6 +73,7 @@ export function dibujar(capas, estado, v) {
   if (estado.portal) dibujarPortal(frente, estado.portal, reloj);
   if (estado.salida) dibujarPortal(frente, estado.salida, reloj, true);
   for (const l of estado.lagrimas ?? []) if (!l.tomada && ver(l.x, l.y)) dibujarLagrima(frente, l, reloj);
+  for (const d of estado.dardos ?? []) if (ver(d.x, d.y)) dibujarDardo(frente, d);
   for (const b of estado.balas ?? []) frente.fillStyle(COLOR.mal, 0.35).fillCircle(medio(b.x), medio(b.y), 13).fillStyle(COLOR.claro).fillCircle(medio(b.x), medio(b.y), 6);
   const alas = alasSueltas(estado);
   if (alas && ver(alas.x, alas.y)) dibujarAlas(capas, alas, reloj);
@@ -116,6 +119,7 @@ function dibujarLuces(grupo, estado, visibles, { oscuridad, reloj }) {
   }
 }
 
+const VUELO = 24; // a qué altura se dibujan los que vuelan, como el héroe
 const TAM_ENEMIGO = 1.1;
 const MULTITUD = 60; // con más que estos a la vista, lo chiquito se dibuja más simple
 const ENEMIGO_GRANDE = new Set(['jefe', 'ella', 'raiz', 'eterna']);
@@ -123,7 +127,7 @@ const SEGUNDOS_GOLPE = 1; // cada cuánto pega un enemigo: al pegar, se abalanza
 
 function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos, multitud }) {
   if (ENEMIGOS[e.tipo].amo) return dibujarAmo(criaturas, frente, estado, e, { mezcla, reloj, efectos });
-  const { r, ojos, mirada, pintar, zancada } = CRIATURAS[e.tipo];
+  const { r, ojos, mirada, pintar, zancada, aleteo } = CRIATURAS[e.tipo];
   const [cx, cy] = [e.antesX + (e.x - e.antesX) * mezcla, e.antesY + (e.y - e.antesY) * mezcla];
   const yo = efectos.cuerpo(e, cx, cy);
   // El paso sale de lo que de verdad avanzó: los pies no patinan ni cuando se frena ni cuando el juego va rápido.
@@ -131,10 +135,10 @@ function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos, 
   if (avance < 2) yo.paso = (yo.paso + (avance / zancada) * CUADROS) % CUADROS;
   yo.quieto = avance > 0.0004 ? 0 : yo.quieto + 1;
   const camina = yo.quieto < 5;
-  const lado = efectos.mirarA(e.id, camina ? cx - yo.x : 0, Math.sign(estado.nucleo.x - e.x) || 1);
+  const lado = efectos.mirarA(e.id, aleteo && e.sigue ? estado.heroe.x - cx : camina ? cx - yo.x : 0, Math.sign(estado.nucleo.x - e.x) || 1);
   if (e.vida < yo.vida - e.vidaMax * 0.012) yo.golpe = 0;
   Object.assign(yo, { x: cx, y: cy, vida: e.vida });
-  const f = ENEMIGOS[e.tipo].velocidad ? (camina ? Math.floor(yo.paso) : 0) : Math.floor(reloj * 5 + e.id) % CUADROS; // lo que no camina, late
+  const f = aleteo ? Math.floor(reloj * aleteo + e.id) % CUADROS : ENEMIGOS[e.tipo].velocidad ? (camina ? Math.floor(yo.paso) : 0) : Math.floor(reloj * 5 + e.id) % CUADROS; // lo que no camina, late
   // Gestos: brota del suelo al nacer, se aplasta y se enciende cuando le pegan, respira si está quieto y se abalanza al pegar.
   const nace = Math.min(1, yo.nace / 0.5);
   const dolor = Math.max(0, 1 - yo.golpe / 0.24);
@@ -142,15 +146,16 @@ function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos, 
   const respira = camina ? 0 : Math.sin(reloj * 3 + e.id) * 0.025;
   const helado = e.frenadoHasta > estado.tiempo;
   const gesto = {
-    sx: 1 + dolor * 0.16 - respira * 0.6, sy: (1 - dolor * 0.14 + respira) * (0.25 + 0.75 * nace * (2 - nace)),
-    alfa: nace, blanco: yo.golpe < 0.07, tinte: helado ? 0xa9dcff : estado.episodio === 2 ? 0xd9a8c8 : null, vuelco: lado * ataque * 0.16,
+    sx: 1 + dolor * 0.16 - respira * 0.6, sy: (1 - dolor * 0.14 + respira) * (aleteo ? 1 : 0.25 + 0.75 * nace * (2 - nace)),
+    alfa: nace, blanco: yo.golpe < 0.07, tinte: helado ? 0xa9dcff : e.embiste?.sale > estado.tiempo ? 0xff9a88 : estado.episodio === 2 ? 0xd9a8c8 : null, vuelco: lado * ataque * 0.16,
   };
   const x = medio(cx) + lado * ataque * 8;
-  const y = medio(cy);
+  const y = medio(cy) - (aleteo ? VUELO + Math.sin(reloj * 3 + e.id) * 4 : 0);
+  if (aleteo) frente.fillStyle(0x000000, 0.35 * nace).fillEllipse(x, medio(cy) + 14, r * 1.8, r * 0.75);
   const tam = CRIATURAS[e.tipo].tam ?? TAM_ENEMIGO;
   criaturas.criatura(`c-${e.tipo}-${f}`, (c) => pintar(c, f), x, y, lado, tam, gesto);
   if (nace > 0.6) dibujarOjos(frente, x + mirada[0] * lado * tam, y + mirada[1] * tam * gesto.sy, e.tipo === 'ella' ? (e.cargaHasta ? 8 : 4.5) : e.tipo === 'jefe' ? 3.4 : 1.9, ojos, 1, multitud && !ENEMIGO_GRANDE.has(e.tipo));
-  if (nace < 1) { // la tierra se abre donde sale
+  if (nace < 1 && !aleteo) { // la tierra se abre donde sale
     frente.fillStyle(0x0a0710, 0.6 * (1 - nace)).fillEllipse(x, y + 12, r * 2.6, r);
     for (let i = 0; i < 5; i++) { const [px, py] = hacia(x, y + 10, -0.4 - i * 0.6, r * (0.6 + nace * 1.4)); frente.fillStyle(0x3a2c22, 1 - nace).fillCircle(px, py + nace * nace * 14, 2.6); }
   }
@@ -182,13 +187,21 @@ function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos, 
   if (e.vida < e.vidaMax) barra(frente, x, alto - 4 - (e.tipo === 'eterna' ? 60 : 0), e.tipo === 'eterna' ? 170 : r * 1.6 + 6, e.vida / e.vidaMax, COLOR.mal);
 }
 
+/** Lo que tiran los del cielo: aguijones y bolas de fuego, a la altura del que vuela. */
+function dibujarDardo(g, d) {
+  const [x, y] = [medio(d.x), medio(d.y)];
+  g.fillStyle(0x000000, 0.3).fillEllipse(x, y + 14, 8, 4);
+  if (d.de === 'avispon') { const v = Math.hypot(d.vx, d.vy); g.lineStyle(4, 0x3a4410, 1).lineBetween(x, y - VUELO, x - (d.vx / v) * 14, y - VUELO - (d.vy / v) * 14).lineStyle(2, 0xe4ff7a, 1).lineBetween(x, y - VUELO, x - (d.vx / v) * 12, y - VUELO - (d.vy / v) * 12); return; }
+  g.fillStyle(0xff5a1f, 0.35).fillCircle(x, y - VUELO, 13).fillStyle(0xff9d3c).fillCircle(x, y - VUELO, 7).fillStyle(0xfff0b0).fillCircle(x, y - VUELO, 3.5);
+}
+
 /** El que cae: un fogonazo, se desploma y se deshace en humo negro con alguna brasa. */
 function dibujarCaida(criaturas, frente, { datos: d, edad, dura }) {
   const t = edad / dura;
   const criatura = CRIATURAS[d.que];
   if (!criatura || ENEMIGOS[d.que].amo) return;
-  const [x, y] = [medio(d.x), medio(d.y)];
   const cae = Math.min(1, t / 0.55);
+  const [x, y] = [medio(d.x), medio(d.y) - (criatura.aleteo ? VUELO * (1 - cae * cae) : 0)]; // el que volaba, cae
   if (cae < 1) criaturas.criatura(`c-${d.que}-${d.f ?? 0}`, (c) => criatura.pintar(c, d.f ?? 0), x, y, d.lado ?? 1, criatura.tam ?? TAM_ENEMIGO, {
     sx: 1 + cae * 0.35, sy: 1 - cae * cae * 0.8, alfa: 1 - cae * cae, blanco: t < 0.1, tinte: 0x6a5a78, vuelco: -(d.lado ?? 1) * cae * 0.5,
   });
@@ -559,6 +572,8 @@ const EFECTOS = {
   regreso: anillo(0x8f4b9e, 3.5),
   recogido: anillo(0xc58bff, 1.6),
   volar: anillo(COLOR.brasa, 1.8),
+  avisa: anillo(COLOR.mal, 1.2),
+  esfuma: anillo(0x9ff4ff, 1),
   aterrizar: anillo(COLOR.brasa, HEROE.alas.golpe.radio),
   alas: anillo(COLOR.brasa, 6),
   alasTomadas: anillo(COLOR.brasa, 4),

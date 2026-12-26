@@ -105,7 +105,7 @@ export function pasoTorres(estado, dt, eventos) {
     c.recarga += 1 / a.cadencia;
     const modo = tipo.disparo ?? c.tipo;
     for (const e of blancos) {
-      const evento = { tipo: 'disparo', que: modo, id: c.id, x: c.x, y: c.y, ax: e.x, ay: e.y, radio: a.radio };
+      const evento = { tipo: 'disparo', que: modo, id: c.id, x: c.x, y: c.y, ax: e.x, ay: e.y, radio: a.radio, vuela: ENEMIGOS[e.tipo].vuela };
       eventos.push(evento);
       Object.assign(evento, DISPAROS[modo](estado, c, a, e, eventos));
     }
@@ -352,13 +352,13 @@ export function pasoSuelo(estado, dt, eventos) {
     if (!c) s.hasta = 0; // sin su torre, no queda nada
     else if (s.que === 'brea') {
       for (const e of estado.enemigos) {
-        if (!cerca(e, s, s.radio)) continue;
+        if (ENEMIGOS[e.tipo].vuela || !cerca(e, s, s.radio)) continue;
         e.frenado = Math.min(FRENO_MAX, Math.max(e.frenadoHasta > estado.tiempo ? e.frenado : 0, s.freno));
         e.frenadoHasta = Math.max(e.frenadoHasta, estado.tiempo + 0.3);
         if (s.marca) marcar(estado, e, s.marca, 0.3);
         daniarEnemigo(estado, e, s.danio * dt, eventos, { fuente: c });
       }
-    } else if (estado.enemigos.some((e) => e.vida > 0 && cerca(e, s, PISA_MINA))) {
+    } else if (estado.enemigos.some((e) => e.vida > 0 && !ENEMIGOS[e.tipo].vuela && cerca(e, s, PISA_MINA))) {
       const a = atributos(c);
       s.hasta = 0;
       eventos.push({ tipo: 'explosion', x: s.x, y: s.y, radio: a.radio });

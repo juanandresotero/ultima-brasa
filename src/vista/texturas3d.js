@@ -80,6 +80,16 @@ export function crearTexturas3D(texturas) {
     for (let i = 0; i < 26; i++) { const [w, h] = [12 + fijo(i, 330) * 26, 6 + fijo(i, 331) * 12]; r(fijo(i, 332) * L, fijo(i, 333) * L, (x, y) => { c.fillStyle = 'rgba(30,46,50,.62)'; c.beginPath(); c.ellipse(x, y, w, h, 0, 0, 7); c.fill(); c.strokeStyle = 'rgba(214,244,240,.5)'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(x, y - 1, w * 0.8, h * 0.7, 0, 3.5, 5.6); c.stroke(); }, 50); }
     for (let i = 0; i < 460; i++) { const t = 1 + fijo(i, 340) * 2.6; r(fijo(i, 341) * L, fijo(i, 342) * L, (x, y) => { c.fillStyle = fijo(i, 343) < 0.6 ? 'rgba(190,232,170,.55)' : 'rgba(36,50,42,.5)'; c.beginPath(); c.arc(x, y, t, 0, 7); c.fill(); }, 8); }
   });
+  hacer('piso-desierto', 512, (c, L, r) => {
+    fondo(c, L, '#cdbf9f');
+    manchas(c, L, r, 60, 30, 80, '255,240,200,0.3', '120,84,50,0.22', 610);
+    // Las ondas que deja el viento: líneas largas que serpentean, con la luz de un lado.
+    for (let i = 0; i < 34; i++) for (const [dy0, tinte, w] of [[0, 'rgba(110,76,44,.34)', 3.4], [-3, 'rgba(255,246,216,.4)', 2.2]]) {
+      c.strokeStyle = tinte; c.lineWidth = w;
+      for (const dy of [-L, 0, L]) { c.beginPath(); for (let x = 0; x <= L; x += 8) { const t = (x / L) * 6.283; c.lineTo(x, (i / 34) * L + dy + dy0 + Math.sin(t * 2 + 1) * 11 + Math.sin(t * 5 + i * 0.35) * 3.5); } c.stroke(); }
+    }
+    cantos(c, L, r, 34, 1.5, 5, 620);
+  });
   hacer('piso-abismo', 512, (c, L, r) => {
     fondo(c, L, '#a79fb0');
     manchas(c, L, r, 70, 26, 70, '226,206,250,0.24', '36,24,50,0.42', 410);

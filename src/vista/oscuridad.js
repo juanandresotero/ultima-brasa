@@ -7,7 +7,7 @@ import { crearTiniebla } from './tiniebla.js';
 
 const PX = 3; // puntos por casilla: el humo tapa que sean pocos
 const REPINTA = 0.05; // segundos entre una pintada y otra: rehacer el manto en cada cuadro trababa
-const OJOS = { pradera: 0xf2d16b, bosque: 0xffb03a, montania: 0xff6a4a, pantano: 0xa8f06a, abismo: 0xff5a8a };
+const OJOS = { pradera: 0xf2d16b, bosque: 0xffb03a, montania: 0xff6a4a, pantano: 0xa8f06a, abismo: 0xff5a8a, desierto: 0xffd05a };
 const SE_VEN = 0.45; // de cada nido dormido asoma solo una parte de los ojos
 
 /** El manto negro de Expansión y lo que se adivina adentro: ojos y destellos. */

@@ -8,7 +8,7 @@ export const COLOR = {
   losa: 0x6d766f, losaClara: 0x8e988f, oscuro: 0x262c2b, metal: 0x4b5560, hielo: 0x9fe4ff, mal: 0xff6b57, vida: 0x7ccb6b, escudo: 0x63b4ff,
 };
 
-export const BIOMA_COLOR = { pradera: [72, 98, 62], bosque: [84, 70, 48], montania: [88, 92, 104], pantano: [44, 80, 72], abismo: [66, 50, 78] };
+export const BIOMA_COLOR = { pradera: [72, 98, 62], bosque: [84, 70, 48], montania: [88, 92, 104], pantano: [44, 80, 72], abismo: [66, 50, 78], desierto: [150, 116, 70] };
 
 /** Número fijo entre 0 y 1 para cada casilla: da variedad sin cambiar entre cuadros. */
 export function fijo(x, y, sal = 0) {

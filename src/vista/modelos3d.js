@@ -1,7 +1,7 @@
 // Todo lo que se construye o se encuentra, visto con los ojos del héroe. Mismos colores que desde arriba: uno por torre.
 // Cada receta: cuerpo(m, d), y si hace falta brillo(m, d), lo que alumbra solo, y giro(m, d), lo que apunta hacia +x.
 import { CONSTRUCCIONES } from '../datos.js';
-import { copa } from './adornos3d.js';
+import { ARBOL_3D } from './adornos3d.js';
 import { C } from './plano.js';
 import { Malla, tono } from './malla.js';
 import { forma, TORRES } from './torres.js';
@@ -112,14 +112,17 @@ for (const [tipo, receta] of Object.entries(RECETAS_3D)) {
   receta.alto = (receta.alto ?? 1) + sube;
 }
 
-// Los yacimientos toman el color de su zona: [de abajo a arriba, las cinco copas de un pino] y lo que cubre las piedras.
-const COPAS = {
-  pradera: ['#1f4a35', '#235239', '#2b6042', '#34704b', '#418557'], bosque: ['#5e3a1e', '#7a4a22', '#955c26', '#b0702c', '#c98a38'], montania: ['#23413f', '#2a4d4b', '#7e97a4', '#b4c6d4', '#dbe6f0'],
-  pantano: ['#1c4440', '#21524a', '#2a6458', '#357866', '#468f76'], abismo: ['#33234a', '#412c5c', '#533872', '#69478c', '#8a5cb0'],
+// Lo que cubre las piedras en cada zona.
+const CUBRE = { pradera: '#5f8a4c', bosque: '#7d7a48', montania: '#d3dce6', pantano: '#4f8a5c', abismo: '#7a5a96', desierto: '#d9b070' };
+// La piedra parte distinto en cada zona, pero el color dice siempre qué da.
+const rocas = (m, tinte, d) => (ROCAS[d.zona] ?? cantos)(m, tinte, d);
+const ROCAS = {
+  montania(m, t) { for (const [x, z, h, r, k] of [[0, 0, 1.05, 0.26, 1], [-0.28, 0.14, 0.7, 0.2, 0.85], [0.28, 0.1, 0.8, 0.19, 1.12], [0.06, -0.3, 0.55, 0.18, 0.92]]) { const aro = (q, y, dx) => [0, 1, 2, 3, 4].map((i) => [x + dx + Math.cos(i * 1.257 + x * 5) * q, y, z + Math.sin(i * 1.257 + x * 5) * q]); m.prisma(aro(r, 0, 0), aro(r * 0.72, h * 0.62, 0.02), tono(t, k)); m.prisma(aro(r * 0.72, h * 0.62, 0.02), aro(r * 0.2, h, 0.07), k === 1 ? CUBRE.montania : tono(t, k * 1.15)); } },
+  desierto(m, t) { for (const [x, z, k] of [[-0.08, 0, 1], [0.3, 0.2, 0.55], [-0.3, -0.28, 0.45]]) { let y = 0; for (let i = 0; i < 4; i++) { const r = [0.36, 0.31, 0.35, 0.27][i] * k; m.tronco(x + i * 0.02, y, z, r, r * 0.95, 0.2 * k, tono(t, [0.85, 1.12, 0.95, 1.2][i]), 6); y += 0.2 * k; } } },
+  abismo(m, t) { for (const [x, z, h, dx, dz] of [[0, 0, 1.15, 0.1, 0], [-0.24, 0.12, 0.8, -0.2, 0.05], [0.24, 0.14, 0.75, 0.22, 0.1], [0.04, -0.26, 0.65, 0, -0.2], [0.34, -0.16, 0.4, 0.15, -0.1]]) m.cristal(x, 0, z, 0.17, h, tono(t, 0.8 + h * 0.25), dx, dz); m.bola(0, 0.02, 0, 0.42, tono(t, 0.6), 6, 0.35); },
+  pradera(m, t) { for (const [x, z, r, k] of [[0, 0, 0.34, 1], [-0.32, 0.18, 0.22, 0.88], [0.32, 0.16, 0.24, 1.1], [0.1, -0.33, 0.18, 0.95]]) m.bola(x, r * 0.62, z, r, tono(t, k), 9, 0.8); m.bola(-0.02, 0.45, 0, 0.2, CUBRE.pradera, 8, 0.4); },
 };
-const CUBRE = { pradera: '#5f8a4c', bosque: '#7d7a48', montania: '#d3dce6', pantano: '#4f8a5c', abismo: '#7a5a96' };
-const pino = (m, x, z, alto, copas) => { m.rollo([x, 0, z], [x + 0.02, alto * 0.5, z], 0.075, 0.045, '#5a3f28'); for (let k = 0; k < 3; k++) m.viga([x, 0.1, z], [x + Math.cos(k * 2.1 + x) * 0.17, 0, z + Math.sin(k * 2.1 + x) * 0.17], 0.07, '#4c3521', 0.02); for (let i = 0; i < 5; i++) copa(m, x, alto * (0.2 + i * 0.15), z, alto * (0.27 - i * 0.042), alto * (0.3 - i * 0.02), copas[i], i * 0.7 + x * 9); };
-const rocas = (m, tinte, { zona }) => { m.bola(-0.02, 0.41, 0, 0.24, CUBRE[zona], 6, 0.5); m.bola(0, 0.22, 0, 0.36, tinte, 6, 0.95); m.bola(-0.32, 0.13, 0.2, 0.23, tono(tinte, 0.85), 6); m.bola(0.32, 0.14, 0.16, 0.24, tono(tinte, 1.1), 6); m.bola(0.12, 0.1, -0.34, 0.19, tono(tinte, 0.9), 5); m.bola(-0.24, 0.06, -0.24, 0.1, tono(tinte, 1.05), 5); m.bola(0.44, 0.04, -0.14, 0.07, tono(tinte, 0.95), 5); };
+const cantos = (m, tinte, { zona }) => { m.bola(-0.02, 0.41, 0, 0.24, CUBRE[zona], 6, 0.5); m.bola(0, 0.22, 0, 0.36, tinte, 6, 0.95); m.bola(-0.32, 0.13, 0.2, 0.23, tono(tinte, 0.85), 6); m.bola(0.32, 0.14, 0.16, 0.24, tono(tinte, 1.1), 6); m.bola(0.12, 0.1, -0.34, 0.19, tono(tinte, 0.9), 5); m.bola(-0.24, 0.06, -0.24, 0.1, tono(tinte, 1.05), 5); m.bola(0.44, 0.04, -0.14, 0.07, tono(tinte, 0.95), 5); };
 const PIEDRA = '#c9bda2';
 // Columna acanalada con su base. `rota`: termina en un borde quebrado en vez de capitel.
 const columna = (m, x, z, alto, rota, musgo) => {
@@ -153,7 +156,7 @@ const RUINAS = [
 ];
 /** Lo que se encuentra en el mundo. */
 export const HALLADO_3D = {
-  madera: { cuerpo(m, { zona }) { const c = COPAS[zona]; pino(m, 0, 0.12, 1.9, c); pino(m, -0.3, -0.2, 1.4, c); pino(m, 0.3, -0.18, 1.5, c); } },
+  madera: { cuerpo: (m, { zona }) => ARBOL_3D[zona](m) },
   piedra: { cuerpo: (m, d) => rocas(m, '#8d979d', d) },
   hierro: { cuerpo(m, d) { rocas(m, '#5a4b47', d); for (const [x, y, z] of [[0.2, 0.42, 0.18], [-0.12, 0.48, 0.2], [-0.32, 0.3, 0.3], [0.38, 0.32, 0.3], [0, 0.5, -0.2]]) m.bola(x, y, z, 0.08, OXIDO, 5); } },
   cristal: { cuerpo: (m) => m.bola(0, 0, 0, 0.4, '#5a6670', 6, 0.4), brillo(m) { m.cristal(0, 0, 0, 0.17, 1.05, '#6fe3e1'); m.cristal(-0.24, 0, 0.12, 0.11, 0.6, '#6fe3e1', -0.15, 0.05); m.cristal(0.24, 0, 0.08, 0.12, 0.65, '#6fe3e1', 0.15, 0); } },

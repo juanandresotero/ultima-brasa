@@ -35,6 +35,9 @@ export function audio() {
   return ctx;
 }
 
+/** Lo que necesita quien fabrica sonidos que no paran (paisaje.js). */
+export const taller = () => ({ ctx: audio(), salida, ruido: ruido() });
+
 function preparar() {
   if (activo) audio();
   return activo;
@@ -165,6 +168,15 @@ const SONIDOS = {
   muerteBlindado() { metal(alAzar(150, 190), 0.4, 0.16); garganta(82, 44, 0.5, { boca: 340, ronca: 20, fuerza: 0.4 }); },
   muerteExplosivo() { [0, 0.06, 0.13].forEach((e) => nota(alAzar(180, 330), alAzar(400, 620), 0.07, { onda: 'sine', fuerza: 0.16, espera: e })); soplido(0.25, 900, 90, 0.35); },
   muerteJefe() { garganta(95, 28, 2.4, { boca: 420, ronca: 14, fuerza: 0.9 }); golpe(40, 0.9, 1.3); soplido(1.4, 600, 40, 0.6, { espera: 1.2 }); },
+  muerteMurcielago() { nota(alAzar(1500, 1900), 700, 0.14, { onda: 'square', fuerza: 0.05 }); soplido(0.2, 900, 300, 0.2, { paso: 'bandpass', q: 1.5 }); },
+  muerteAvispon() { nota(210, 60, 0.35, { onda: 'sawtooth', fuerza: 0.16 }); soplido(0.12, 1600, 300, 0.25); },
+  muerteGargola() { [0, 0.07, 0.17, 0.3].forEach((e) => { golpe(alAzar(70, 130), 0.4, e); soplido(0.08, alAzar(900, 1800), 200, 0.3, { espera: e }); }); },
+  muerteEspectro() { nota(620, 140, 0.9, { onda: 'sine', fuerza: 0.14 }); nota(640, 150, 0.9, { onda: 'sine', fuerza: 0.1 }); soplido(0.9, 2600, 300, 0.2, { paso: 'bandpass', q: 4 }); },
+  muerteGuiverno() { garganta(260, 55, 1.5, { boca: 900, ronca: 24, fuerza: 0.7 }); soplido(1, 900, 60, 0.4, { espera: 0.5 }); golpe(48, 0.7, 1.1); },
+  cielo() { [0, 0.22, 0.44].forEach((e) => soplido(0.2, 250, 900, 0.32, { paso: 'bandpass', q: 1.2, espera: e })); garganta(420, 230, 0.6, { boca: 1300, ronca: 38, fuerza: 0.28, espera: 0.3 }); },
+  dardo() { soplido(0.16, 3800, 900, 0.22, { paso: 'bandpass', q: 3 }); nota(260, 130, 0.12, { onda: 'sawtooth', fuerza: 0.06 }); },
+  avisa() { garganta(170, 320, 0.55, { boca: 900, ronca: 32, fuerza: 0.4 }); },
+  esfuma() { soplido(0.4, 700, 3600, 0.2, { paso: 'bandpass', q: 5 }); },
   emboscada() { garganta(64, 40, 1.1, { boca: 420, ronca: 19, fuerza: 0.5 }); garganta(alAzar(90, 120), 60, 0.7, { boca: 620, fuerza: 0.3, espera: 0.4 }); },
   suelto() { garganta(70, 105, 0.7, { boca: 380, ronca: 22, fuerza: 0.25 }); },
   despertar() { garganta(70, 38, 1.5, { boca: 360, ronca: 17, fuerza: 0.65 }); nota(95, 42, 1.3, { onda: 'sawtooth', fuerza: 0.22 }); nota(101, 47, 1.3, { onda: 'sawtooth', fuerza: 0.18 }); },
@@ -251,6 +263,21 @@ const SONIDOS = {
   victoria() { acorde([131, 196, 262, 330, 392, 523], 2.6, 0.2, 0.2); },
   derrota() { [220, 185, 147, 110].forEach((f, i) => nota(f, f * 0.94, 1.6, { espera: i * 0.38 })); garganta(60, 26, 3, { boca: 300, ronca: 12, fuerza: 0.7, espera: 1.2 }); },
 
+  // La vida de cada lugar (vida.js)
+  derrumbe() { for (let i = 0; i < 9; i++) { const e = 0.1 + i * 0.13 + alAzar(0, 0.08); golpe(alAzar(70, 170), 0.42 - i * 0.03, e); soplido(0.06, alAzar(900, 2200), 250, 0.3 - i * 0.02, { espera: e }); } soplido(1.7, 700, 90, 0.4, { espera: 0.3 }); },
+  pajaros() { for (let i = 0; i < 9; i++) soplido(0.07, 700, 1700, 0.26 - i * 0.022, { paso: 'bandpass', q: 1.3, espera: i * 0.065 }); for (let i = 0; i < 5; i++) { const f = alAzar(2300, 3600); nota(f, f * alAzar(0.7, 1.35), 0.09, { onda: 'sine', fuerza: 0.07, espera: 0.1 + i * alAzar(0.12, 0.2) }); } },
+  bandada() { for (let i = 0; i < 4; i++) garganta(alAzar(430, 520), 340, 0.2, { boca: 1200, ronca: 55, fuerza: 0.09, espera: 0.6 + i * alAzar(0.35, 0.6) }); },
+  arbusto() { for (let i = 0; i < 6; i++) soplido(alAzar(0.08, 0.2), alAzar(3500, 5200), 2200, 0.17, { paso: 'bandpass', q: 1.2, espera: i * 0.24 + alAzar(0, 0.12) }); },
+  bicho() { for (let i = 0; i < 8; i++) { golpe(alAzar(130, 180), 0.09, i * 0.13); soplido(0.05, 3200, 1400, 0.1, { espera: i * 0.13 }); } },
+  burbujas() { for (let i = 0; i < 6; i++) { const f = alAzar(170, 380); nota(f, f * 2.1, 0.09, { onda: 'sine', fuerza: 0.2, espera: i * 0.4 + alAzar(0, 0.2) }); } },
+  rana() { for (const e of [0, 0.22]) garganta(alAzar(150, 190), 120, 0.16, { boca: 900, ronca: 44, fuerza: 0.3, espera: e }); soplido(0.22, 1600, 350, 0.3, { espera: 0.95 }); },
+  rafaga() { soplido(1.3, 350, 3400, 0.5, { paso: 'bandpass', q: 0.8 }); soplido(1.3, 3400, 300, 0.45, { paso: 'bandpass', q: 0.8, espera: 1.1 }); for (let i = 0; i < 12; i++) soplido(0.04, 7000, 4200, 0.17, { paso: 'highpass', espera: 0.7 + i * 0.09 + alAzar(0, 0.05) }); },
+  remolino() { for (let i = 0; i < 5; i++) soplido(1.3, i % 2 ? 1300 : 500, i % 2 ? 500 : 1300, 0.26, { paso: 'bandpass', q: 2.4, espera: i * 1.1 }); },
+  rodadora() { for (let i = 0; i < 6; i++) soplido(0.13, 2400, 900, 0.17, { paso: 'bandpass', q: 1.4, espera: 0.3 + i * 0.75 }); },
+  llamarada() { soplido(1.3, 200, 2300, 0.45); nota(68, 130, 1.1, { onda: 'sawtooth', fuerza: 0.12 }); },
+  miradas() { SONIDOS.susurro(); },
+  pico() { metal(alAzar(880, 1150), 0.13, 0.12); golpe(alAzar(120, 150), 0.16); soplido(0.05, 2600, 700, 0.12); },
+
   // Lo que se oye en la oscuridad cuando no pasa nada
   rama() { soplido(0.04, 3200, 700, 0.35); soplido(0.05, 2200, 400, 0.22, { espera: alAzar(0.06, 0.2) }); },
   susurro() { for (let i = 0; i < 5; i++) soplido(alAzar(0.08, 0.2), alAzar(1800, 4200), alAzar(1500, 3000), 0.09, { paso: 'bandpass', q: 5, espera: i * 0.17 + alAzar(0, 0.06) }); },
@@ -301,6 +328,21 @@ export function sonar(nombre) {
   uno(nombre, SONIDOS[nombre], 0.04);
 }
 
+/** Cuánto más fuerte se oye todo por mirar de cerca: con la cámara encima pasa de 1, y desde muy lejos queda en un murmullo. */
+export const cercania = ({ alcance }) => Math.max(0.2, Math.min(1.35, 20 / alcance));
+
+/** Uno que sale de un lugar del mapa. `pausa`: segundos hasta que puede repetirse. */
+export function sonarEn(nombre, lugar, oido, pausa) {
+  if (!preparar()) return;
+  ubicar(Math.hypot(lugar.x - oido.x, lugar.y - oido.y), lugar.x - oido.x, oido);
+  if (nivel > 0.05) uno(nombre, SONIDOS[nombre], pausa);
+  [nivel, lado] = [1, 0];
+}
+function ubicar(d, dx, oido, minimo = 0) {
+  nivel = Math.max(minimo, Math.min(1, 1.5 - d / oido.alcance) * cercania(oido));
+  lado = Math.max(-0.8, Math.min(0.8, dx / oido.alcance));
+}
+
 const EN_TODOS_LADOS = 1e6;
 const PAUSA = { golpe: 0.16, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, comboHielo: 0.12, comboArde: 0.15, espada: 0.08, destruida: 0.12, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
 const LEJOS_SE_OYE = new Set(['puerta', 'raices', 'eternaEspera', 'eternaDespierta', 'despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'tandaPiedra', 'mareaAviso', 'mareaSale', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
@@ -329,9 +371,8 @@ export function sonarEventos(eventos, estado, oido) {
     if (d < (clases.get(nombre)?.d ?? EN_TODOS_LADOS)) clases.set(nombre, { d, dx: e.x === undefined ? 0 : e.x - oido.x });
   }
   for (const [nombre, { d, dx }] of clases) {
-    nivel = Math.max(LEJOS_SE_OYE.has(nombre) ? 0.6 : 0, Math.min(1, 1.5 - d / oido.alcance));
+    ubicar(d, dx, oido, LEJOS_SE_OYE.has(nombre) ? 0.6 : 0);
     if (nivel < 0.05 || (lento && voces > VOCES_LENTO && !LEJOS_SE_OYE.has(nombre))) continue;
-    lado = Math.max(-0.8, Math.min(0.8, dx / oido.alcance));
     if (nombre.startsWith('tiro-')) uno(nombre, TIROS[nombre.slice(5)], 0.14);
     else uno(nombre, SONIDOS[nombre], PAUSA[nombre] ?? (nombre.startsWith('muerte') ? 0.14 : 0.05));
   }

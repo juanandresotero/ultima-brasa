@@ -24,7 +24,7 @@ export function peligro(estado) {
   for (const e of estado.enemigos) {
     const tipo = ENEMIGOS[e.tipo];
     if (tipo.propia && !e.dormida && e.sigue) return 2; // despertó un jefe de los que cierran una historia
-    if (e.dormida || (e.marea && e.quietoHasta > estado.tiempo)) continue;
+    if (tipo.vuela || e.dormida || (e.marea && e.quietoHasta > estado.tiempo)) continue;
     if (e.marea) return 2;
     if (estado.huella ? e.sigue : estado.modo !== 'expansion' || cercaDeLuz(estado, e)) n += tipo.jefe ? JEFE_VALE : 1;
   }
@@ -32,6 +32,7 @@ export function peligro(estado) {
   return n >= ENORME ? 2 : n >= GRANDE ? 1 : 0;
 }
 
+const enElCielo = ({ enemigos }) => enemigos.some((e) => e.vida > 0 && e.sigue && ENEMIGOS[e.tipo].vuela);
 const jefeDespierto = ({ enemigos }) => enemigos.some((e) => e.vida > 0 && ENEMIGOS[e.tipo].propia && !e.dormida && e.sigue);
 
 /** El nombre de lo que está pasando: el mismo que lleva la pieza que lo acompaña en temas.js. */
@@ -40,6 +41,7 @@ export function situacion(estado) {
   if (estado.huella) return estado.enemigos.filter((e) => e.sigue && e.vida > 0).length >= LO_VIERON ? 'persecucion' : 'cueva';
   const grado = peligro(estado);
   if (grado) return grado === 2 ? 'marea' : 'ataque';
+  if (enElCielo(estado)) return 'persecucion';
   if (estado.amanecio) return 'amanecer';
   const h = vivo(estado);
   if (estado.fase === 'derrota' || h?.enSombra) return 'tiniebla';

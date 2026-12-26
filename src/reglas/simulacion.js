@@ -1,6 +1,7 @@
 import { ESCUDO, EXPANSION, EXPERIENCIA, PASO, RITMO } from '../datos.js';
 import { bono } from './arbol.js';
 import { atributos } from './atributos.js';
+import { pasoCielo } from './cielo.js';
 import { auras, enZona } from './auras.js';
 import { azar } from './azar.js';
 import { pasoSuelo, pasoTorres, pasoVeneno } from './combate.js';
@@ -67,6 +68,7 @@ function paso(estado, dt, eventos) {
     pasoMarea(estado, dt);
     pasoExpansion(estado, eventos);
     pasoEmboscada(estado, dt, eventos);
+    pasoCielo(estado, dt, eventos);
     pasoFinal(estado, dt, eventos);
     pasoSalida(estado, eventos);
     pasoEterna(estado, dt, eventos);

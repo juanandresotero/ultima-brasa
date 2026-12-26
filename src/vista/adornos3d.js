@@ -1,5 +1,6 @@
 // Lo que crece y lo que quedó tirado en cada zona, visto con los ojos del héroe. No pesa en las reglas: se atraviesa.
 // Todo va dentro de la geometría de cada parcela. Cada pieza recibe (m, x, z, s): la malla, dónde y de qué tamaño.
+import { aguja, amapolas, arcoRaiz, arenisca, cactus, calavera, cerca, cojin, costillas, duna, flotantes, gigante, girasoles, grieta, helechoAlto, hielos, hongoGigante, huevos, jarras, matorral, nenufares, nopal, ojosDeAbismo, palmera, roble, tentaculos, trigo, vasijas } from './flora3d.js';
 import { tono } from './malla.js';
 
 const TAU = Math.PI * 2;
@@ -85,38 +86,57 @@ const nieve = (m, x, z, s) => { mancha(m, x, z, 0.5 * s, '#c3cedb'); m.bola(x + 
 const hojarasca = (m, x, z, s, tintes) => { for (let i = 0; i < 13; i++) { const [a, r, g] = [i * 2.4, (0.08 + suerte(x, z, i) * 0.42) * s, suerte(x, z, i + 20) * TAU]; const [px, pz, l] = [x + Math.cos(a) * r, z + Math.sin(a) * r, 0.075 * s]; const y = 0.016 + suerte(x, z, i + 40) * 0.03; m.tri([px + Math.cos(g) * l, y, pz + Math.sin(g) * l], [px + Math.cos(g + 2.4) * l * 0.7, y + 0.02, pz + Math.sin(g + 2.4) * l * 0.7], [px + Math.cos(g - 2.4) * l * 0.7, y, pz + Math.sin(g - 2.4) * l * 0.7], tintes[i % tintes.length], [px, -9, pz]); } };
 const treboles = (m, x, z, s) => { for (let i = 0; i < 9; i++) { const [a, r] = [i * 2.4, (0.05 + suerte(x, z, i) * 0.3) * s]; const [px, pz] = [x + Math.cos(a) * r, z + Math.sin(a) * r]; for (let k = 0; k < 3; k++) { const b = k * 2.09 + i; m.tri([px, 0.05, pz], [px + Math.cos(b - 0.5) * 0.06, 0.065, pz + Math.sin(b - 0.5) * 0.06], [px + Math.cos(b + 0.5) * 0.06, 0.065, pz + Math.sin(b + 0.5) * 0.06], tono('#5c9a52', 0.85 + (i % 3) * 0.15), [px, -9, pz]); } } };
 
+/** Cristales del abismo: alumbran solos. */
+const encendidos = (m, x, z, s) => { cristales(m, x, z, s * 1.2, '#6a4a90'); cristales(m.luces, x + 0.02, z, s, '#8a4cd0'); };
+
 const OTONIO = ['#a4622c', '#c48a3a', '#8a4a26', '#b5762f'];
 const con = (pieza, k, ...mas) => (m, x, z, s) => pieza(m, x, z, s * k, ...mas);
 const veces = (n, pieza) => Array(n).fill(pieza);
 
-/** Qué hay en cada zona. Lo que se repite en la lista sale más seguido. */
+/** Qué hay en cada zona. Casi nada se repite entre una y otra. Lo que está varias veces en la lista sale más seguido. */
 export const ADORNOS_3D = {
+  // Campo abierto: pasto alto, trigo, flores y cercos viejos.
   pradera: [
-    ...veces(3, con(pasto, 1, '#5f8a4c')), ...veces(3, con(pasto, 1.2, '#79a35c', 12)), ...veces(2, con(pasto, 1.7, '#8fae62', 10)), ...veces(2, treboles),
-    con(flores, 1, '#d8c4ee'), con(flores, 1, '#f4e3a4'), con(flores, 1.1, '#e88a7a'), con(flores, 0.9, '#9fc4f2'),
-    con(arbusto, 1.1, '#4f7f42', '#d9503c'), con(arbusto, 1.3, '#5c8c49'), con(piedrita, 1, '#8b9196'), con(penasco, 0.9, '#868d92', '#5f8a4c'), con(helecho, 1, '#5b9150'),
+    ...veces(4, con(pasto, 1.4, '#79a35c', 12)), ...veces(3, con(pasto, 1.9, '#8fae62', 10)), ...veces(5, trigo), ...veces(3, amapolas), ...veces(2, treboles),
+    con(flores, 1, '#d8c4ee'), con(flores, 1.1, '#f4e3a4'), con(flores, 1, '#9fc4f2'), con(girasoles, 0.9), con(arbusto, 1.2, '#4f7f42', '#d9503c'), cerca, con(roble, 0.85),
   ],
+  // Selva cerrada y vieja: troncos, raíces, helechos, hongos y un colchón de hojas.
   bosque: [
-    ...veces(5, con(hojarasca, 1.4, OTONIO)), seco, con(seco, 1.15, '#4d3b30', '#b5692c'), con(seco, 1, '#5a4636', '#c8963e'),
-    ...veces(3, con(pasto, 1.1, '#8a7a4d')), ...veces(2, con(helecho, 1.15, '#7d8a48')), ...veces(2, con(arbusto, 1.1, '#7a5a34')), con(arbusto, 1, '#9a5a2c', '#e0b24a'),
-    con(caido, 1.15, '#66803f'), con(hongos, 1.1, '#c2452f', '#f4ead2'), tocon, con(penasco, 0.9, '#75695a', '#66803f'), huesos,
+    ...veces(6, con(hojarasca, 1.6, OTONIO)), ...veces(5, helechoAlto), ...veces(2, con(helechoAlto, 1.35, '#a08a3e')), ...veces(2, con(caido, 1.3, '#66803f')), con(arcoRaiz, 1.1), arcoRaiz,
+    con(hongos, 1.2, '#c2452f', '#f4ead2'), con(hongos, 0.9, '#c99a58'), con(tocon, 1.2), con(seco, 1.2, '#4d3b30', '#b5692c'), con(gigante, 0.7), con(arbusto, 1.1, '#9a5a2c', '#e0b24a'),
   ],
+  // Altura: roca partida, nieve, hielo y pinos chicos.
   montania: [
-    ...veces(3, nieve), ...veces(2, con(piedrita, 1.6, '#7b828c')), ...veces(3, con(penasco, 1.15, '#737b87', '#d3dce6')), con(penasco, 1.7, '#6a7280', '#d3dce6'),
-    ...veces(3, con(pinito, 1.25)), con(pinito, 1.8), ...veces(2, con(lajas, 1.1, '#69727f')), con(mojon, 1.1, '#848c98'),
-    ...veces(3, con(pasto, 1.1, '#8d9a86', 8)), con(flores, 0.8, '#f2f4ff', '#7d9282', '#e8cf6a'), con(flores, 0.8, '#8fb0f0', '#7d9282'), con(cristales, 0.8, '#9fc6de'), con(arbusto, 0.9, '#6c7f78'),
+    ...veces(5, con(nieve, 1.3)), ...veces(4, con(aguja, 0.75)), ...veces(3, con(hielos, 0.9)), con(hielos, 1.5), ...veces(3, con(lajas, 1.2, '#69727f')), ...veces(2, con(piedrita, 1.7, '#7b828c')), ...veces(3, cojin),
+    ...veces(3, con(pinito, 1.3)), con(pinito, 2), con(mojon, 1.2, '#848c98'), con(penasco, 1.4, '#737b87', '#d3dce6'),
   ],
+  // Agua quieta: juncos, mangles, plantas de jarra y hongos que alumbran.
   pantano: [
-    ...veces(3, junco), ...veces(3, con(pasto, 1.9, '#4f8d76', 11)), ...veces(2, con(helecho, 1.5, '#4c8f6a')), con(mangle, 1.15), con(mangle, 1.5),
-    con(hongos, 1, '#7fd8b4', '#e6fff4'), con(hongos, 1.8, '#5fa8b0', '#d8fbff'), ...veces(2, (m, x, z, s) => mancha(m, x, z, 0.5 * s, '#3d5a44')), con(caido, 1.1, '#4f8a5c'), con(penasco, 0.9, '#56695f', '#4f8a5c'), con(flores, 1.1, '#d58ac8', '#4f8d76'), con(seco, 0.9, '#46443a'),
+    ...veces(5, con(junco, 1.1)), ...veces(4, (m, x, z, s) => mancha(m, x, z, 0.6 * s, '#33483a')), ...veces(2, con(mangle, 1.4)), con(mangle, 1.8), ...veces(2, hongoGigante), con(hongoGigante, 0.6),
+    ...veces(3, jarras), ...veces(2, huevos), ...veces(2, con(helecho, 1.6, '#4c8f6a')), con(hongos, 1.2, '#5fa8b0', '#d8fbff'), con(caido, 1.1, '#4f8a5c'),
   ],
+  // Tierra rota: piedras que flotan, costillas, ojos, tentáculos y grietas encendidas.
   abismo: [
-    ...veces(2, con(cristales, 1.1, '#8a5cc0')), con(cristales, 1.9, '#a45cd0'), ...veces(3, con(zarza, 1.2, '#3a2a48')), ...veces(3, con(pasto, 1.2, '#6d5688', 8)),
-    con(seco, 1.1, '#332a3a'), huesos, con(lajas, 1.3, '#4c4058'), con(penasco, 1.2, '#51455f', '#7a5a96'), con(columna, 1.2, '#7d7488'), con(flores, 1.1, '#ff6a8a', '#5c4a6e', '#ffd0a0'), con(hongos, 1.1, '#b0406a', '#ffc4d8'), (m, x, z, s) => mancha(m, x, z, 0.5 * s, '#33263f'),
+    ...veces(4, con(grieta, 1.4)), ...veces(3, flotantes), ...veces(3, tentaculos), ...veces(3, ojosDeAbismo), con(costillas, 1.2), costillas, ...veces(3, con(zarza, 1.3, '#3a2a48')),
+    ...veces(2, encendidos), con(columna, 1.3, '#7d7488'), con(lajas, 1.5, '#3f3450'),
+  ],
+  // Arena: dunas, cactus, piedra comida por el viento y restos.
+  desierto: [
+    ...veces(6, con(duna, 1.1)), con(duna, 1.6), ...veces(3, cactus), ...veces(2, nopal), ...veces(3, con(matorral, 0.9)), ...veces(2, arenisca), con(arenisca, 1.7), calavera, vasijas, ...veces(2, con(piedrita, 1.3, '#b98a5c')), con(pasto, 1.1, '#b09a58', 6),
   ],
 };
 /** Lo que crece pegado al agua. */
 export const ORILLA_3D = {
-  pradera: [junco, con(pasto, 1.6, '#6b9653', 10), con(piedrita, 1.3, '#8b9196')], bosque: [junco, con(piedrita, 1.4, '#75695a'), con(pasto, 1.4, '#7f8a4d', 9)],
-  montania: [con(piedrita, 1.8, '#7b828c'), con(penasco, 0.9, '#737b87', '#d3dce6'), con(pasto, 1.3, '#8d9a86', 8)], pantano: [junco, junco, con(helecho, 1.4, '#4c8f6a')], abismo: [con(zarza, 1, '#3a2a48'), con(cristales, 0.9, '#8a5cc0')],
+  pradera: [junco, con(pasto, 1.6, '#6b9653', 10), con(piedrita, 1.3, '#8b9196')], bosque: [helechoAlto, con(piedrita, 1.4, '#75695a'), con(hongos, 1, '#c99a58')],
+  montania: [con(hielos, 0.8), con(piedrita, 1.8, '#7b828c'), nieve], pantano: [junco, nenufares, nenufares, con(helecho, 1.4, '#4c8f6a')], abismo: [tentaculos, encendidos], desierto: [palmera, con(junco, 0.9), con(pasto, 1.5, '#7f9a4c', 10)],
+};
+/** Lo que crece arriba de los montes, que nadie pisa: es lo que se ve de lejos. */
+export const CIMA_3D = {
+  pradera: [con(roble, 1.15), con(arbusto, 1.6, '#5c8c49'), con(pasto, 2, '#8fae62', 12)], bosque: [gigante, con(gigante, 0.8), con(helechoAlto, 1.4)], montania: [con(pinito, 2), con(aguja, 1.1), con(hielos, 1.4)],
+  pantano: [con(mangle, 1.7), con(hongoGigante, 1.1), con(helecho, 1.8, '#4c8f6a')], abismo: [con(encendidos, 1.8), con(flotantes, 1.3), con(zarza, 1.8, '#3a2a48')], desierto: [con(matorral, 1.1), con(arenisca, 1.2), cactus],
+};
+/** El árbol que da madera en cada zona. */
+export const ARBOL_3D = {
+  pradera: (m) => { roble(m, 0, 0.08, 1); roble(m, -0.32, -0.26, 0.6); }, bosque: (m) => { gigante(m, 0, 0, 0.62); seco(m, 0.36, 0.3, 0.8, '#4d3b30', '#c8963e'); }, montania: (m) => { pinito(m, 0, 0.1, 1.9); pinito(m, -0.33, -0.2, 1.3); pinito(m, 0.33, -0.18, 1.45); },
+  pantano: (m) => { mangle(m, 0, 0, 1.25); mangle(m, 0.32, -0.3, 0.7); }, abismo: (m) => { seco(m, 0, 0, 1.6, '#332a3a', '#8a3c9a'); seco(m, -0.3, 0.25, 0.9, '#2a2230'); }, desierto: (m) => { palmera(m, 0, 0, 1.1); palmera(m, -0.25, 0.25, 0.75); },
 };

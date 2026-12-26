@@ -1,4 +1,4 @@
-import { ARMAS, AUTOMATICO as A, CONSTRUCCIONES, CUEVA, ENEMIGOS, EVOLUCIONES, HEROE as H, PODERES, RASGOS } from '../datos.js';
+import { ARMAS, AUTOMATICO as A, CIELO, CONSTRUCCIONES, CUEVA, ENEMIGOS, EVOLUCIONES, HEROE as H, PODERES, RASGOS } from '../datos.js';
 import { azar, entero } from './azar.js';
 import { daniarEnemigo } from './combate.js';
 import { alAlcance, PUERTA } from './camino.js';
@@ -133,7 +133,7 @@ export function pasoHeroe(estado, dt, eventos) {
   if (enCasa) {
     h.ki = Math.min(a.kiMax, h.ki + a.kiEnLuz * dt);
     if (estado.tiempo - h.ultimoGolpe >= TREGUA) h.vida = Math.min(a.vidaMax, h.vida + a.curaEnLuz * dt);
-  } else if (estado.tiempo >= h.pasoHasta) {
+  } else if (!h.volando && estado.tiempo >= h.pasoHasta) { // arriba solo gasta lo que cuesta volar
     h.ki = Math.max(0, h.ki - a.kiEnSombra * dt);
     if (!h.ki) herir(estado, h, H.vidaSinKi * dt, eventos); // sin ki, la oscuridad lo consume
   }
@@ -218,7 +218,11 @@ function pegar(estado, h, e, cantidad, eventos) {
 
 /** Los que murieron en este paso y él había lastimado dejan algo, aunque los haya rematado una torre. */
 export function dejarBotin(estado, eventos) {
-  for (const e of estado.enemigos) if (e.vida <= 0 && e.delHeroe > 0) soltar(estado, estado.heroe, e, eventos);
+  for (const e of estado.enemigos) if (e.vida <= 0 && e.delHeroe > 0) {
+    const h = estado.heroe;
+    if (h.volando && e.remato && ENEMIGOS[e.tipo].vuela) { const { kiMax } = atributosHeroe(h); h.ki = Math.min(kiMax, h.ki + kiMax * CIELO.ki); }
+    soltar(estado, h, e, eventos);
+  }
 }
 
 /** Equipo, que cae al piso; o, si lo remató él, cristal o esencia, que lo cura y le devuelve ki. */
@@ -281,30 +285,34 @@ const alrededor = (estado, h, radio) => estado.enemigos.filter((e) => e.vida > 0
 /** Cuánto se aparta un punto de hacia donde mira, en radianes. */
 const desvio = (h, p) => Math.abs(Math.atan2(Math.sin(Math.atan2(p.y - h.y, p.x - h.x) - h.mirando), Math.cos(Math.atan2(p.y - h.y, p.x - h.x) - h.mirando)));
 
-/** Desde el aire solo llegan las flechas, y solo si quien juega las tira: gastan ki, que es también lo que sostiene el vuelo. */
-const tiraVolando = (h) => h.primera && h.piezas.arma?.clase === 'arco' && h.ki >= H.alas.flecha;
+const conArco = (h) => h.piezas.arma?.clase === 'arco';
+/** Desde el aire, a los del piso solo les llegan las flechas, y solo si quien juega las tira: gastan ki, que es lo que sostiene el vuelo. */
+const tiraVolando = (h) => h.primera && conArco(h) && h.ki >= H.alas.flecha;
+/** A los del cielo les pega con cualquier arma si él también vuela; desde el piso, solo con flechas. */
+export const llega = (h, e) => (ENEMIGOS[e.tipo].vuela ? h.volando || conArco(h) : !h.volando || tiraVolando(h));
 
 function golpear(estado, h, eventos) {
-  if ((h.volando && !tiraVolando(h)) || estado.tiempo < h.golpeEn || (h.primera && (!h.ataca || h.cubre))) return;
+  if (estado.tiempo < h.golpeEn || (h.primera && (!h.ataca || h.cubre))) return;
   const { cadencia, fuerza, golpe, blancos, ...a } = atributosHeroe(h);
   const arma = armaDe(h.piezas.arma);
   const danio = golpe;
   const alcance = a.alcance + (h.primera ? H.primera.alcance : 0);
-  const cerca = alrededor(estado, h, alcance).filter((e) => !h.primera || desvio(h, e) <= (arma.angulo ?? H.primera.angulo)).sort((p, q) => distancia(p, h) - distancia(q, h)).slice(0, blancos);
+  const cerca = alrededor(estado, h, alcance).filter((e) => llega(h, e)).filter((e) => !h.primera || desvio(h, e) <= (arma.angulo ?? H.primera.angulo)).sort((p, q) => distancia(p, h) - distancia(q, h)).slice(0, blancos);
   // Primero los enemigos; si no hay ninguno a mano, la piedra oscura.
   const p = estado.piedra;
-  const pegaPiedra = !cerca.length && p && !p.rota && distancia(p, h) <= alcance;
+  const pegaPiedra = !cerca.length && (!h.volando || tiraVolando(h)) && p && !p.rota && distancia(p, h) <= alcance;
   if (!cerca.length && !pegaPiedra && !h.primera) return;
+  if (!cerca.length && h.volando && conArco(h) && !tiraVolando(h)) return; // sin ki no hay flecha para los de abajo
   const blanco = cerca[0] ?? p;
   h.golpeEn = estado.tiempo + 1 / cadencia;
-  if (h.volando) h.ki -= H.alas.flecha;
+  if (tiraVolando(h) && h.volando && !(blanco && blanco !== p && ENEMIGOS[blanco.tipo].vuela)) h.ki -= H.alas.flecha;
   if (!h.primera) h.mirando = Math.atan2(blanco.y - h.y, blanco.x - h.x);
   for (const e of cerca) {
     pegar(estado, h, e, danio * fuerza, eventos);
     if (arma.aturde && !ENEMIGOS[e.tipo].jefe) e.quietoHasta = Math.max(e.quietoHasta, estado.tiempo + arma.aturde);
   }
   if (pegaPiedra) golpearPiedra(estado, danio * fuerza, eventos);
-  eventos.push({ tipo: 'espada', x: h.x, y: h.y, angulo: h.mirando, pega: cerca.length > 0 || pegaPiedra, con: h.piezas.arma?.clase, alcance: a.alcance, ...(blanco && { ax: blanco.x, ay: blanco.y }) });
+  eventos.push({ tipo: 'espada', x: h.x, y: h.y, angulo: h.mirando, pega: cerca.length > 0 || pegaPiedra, con: h.piezas.arma?.clase, alcance: a.alcance, vuela: Boolean(cerca[0] && ENEMIGOS[cerca[0].tipo].vuela), ...(blanco && { ax: blanco.x, ay: blanco.y }) });
 }
 
 /** Valida un poder y lo deja pedido: sale en el paso siguiente, así sus efectos se ven y se cuentan. */

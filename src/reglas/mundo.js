@@ -5,11 +5,13 @@ import { tramoDe } from './camino.js';
 const MONTE = 1;
 const AGUA = 2;
 const SECTORES = ['bosque', 'montania', 'pantano'];
+const SECTORES_CON_DESIERTO = ['bosque', 'montania', 'desierto', 'pantano']; // las partidas viejas no lo tienen: su mundo no cambia
 const M = X.meteoritos;
 
 /** Arma el mundo de Expansión: la distancia dice qué tan difícil es; la dirección, qué hay. */
 export function crearMundo(estado) {
   estado.escala = estado.lado / 128; // el mundo grande es el mismo viaje, pero más largo
+  estado.desierto = true;
   estado.giro = azar(estado) * Math.PI * 2;
   estado.ondas = ruido(estado, 9);
   const accesible = crearTerreno(estado);
@@ -39,7 +41,8 @@ export function biomaEn(estado, x, y) {
   if (lejania(estado, x, y) < 13 + ondas[y * estado.lado + x] * 4) return 'pradera';
   const angulo = Math.atan2(y - nucleo.y, x - nucleo.x) + giro + (ondas[y * estado.lado + x] - 0.5) * 0.9;
   const vuelta = (((angulo / (Math.PI * 2)) % 1) + 1) % 1;
-  return SECTORES[Math.floor(vuelta * 3)];
+  const sectores = estado.desierto ? SECTORES_CON_DESIERTO : SECTORES;
+  return sectores[Math.floor(vuelta * sectores.length)];
 }
 
 /** Manchas suaves entre 0 y 1; `paso` es el tamaño de cada mancha en casillas. */

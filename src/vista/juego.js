@@ -32,11 +32,15 @@ import { nivelMusica, ponerTema, temaActual, tensar } from './musica.js';
 import { Oscuridad } from './oscuridad.js';
 import { brasasDe, equipoOrdenado, ganar, guardarPerfil, llevados, perfil } from './perfil.js';
 import { Rotulos } from './rotulos.js';
+import { Paisaje } from './paisaje.js';
 import { ambientar, sonar, sonarEventos } from './sonido.js';
+import { Vida } from './vida.js';
 import { Suelo } from './suelo.js';
 import { anotar } from './diario.js';
 import { TACTIL, Tactil } from './tactil.js';
 import { Viaje } from './viaje.js';
+
+const LEJOS_VIVE = 16; // hasta cuántas casillas pasan cosas solas alrededor de donde se mira
 
 /**
  * Antes no había límite de almacenamiento y en las partidas viejas sobran recursos de a miles.
@@ -115,6 +119,7 @@ class Partida extends Phaser.Scene {
     this.ojos = this.scene.get('Ojos');
     this.viaje = new Viaje(this, this.minimapa);
     this.mando = new Mando(this);
+    this.paisaje = new Paisaje();
     this.tactil = new Tactil((que, apretado) => this.accionTactil(que, apretado));
     this.menu = new Menu((eleccion) => this.empezar(eleccion), borrar, this.iconos);
     this.usar(crearEstado(1));
@@ -251,6 +256,7 @@ class Partida extends Phaser.Scene {
   }
 
   usar(estado) {
+    this.vida = new Vida();
     if (gano(estado)) amanecer(estado); // la cerró después de ganar
     loDeDespues(estado);
     actualizarCaminos(estado);
@@ -712,6 +718,8 @@ class Partida extends Phaser.Scene {
       this.otraMusica = tiempo + 250;
       ponerTema(this.menu.abierto ? 'portada' : gano(this.estado) ? 'amanecer' : situacion(this.estado));
     }
+    const callado = this.menu.abierto || document.hidden;
+    this.paisaje.avanzar(delta / 1000, callado ? null : this.estado, callado ? null : this.oido());
     if (this.menu.abierto) return; // la portada tapa todo: no hace falta dibujar
     const segundos = Math.min(delta / 1000, 0.1);
     if (this.enPrimera) return this.verConSusOjos(segundos, tiempo / 1000);
@@ -721,9 +729,11 @@ class Partida extends Phaser.Scene {
     const { worldView: w } = this.cameras.main;
     const [x0, y0, x1, y1] = [w.x / CASILLA - 2, w.y / CASILLA - 2, w.right / CASILLA + 1, w.bottom / CASILLA + 1];
     const ver = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+    const lejos = this.cameras.main.zoom < 0.62; // lo chiquito no se alcanza a ver: no se anima
     if (this.velocidad && !this.interfaz.premios.abierta) {
       this.simular(segundos * this.velocidad);
       this.mostrarMinado(segundos * this.velocidad, ver);
+      if (!lejos) this.vivir(segundos);
     }
     this.efectos.avanzar(segundos * Math.max(1, this.velocidad));
     this.rotulos.avanzar(segundos);
@@ -733,7 +743,7 @@ class Partida extends Phaser.Scene {
     this.capas.sombra.setAlpha(this.oscuridad * 0.55);
     this.capas.oscuridad.avanzar(this.estado, segundos);
     this.suelo.mostrar({ x0, y0, x1, y1 });
-    this.suelo.animar(tiempo / 1000, ver, this.cameras.main.zoom < 0.62);
+    this.suelo.animar(tiempo / 1000, ver, lejos);
     this.capas.ambiente.avanzar(this.estado, segundos, ver);
     this.alarmas.avanzar(segundos, this.interfaz.hayPanel || this.ocupada ? null : w);
     this.minimapa.avanzar(segundos, w, this.alarmas.focos);
@@ -741,7 +751,8 @@ class Partida extends Phaser.Scene {
       reloj: tiempo / 1000,
       ver,
       vista: w,
-      lejos: this.cameras.main.zoom < 0.62, // lo chiquito no se alcanza a ver: no se anima
+      lejos,
+      vida: this.vida.lista,
       mezcla: terminada(this.estado) ? 1 : this.mundo.sobrante / PASO,
       oscuridad: this.oscuridad,
       elegida: porId(this.estado, this.elegida),
@@ -753,6 +764,14 @@ class Partida extends Phaser.Scene {
     this.interfaz.actualizar();
   }
 
+  /** Lo que pasa solo en cada zona. Se oye desde donde pasa, igual que el resto. */
+  vivir(segundos) {
+    const oido = this.oido();
+    const nuevos = this.vida.avanzar(this.estado, segundos, { ...oido, radio: Math.min(LEJOS_VIVE, oido.alcance) });
+    if (this.enPrimera) for (const s of nuevos) this.ojos.vivir(s);
+    sonarEventos(nuevos.map(({ que, x, y }) => ({ tipo: que, x, y })), this.estado, oido);
+  }
+
   /** Con sus ojos siempre va a velocidad normal, y espera mientras el mouse está suelto. */
   verConSusOjos(segundos, reloj) {
     const { estado, mando } = this;
@@ -760,7 +779,10 @@ class Partida extends Phaser.Scene {
     if (TACTIL) document.getElementById('t-atacar').textContent = this.vendiendo ? 'Vender' : this.obra ? 'Poner' : 'Pegar';
     if (mando.jugando) {
       if (this.interfaz.hayPanel) mando.soltar(); // abrió un panel con una tecla: necesita el mouse
-      else this.simular(segundos);
+      else {
+        this.simular(segundos);
+        this.vivir(segundos);
+      }
       this.levantar();
     }
     if (!this.enPrimera) return;

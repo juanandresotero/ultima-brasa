@@ -61,6 +61,44 @@ export const CRIATURAS = {
   } },
 };
 
+// Los del cielo: no pisan (la sombra la pone el mapa, más abajo) y baten las alas todo el tiempo. `aleteo`: poses por segundo.
+/** Un ala de membrana vista de frente. `alza`: a qué altura está la punta. */
+const membrana = (c, T, l, largo, alza, x = 4) => {
+  pol(c, T, [[l * x, -4], [l * largo * 0.42, alza - 5], [l * largo, alza * 0.7], [l * largo * 0.82, alza * 0.45 + 8], [l * largo * 0.62, alza * 0.35 + 5], [l * largo * 0.46, alza * 0.2 + 12], [l * largo * 0.3, alza * 0.1 + 6], [l * x, 7]], { sombra: 2, grosor: 1.5 });
+};
+const PIEDRA = ['#a9b2bf', '#79808a', '#565c66', '#1d2026'];
+const VELO = ['#c3d6ee', '#7f97b8', '#4d6184', '#131a2a'];
+const CUERO = ['#d9805a', '#a8452f', '#6f2820', '#210a0a'];
+Object.assign(CRIATURAS, {
+  murcielago: { r: 11, color: 0x5a3038, ojos: 0xff5a3a, mirada: [3, -4], zancada: 1, aleteo: 20, pintar(c, f) {
+    const p = paso(f); for (const l of [-1, 1]) membrana(c, C.vino, l, 21, -13 * p);
+    c.translate(0, p * 1.5); for (const l of [-1, 1]) punta(c, C.noche, l * 4, -7, l * 2, -10, 3.5); orbe(c, C.noche, 0, -1, 7.5); for (const x of [0, 4]) punta(c, C.crema, x, 3, 0.3, 4, 1.4);
+  } },
+  avispon: { r: 13, color: 0xc9a92a, ojos: 0xd8ff5a, mirada: [11, -3], zancada: 1, aleteo: 40, pintar(c, f) {
+    const p = paso(f); for (const x of [-3, 3]) { c.beginPath(); c.ellipse(x - 5, -13 - p * 2, 5, 12, x * 0.09 - 0.5 + p * 0.35, 0, 7); c.fillStyle = 'rgba(200,232,220,.6)'; c.fill(); borde(c, '#3b4a3a', 1.2); }
+    for (const x of [-3, 2, 7]) barra(c, C.carbon, [x, 4], [x - 3, 12], 1.8);
+    punta(c, C.carbon, -19, 6, -5, 10, 2.6); for (const [x, y, r, T] of [[-16, 4, 5, C.oro], [-11, 1, 7, C.carbon], [-6, -1, 7.5, C.oro]]) orbe(c, T, x, y, r); orbe(c, C.carbon, 2, -2, 7); orbe(c, C.oro, 10, -3, 6);
+    for (const y of [-14, -11]) barra(c, C.carbon, [11, -7], [18, y], 1.4);
+  } },
+  gargola: { r: 17, color: 0x79808a, ojos: 0xffa03a, mirada: [7, -15], zancada: 1, aleteo: 9, pintar(c, f) {
+    const p = paso(f); for (const l of [-1, 1]) membrana(c, C.carbon, l, 32, -20 * p - 4, 6);
+    c.translate(0, p * 2); punta(c, PIEDRA, -6, 9, -17, 7, 4, 0.4); for (const x of [-6, 5]) { barra(c, PIEDRA, [x, 6], [x - 3, 15], 5.5); punta(c, C.carbon, x - 3, 15, 1, 6, 2.4); }
+    pol(c, PIEDRA, [[-12, -8], [0, -13], [12, -8], [9, 9], [-9, 9]]); for (const l of [-1, 1]) { barra(c, PIEDRA, [l * 11, -5], [l * 15, 6], 5); punta(c, C.carbon, l * 15, 7, l * 2, 7, 3); punta(c, PIEDRA, 3 + l * 5, -20, l * 7, -11, 3.5, -l * 0.3); }
+    pol(c, PIEDRA, [[-5, -21], [9, -22], [14, -14], [10, -9], [-4, -10]]); pol(c, C.fuego, [[-2, -6], [2, -1], [-1, 5], [1, -1]], { luz: 0, sombra: 1, grosor: 0.8 });
+  } },
+  espectro: { r: 14, color: 0x7f97b8, ojos: 0x9ff4ff, mirada: [4, -14], zancada: 1, aleteo: 7, pintar(c, f) {
+    const p = paso(f); const q = Math.cos(fase(f)); luz(c, 0, -6, 26, '130,220,255', 0.3 + late(f) * 0.15);
+    pol(c, VELO, [[-8, -10], [8, -10], [11, 4], [8 + p, 14], [4, 7], [1 + q, 19], [-4, 9], [-9 + p, 21], [-11, 6]]); orbe(c, VELO, 1, -14, 9); c.beginPath(); c.ellipse(4, -13, 5, 6, 0, 0, 7); c.fillStyle = '#0a0e1a'; c.fill();
+    for (const y of [-5, -1]) { barra(c, VELO, [4, y], [15, y - 2 + p * 2], 4); for (const k of [-2, 0, 2]) punta(c, C.crema, 16, y - 2 + p * 2 + k, 6, k * 0.6, 1.1); }
+  } },
+  guiverno: { r: 26, tam: 1.45, color: 0xa8452f, ojos: 0xffd23a, mirada: [22, -21], zancada: 1, aleteo: 8, pintar(c, f) {
+    const p = paso(f); for (const l of [-1, 1]) membrana(c, C.vino, l, 42, -26 * p - 5, 6);
+    c.translate(0, p * 2.5); punta(c, CUERO, -12, 2, -26, 6 - p * 4, 6, 0.3); punta(c, C.carbon, -34, 7 - p * 4, -8, -3, 4); for (const x of [-5, 4]) { barra(c, CUERO, [x, 5], [x - 3, 14], 4.5); punta(c, C.carbon, x - 3, 14, 2, 5, 2.4); }
+    cap(c, CUERO, -1, 1, 28, 16, 8); pol(c, C.crema, [[-4, 5], [11, 3], [9, 9], [-2, 9]], { luz: 0, sombra: 1.5, grosor: 1 }); barra(c, CUERO, [9, -3], [17, -17], 8); for (const [x, y] of [[-9, -6], [-2, -7], [5, -7]]) punta(c, C.carbon, x, y, -4, -7, 3);
+    for (const x of [14, 18]) punta(c, C.crema, x, -24, -11, -8, 2.6, 0.3); pol(c, CUERO, [[12, -25], [22, -26], [35, -18], [33, -14], [15, -14]]); luz(c, 32, -15, 9, '255,140,50', 0.7);
+  } },
+});
+
 // La última, desde arriba: capa negra, máscara, astas y un eclipse detrás.
 CRIATURAS.ella = { r: 34, color: 0xff9d3c, ojos: 0xff5030, mirada: [0, -44], zancada: 1.2, pintar(c, f) {
   const p = paso(f); piso(c, 30, 11, 15); luz(c, 0, -44, 46, '255,150,60', 0.5); c.beginPath(); c.arc(0, -44, 25, 0, 7); borde(c, '#ff9d3c', 4);
