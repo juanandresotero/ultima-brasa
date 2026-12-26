@@ -8,7 +8,7 @@ import { recogerMeteorito } from './expansion.js';
 import { avivar, invocar } from './nucleo.js';
 import { reunir } from './soldados.js';
 import { cambiarCamara, viajar } from './final.js';
-import { agarrar, desarmar, desarmarPeores, equipar, fijar, elegirPoder, pedirPoder, saltar } from './heroe.js';
+import { agarrar, desarmar, desarmarPeores, equipar, fijar, cambiarPoder, elegirPoder, pedirPoder, saltar } from './heroe.js';
 import { daLuz, iluminada } from './luz.js';
 import { empezarObra } from './obra.js';
 import { volar } from './vuelo.js';
@@ -226,6 +226,8 @@ const ORDENES = {
   invocar: (estado, orden) => invocar(estado, orden),
   /** Elige un poder del árbol del héroe, con la brasa que tenga sin usar. */
   elegirPoder: (estado, { id }) => elegirPoder(estado, id),
+  /** Resetea un poder: lo cambia por otro de su nivel. */
+  cambiarPoder: (estado, { viejo, id }) => cambiarPoder(estado, viejo, id),
   /** Prende o apaga que el héroe use los poderes por su cuenta. */
   automatico(estado) {
     if (!estado.heroe) return mal('En este modo no hay héroe');
@@ -250,7 +252,7 @@ const ORDENES = {
   },
 };
 
-const SIN_CONSTRUCCION = ['avivar', 'invocar', 'construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'volar', 'agarrar'];
+const SIN_CONSTRUCCION = ['cambiarPoder', 'avivar', 'invocar', 'construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'volar', 'agarrar'];
 
 const DEL_HEROE = ['mover', 'poder', 'elegirPoder', 'automatico', 'volar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'agarrar']; // lo único que vale en la cueva
 

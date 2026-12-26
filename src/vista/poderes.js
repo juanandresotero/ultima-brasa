@@ -1,8 +1,8 @@
 // La pantalla de los poderes del héroe: a la izquierda los que ya tiene, con su tecla, y a la derecha una pestaña por brasa.
-// Cada brasa ofrece cinco, uno de cada rama: se elige uno solo y los otros cuatro quedan descartados.
+// Cada brasa ofrece cinco, uno de cada rama: se elige uno solo. Después, cada uno se puede resetear por separado.
 // Cada poder se muestra con su emblema (su dibujo, en el color de su rama): los dibujos están en poderes-dibujos.js.
 import { PODERES, RAMAS_PODER, TECLAS_PODER } from '../datos.js';
-import { comoSeAprende, deBrasa, poderesDe, porElegir } from '../reglas/heroe.js';
+import { comoSeAprende, costoResetear, deBrasa, poderesDe, porElegir } from '../reglas/heroe.js';
 import { nombreTecla, teclaDe } from './controles.js';
 import { CANDADO, emblema, glifo, GOTA_KI, RELOJ, tinte } from './poderes-dibujos.js';
 
@@ -19,16 +19,19 @@ export class Poderes {
     this.partida = partida;
     this.html = html;
     this.brasa = 1; // qué brasa se está mirando
-    this.confirma = null; // el que tocó una vez: elegir es para siempre, se pide dos veces
+    this.confirma = null; // el que tocó una vez: se pide dos veces
+    this.resetea = null; // el poder que está cambiando; hasta que elija otro, lo sigue teniendo
     $('poderes').onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      const { brasa, elegir, ir } = b.dataset;
+      const { brasa, elegir, ir, resetear } = b.dataset;
+      if (brasa || ir) this.resetea = null;
       if (b.classList.contains('cerrar')) this.alternar(false);
       else if (brasa) { this.brasa = Number(brasa); this.confirma = null; }
       else if (ir) { this.brasa = PODERES[ir].fila; this.confirma = null; } // desde el resumen, a la brasa de ese poder
+      else if (resetear) { this.resetea = this.resetea === resetear ? null : resetear; this.confirma = null; }
       else if (elegir) {
-        if (this.confirma === elegir && partida.ordenar({ tipo: 'elegirPoder', id: elegir })) this.confirma = null;
+        if (this.confirma === elegir && partida.ordenar(this.resetea ? { tipo: 'cambiarPoder', viejo: this.resetea, id: elegir } : { tipo: 'elegirPoder', id: elegir })) this.confirma = this.resetea = null;
         else this.confirma = elegir;
       }
     };
@@ -43,7 +46,7 @@ export class Poderes {
     if (abrir && (!h || h.cautivo)) return;
     $('poderes').hidden = !abrir;
     if (abrir) this.partida.interfaz.soloUna('poderes');
-    this.confirma = null;
+    this.confirma = this.resetea = null;
     if (abrir && h) this.brasa = Math.min(BRASAS.length, poderesDe(h).length + 1); // abre en la brasa que toca elegir
   }
 
@@ -53,7 +56,7 @@ export class Poderes {
     if (!h || h.cautivo) return this.alternar(false);
     const mios = poderesDe(h);
     const quedan = porElegir(h);
-    this.html('pod-estado', quedan ? `Tenés <b>${quedan}</b> ${quedan === 1 ? 'poder' : 'poderes'} para elegir. Es para siempre.` : mios.length < TECLAS_PODER.length ? `Sabe ${mios.length} de ${TECLAS_PODER.length}. El próximo se gana con otra hoguera.` : 'Ya eligió sus cinco poderes.');
+    this.html('pod-estado', quedan ? `Tenés <b>${quedan}</b> ${quedan === 1 ? 'poder' : 'poderes'} para elegir.` : mios.length < TECLAS_PODER.length ? `Sabe ${mios.length} de ${TECLAS_PODER.length}. El próximo se gana con otra hoguera.` : 'Ya eligió sus cinco poderes. Cada uno se puede resetear por separado.');
     this.html('pod-mios', TECLAS_PODER.map((_, i) => {
       const p = PODERES[mios[i]];
       if (p) return `<button data-ir="${mios[i]}" class="sabe" style="${tinte(p.rama)}">${emblema(mios[i], 'chico', `<kbd>${tecla(i)}</kbd>`)}<span><b>${p.nombre}</b>${fichas(p)}</span></button>`;
@@ -67,7 +70,7 @@ export class Poderes {
       const dice = suyo ? PODERES[suyo].nombre : puede ? 'Elegí uno' : i < mios.length ? 'Ya elegido' : 'Otra hoguera';
       return `<button data-brasa="${i + 1}" style="${tinte(suyo ? PODERES[suyo].rama : 'brasa')}" class="${i + 1 === this.brasa ? 'activo' : ''}${puede ? ' puede' : ''}${!suyo && !puede ? ' falta' : ''}">${suyo ? glifo(suyo) : `<i class="numero">${i + 1}</i>`}<b>${nombre}</b><small>${dice}</small></button>`;
     }).join(''));
-    this.html('pod-cuerpo', `<p class="lema" style="${tinte('brasa')}"><b>${['Primer', 'Segundo', 'Tercer', 'Cuarto', 'Quinto'][this.brasa - 1]} poder</b><span>Elegís uno solo de estos cinco. Los otros cuatro se pierden para siempre.</span></p><ol class="camino-poder">${deBrasa(this.brasa).map((id) => this.carta(estado, id, mios)).join('')}</ol>`);
+    this.html('pod-cuerpo', `<p class="lema" style="${tinte('brasa')}"><b>${['Primer', 'Segundo', 'Tercer', 'Cuarto', 'Quinto'][this.brasa - 1]} poder</b><span>${this.resetea ? `Elegí el que va en lugar de ${PODERES[this.resetea].nombre}. Cuesta ${costoResetear(this.resetea)} de cristal y tenés ${Math.floor(estado.recursos.cristal)}. Tus otros poderes no se tocan.` : 'Elegís uno solo de estos cinco. Después lo podés resetear, pagando cristal.'}</span></p><ol class="camino-poder">${deBrasa(this.brasa).map((id) => this.carta(estado, id, mios)).join('')}</ol>`);
   }
 
   /** Uno de los cinco de esa brasa: de qué rama es, qué hace, cuánto cuesta y, si se puede, el botón para elegirlo. */
@@ -76,11 +79,14 @@ export class Poderes {
     const lugar = mios.indexOf(id);
     const motivo = lugar < 0 && comoSeAprende(estado, id);
     const perdido = lugar < 0 && p.fila <= mios.length;
-    const clase = lugar >= 0 ? 'sabe' : perdido ? 'cerrado perdido' : motivo ? 'cerrado' : 'puede';
-    const pie = lugar >= 0 ? '<em>El que elegiste</em>' : perdido ? '<em>Descartado</em>' : motivo ? `<em>${CANDADO}${motivo}</em>`
-      : `<button data-elegir="${id}" class="${this.confirma === id ? 'seguro' : ''}">${this.confirma === id ? 'Es para siempre. Tocá otra vez' : 'Elegir'}</button>`;
+    const cambia = this.resetea && lugar < 0; // está reseteando este nivel: los otros cuatro vuelven a estar para elegir
+    const elegible = `<button data-elegir="${id}" class="${this.confirma === id ? 'seguro' : ''}">${this.confirma === id ? 'Tocá otra vez' : 'Elegir'}</button>`;
+    const clase = lugar >= 0 ? 'sabe' : cambia ? 'puede' : perdido ? 'cerrado perdido' : motivo ? 'cerrado' : 'puede';
+    const pie = lugar >= 0 ? `<button class="resetear" data-resetear="${id}" data-tip="Resetear|Lo cambiás por otro de este nivel. Los demás quedan igual. Cuesta ${costoResetear(id)} de cristal.">${this.resetea === id ? 'Dejarlo' : `Resetear <i class="punto cristal"></i>${costoResetear(id)}`}</button>`
+      : cambia ? elegible : perdido ? '<em>No elegido</em>' : motivo ? `<em>${CANDADO}${motivo}</em>`
+      : elegible;
     // Arriba, su emblema: encendido y con su tecla si lo sabe, latiendo si se puede elegir, apagado y con candado si todavía no.
-    const insignia = lugar >= 0 ? `<kbd>${tecla(lugar)}</kbd>` : perdido ? '<kbd>×</kbd>' : motivo ? `<kbd>${CANDADO}</kbd>` : '';
-    return `<li class="${clase}" style="${tinte(p.rama)}"><small class="de">${RAMAS_PODER[p.rama][0]}</small>${emblema(id, lugar >= 0 ? '' : motivo ? 'apagado' : 'llama', insignia)}<h4>${p.nombre}</h4><p>${p.texto}</p>${fichas(p)}${pie}</li>`;
+    const insignia = lugar >= 0 ? `<kbd>${tecla(lugar)}</kbd>` : cambia ? '' : perdido ? '<kbd>×</kbd>' : motivo ? `<kbd>${CANDADO}</kbd>` : '';
+    return `<li class="${clase}" style="${tinte(p.rama)}"><small class="de">${RAMAS_PODER[p.rama][0]}</small>${emblema(id, lugar >= 0 ? '' : motivo && !cambia ? 'apagado' : 'llama', insignia)}<h4>${p.nombre}</h4><p>${p.texto}</p>${fichas(p)}${pie}</li>`;
   }
 }

@@ -325,6 +325,8 @@ function caeRayo(color, claro, radio) {
   };
 }
 
+/** Un número entre 0 y 1 que depende solo del lugar: da variedad sin que el dibujo tiemble de un cuadro a otro. */
+const revuelto = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
 /** Algo que viaja del disparo al blanco. */
 const va = (d, t, arco = 0) => [medio(d.x + (d.ax - d.x) * t), medio(d.y + (d.ay - d.y) * t) - 10 * (1 - t) - Math.sin(t * Math.PI) * arco];
 /** Un tramo con el borde encendido. */
@@ -457,6 +459,14 @@ const EFECTOS = {
       for (const lado of [0.75, -0.75]) g.lineBetween(mx, my, ...hacia(mx, my, b + lado, r * 0.32));
     }
   },
+  /** Una bomba chica del racimo, dando el salto. */
+  bombita(g, d, t, luz) {
+    const arco = 14 + revuelto(d.ax, d.ay) * 16;
+    estela(g, d, t, arco, 0x6a645e, 3, 4, 0.09);
+    const [x, y] = va(d, t, arco);
+    halo(luz, x, y, 7, COLOR.brasa, 0.7);
+    g.fillStyle(0x0c0e10).fillCircle(x, y, 3.6).fillStyle(0x59626a).fillCircle(x - 0.8, y - 0.8, 1.7);
+  },
   explosion(g, d, t, luz) {
     const [x, y] = [medio(d.x), medio(d.y)];
     const R = d.radio * T;
@@ -467,6 +477,10 @@ const EFECTOS = {
       g.fillStyle(0xfff6dd, k).fillCircle(x, y, R * 0.42);
     }
     g.fillStyle(COLOR.brasa, 0.38 * (1 - t)).fillCircle(x, y, r);
+    for (let i = 0; i < 4; i++) { // lenguas de fuego desparejas: ninguna explosión sale redonda ni igual a otra
+      const s = revuelto(d.x + i, d.y);
+      g.fillStyle(i % 2 ? 0xffb658 : 0xff7a2a, 0.45 * (1 - t)).fillCircle(...hacia(x, y, i * 1.57 + s * 2.4, r * (0.35 + s * 0.4)), r * (0.24 + s * 0.3));
+    }
     g.lineStyle(4 * (1 - t) + 0.5, 0xffe2a1, 1 - t).strokeCircle(x, y, r);
     for (let i = 0; i < 5; i++) { // el humo que queda
       const k = Math.max(0, t - 0.12) / 0.88;
@@ -482,8 +496,16 @@ const EFECTOS = {
   quemadura(g, d, t) {
     const [x, y] = [medio(d.x), medio(d.y)];
     const alfa = Math.min(1, (1 - t) * 3);
-    g.fillStyle(0x0b0907, 0.42 * alfa).fillEllipse(x, y + 3, d.radio * T * 1.5, d.radio * T * 1.05);
-    g.fillStyle(0x0b0907, 0.3 * alfa).fillEllipse(x + 3, y + 2, d.radio * T * 0.9, d.radio * T * 0.6);
+    const R = d.radio * T;
+    // La mancha es despareja: un centro quemado, bordes comidos y salpicaduras, distintos en cada lugar.
+    g.fillStyle(0x0b0907, 0.34 * alfa).fillEllipse(x, y + 3, R * 1.05, R * 0.72);
+    for (let i = 0; i < 6; i++) {
+      const [s, u] = [revuelto(d.x + i, d.y), revuelto(d.y + i, d.x)];
+      const [px, py] = hacia(0, 0, i * 1.05 + u * 1.3, R * (0.28 + s * 0.42));
+      g.fillStyle(0x0b0907, (0.14 + u * 0.14) * alfa).fillEllipse(x + px, y + 3 + py * 0.7, R * (0.35 + u * 0.5), R * (0.24 + s * 0.3));
+      const [qx, qy] = hacia(0, 0, i * 1.05 + s * 3, R * (0.8 + u * 0.35));
+      g.fillStyle(0x0b0907, 0.4 * alfa).fillCircle(x + qx, y + 3 + qy * 0.7, 1 + s * 2.2);
+    }
     if (t < 0.35) for (let i = 0; i < 4; i++) g.fillStyle(0xff8a2a, 0.8 * (1 - t / 0.35)).fillCircle(...hacia(x, y + 3, i * 1.7 + d.x, d.radio * T * 0.35), 1.6);
   },
   muerte() {}, // se dibuja con el cuerpo del que cae: ver dibujarCaida

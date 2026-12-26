@@ -405,7 +405,7 @@ body.venganza #juego::after { background: radial-gradient(ellipse at center, tra
 .camino-poder { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .camino-poder li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 12px 14px; text-align: center; background: linear-gradient(#121820, #0a0e14 60%); box-shadow: inset 0 0 0 1px #ffffff12; }
 .camino-poder .de { margin-bottom: 2px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--tono); } .camino-poder .cerrado .de { opacity: .6; }
-.camino-poder .perdido { background: #090c11; box-shadow: inset 0 0 0 1px #ffffff0a; } .camino-poder .perdido :is(h4, p, .fichas, .de, .emblema) { opacity: .38; } .camino-poder .perdido h4 { text-decoration: line-through 2px; } .camino-poder .perdido em { font-weight: 700; color: #c46a5c; }
+.camino-poder .perdido { background: #090c11; box-shadow: inset 0 0 0 1px #ffffff0a; } .camino-poder .perdido :is(h4, p, .fichas, .de, .emblema) { opacity: .38; }  .camino-poder .perdido em { font-weight: 700; color: #c46a5c; }
 .camino-poder h4 { display: grid; place-items: center; min-height: 2em; margin: 4px 0 0; font: 600 23px/1 var(--gotica); color: #8b929b; } .camino-poder p { flex: 1; min-height: 8.1em; /* seis renglones: así la ventana mide lo mismo en las cinco brasas */ margin: 0; font-size: 13px; line-height: 1.35; color: #8b929b; }
 .camino-poder em { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; font-style: normal; font-size: 12.5px; line-height: 1.2; color: #8b929b; } .camino-poder em svg { flex: none; width: 12px; height: 12px; }
 .camino-poder .sabe { background: linear-gradient(color-mix(in srgb, var(--oscuro) 50%, #0a0e14), #0a0e14 72%); box-shadow: inset 0 3px var(--tono), inset 0 0 0 1px color-mix(in srgb, var(--tono) 35%, transparent); } .camino-poder .sabe h4 { color: var(--claro); } .camino-poder :is(.sabe, .puede) p { color: #d3ccba; } .camino-poder .sabe em { color: var(--tono); font-weight: 600; }
@@ -621,3 +621,5 @@ body.con-ojos #mando { display: contents; } :root:not(.tactil) body.con-ojos #po
 /* Qué hacer: la misión y el consejo son una sola cosa. Con un consejo a la vista, la misión se queda en su título. */
 #guia:has(#consejo:not(:empty)) #mision small { display: none; }
 @media (max-height: 760px) { #poderes .camino-poder .emblema { zoom: .8; } #poderes .camino-poder p { min-height: 0; } }
+/* Resetear un poder: en el mismo lugar donde estaba "Elegir", pero sin gritar. */
+#poderes .camino-poder .resetear { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; font-size: 13px; color: #e9e4d6; background: linear-gradient(#3b4755, #171d25 60%); box-shadow: inset 0 1px 0 #ffffff47, 0 2px 4px #000c, 0 0 0 1px #000; } #poderes .camino-poder .resetear:hover { color: #fff; background: linear-gradient(#4a5869, #222a34 60%); }

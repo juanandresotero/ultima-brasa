@@ -84,7 +84,7 @@ function cambiarFragmentos(estado) {
 
 const SOBRANTE_POR_BRASA = 1000;
 const BRASAS_POR_FRAGMENTO = 20;
-const SUENA = { arbol: 'mejorar', elegir: 'mejorar', mejorar: 'mejorar', demoler: 'vender', reparar: 'reparar', repararTodo: 'reparar', equipar: 'equipar', fijar: 'equipar', desarmar: 'vender' }; // qué se oye con cada orden
+const SUENA = { cambiarPoder: 'mejorar', arbol: 'mejorar', elegir: 'mejorar', mejorar: 'mejorar', demoler: 'vender', reparar: 'reparar', repararTodo: 'reparar', equipar: 'equipar', fijar: 'equipar', desarmar: 'vender' }; // qué se oye con cada orden
 const AUTOGUARDADO = 20; // segundos
 const CADA_CUANTO_INTERFAZ = 0.1; // segundos
 const CADA_CUANTO_MINAN = 3; // segundos entre los "+N" que flotan sobre las minas

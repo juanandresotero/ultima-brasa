@@ -745,14 +745,14 @@ export const EVOLUCIONES = [
 ];
 
 // El árbol de poderes del héroe: 25, en cinco ramas de cinco. Cada brasa (una hoguera encendida o, después, una lágrima de sol) le deja
-// elegir uno, y es para siempre: a lo sumo va a tener cinco. Para aprender uno hay que saber el de arriba de su rama, así que se elige un
-// camino: llegar al fondo de una rama, o quedarse con el principio de varias.
+// elegir uno de los cinco de su fila: a lo sumo va a tener cinco. Cada uno se puede resetear por separado, pagando cristal.
 // ki: lo que gasta. espera: segundos entre un uso y otro. ve: con qué efecto se dibuja y suena (el de uno de los cinco de siempre).
 // Lo que hace, según lo que traiga: radio + danio (golpea alrededor; con `lejos`, alrededor del enemigo más cercano a esa distancia),
 // largo + ancho + danio (una línea; con `abanico`, tres), aturde (segundos quietos), quema (por segundo, 4 segundos), empuja (casillas),
 // cura y respira (parte de la vida y del ki que devuelve), salto (casillas), repara (parte de la vida de lo construido alrededor),
 // provoca (los de lejos vienen por él), sinGasto (la oscuridad no le gasta ki) y don (lo que le suma por `dura` segundos).
 export const RAMAS_PODER = { brasa: ['Brasa', 'Fuego alrededor: contra muchos juntos.'], lanza: ['Lanza', 'Luz en línea: de lejos y a través de todos.'], guardia: ['Guardián', 'Aguantar y plantarse adelante.'], sombra: ['Sombra', 'Moverse y pelear lejos de la luz.'], vida: ['Vida', 'Curarse y sostener la base.'] };
+export const RESETEAR_PODER = 40; // cristal por cada nivel: el primero cuesta 40 y el quinto 200
 export const TECLAS_PODER = ['q', 'e', 'f', 'c', 'v']; // la del primero que aprende, la del segundo...
 export const PODERES_CLASICOS = ['destello', 'lanza', 'desafio', 'paso', 'amanecer']; // los que traían, en ese orden, las partidas de antes del árbol
 const rama = (cual, ...poderes) => Object.fromEntries(poderes.map(([id, datos], i) => [id, { rama: cual, fila: i + 1, ...datos }]));

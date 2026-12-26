@@ -151,6 +151,15 @@ const TIROS = {
 };
 
 /** Un disparo de una torre. Lo que no tiene forma propia sale como flecha. */
+/** Las bombas chicas del racimo: esperan a que caiga la bala, saltan de ahí y revientan donde caen. */
+export function bombita3D(o, e, p) {
+  const { desde: d, torre } = e;
+  luego(o, hypot(d.x - torre.x, d.y - torre.y) / 15, () => {
+    const largo = hypot(e.x - d.x, e.y - d.y);
+    volar(o, pieza(o, 'bomba', 0x3a3c46, 0.6), [d.x, o.terreno.piso(d.x, d.y) + 0.4, d.y], [e.x, o.terreno.piso(e.x, e.y) + 0.2, e.y], { rapidez: max(1, largo) / (0.25 + e.demora), sube: 0.8 + e.demora * 2, alLlegar: (q) => reventar(o, p, q, e.radio) });
+  });
+}
+
 export function tiro3D(o, e, p) {
   const a = [e.x, o.piezas.get(`c${e.id}`)?.alto ?? 1, e.y];
   const [bx, by] = [e.ax ?? e.x, e.ay ?? e.y];

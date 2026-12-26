@@ -22,7 +22,7 @@ import { C } from './plano.js';
 import { caeMeteorito, PODER_3D } from './poderes3d.js';
 import { Portal3D } from './portal3d.js';
 import { Terreno3D } from './terreno3d.js';
-import { tiro3D } from './tiros3d.js';
+import { bombita3D, tiro3D } from './tiros3d.js';
 import { Tiniebla3D } from './tiniebla3d.js';
 import { forma } from './torres.js';
 import { pintarMotas, Polvo3D, TONO_AIRE, vivir3D } from './vida3d.js';
@@ -717,7 +717,7 @@ const PASOS_POR_CASILLA = { raiz: 1, eterna: 1, soldado: 7, comun: 7, rapido: 4.
 const DARDOS = { avispon: { tinte: 0xd8ff5a, tam: 0.45 }, guiverno: { tinte: 0xff8a3a, tam: 1.1 } }; // lo que tiran los del cielo
 const EFECTOS = {
   disparo(o, e, p) { tiro3D(o, e, p); },
-  explosion(o, e, p) { p.fuego.explode(40, e.x, 0.5, e.y); o.onda(e.x, e.y, e.radio, 0xff9d3c); o.sacude = Math.max(o.sacude, 0.8); },
+  explosion(o, e, p) { if (e.desde) return bombita3D(o, e, p); p.fuego.explode(40, e.x, 0.5, e.y); o.onda(e.x, e.y, e.radio, 0xff9d3c); o.sacude = Math.max(o.sacude, 0.8); },
   lluviaCae(o, e, p) { for (const q of e.puntos) { (e.apagon ? p.sombra : p.fuego).explode(16, q.x, 0.4, q.y); o.onda(q.x, q.y, e.radio, e.apagon ? 0xb48cff : 0xff9d3c, 0.5); } o.sacude = Math.max(o.sacude, 0.7); },
   puerta(o, e, p) { p.sombra.explode(90, e.x, 1.2, e.y); o.sacude = 1; },
   eternaDespierta(o, e) { o.onda(e.x, e.y, 16, 0xff4a34, 1.6); o.sacude = 1.6; },

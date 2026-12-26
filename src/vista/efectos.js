@@ -1,7 +1,7 @@
 const DURACION = {
   flechas: 0.26, canon: 0.3, hielo: 0.42, rayo: 0.24, fuego: 0.4, esporas: 0.6,
   bala: 0.16, tajo: 0.25, viento: 0.45, campana: 0.9, rebote: 0.6, cohetes: 0.55, prisma: 0.22, haz: 0.1, arpon: 0.35, filo: 0.25, cuervo: 0.35, drena: 0.35, marca: 0.4, pocion: 0.25, brea: 0.35, siembra: 0.4,
-  explosion: 0.5, quemadura: 5, muerte: 0.7, golpe: 0.18, nivel: 1.2, destruida: 0.6,
+  bombita: 0.2, explosion: 0.5, quemadura: 5, muerte: 0.7, golpe: 0.18, nivel: 1.2, destruida: 0.6,
   despertar: 1.4, hallazgo: 1.6, hoguera: 2.5, agotada: 1, meteorito: 1.1, regreso: 1.6, recogido: 0.9,
   tajoGuerrero: 0.16, guerreroCae: 0.55, recluta: 0.6, obraLista: 0.5, pareja: 0.45, nucleoFuerte: 3.6,
   espada: 0.16, poder: 0.6, heroeCae: 1.3, heroeLibre: 1.8, heroeVuelve: 1.2,
@@ -62,7 +62,13 @@ export class Efectos {
         // La bala tarda en llegar: la explosión espera a que caiga.
         if (e.que === 'canon') this.estallar({ x: e.ax, y: e.ay, radio: e.radio }, DURACION.canon * 0.6);
       } else if (e.tipo === 'muerte') this.agregar('muerte', { ...e, ...this.ultimoGesto(e) });
-      else if (e.tipo === 'explosion') this.estallar(e);
+      else if (e.tipo === 'explosion' && e.desde) { // una bomba del racimo: espera a que caiga la bala, salta y revienta cuando toca el piso
+        const cae = DURACION.canon * 0.6;
+        const vuelo = DURACION.bombita + e.demora;
+        this.agregar('bombita', { x: e.desde.x, y: e.desde.y, ax: e.x, ay: e.y }, cae);
+        if (this.lista.at(-1)?.clase === 'bombita') this.lista.at(-1).dura = vuelo;
+        this.estallar(e, cae + vuelo);
+      } else if (e.tipo === 'explosion') this.estallar(e);
       else if (DURACION[e.tipo]) this.agregar(e.tipo, e);
     }
   }

@@ -349,7 +349,7 @@ export class Interfaz {
       } else if (e.tipo === 'bolsa') this.noticia('Recuperaste tu equipo', 'El héroe volvió a ponerse lo que había perdido.');
       else if (e.tipo === 'nivelHeroe' && e.evolucion) this.noticia(`Tu héroe evolucionó: ${e.evolucion}`, 'Es más fuerte, y se le nota.');
       else if (e.tipo === 'poderNuevo') {
-        this.noticia('El héroe puede aprender un poder', 'Abrí sus poderes ({poderes}) y elegí uno de los cinco. Es para siempre: los otros cuatro se pierden.');
+        this.noticia('El héroe puede aprender un poder', 'Abrí sus poderes ({poderes}) y elegí uno de los cinco. Si después no te convence, lo reseteás con cristal.');
         if (estado.heroe.brasas <= HEROE.hilerasMas) this.noticia('La mochila creció', `La hoguera le abrió una hilera más: ahora entran ${HEROE.mochila + HEROE.hilera * estado.heroe.brasas} piezas.`);
         this.hablar('El héroe', 'Este fuego me despertó algo. Puedo aprender un poder nuevo: elegilo vos, con la {poderes}.');
       }
@@ -722,7 +722,7 @@ export class Interfaz {
     this.html('heroe-poderes', TECLAS_PODER.map((_, i) => {
       const poder = mios[i];
       // Un lugar vacío: si puede aprender uno, late y lleva a elegirlo.
-      if (!poder) return i < mios.length + quedan ? `<button class="falta elegir" data-arbol-poderes data-tip="Poder para elegir|Tocá para ver los cinco y elegir uno. Es para siempre."><b>+</b></button>` : `<button class="falta" data-arbol-poderes data-tip="Lugar libre|Cada hoguera que encendés le deja aprender un poder."><b>{poder${i + 1}}</b></button>`;
+      if (!poder) return i < mios.length + quedan ? `<button class="falta elegir" data-arbol-poderes data-tip="Poder para elegir|Tocá para ver los cinco y elegir uno."><b>+</b></button>` : `<button class="falta" data-arbol-poderes data-tip="Lugar libre|Cada hoguera que encendés le deja aprender un poder."><b>{poder${i + 1}}</b></button>`;
       const p = PODERES[poder];
       const tecla = TACTIL ? p.nombre.split(' ')[0] : `{poder${i + 1}}`;
       const espera = Math.ceil((h.listo[poder] ?? 0) - estado.tiempo);

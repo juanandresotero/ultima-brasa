@@ -1,4 +1,4 @@
-import { ARMAS, AUTOMATICO as A, CIELO, CONSTRUCCIONES, CUEVA, ENEMIGOS, EVOLUCIONES, HEROE as H, PODERES, PODERES_CLASICOS, RASGOS, TECLAS_PODER } from '../datos.js';
+import { ARMAS, AUTOMATICO as A, CIELO, CONSTRUCCIONES, CUEVA, ENEMIGOS, EVOLUCIONES, HEROE as H, PODERES, PODERES_CLASICOS, RASGOS, RESETEAR_PODER, TECLAS_PODER } from '../datos.js';
 import { atributos } from './atributos.js';
 import { azar, entero } from './azar.js';
 import { daniarEnemigo } from './combate.js';
@@ -75,7 +75,7 @@ export function comoSeAprende(estado, id) {
   return apagadas ? 'Se elige con la próxima hoguera que enciendas' : 'Se elige con las lágrimas de sol, después del portal';
 }
 
-/** Elige un poder de los cinco de su brasa. Es para siempre. */
+/** Elige un poder de los cinco de su brasa. */
 export function elegirPoder(estado, id) {
   const h = estado.heroe;
   if (!h || !PODERES[id]) return { ok: false, motivo: 'Ese poder no existe' };
@@ -83,6 +83,24 @@ export function elegirPoder(estado, id) {
   if (motivo) return { ok: false, motivo };
   h.poderes = [...poderesDe(h), id];
   return { ok: true };
+}
+
+export const costoResetear = (id) => RESETEAR_PODER * PODERES[id].fila;
+
+/** Resetea un solo poder: lo cambia por otro de los cinco de su mismo nivel. Los demás no se tocan y el nuevo queda en la misma tecla. */
+export function cambiarPoder(estado, viejo, nuevo) {
+  const h = estado.heroe;
+  const mios = h ? poderesDe(h) : [];
+  if (!mios.includes(viejo)) return { ok: false, motivo: 'Ese poder no lo tiene' };
+  if (!PODERES[nuevo] || PODERES[nuevo].fila !== PODERES[viejo].fila) return { ok: false, motivo: 'Se cambia por otro del mismo nivel' };
+  if (mios.includes(nuevo)) return { ok: false, motivo: 'Ya lo sabe' };
+  const costo = costoResetear(viejo);
+  if (estado.recursos.cristal < costo) return { ok: false, motivo: `Te falta cristal: cambiarlo cuesta ${costo}` };
+  estado.recursos.cristal -= costo;
+  h.poderes = mios.map((id) => (id === viejo ? nuevo : id));
+  h.dones = (h.dones ?? []).filter((d) => d.id !== viejo);
+  h.listo[nuevo] = Math.max(h.listo[nuevo] ?? 0, estado.tiempo + PODERES[nuevo].espera); // arranca recargando: cambiar no sirve para tirar dos seguidos
+  return { ok: true, texto: `${PODERES[nuevo].nombre} en lugar de ${PODERES[viejo].nombre}` };
 }
 
 /** Antes los poderes venían con el nivel: en partidas de entonces conserva los que ya tenía. */

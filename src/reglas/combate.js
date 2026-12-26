@@ -295,11 +295,14 @@ const DISPAROS = {
     const helados = c.tipo === 'canon' ? estado.enemigos.filter((x) => x.vida > 0 && x.congeladoHasta > estado.tiempo && cerca(x, centro, a.radio)).slice(0, COMBINACIONES.estallido.maximo) : [];
     estallar(estado, c, a, centro, a.danio, eventos);
     for (const x of helados) romperHielo(estado, c, a, x, eventos);
+    // Las bombas chicas salen despedidas para todos lados: en cada tiro cambia hacia dónde, hasta dónde, cuándo revientan y qué tan grandes se ven.
+    const giro = a.racimo ? azar(estado) * Math.PI * 2 : 0;
     for (let i = 0; i < (a.racimo ?? 0); i++) {
-      const angulo = ((i + 0.5) / a.racimo) * Math.PI * 2;
-      const p = { x: centro.x + Math.cos(angulo) * a.radio, y: centro.y + Math.sin(angulo) * a.radio };
+      const angulo = giro + ((i + (azar(estado) - 0.5) * 0.9) / a.racimo) * Math.PI * 2;
+      const lejos = a.radio * (0.55 + azar(estado) * 0.9);
+      const p = { x: centro.x + Math.cos(angulo) * lejos, y: centro.y + Math.sin(angulo) * lejos };
       estallar(estado, c, a, p, a.danio / 2, eventos);
-      eventos.push({ tipo: 'explosion', x: p.x, y: p.y, radio: a.radio * 0.7 });
+      eventos.push({ tipo: 'explosion', x: p.x, y: p.y, radio: a.radio * (0.45 + azar(estado) * 0.35), desde: centro, torre: punto(c), demora: azar(estado) * 0.28 });
     }
   },
   hielo: enUnoOGrupo, pocion: enUnoOGrupo, filo: enUnoOGrupo, marca: enUnoOGrupo,
