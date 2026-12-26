@@ -58,7 +58,7 @@ export class Premios {
     const { iconos } = this.partida;
     return [
       ...torres.map((t) => ({ clase: 'torre', dibujo: `<i class="dibujo ${iconos.construccion(t, { nivel: 3, mut: estado.mutaciones[t] })}"></i>`, que: 'Torre desbloqueada', nombre: CONSTRUCCIONES[t].nombre, texto: CONSTRUCCIONES[t].texto })),
-      poder && { clase: 'poder', dibujo: '<i class="tecla">+</i>', que: 'Poder del héroe', nombre: 'Elegí un poder', texto: `Abrí al héroe${TACTIL ? '' : ' (I)'} y elegí uno de su árbol. Es para siempre.` },
+      poder && { clase: 'poder', dibujo: '<i class="tecla">+</i>', que: 'Poder del héroe', nombre: 'Elegí un poder', texto: `Abrí sus poderes${TACTIL ? '' : ' (P)'} y elegí uno de su árbol. Es para siempre.` },
       { clase: 'pieza', dibujo: laminaPieza(pieza), que: 'Equipo', nombre: pieza.texto.split(/ \(|, /)[0], texto: pieza.texto.split(', ').at(-1).replace(/^./, (l) => l.toUpperCase()) },
       { clase: 'brasas', dibujo: '<i class="punto brasas"></i>', que: 'Para la tienda', nombre: `+${Math.round(BRASAS.hoguera * DIFICULTADES[estado.dificultad].brasas)} brasas`, texto: 'Quedan para siempre.' },
     ].filter(Boolean);

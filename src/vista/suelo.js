@@ -11,6 +11,8 @@ const LOSAS = 4;
 const ROCA = { pradera: 0xeef4e6, bosque: 0xe6d6c2, montania: 0xffffff, pantano: 0xc8dcd2, abismo: 0xb8a2cc, desierto: 0xf0c08a };
 /** Dónde vale la pena dibujar monte: no en las puntas del mundo redondo ni lejos del camino del episodio 2. */
 const tieneMonte = ({ recorrido, lado }, x, y) => (recorrido ? recorrido[y * lado + x] >= 0 : Math.hypot(x - lado / 2, y - lado / 2) < lado / 2);
+const PIEDRAS_DE_PAISAJE = new Set(['roca', 'piedrita', 'hueso']);
+
 /** La roca toma el tono de su región, más clara o más oscura por zonas. */
 const tonoRoca = (estado, x, y) => { const c = ROCA[estado.modo === 'expansion' ? biomaEn(estado, x, y) : 'montania']; const f = 0.74 + ruido(x / 6, y / 6, 55) * 0.34; return [16, 8, 0].reduce((s, b) => s | (Math.min(255, Math.round(((c >> b) & 255) * f)) << b), 0); };
 // En las zonas tupidas crece lo verde; en las peladas quedan piedras y huesos.
@@ -105,7 +107,10 @@ export class Suelo {
           if (fijo(x, y, 2) > 0.04 + tupido * tupido * 0.42) continue;
           const { verde, seco } = ADORNOS[expansion ? biomaEn(estado, x, y) : 'pradera'];
           const lista = tupido > 0.55 ? verde : seco;
-          this.poner(x, y, lista[Math.floor(fijo(x, y, 3) * lista.length)], 0.7 + fijo(x, y, 4) * 0.4, 1.5);
+          const adorno = lista[Math.floor(fijo(x, y, 3) * lista.length)];
+          // Las piedras del paisaje van más chicas y apagadas: que no se las confunda con un recurso.
+          const piedra = PIEDRAS_DE_PAISAJE.has(adorno);
+          this.poner(x, y, adorno, (0.7 + fijo(x, y, 4) * 0.4) * (piedra ? 0.72 : 1), 1.5)?.setAlpha(piedra ? 0.6 : 1);
         }
       }
     }
@@ -128,7 +133,7 @@ export class Suelo {
         if (p.roto || p.d - ultima < 0.72 + fijo(p.n, 2, 60) * 0.5 || ocupadas.has(Math.round(p.y) * estado.lado + Math.round(p.x))) continue;
         ultima = p.d;
         const [dx, dy] = [(fijo(p.n, 3, 61) - 0.5) * 0.5, (fijo(p.n, 4, 62) - 0.5) * 0.5];
-        this.poner(Math.round(p.x), Math.round(p.y), `losa${Math.floor(fijo(p.n, 5, 63) * LOSAS)}`, 0.75 + fijo(p.n, 6, 64) * 0.4, 1.3, { px: (p.x + 0.5 + dx) * T, py: (p.y + 0.5 + dy) * T });
+        this.poner(Math.round(p.x), Math.round(p.y), `losa${Math.floor(fijo(p.n, 5, 63) * LOSAS)}`, 0.75 + fijo(p.n, 6, 64) * 0.4, 1.3, { px: (p.x + 0.5 + dx) * T, py: (p.y + 0.5 + dy) * T })?.setAlpha(0.6); // gastadas: son paisaje, no piedra para minar
       }
     }
   }

@@ -114,7 +114,6 @@
     <section>
       <h3>Poderes</h3>
       <div id="per-arbol"></div>
-      <div id="per-poder"></div>
       <p id="per-mascota"></p>
     </section>
   </aside>
@@ -142,6 +141,13 @@
   <canvas id="minimapa" data-tip="Mapa|Tocá para mover la cámara." hidden></canvas>
 
   <div id="recordar" class="placa" role="status" hidden></div>
+  <div id="poderes" class="placa" role="dialog" aria-label="Poderes del héroe" hidden>
+    <button class="cerrar" aria-label="Cerrar">×</button>
+    <header><h2>Poderes</h2><p id="pod-estado"></p></header>
+    <aside><h3>Los que tiene</h3><div id="pod-mios"></div></aside>
+    <nav id="pod-ramas"></nav>
+    <div id="pod-cuerpo"></div>
+  </div>
   <div id="aviva" hidden></div>
   <div id="ventana-avivar" class="placa" role="dialog" aria-label="Avivar el Núcleo" hidden></div>
   <footer id="menu">

@@ -8,6 +8,7 @@ import { tramoAbierto } from '../reglas/camino.js';
 import { amoDe, faltanChispas, leFalta } from '../reglas/cueva.js';
 import { cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
 import { Avivar } from './avivar.js';
+import { Poderes } from './poderes.js';
 import { gastada, gastadas, leQueda } from '../reglas/desgaste.js';
 import { cruzoPortal } from '../reglas/final.js';
 import { TACTIL } from './tactil.js';
@@ -65,6 +66,7 @@ export class Interfaz {
     this.premios = new Premios(partida);
     this.recordatorio = new Recordatorio(partida, (donde) => this.alternarArbol(true, donde));
     this.avivar = new Avivar(partida, (id, contenido) => this.html(id, contenido));
+    this.poderes = new Poderes(partida, (id, contenido) => this.html(id, contenido));
     this.nuevas = {}; // torre recién desbloqueada -> hasta cuándo brilla su botón
     $('tiempo').onclick = (e) => {
       const b = e.target.closest('[data-velocidad]');
@@ -96,7 +98,7 @@ export class Interfaz {
     $('heroe-poderes').onclick = (e) => {
       const poder = e.target.closest('[data-poder]');
       if (poder) partida.ordenar({ tipo: 'poder', id: poder.dataset.poder });
-      if (e.target.closest('[data-arbol-poderes]')) this.personaje.alternar(true);
+      if (e.target.closest('[data-arbol-poderes]')) this.poderes.alternar(true);
       else if (e.target.closest('[data-volar]')) partida.ordenar({ tipo: 'volar' });
     };
     $('mision').onclick = () => {
@@ -374,9 +376,9 @@ export class Interfaz {
       } else if (e.tipo === 'bolsa') this.noticia('Recuperaste tu equipo', 'El héroe volvió a ponerse lo que había perdido.');
       else if (e.tipo === 'nivelHeroe' && e.evolucion) this.noticia(`Tu héroe evolucionó: ${e.evolucion}`, 'Es más fuerte, y se le nota.');
       else if (e.tipo === 'poderNuevo') {
-        this.noticia('La brasa te deja elegir un poder', 'Abrí al héroe (I) y elegí uno de su árbol. Es para siempre: para llegar a los del fondo hay que seguir una rama.');
+        this.noticia('La brasa te deja elegir un poder', 'Abrí sus poderes (P) y elegí uno de su árbol. Es para siempre: para llegar a los del fondo hay que seguir una rama.');
         if (estado.heroe.brasas <= HEROE.hilerasMas) this.noticia('La mochila creció', `La brasa le abrió una hilera más: ahora entran ${HEROE.mochila + HEROE.hilera * estado.heroe.brasas} piezas.`);
-        this.hablar('El héroe', 'Esta brasa me despertó algo. Puedo aprender un poder nuevo: elegilo vos, en mi árbol, con la I.');
+        this.hablar('El héroe', 'Esta brasa me despertó algo. Puedo aprender un poder nuevo: elegilo vos, en mi árbol, con la P.');
       }
       else if (e.tipo === 'alas' && e.vuelven) {
         this.noticia('Volvieron las alas de ceniza', 'Están marcadas en dorado en el mapa. Con ellas el héroe pasa por encima de muros y montes (Z). Ahora no se apagan.');
@@ -490,6 +492,7 @@ export class Interfaz {
     this.partida.viaje.actualizar(estado);
     this.personaje.actualizar(estado);
     this.avivar.actualizar(estado);
+    this.poderes.actualizar(estado);
     this.mision(estado);
     this.html('consejo', this.cartelAbierto ? '' : this.consejo(estado));
     for (const b of $('tiempo').children) b.classList.toggle('activo', Number(b.dataset.velocidad) === velocidad);

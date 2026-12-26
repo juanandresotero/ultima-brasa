@@ -1,5 +1,6 @@
-import { ARMAS, EVOLUCIONES, HEROE, MASCOTA, PODERES, RAMAS_PODER, TECLAS_PODER } from '../datos.js';
-import { armaDe, atributosHeroe, comoSeAprende, cristalDe, esMagica, esRara, evolucion, evolucionTrabada, lugaresMochila, magiaDe, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, valorGrado, vivo } from '../reglas/heroe.js';
+import { ARMAS, EVOLUCIONES, HEROE, MASCOTA, PODERES, TECLAS_PODER } from '../datos.js';
+import { nombreTecla, teclaDe } from './controles.js';
+import { armaDe, atributosHeroe, cristalDe, esMagica, esRara, evolucion, evolucionTrabada, lugaresMochila, magiaDe, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, valorGrado, vivo } from '../reglas/heroe.js';
 import { laminaHeroe, laminaPieza } from './laminas.js';
 
 const $ = (id) => document.getElementById(id);
@@ -35,13 +36,8 @@ export class Personaje {
     $('personaje').onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      const { ver, equipar, desarmar, orden, filtro, fijar, poderVer, elegirPoder } = b.dataset;
-      if (poderVer) { this.poder = poderVer; this.confirma = null; return; }
-      if (elegirPoder) { // es para siempre: se pide dos veces
-        if (this.confirma === elegirPoder && partida.ordenar({ tipo: 'elegirPoder', id: elegirPoder })) this.confirma = null;
-        else this.confirma = elegirPoder;
-        return;
-      }
+      const { ver, equipar, desarmar, orden, filtro, fijar } = b.dataset;
+      if ('arbolPoderes' in b.dataset) { this.alternar(false); partida.interfaz.poderes.alternar(true); return; }
       if (b.id === 'per-romper') { if (partida.ordenar({ tipo: 'desarmarPeores' })) this.mirando = null; return; }
       if (fijar) this.fijar(fijar);
       else if (orden) this.orden = orden;
@@ -110,30 +106,19 @@ export class Personaje {
     this.html('per-mochila', Array.from({ length: lugaresMochila(h) }, (_, k) => this.casillero(h.mochila[lugares[k]], lugares[k], h)).join('') + cerrados);
     this.html('per-detalle', this.detalle(h));
     this.html('per-arbol', this.arbol(estado, h));
-    this.html('per-poder', this.detallePoder(estado, h));
   }
 
-  /** El árbol de poderes: cinco ramas, de arriba abajo. Lo que sabe muestra su tecla; lo que puede elegir, late. */
+  /** El resumen de sus poderes: los cinco lugares, con su tecla. El árbol entero está en su propia pantalla. */
   arbol(estado, h) {
     const mios = poderesDe(h);
-    const nodo = (id) => {
-      const lugar = mios.indexOf(id);
-      const clase = lugar >= 0 ? 'sabe' : comoSeAprende(estado, id) ? 'cerrado' : 'puede';
-      return `<button class="nodo-poder ${clase}${this.poder === id ? ' mirado' : ''}" data-poder-ver="${id}" aria-label="${PODERES[id].nombre}"><b>${lugar >= 0 ? TECLAS_PODER[lugar].toUpperCase() : PODERES[id].fila}</b><small>${PODERES[id].nombre}</small></button>`;
-    };
-    return Object.entries(RAMAS_PODER).map(([rama, [nombre, texto]]) => `<div class="rama-poder" data-tip="${nombre}|${texto}"><h4>${nombre}</h4>${Object.keys(PODERES).filter((id) => PODERES[id].rama === rama).map(nodo).join('')}</div>`).join('');
-  }
-
-  /** El poder que está mirando, con lo que hace y, si puede, el botón para elegirlo. Sin ninguno elegido, cómo funciona el árbol. */
-  detallePoder(estado, h) {
     const quedan = porElegir(h);
-    const p = PODERES[this.poder];
-    if (!p) return `<p class="${quedan ? 'elegi' : ''}">${quedan ? `Tenés ${quedan} ${quedan === 1 ? 'poder' : 'poderes'} para elegir. Tocá uno de los que laten.` : `Sabe ${poderesDe(h).length} de ${TECLAS_PODER.length}. Cada brasa le deja elegir uno, y es para siempre.`} Para aprender uno hay que saber el de arriba de su rama: o llegás al fondo de una, o te quedás con el principio de varias.</p>`;
-    const lugar = poderesDe(h).indexOf(this.poder);
-    const motivo = comoSeAprende(estado, this.poder);
-    const pie = lugar >= 0 ? `<p><em>Lo sabe. Se usa con la tecla ${TECLAS_PODER[lugar].toUpperCase()}.</em></p>` : motivo ? `<p><em>${motivo}.</em></p>`
-      : `<button data-elegir-poder="${this.poder}" class="${this.confirma === this.poder ? 'seguro' : ''}">${this.confirma === this.poder ? 'Es para siempre. Tocá otra vez' : 'Elegir este poder'}</button>`;
-    return `<h4>${p.nombre}</h4><p>${RAMAS_PODER[p.rama][0]}, paso ${p.fila} de 5. ${p.ki ? `Gasta ${p.ki} de ki` : 'No gasta ki'} y vuelve a los ${p.espera} s.</p><p>${p.texto}</p>${pie}`;
+    const filas = TECLAS_PODER.map((_, i) => {
+      const p = PODERES[mios[i]];
+      const letra = nombreTecla(teclaDe(`poder${i + 1}`));
+      if (p) return `<li class="sabe"><kbd>${letra}</kbd><span><b>${p.nombre}</b><small>${p.texto}</small></span></li>`;
+      return `<li class="${i < mios.length + quedan ? 'elegir' : ''}"><kbd>${letra}</kbd><span><b>${i < mios.length + quedan ? 'Para elegir' : 'Lugar libre'}</b><small>${i < mios.length + quedan ? 'Tenés una brasa sin usar.' : 'Se abre con otra brasa.'}</small></span></li>`;
+    }).join('');
+    return `<ol class="mis-poderes">${filas}</ol><button class="principal${quedan ? ' llama' : ''}" data-arbol-poderes>${quedan ? `Elegir ${quedan === 1 ? 'un poder' : `${quedan} poderes`}` : 'Ver el árbol de poderes'}</button>`;
   }
 
   quien(estado, h) {

@@ -335,21 +335,29 @@ body.venganza #juego::after { background: radial-gradient(ellipse at center, tra
 #personaje .casillero.m3, .ranura.m3 i { animation: reliquia 1.8s ease-in-out infinite; } #personaje .casillero.m3 { background: radial-gradient(color-mix(in srgb, var(--grado) 62%, #fff3bd 10%), #1a0f24 85%); }
 @keyframes reliquia { 0%, 100% { filter: drop-shadow(0 0 5px var(--grado)) drop-shadow(0 0 2px #fff3bd); } 50% { filter: drop-shadow(0 0 13px var(--grado)) drop-shadow(0 0 5px #fff3bd); } }
 .ficha .magia { color: var(--grado); } .ficha.m3 h4 { text-shadow: 0 0 14px var(--grado), 0 0 3px #fff3bd; }
-/* --- El árbol de poderes: cinco ramas de cinco. Lo que sabe va encendido, con su tecla; lo que puede elegir, late. --- */
-#per-arbol { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; margin: 6px 0 10px; }
-.rama-poder { position: relative; display: grid; gap: 5px; justify-items: center; align-content: start; } .rama-poder h4 { margin: 0 0 3px; font: 600 15px/1 var(--gotica); color: var(--brasa); }
-.rama-poder::before { content: ''; position: absolute; left: 50%; top: 40px; bottom: 44px; width: 2px; margin-left: -1px; background: #2a323c; }
-#personaje .nodo-poder { position: relative; display: grid; justify-items: center; gap: 2px; width: 100%; padding: 0; background: none; border: 0; }
-.nodo-poder b { display: grid; place-items: center; width: 40px; height: 44px; font-size: 15px; color: #6d747d; background: #1b222b; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
-.nodo-poder small { min-height: 2.1em; font-size: 10px; line-height: 1.05; text-align: center; color: #7d848d; }
-.nodo-poder.sabe b { color: #22150a; background: linear-gradient(#ffe9bd, var(--brasa)); } .nodo-poder.sabe small { color: var(--hueso); }
-.nodo-poder.puede b { color: #ffe9bd; background: #6a3712; animation: late-poder 1.3s ease-in-out infinite; } .nodo-poder.puede small { color: var(--brasa); }
-.nodo-poder.mirado b { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff); } .nodo-poder:hover b { filter: brightness(1.3); }
-@keyframes late-poder { 50% { background: #b3661c; } }
-#per-poder { padding: 10px 12px; background: linear-gradient(120deg, #2a1608, #0b0e14 70%); box-shadow: inset 0 2px var(--brasa); } #per-poder:empty { display: none; }
-#personaje #per-poder h4 { margin: 0; font: 600 24px/1 var(--gotica); color: #ffe9bd; } #personaje #per-poder p { margin: 3px 0; font-size: 13px; line-height: 1.25; } #per-poder em { font-style: normal; color: var(--brasa); }
-#personaje #per-poder button { margin-top: 6px; padding: 7px 14px; font-weight: 600; color: #22150a; background: var(--brasa); } #personaje #per-poder button.seguro { color: #fff; background: #a83222; }
-#personaje .elegi { color: var(--brasa); font-weight: 600; }
+/* --- En la pantalla del héroe, solo el resumen de sus poderes: los cinco lugares con su tecla, y el botón que abre el árbol. --- */
+.mis-poderes { display: grid; gap: 4px; margin: 6px 0 10px; padding: 0; list-style: none; } .mis-poderes li, #pod-mios > * { display: grid; grid-template-columns: 44px 1fr; gap: 11px; align-items: center; padding: 7px 10px; text-align: left; background: #0d1319; border: 0; border-radius: 0; box-shadow: inset 3px 0 #ffffff24; }
+.mis-poderes kbd, #pod-mios kbd { display: grid; place-items: center; height: 40px; font-size: 15px; font-weight: 700; color: #7d848d; background: #1b222b; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.mis-poderes b, #pod-mios b { display: block; font: 600 20px/1 var(--gotica); color: #7d848d; } .mis-poderes small, #pod-mios small { display: block; font-size: 12px; line-height: 1.2; color: #8b929b; }
+.mis-poderes .sabe, #pod-mios .sabe { box-shadow: inset 3px 0 var(--brasa); } :is(.mis-poderes, #pod-mios) .sabe kbd { color: #22150a; background: linear-gradient(#ffe9bd, var(--brasa)); } :is(.mis-poderes, #pod-mios) .sabe b { color: var(--hueso); } :is(.mis-poderes, #pod-mios) .sabe small { color: #b9b4a6; }
+:is(.mis-poderes, #pod-mios) .elegir { box-shadow: inset 3px 0 var(--brasa); animation: late-lugar 1.4s ease-in-out infinite; } :is(.mis-poderes, #pod-mios) .elegir b { color: var(--brasa); }
+#personaje .principal.llama { animation: late-lugar 1.4s ease-in-out infinite; }
+/* --- La pantalla de los poderes: a la izquierda los que tiene; a la derecha el árbol, una pestaña por rama y cada rama un camino de cinco pasos. --- */
+#poderes { position: fixed; z-index: 6; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; grid-template: auto auto 1fr / 250px 1fr; gap: 12px 22px; width: min(1180px, 96vw); max-height: 92vh; overflow: hidden auto; padding: 18px 24px 22px; }
+#poderes > header { grid-column: 1 / 3; display: flex; align-items: baseline; gap: 20px; padding-bottom: 8px; border-bottom: 1px solid #ff9d3c4d; } #poderes h2 { margin: 0; font: 700 46px/1 var(--gotica); color: var(--brasa); } #pod-estado { margin: 0; color: #c9c3b2; } #pod-estado b { color: var(--brasa); }
+#poderes aside { grid-row: 2 / 4; } #poderes aside h3 { margin: 0 0 8px; font: 600 24px/1 var(--gotica); color: #ffe9bd; } #pod-mios { display: grid; gap: 5px; } #pod-mios button { width: 100%; cursor: pointer; } #pod-mios button:hover { background: #2a1d12; }
+#pod-ramas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; } #pod-ramas button { padding: 9px 6px; text-align: center; color: #ded7c5; background: #0d1319; border: 0; border-radius: 0; }
+#pod-ramas b { display: block; font: 600 25px/1 var(--gotica); } #pod-ramas small { font-size: 12px; color: #8b929b; } #pod-ramas .activo { color: #22150a; background: var(--brasa); } #pod-ramas .activo small { color: #4a2710; }
+#pod-ramas .puede:not(.activo) { box-shadow: inset 0 -3px var(--brasa); } #pod-ramas .puede:not(.activo) small { color: var(--brasa); }
+#poderes .explica { margin: 0 0 10px; }
+.camino-poder { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 0; padding: 0; list-style: none; } .camino-poder::before { content: ''; position: absolute; left: 8%; right: 8%; top: 31px; height: 3px; background: #2a323c; }
+.camino-poder li { position: relative; display: grid; gap: 5px; justify-items: center; align-content: start; padding: 8px 10px 12px; text-align: center; background: #0b0f16; box-shadow: inset 0 0 0 1px #ffffff14; }
+.camino-poder i { display: grid; place-items: center; width: 46px; height: 50px; font-style: normal; font-size: 17px; font-weight: 700; color: #6d747d; background: #1b222b; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.camino-poder h4 { margin: 0; min-height: 2em; font: 600 22px/1 var(--gotica); color: #8b929b; } .camino-poder p { margin: 0; min-height: 5.2em; font-size: 13px; line-height: 1.3; color: #8b929b; } .camino-poder small { font-size: 12px; color: #6d747d; } .camino-poder em { font-style: normal; font-size: 12.5px; color: #8b929b; }
+.camino-poder .sabe { background: #1c130b; box-shadow: inset 0 0 0 1px var(--brasa); } .camino-poder .sabe i { color: #22150a; background: linear-gradient(#ffe9bd, var(--brasa)); } .camino-poder :is(.sabe, .puede) h4 { color: #ffe9bd; } .camino-poder :is(.sabe, .puede) p { color: #d3ccba; } .camino-poder .sabe em { color: var(--brasa); }
+.camino-poder .puede { box-shadow: inset 0 0 0 2px var(--brasa); } .camino-poder .puede i { color: #ffe9bd; background: #6a3712; animation: late-poder 1.3s ease-in-out infinite; } @keyframes late-poder { 50% { background: #b3661c; } }
+#poderes .camino-poder button { padding: 7px 16px; font-weight: 600; color: #22150a; background: var(--brasa); border: 0; border-radius: 0; } #poderes .camino-poder button.seguro { color: #fff; background: #a83222; }
+@media (max-width: 900px) { #poderes { grid-template: auto auto auto 1fr / 1fr; } #poderes > header, #poderes aside { grid-column: 1; grid-row: auto; } #pod-mios { grid-template-columns: repeat(5, 1fr); } #pod-mios small { display: none; } .camino-poder { grid-template-columns: 1fr; } .camino-poder::before { display: none; } .camino-poder p, .camino-poder h4 { min-height: 0; } }
 .casillero.cerrado { opacity: .45; background: repeating-linear-gradient(45deg, #0a0d13 0 6px, #11151c 6px 12px); } .casillero.cerrado .candado { position: static; width: 34%; height: 34%; color: #6d747d; }
 .casillero u { position: absolute; right: 3px; top: 3px; width: 0; border: 6px solid transparent; border-top: 0; border-bottom: 8px solid #a6e58f; }
 #per-detalle { margin-top: 10px; } .ayuda { padding: 16px 18px; background: #ffffff08; }

@@ -565,12 +565,14 @@ class Partida extends Phaser.Scene {
         this.interfaz.alternarArbol(false);
         this.interfaz.personaje.alternar(false);
         this.interfaz.avivar.alternar(false);
+        this.interfaz.poderes.alternar(false);
       } else if (tecla === 'tab' && this.enPrimera) this.tomarMouse();
       else if (accion === 'pausa' && !this.enPrimera) this.cambiarVelocidad(this.velocidad ? 0 : this.ultimaVelocidad ?? 1);
       else if (accion === 'adelantar' && this.estado.modo !== 'expansion') this.ordenar({ tipo: 'adelantar' });
       else if (accion === 'reparar' && !this.enCueva) this.ordenar({ tipo: 'repararTodo' });
       else if (accion === 'ocultar') this.interfaz.ocultar();
       else if (accion === 'equipo') this.interfaz.personaje.alternar();
+      else if (accion === 'poderes') this.interfaz.poderes.alternar();
       else if (accion === 'automatico' && vivo(this.estado)) this.ordenar({ tipo: 'automatico' });
       else if (this.enCueva && ['vender', 'mejoras', 'sugerida', 'reparar', 'viajar'].includes(accion)) this.interfaz.avisar('En la cueva el héroe está solo');
       else if (accion === 'vender') this.alternarVenta();

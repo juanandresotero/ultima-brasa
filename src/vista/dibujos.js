@@ -219,8 +219,22 @@ const VIDA = {
 };
 
 /** Las vetas ricas laten en dorado; los cristales sueltos destellan. */
-export function animarYacimiento(g, { x, y, tipo, queda }, reloj) {
+const COLOR_RECURSO = { madera: 0xe0a468, piedra: 0xe6edf0, hierro: 0xf09a68, cristal: 0x8ff0ee };
+
+/**
+ * Un recurso que todavía no tiene mina. `aMano`: está en tu luz, o sea que ya se le puede poner una; ahí lleva un aro en el piso
+ * y un rombo que flota, del color de lo que da: es la señal de "esto es materia prima", para no confundirlo con una piedra del paisaje.
+ */
+export function animarYacimiento(g, { x, y, tipo, queda }, reloj, aMano = false) {
   const [cx, cy] = [medio(x), medio(y)];
+  if (aMano) {
+    const tinte = COLOR_RECURSO[tipo];
+    const late = 0.5 + Math.sin(reloj * 2.2 + x * 1.7 + y) * 0.5;
+    g.fillStyle(tinte, 0.06 + late * 0.05).fillEllipse(cx, cy + 9, 54, 26).lineStyle(2, tinte, 0.45 + late * 0.35).strokeEllipse(cx, cy + 9, 54, 26);
+    const alto = cy - 34 - late * 4;
+    const rombo = (r) => [{ x: cx, y: alto - r * 1.2 }, { x: cx + r, y: alto }, { x: cx, y: alto + r * 1.2 }, { x: cx - r, y: alto }];
+    g.fillStyle(0x0b0d0e, 0.85).fillPoints(rombo(8), true).fillStyle(tinte, 1).fillPoints(rombo(5.5), true);
+  }
   if (queda) {
     g.lineStyle(2, COLOR.oro, 0.45 + Math.sin(reloj * 2 + x) * 0.3).strokeEllipse(cx, cy + 5, 56, 34);
     for (let i = 0; i < 3; i++) destello(g, cx + Math.sin(i * 2.6 + x) * 20, cy - 4 + Math.cos(i * 4.1 + y) * 15, 5, Math.max(0, Math.sin(reloj * 2.2 + i * 2)) * 0.95, COLOR.claro);

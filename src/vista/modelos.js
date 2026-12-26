@@ -132,6 +132,17 @@ const RECETAS = {
   farolGuerra: { cuerpo: (c, d) => farol(c, { ...d, rgb: '255,95,70', vidrio: ['#ffc9a8', '#ff6b4a', '#8f1f10'], techo: M.teja, extra: (x, y) => { for (const l of [-1, 1]) { cara(x, [[l * 7, y - 5], [l * 18, y - 20], [l * 14, y - 3], [l * 8, y + 1]], lineal(x, l * 7, 0, l * 18, 0, M.metal[2], M.metal[0]), '#0b0d0e', 1.100); viga(x, [l * 10, 13], [l * 3, -4], 2.600, M.negro); } } }) },
 };
 
+/**
+ * La losa clara sobre la que va todo lo que construiste (menos los muros, que son muchos), con una brasa encendida en la esquina.
+ * Es la señal de "esto es mío": una mina no se confunde con el recurso ni con una piedra del paisaje.
+ */
+function losa(c) {
+  ovalo(c, 0, 14, 28, 12.500, lineal(c, -28, 0, 28, 0, '#efe8d5', '#b9b09a'), '#3b3120', 1.400);
+  ovalo(c, 0, 13, 24.500, 10.500, 'rgba(255,255,255,0)', 'rgba(255,255,255,0.35)', 1);
+  brillo(c, 21, 17, 7, '255,150,50', 0.85);
+  cara(c, [[21, 12.500], [24.500, 17], [21, 21.500], [17.500, 17]], '#ffb648', '#7a3a10', 1);
+}
+
 // ---------- Lo que se encuentra ----------
 const pino = (c, x, y, h, sal) => {
   apoyo(c, x + 1, y, h * 0.330, h * 0.140, 0.6); viga(c, [x, y], [x, y - h * 0.3], 4, M.leña);
@@ -235,7 +246,8 @@ export class Modelos {
     const giro = receta.giro?.(d);
     const capa = c.y; // lo de más abajo tapa a lo de atrás
     const culatazo = Math.max(0, 1 - tiro / 0.2);
-    this.poner(this.textura(clave, (x) => receta.cuerpo(x, d)), medio(c.x), medio(c.y), capa, null, 1, 1, culatazo ? { sx: 1 + culatazo * 0.05, sy: 1 - culatazo * 0.06 } : null);
+    const conLosa = Boolean(CONSTRUCCIONES[c.tipo].costo) && CONSTRUCCIONES[c.tipo].familia !== 'muro';
+    this.poner(this.textura(clave, (x) => { if (conLosa) losa(x); receta.cuerpo(x, d); }), medio(c.x), medio(c.y), capa, null, 1, 1, culatazo ? { sx: 1 + culatazo * 0.05, sy: 1 - culatazo * 0.06 } : null);
     if (giro) this.poner(this.textura(`${clave}-g`, (x) => giro.pintar(x), true), medio(c.x) + (giro.x ?? 0) - Math.cos(angulo) * culatazo * 5, medio(c.y) - giro.alto - Math.sin(angulo) * culatazo * 5, capa + 0.1, angulo);
   }
 

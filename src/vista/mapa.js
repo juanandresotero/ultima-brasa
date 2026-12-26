@@ -2,7 +2,7 @@ import { CONSTRUCCIONES, ENEMIGOS, HEROE, MAPA, PODERES, DESGASTE } from '../dat
 import { atributos } from '../reglas/atributos.js';
 import { gastada, leQueda } from '../reglas/desgaste.js';
 import { construccionEn } from '../reglas/estado.js';
-import { radioLuz } from '../reglas/luz.js';
+import { iluminada, radioLuz } from '../reglas/luz.js';
 import { barra, COLOR, figura, hacia, medio, poligono, T } from './base.js';
 import { CRIATURAS, CUADROS, GUERRERO } from './criaturas.js';
 import { dibujarCaidos } from './botin.js';
@@ -42,7 +42,7 @@ export function dibujar(capas, estado, v) {
   for (const y of estado.yacimientos) {
     if (!ver(y.x, y.y) || construccionEn(estado, y.x, y.y)) continue;
     modelos.hallado(y.tipo, y.x, y.y, y.tipo === 'madera' && !v.lejos ? Math.sin(reloj * 1.3 + y.x * 0.7 + y.y * 0.4) * 0.022 : 0);
-    animarYacimiento(obras, y, reloj);
+    animarYacimiento(obras, y, reloj, !v.lejos && iluminada(estado, y.x, y.y));
   }
   for (const h of estado.hallazgos ?? []) if (h.visto && ver(h.x, h.y) && !construccionEn(estado, h.x, h.y)) modelos.hallado(h.que === 'altar' ? 'altar' : 'ruina', h.x, h.y);
   for (const h of estado.hogueras ?? []) if (!h.encendida && ver(h.x, h.y)) modelos.hallado('apagada', h.x, h.y);
