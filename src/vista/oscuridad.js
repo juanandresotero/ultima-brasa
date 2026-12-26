@@ -3,14 +3,20 @@ import { iluminada, radioLuz } from '../reglas/luz.js';
 import { biomaEn, lejania } from '../reglas/mundo.js';
 import { CASILLA as T, COLOR, fijo, medio } from './base.js';
 import { brilloDeHuella } from './cueva.js';
+import { tronar } from './sonido.js';
 import { crearTiniebla } from './tiniebla.js';
 
 const PX = 3; // puntos por casilla: el humo tapa que sean pocos
 const REPINTA = 0.05; // segundos entre una pintada y otra: rehacer el manto en cada cuadro trababa
 const OJOS = { pradera: 0xf2d16b, bosque: 0xffb03a, montania: 0xff6a4a, pantano: 0xa8f06a, abismo: 0xff5a8a, desierto: 0xffd05a };
 const SE_VEN = 0.45; // de cada nido dormido asoma solo una parte de los ojos
+// Los rayos que cruzan la tiniebla: cada cuántos segundos cae uno en lo que se ve (`adentro`: con los ojos del héroe metido en lo oscuro),
+// cuánto dura y de qué colores (el del rayo y el de su centro).
+export const RAYO = { cada: [2, 5.5], adentro: [1.3, 3.8], dura: 0.36, colores: [[0xa874ff, 0xeadcff], [0xff4a52, 0xffd2c8]] };
+/** Qué tan encendido está un rayo según su edad: un golpe, un parpadeo y se va apagando. */
+export const brilloRayo = (edad) => (!(edad < RAYO.dura) ? 0 : edad < 0.08 ? 1 : edad < 0.13 ? 0.12 : 1 - (edad - 0.13) / (RAYO.dura - 0.13));
 
-/** El manto negro de Expansión y lo que se adivina adentro: ojos y destellos. */
+/** El manto negro de Expansión y lo que se adivina adentro: ojos, destellos y rayos. */
 export class Oscuridad {
   constructor(escena) {
     this.escena = escena;
@@ -23,6 +29,8 @@ export class Oscuridad {
     this.radios.clear();
     this.ojos = [];
     this.destellos = [];
+    this.rayos = [];
+    this.proximoRayo = 2;
     this.version = -1;
     if (estado.modo !== 'expansion' || estado.amanecio) return; // volvió el sol: no hay nada que tapar
     const { textures, add } = this.escena;
@@ -44,8 +52,10 @@ export class Oscuridad {
     }
   }
 
-  avanzar(estado, segundos) {
+  /** `oido`: desde dónde se escucha, o nada si el juego está callado. */
+  avanzar(estado, segundos, oido) {
     if (!this.imagen) return;
+    this.tronar(estado, segundos, oido);
     const apagandose = estado.huella && this.version !== estado.versionLuz;
     if (this.version !== estado.versionLuz) this.revisar(estado);
     let cambio = this.luzDelHeroe(estado) || apagandose || this.debe;
@@ -61,6 +71,21 @@ export class Oscuridad {
     this.espera = REPINTA;
     this.debe = false;
     this.pintar(estado);
+  }
+
+  /** Cada tanto cae un rayo en algún lugar oscuro de lo que se está viendo. Es solo para la vista: no toca el azar de las reglas. */
+  tronar(estado, segundos, oido) {
+    this.rayos = this.rayos.filter((r) => (r.edad += segundos) < RAYO.dura);
+    if (estado.huella || (this.proximoRayo -= segundos) > 0) return; // en la cueva no hay cielo
+    this.proximoRayo = RAYO.cada[0] + Math.random() * (RAYO.cada[1] - RAYO.cada[0]);
+    const v = this.escena.cameras.main.worldView;
+    for (let intento = 0; intento < 6; intento++) {
+      const rayo = crearRayo(estado, (v.x + Math.random() * v.width) / T, (v.y + Math.random() * v.height) / T);
+      if (!rayo) continue;
+      this.rayos.push(rayo);
+      if (oido) tronar({ x: rayo.ramas[0][0][0], y: rayo.ramas[0][0][1] }, oido);
+      return;
+    }
   }
 
   // El agujero de luz del héroe lo sigue de cerca, no de casilla en casilla. Devuelve si hay que repintar.
@@ -144,6 +169,7 @@ export class Oscuridad {
       const abierto = Math.min(1, Math.max(0, Math.sin(reloj * o.ritmo + o.fase) * 3 + (o.nido ? 2.6 : 0.6))) * (Math.sin(reloj * 1.7 + o.fase * 9) > 0.985 ? 0.1 : 1);
       if (abierto > 0.05) dibujarOjos(g, medio(o.x) + (o.dx ?? 0), medio(o.y) + (o.dy ?? 0), o.tam, o.color, abierto);
     }
+    for (const r of this.rayos) dibujarRayo(g, r);
     for (const h of this.destellos) {
       if (!ver(h.x, h.y)) continue;
       const brillo = 0.45 + Math.sin(reloj * 2.4 + h.x) * 0.35;
@@ -152,6 +178,46 @@ export class Oscuridad {
       g.fillTriangle(x - r, y, x, y - 2, x, y + 2).fillTriangle(x + r, y, x, y - 2, x, y + 2);
       g.fillTriangle(x, y - r * 1.4, x - 2, y, x + 2, y).fillTriangle(x, y + r * 1.4, x - 2, y, x + 2, y);
     }
+  }
+}
+
+const aOscuras = (estado, x, y) => x >= 0 && y >= 0 && x < estado.lado && y < estado.lado && !iluminada(estado, Math.round(x), Math.round(y));
+
+/** Un rayo que nace en (x, y), en casillas, y se quiebra hacia cualquier lado sin salir de lo oscuro. Si ahí hay luz, nada. */
+function crearRayo(estado, x, y) {
+  if (!aOscuras(estado, x, y)) return null;
+  const tramo = (px, py, rumbo, pasos) => {
+    const puntos = [[px, py]];
+    for (let i = 0; i < pasos; i++) {
+      rumbo += (Math.random() - 0.5) * 1.5;
+      const largo = 0.45 + Math.random() * 0.6;
+      [px, py] = [px + Math.cos(rumbo) * largo, py + Math.sin(rumbo) * largo];
+      if (!aOscuras(estado, px, py)) break;
+      puntos.push([px, py]);
+    }
+    return puntos;
+  };
+  const rumbo = Math.random() * Math.PI * 2;
+  const tronco = tramo(x, y, rumbo, 6 + Math.floor(Math.random() * 6));
+  if (tronco.length < 3) return null;
+  const nudo = tronco[1 + Math.floor(Math.random() * (tronco.length - 2))];
+  const ramas = [tronco, tramo(nudo[0], nudo[1], rumbo + (Math.random() < 0.5 ? 1 : -1) * (0.6 + Math.random() * 0.6), 3 + Math.floor(Math.random() * 3))];
+  return { ramas, edad: 0, colores: RAYO.colores[Math.random() < 0.5 ? 0 : 1] };
+}
+
+/** El rayo: un resplandor ancho, el trazo de color y un hilo casi blanco en el medio. La rama sale más fina. */
+function dibujarRayo(g, { ramas, edad, colores: [color, centro] }) {
+  const brillo = brilloRayo(edad);
+  if (!brillo) return;
+  const [mx, my] = ramas[0][Math.floor(ramas[0].length / 2)];
+  // El relámpago: por un instante el humo de alrededor toma el color del rayo.
+  for (const radio of [6.2, 5.2, 4.3, 3.5, 2.8, 2.1, 1.5]) g.fillStyle(color, 0.022 * brillo).fillCircle(mx * T + T / 2, my * T + T / 2, T * radio);
+  for (const [ancho, tono, alfa] of [[11, color, 0.13], [5, color, 0.45], [1.8, centro, 1]]) {
+    ramas.forEach((puntos, i) => {
+      g.lineStyle(ancho * (i ? 0.6 : 1), tono, alfa * brillo).beginPath();
+      puntos.forEach(([x, y], k) => (k ? g.lineTo(x * T + T / 2, y * T + T / 2) : g.moveTo(x * T + T / 2, y * T + T / 2)));
+      g.strokePath();
+    });
   }
 }
 

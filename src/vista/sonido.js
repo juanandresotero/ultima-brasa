@@ -476,6 +476,31 @@ function ubicar(d, dx, oido, minimo = 0) {
   lado = Math.max(-0.8, Math.min(0.8, dx / oido.alcance));
 }
 
+/**
+ * Un rayo en la tiniebla. De cerca chasquea y después retumba; de lejos llega solo el trueno, más tarde y apagado.
+ * Todo es ruido filtrado, sin notas. `lugar` y `oido`, en casillas.
+ */
+export function tronar(lugar, oido) {
+  if (!preparar()) return;
+  const d = Math.hypot(lugar.x - oido.x, lugar.y - oido.y);
+  const cerca = Math.max(0, 1 - d / (oido.alcance * 1.6));
+  nivel = cercania(oido) * (0.22 + 0.78 * cerca);
+  lado = Math.max(-0.8, Math.min(0.8, (lugar.x - oido.x) / oido.alcance));
+  const demora = Math.min(1.5, d * 0.05); // el sonido tarda en llegar
+  if (cerca > 0.55) uno('relampago', () => relampago(demora), 0.3);
+  else uno('trueno', () => trueno(demora, 0.5 + cerca * 0.6), 0.9);
+  [nivel, lado] = [1, 0];
+}
+function relampago(espera) {
+  soplido(0.07, 9500, 2400, 0.6, { espera, paso: 'bandpass', q: 0.6 }); // el chasquido
+  soplido(0.32, 5200, 500, 0.45, { espera: espera + 0.03 }); // el aire que se rasga
+  trueno(espera + 0.12, 1);
+}
+function trueno(espera, fuerza) {
+  // Tres olas de ruido grave que se pisan: retumba, rueda y se va.
+  [[0, 2.1, 330, 0.75], [0.35, 2.4, 210, 0.6], [1, 2.8, 140, 0.45]].forEach(([mas, dura, tono, parte]) => soplido(dura * alAzar(0.85, 1.15), tono * alAzar(0.85, 1.2), 38, parte * fuerza, { espera: espera + mas * alAzar(0.8, 1.3) }));
+}
+
 const EN_TODOS_LADOS = 1e6;
 const PAUSA = { golpe: 0.16, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, comboHielo: 0.12, comboArde: 0.15, espada: 0.08, tajoGuerrero: 0.3, golpeGuerrero: 0.35, guerreroCae: 0.4, recluta: 0.5, pareja: 0.6, destruida: 0.12, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
 const LEJOS_SE_OYE = new Set(['puerta', 'raices', 'eternaEspera', 'eternaDespierta', 'despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'tandaPiedra', 'mareaAviso', 'mareaSale', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);

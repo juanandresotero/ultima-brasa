@@ -766,7 +766,7 @@ class Partida extends Phaser.Scene {
 
     this.oscuridad += ((this.estado.fase === 'noche' ? 1 : 0) - this.oscuridad) * Math.min(1, segundos * 1.5);
     this.capas.sombra.setAlpha(this.oscuridad * 0.55);
-    this.capas.oscuridad.avanzar(this.estado, segundos);
+    this.capas.oscuridad.avanzar(this.estado, segundos, this.oido());
     this.suelo.mostrar({ x0, y0, x1, y1 });
     this.suelo.animar(tiempo / 1000, ver, lejos);
     this.capas.ambiente.avanzar(this.estado, segundos, ver);

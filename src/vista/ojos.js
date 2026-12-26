@@ -168,7 +168,8 @@ export class Ojos extends Phaser.Scene {
     else w.setAmbientColor(estado.episodio === 2 ? 0x4c3558 : 0x343f5e).setDirectionalLight(-0.5, -1, -0.35, estado.episodio === 2 ? 0xc58fb4 : 0x93a6da, 0.6).setBackgroundColor(0x0a0e18).setFog(estado.episodio === 2 ? 0x170b1a : 0x0b101c, 8, LEJOS);
   }
 
-  /** El aire toma el color de la zona. Dentro de la tiniebla se cierra: se ve menos lejos y más negro. De día o en la cueva no cambia. */
+  /** El aire toma el color de la zona. Dentro de la tiniebla se cierra: se ve menos lejos y más negro. De día o en la cueva no cambia.
+   * Cuando cae un rayo, por un instante todo toma su color: se alcanza a ver lo que hay en lo oscuro. */
   cerrarAire(h, segundos) {
     if (this.estado.amanecio || !this.zona) return;
     const partes = (c) => [c >> 16, (c >> 8) & 255, c & 255];
@@ -178,11 +179,15 @@ export class Ojos extends Phaser.Scene {
     const sombra = Math.max(0, Math.min(1, (antes?.sombra ?? 0) + (h.enSombra ? 1 : -1) * segundos * 1.6));
     // De una zona a la otra pasa de a poco, en un par de segundos.
     const tono = antes ? antes.tono.map((v, i) => (Math.abs(quiero[i] - v) < 0.4 ? quiero[i] : v + (quiero[i] - v) * Math.min(1, segundos * 1.2))) : quiero;
-    this.aire = { sombra, tono };
-    if (antes && antes.sombra === sombra && tono.every((v, i) => v === antes.tono[i])) return;
+    const rayo = this.tiniebla.relampago;
+    const luz = rayo?.fuerza ?? 0;
+    this.aire = { sombra, tono, luz };
+    if (antes && antes.sombra === sombra && antes.luz === luz && tono.every((v, i) => v === antes.tono[i])) return;
     const juntar = (c) => c.reduce((t, v) => (t << 8) | Math.round(v), 0);
-    this.mundo.setFog(juntar(tono.slice(0, 3).map((v, i) => v + ([5, 3, 10][i] - v) * sombra)), 8 - sombra * 3, LEJOS - sombra * 5);
-    this.mundo.setAmbientColor(juntar(tono.slice(3)));
+    const hacia = (c, cuanto) => (v, i) => v + (c[i] - v) * cuanto;
+    const tinte = rayo ? partes(rayo.color) : [0, 0, 0];
+    this.mundo.setFog(juntar(tono.slice(0, 3).map(hacia([5, 3, 10], sombra)).map(hacia(tinte, luz * 0.22))), 8 - sombra * 3, LEJOS - sombra * 5);
+    this.mundo.setAmbientColor(juntar(tono.slice(3).map(hacia(tinte, luz * 0.7))));
   }
 
   /** Algo que pasa cerca por su cuenta: piedras que caen, pájaros, una ráfaga. */
@@ -382,7 +387,7 @@ export class Ojos extends Phaser.Scene {
     this.moverElla(estado, h, pos, reloj);
     this.marcar(eterna(estado)?.carga, estado.tiempo);
     this.moverPortales(estado, reloj);
-    this.tiniebla.avanzar(x, z, reloj, this.detalle ** 1.5);
+    this.tiniebla.avanzar(x, z, reloj, this.detalle ** 1.5, mira.giro);
     this.cerrarAire(h, segundos);
     this.fantasma.setVisible(Boolean(obra));
     if (obra) this.fantasma.setPosition(obra.x, 0.51 + this.terreno.piso(obra.x, obra.y), obra.y).setTint(obra.valida ? 0x7ccb6b : 0xff6b57);
