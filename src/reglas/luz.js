@@ -4,7 +4,9 @@ import { bono } from './arbol.js';
 /** En Oleadas todo cuenta como iluminado: la luz solo es regla en Expansión. */
 export const iluminada = (estado, x, y) => estado.modo !== 'expansion' || estado.luz[y * estado.lado + x] === 1;
 
-export const fuentesDeLuz = (estado) => estado.construcciones.filter((c) => CONSTRUCCIONES[c.tipo].luz);
+/** Si esa construcción alumbra ahora: en obra todavía no, salvo que esté reemplazando a otra luz. */
+export const daLuz = (c) => Boolean(CONSTRUCCIONES[c.tipo].luz) && (!c.obra || c.obra.alumbra);
+export const fuentesDeLuz = (estado) => estado.construcciones.filter(daLuz);
 export const radioLuz = (estado, tipo) => CONSTRUCCIONES[tipo].luz + bono(estado, 'luz');
 
 /** En la cueva no hay más luz que la del héroe: por donde pasa queda encendido, y se apaga de a poco. */

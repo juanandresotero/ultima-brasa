@@ -1,4 +1,5 @@
 import { CONSTRUCCIONES } from '../datos.js';
+import { daLuz } from '../reglas/luz.js';
 import { COLOR, T, medio } from './base.js';
 
 const BRASAS = 46;
@@ -32,7 +33,7 @@ export class Ambiente {
     if (this.version !== estado.versionMapa || !this.luces) {
       this.version = estado.versionMapa;
       this.direcciones.clear();
-      this.luces = estado.construcciones.filter((c) => CONSTRUCCIONES[c.tipo].luz);
+      this.luces = estado.construcciones.filter(daLuz);
     }
     this.nubes.tilePositionX += segundos * 5;
     this.nubes.tilePositionY += segundos * 2;

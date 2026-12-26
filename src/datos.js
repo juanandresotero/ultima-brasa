@@ -120,6 +120,8 @@ export const EQUIPO_BASE = Object.keys(CONSTRUCCIONES).filter((t) => CONSTRUCCIO
 // Proporción de lo que rinde una mina según el recurso.
 export const RENDIMIENTO = { cristal: 0.25, hierro: 0.5 };
 
+// Construir tarda según lo que cuesta (reglas/obra.js): lo que vale cada recurso, cuánto se levanta por segundo, entre qué tiempos, y con qué parte de la vida arranca.
+export const OBRA = { vale: { madera: 1, piedra: 1, hierro: 2, cristal: 3 }, porSegundo: 15, minimo: 1, maximo: 10, vida: 0.15 };
 export const REPARAR = { fraccionCosto: 0.5, esperaTrasGolpe: 3 };
 // Todo lo que ataca aguanta más golpes: sube la dificultad sin sumar criaturas, que enlentecen la computadora.
 export const RESISTENCIA = 1.15;

@@ -9,7 +9,8 @@ import { avivar, invocar } from './nucleo.js';
 import { reunir } from './soldados.js';
 import { cambiarCamara, viajar } from './final.js';
 import { agarrar, desarmar, desarmarPeores, equipar, fijar, elegirPoder, pedirPoder, saltar } from './heroe.js';
-import { iluminada } from './luz.js';
+import { daLuz, iluminada } from './luz.js';
+import { empezarObra } from './obra.js';
 import { volar } from './vuelo.js';
 
 const bien = { ok: true };
@@ -126,6 +127,7 @@ export function mejorasDe({ tipo, progreso }) {
 export const aceptaMejora = (c, atributo) => mejorasDe(c).includes(atributo);
 
 function reparar(estado, c) {
+  if (c.obra) return mal('No necesita reparación'); // todavía se está levantando
   if (c.vida >= atributos(c).vidaMax) return mal('No necesita reparación');
   if (estado.tiempo - c.ultimoGolpe < REPARAR.esperaTrasGolpe) return mal('La están atacando');
   const costo = costoReparar(estado, c);
@@ -143,7 +145,9 @@ const ORDENES = {
     const pagado = { ...costoConstruir(estado, que) }; // lo que vale, sin descontar lo que se reemplaza: es lo que vuelve si se vende sin estrenar
     const viejo = reemplaza(estado, que, x, y);
     if (viejo) quitarConstruccion(estado, viejo);
-    agregarConstruccion(estado, que, x, y).pagado = pagado;
+    const nueva = agregarConstruccion(estado, que, x, y);
+    nueva.pagado = pagado;
+    empezarObra(estado, nueva, Boolean(viejo && daLuz(viejo)));
     return bien;
   },
 

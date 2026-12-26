@@ -1,6 +1,7 @@
 import { CONSTRUCCIONES, ENEMIGOS, GUERREROS, HEROE, MAPA, PODERES } from '../datos.js';
 import { atributos } from '../reglas/atributos.js';
 import { construccionEn } from '../reglas/estado.js';
+import { avanceObra } from '../reglas/obra.js';
 import { iluminada, radioLuz } from '../reglas/luz.js';
 import { cargas, seAviva } from '../reglas/nucleo.js';
 import { barra, COLOR, figura, hacia, medio, poligono, T } from './base.js';
@@ -54,7 +55,8 @@ export function dibujar(capas, estado, v) {
   if (seAviva(estado) && cargas(estado) > 0 && ver(estado.nucleo.x, estado.nucleo.y)) dibujarDesborde(frente, destellos, estado.nucleo, reloj);
   for (const c of visibles) {
     modelos.construccion(estado, c, v.efectos.apuntado.get(c.id) ?? -Math.PI / 2, v.efectos.tiros.get(c.id));
-    animarConstruccion(obras, c, v);
+    if (c.obra) dibujarObra(frente, c, avanceObra(estado, c), reloj);
+    else animarConstruccion(obras, c, v);
   }
   modelos.terminar();
   if (!v.lejos) { dibujarVida(obras, frente, v.vida, ver); dibujarAire(obras, estado, v.vista, reloj); }
@@ -114,7 +116,7 @@ function resplandor(estado, c) {
 function dibujarLuces(grupo, estado, visibles, { oscuridad, reloj }) {
   const expansion = estado.modo === 'expansion';
   const fuerza = expansion ? 0.15 : 0.3 * oscuridad;
-  const encendidas = fuerza > 0.01 ? visibles.map((c) => [c, resplandor(estado, c)]).filter(([, r]) => r) : [];
+  const encendidas = fuerza > 0.01 ? visibles.map((c) => [c, !c.obra || c.obra.alumbra ? resplandor(estado, c) : null]).filter(([, r]) => r) : [];
   while (grupo.getLength() < encendidas.length) grupo.create(0, 0, 'luz').setBlendMode(Phaser.BlendModes.ADD).setDepth(6);
   for (const [i, imagen] of grupo.getChildren().entries()) {
     imagen.setVisible(i < encendidas.length);
@@ -638,6 +640,7 @@ const EFECTOS = {
   },
   guerreroCae: anillo(COLOR.brasa, 0.9),
   recluta: anillo(COLOR.brasa, 1.1),
+  obraLista(g, d, t, luz) { esquirlas(g, medio(d.x), medio(d.y), t, 0xffe2a1, 7, 24, d.x); anillo(COLOR.claro, 0.9)(g, d, t, luz); },
   mareaAviso: anillo(COLOR.mal, 9),
   mareaSale: anillo(COLOR.mal, 14),
   oleadaVencida: anillo(COLOR.brasa, 14),
@@ -806,6 +809,24 @@ function dibujarZona(g, z, estado, reloj) {
     if (z.que === 'sol') g.lineStyle(3, color, 0.5 * (1 - sube)).lineBetween(rx, ry - 150 + sube * 150, rx, ry - 110 + sube * 110 + 40);
     else g.fillStyle(0xd9ffd0, 1 - sube).fillCircle(rx, ry - sube * 46, 2.6);
   }
+}
+
+/** Una obra: el andamio de madera, el martillo que pega y un aro que se va cerrando con lo que falta. */
+function dibujarObra(g, c, k, reloj) {
+  const [x, y] = [medio(c.x), medio(c.y)];
+  const [alto, alfa] = [34, 1 - k * 0.55]; // el andamio se va aclarando a medida que aparece lo de adentro
+  g.lineStyle(3, 0x3a2616, alfa).lineBetween(x - 17, y + 15, x - 17, y + 15 - alto).lineBetween(x + 17, y + 15, x + 17, y + 15 - alto);
+  g.lineStyle(2, 0x8a5a34, alfa).lineBetween(x - 17, y + 15, x - 17, y + 15 - alto).lineBetween(x + 17, y + 15, x + 17, y + 15 - alto);
+  g.lineStyle(2.5, 0xa87445, alfa).lineBetween(x - 20, y + 3, x + 20, y + 3).lineBetween(x - 20, y - 11, x + 20, y - 11);
+  g.lineStyle(1.5, 0x6b4528, alfa).lineBetween(x - 17, y + 15, x + 17, y + 3).lineBetween(x + 17, y + 3, x - 17, y - 11);
+  const golpe = Math.abs(Math.sin(reloj * 7 + c.id)); // el martillo sube y baja; abajo de todo saltan chispas
+  const [mx, my] = [x + 9, y - 13 - golpe * 9];
+  g.lineStyle(2.5, 0xc9a36a, 1).lineBetween(mx, my, mx + 11, my - 5).fillStyle(0xc9d0d4, 1).fillRect(mx - 5, my - 4, 9, 7);
+  if (golpe < 0.3) for (const [dx, dy] of [[-8, -4], [-2, -9], [6, -7]]) g.fillStyle(0xffd27a, 1 - golpe * 3).fillCircle(mx + dx, my + 6 + dy * (1 - golpe), 1.6);
+  g.lineStyle(5, 0x0a0806, 0.75).strokeCircle(x, y, 23);
+  g.lineStyle(3, 0xffc64a, 1).beginPath();
+  g.arc(x, y, 23, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.01, k));
+  g.strokePath();
 }
 
 // Se dibuja por encima de la oscuridad: un meteorito lejano se ve brillar y tienta a ir a buscarlo.

@@ -2,7 +2,7 @@
 // Al acercar la cámara suena más fuerte y al alejarla se pierde. Todo fabricado en el momento, sin archivos.
 import { CONSTRUCCIONES } from '../datos.js';
 import { dentro } from '../reglas/estado.js';
-import { iluminada } from '../reglas/luz.js';
+import { daLuz, iluminada } from '../reglas/luz.js';
 import { biomaEn } from '../reglas/mundo.js';
 import { cercania, sonarEn, sonidoActivo, taller } from './sonido.js';
 
@@ -98,7 +98,7 @@ export function escuchar(estado, oido) {
     if (estado.terreno[y * estado.lado + x] === AGUA) suena.agua = (suena.agua ?? 0) + pesa * 2.2;
   }
   for (const que in suena) suena[que] = Math.min(1, suena[que] / total) * cerca;
-  const llama = masCerca(estado.construcciones.filter((c) => CONSTRUCCIONES[c.tipo].luz), oido, 8);
+  const llama = masCerca(estado.construcciones.filter(daLuz), oido, 8);
   if (llama) suena.fuego = (1 - llama.d / 8) ** 1.5 * cerca;
   return suena;
 }

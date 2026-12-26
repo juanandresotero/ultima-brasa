@@ -2,6 +2,7 @@
 // Cada receta devuelve el cuerpo y, si apunta, la pieza que gira. Lo que se mueve (fuego, chispas) va en dibujos.js.
 import { CONSTRUCCIONES } from '../datos.js';
 import { construccionEn } from '../reglas/estado.js';
+import { avanceObra } from '../reglas/obra.js';
 import { fijo, medio } from './base.js';
 import { apoyo, aro, brillo, caja, cara, esfera, fuego, gema, hiladas, lineal, linea, M, ovalo, penasco, radial, remache, tambor, viga } from './pincel.js';
 import { C, cap, cil, piso, pol } from './plano.js';
@@ -174,6 +175,9 @@ const HALLADO = {
   },
 };
 
+/** Una obra: se levanta desde el piso, apagada, y toma su color al terminar. */
+const creciendo = (k) => ({ sx: 0.88 + k * 0.12, sy: 0.25 + k * 0.75, alfa: 0.55 + k * 0.45, tinte: k > 0.85 ? 0xd8d8d8 : 0x9a9088 });
+
 /** Datos que cambian el dibujo de una construcción; juntos son también su clave. */
 function rasgos(estado, c) {
   const { familia } = CONSTRUCCIONES[c.tipo];
@@ -247,8 +251,8 @@ export class Modelos {
     const capa = c.y; // lo de más abajo tapa a lo de atrás
     const culatazo = Math.max(0, 1 - tiro / 0.2);
     const conLosa = Boolean(CONSTRUCCIONES[c.tipo].costo) && CONSTRUCCIONES[c.tipo].familia !== 'muro';
-    this.poner(this.textura(clave, (x) => { if (conLosa) losa(x); receta.cuerpo(x, d); }), medio(c.x), medio(c.y), capa, null, 1, 1, culatazo ? { sx: 1 + culatazo * 0.05, sy: 1 - culatazo * 0.06 } : null);
-    if (giro) this.poner(this.textura(`${clave}-g`, (x) => giro.pintar(x), true), medio(c.x) + (giro.x ?? 0) - Math.cos(angulo) * culatazo * 5, medio(c.y) - giro.alto - Math.sin(angulo) * culatazo * 5, capa + 0.1, angulo);
+    this.poner(this.textura(clave, (x) => { if (conLosa) losa(x); receta.cuerpo(x, d); }), medio(c.x), medio(c.y), capa, null, 1, 1, c.obra ? creciendo(avanceObra(estado, c)) : culatazo ? { sx: 1 + culatazo * 0.05, sy: 1 - culatazo * 0.06 } : null);
+    if (giro && avanceObra(estado, c) > 0.65) this.poner(this.textura(`${clave}-g`, (x) => giro.pintar(x), true), medio(c.x) + (giro.x ?? 0) - Math.cos(angulo) * culatazo * 5, medio(c.y) - giro.alto - Math.sin(angulo) * culatazo * 5, capa + 0.1, angulo);
   }
 
   /** Yacimientos, ruinas y demás. \`que\`: una clave de HALLADO. */

@@ -9,7 +9,7 @@ export function auras(estado) {
 
 function calcular(estado) {
   const { construcciones } = estado;
-  const fuentes = construcciones.filter((c) => CONSTRUCCIONES[c.tipo].aura).map((c) => {
+  const fuentes = construcciones.filter((c) => CONSTRUCCIONES[c.tipo].aura && !c.obra).map((c) => {
     const { aura } = CONSTRUCCIONES[c.tipo];
     return { x: c.x, y: c.y, ...aura, radio: aura.radio + bono(estado, 'aura') + (c.progreso.mejoras.aura ?? 0) * MEJORAS.aura };
   });

@@ -142,6 +142,8 @@ const acorde = (notas, dura, fuerza, cada) => notas.forEach((f, i) => nota(f, f 
 const SONIDOS = {
   // Construir y manejar
   farol() { soplido(0.7, 300, 3000, 0.3); golpe(80, 0.35); acorde([220, 330], 0.8, 0.2, 0.12); },
+  // Terminó una obra: un último martillazo y la madera que se acomoda.
+  obraLista() { golpe(120, 0.35); soplido(0.06, 1600, 400, 0.4); soplido(0.14, 700, 160, 0.25, { espera: 0.09 }); },
   obra() { golpe(95, 0.5); soplido(0.09, 1200, 200, 0.5); soplido(0.07, 900, 200, 0.35, { espera: 0.11 }); },
   tocar() { golpe(140, 0.16); soplido(0.03, 2500, 700, 0.12); },
   elegir() { nota(180, 150, 0.09, { fuerza: 0.14 }); soplido(0.04, 1800, 600, 0.1); },
@@ -502,7 +504,7 @@ function trueno(espera, fuerza) {
 }
 
 const EN_TODOS_LADOS = 1e6;
-const PAUSA = { golpe: 0.16, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, comboHielo: 0.12, comboArde: 0.15, espada: 0.08, tajoGuerrero: 0.3, golpeGuerrero: 0.35, guerreroCae: 0.4, recluta: 0.5, pareja: 0.6, destruida: 0.12, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
+const PAUSA = { obraLista: 0.25, golpe: 0.16, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, comboHielo: 0.12, comboArde: 0.15, espada: 0.08, tajoGuerrero: 0.3, golpeGuerrero: 0.35, guerreroCae: 0.4, recluta: 0.5, pareja: 0.6, destruida: 0.12, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
 const LEJOS_SE_OYE = new Set(['nucleoFuerte', 'puerta', 'raices', 'eternaEspera', 'eternaDespierta', 'despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'tandaPiedra', 'mareaAviso', 'mareaSale', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
 
 function nombrar(e, estado) {

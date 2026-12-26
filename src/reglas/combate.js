@@ -106,7 +106,7 @@ export function pasoTorres(estado, dt, eventos) {
   const { refuerzos } = auras(estado);
   for (const c of estado.construcciones) {
     const tipo = CONSTRUCCIONES[c.tipo];
-    if (!tipo.cadencia || tipo.guardia) continue; // el cuartel no dispara: pelean sus guerreros (soldados.js)
+    if (!tipo.cadencia || tipo.guardia || c.obra) continue; // el cuartel no dispara: pelean sus guerreros (soldados.js)
     c.recarga -= dt;
     if (c.recarga > 1e-9) continue;
     const a = enPelea(estado, c, refuerzos);

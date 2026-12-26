@@ -1,5 +1,5 @@
 import { CONSTRUCCIONES, CUEVA } from '../datos.js';
-import { iluminada, radioLuz } from '../reglas/luz.js';
+import { daLuz, iluminada, radioLuz } from '../reglas/luz.js';
 import { biomaEn, lejania } from '../reglas/mundo.js';
 import { CASILLA as T, COLOR, fijo, medio } from './base.js';
 import { brilloDeHuella } from './cueva.js';
@@ -111,7 +111,7 @@ export class Oscuridad {
     this.version = estado.versionLuz;
     for (const r of this.radios.values()) r.meta = 0;
     for (const c of estado.construcciones) {
-      if (!CONSTRUCCIONES[c.tipo].luz) continue;
+      if (!daLuz(c)) continue;
       const luz = radioLuz(estado, c.tipo);
       const r = this.radios.get(c.id) ?? { x: c.x, y: c.y, radio: primera ? luz - 0.01 : 0 };
       r.meta = luz;

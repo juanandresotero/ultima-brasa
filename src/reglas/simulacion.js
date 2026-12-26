@@ -15,6 +15,7 @@ import { pasoFinal } from './final.js';
 import { dejarBotin, pasoHeroe } from './heroe.js';
 import { iluminada } from './luz.js';
 import { pasoMascota } from './mascota.js';
+import { pasoObra } from './obra.js';
 import { pasoMarea } from './marea.js';
 import { pasoMisiones } from './misiones.js';
 import { pasoSalida } from './episodio2.js';
@@ -116,6 +117,7 @@ function terminarNoche(estado, eventos) {
 function pasoConstrucciones(estado, dt, eventos) {
   const lugar = tope(estado);
   for (const c of [...estado.construcciones]) {
+    if (c.obra) { pasoObra(estado, c, dt, eventos); continue; }
     const a = atributos(c);
     if (c.recurso && estado.recursos[c.recurso] < lugar) extraer(estado, c, a, dt, eventos);
     if (a.regenera) curar(c, a.regenera * dt);
@@ -137,6 +139,7 @@ function pasoConstrucciones(estado, dt, eventos) {
 }
 
 function curar(c, cantidad) {
+  if (c.obra) return; // su vida la va subiendo la obra
   c.vida = Math.min(atributos(c).vidaMax, c.vida + cantidad);
 }
 

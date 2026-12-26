@@ -12,6 +12,7 @@ import { Poderes } from './poderes.js';
 import { cruzoPortal } from '../reglas/final.js';
 import { TACTIL } from './tactil.js';
 import { misionesDe, objetivo, venganza } from '../reglas/misiones.js';
+import { faltaObra, tiempoObra } from '../reglas/obra.js';
 import { simboloDe, simboloSVG } from './simbolos.js';
 import { aguante, alasSueltas, aliento, descansado } from '../reglas/vuelo.js';
 import { disponibles } from '../reglas/mejoras.js';
@@ -554,7 +555,7 @@ export class Interfaz {
     const nivel = estado.progresos[t]?.nivel ?? 1;
     const clases = ['obra', CONSTRUCCIONES[t].familia === 'muro' && 'ladrillo', !alcanza(estado, costo) && 'caro', this.partida.obra === t && 'activo', this.nuevas[t] > performance.now() && 'nueva'].filter(Boolean).join(' ');
     const precio = Object.entries(costo).filter(([, n]) => n > 0).map(([r, n]) => `${r}:${n}`).join();
-    return `<button class="${clases}" data-obra="${t}" aria-label="${nombre}" data-tip="${nombre}|${texto}" data-precio="${precio}"><i class="dibujo ${
+    return `<button class="${clases}" data-obra="${t}" aria-label="${nombre}" data-tip="${nombre}|${texto} Se construye en ${tiempoObra(t)} s." data-precio="${precio}"><i class="dibujo ${
       this.partida.iconos.construccion(t, { nivel, mut: estado.mutaciones?.[t] })}"></i>${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ''}${this.nivelDe(estado, t)}</button>`;
   }
 
@@ -735,9 +736,9 @@ export class Interfaz {
     medir('p-vida', c.vida, a.vidaMax);
     medir('p-escudo', c.escudo, a.escudoMax);
     medir('p-puntos', Math.floor(p.puntos), paraSubir(p));
-    $('p-reparar').disabled = c.vida >= a.vidaMax;
+    $('p-reparar').disabled = c.vida >= a.vidaMax || Boolean(c.obra);
     const costo = c.vida < a.vidaMax ? htmlCosto(estado, costoReparar(estado, c)) : '';
-    this.html('p-reparar', `Reparar ${costo}`);
+    this.html('p-reparar', c.obra ? `En obra: ${Math.ceil(faltaObra(estado, c))} s` : `Reparar ${costo}`);
   }
 
   htmlPanel(estado, c, a, p) {

@@ -24,7 +24,7 @@ const vidaDe = (c, a) => a.aguante * (a.vidaMax / CONSTRUCCIONES[c.tipo].vida);
 
 export function pasoSoldados(estado, dt, eventos) {
   const soldados = (estado.soldados ??= []); // las partidas de antes no los tenían
-  const cuarteles = estado.construcciones.filter((c) => CONSTRUCCIONES[c.tipo].guardia);
+  const cuarteles = estado.construcciones.filter((c) => CONSTRUCCIONES[c.tipo].guardia && !c.obra);
   if (!cuarteles.length && !soldados.length) return;
   const { refuerzos } = auras(estado);
   for (const c of cuarteles) {

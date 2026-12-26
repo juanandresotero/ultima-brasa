@@ -1,5 +1,6 @@
 import { CONSTRUCCIONES, RUTAS } from '../datos.js';
 import { atributos } from './atributos.js';
+import { daLuz } from './luz.js';
 
 const DX = [1, -1, 0, 0, 1, 1, -1, -1]; // los cuatro últimos son diagonales
 const DY = [0, 0, 1, -1, 1, -1, 1, -1];
@@ -43,7 +44,7 @@ function calcular({ nucleo, terreno, construcciones, modo, lado: N }, punto) {
   const siguiente = new Int32Array(total).fill(-1);
   const ocupada = new Uint8Array(total);
   const romper = new Float32Array(total); // lo que cuesta abrirse paso por cada construcción
-  const esMeta = (c) => (punto ? false : modo === 'expansion' ? CONSTRUCCIONES[c.tipo].luz : c === nucleo);
+  const esMeta = (c) => (punto ? false : modo === 'expansion' ? daLuz(c) : c === nucleo);
   let n = 0;
   const meter = (clave, id) => {
     let i = n++;

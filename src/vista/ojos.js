@@ -9,6 +9,7 @@ import { COLOR_MAGIA } from './botin.js';
 import { iluminada } from '../reglas/luz.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { objetivo } from '../reglas/misiones.js';
+import { avanceObra } from '../reglas/obra.js';
 import { biomaEn } from '../reglas/mundo.js';
 import { colorDe, pintarSimbolo, simboloDe } from './simbolos.js';
 import { fijo } from './base.js';
@@ -212,7 +213,7 @@ export class Ojos extends Phaser.Scene {
       const mut = estado.mutaciones?.[c.tipo] ?? 0;
       const { luz } = CONSTRUCCIONES[c.tipo];
       poner(`c${c.id}`, `${c.tipo}-${forma(nivel)}-${nivel >= 7}-${c.recurso ?? ''}-${mut}`, RECETAS_3D[c.tipo], c, {
-        d: { nivel, recurso: c.recurso, mut, propio: true }, torre: c.id, luz: luz && [LUZ_DE[c.tipo] ?? 0xff9a48, luz * 1.35, 1.5, 1.7],
+        d: { nivel, recurso: c.recurso, mut, propio: true }, torre: c.id, tam: c.obra ? 0.35 + Math.floor(avanceObra(estado, c) * 4) * 0.15 : 1, luz: luz && (!c.obra || c.obra.alumbra) && [LUZ_DE[c.tipo] ?? 0xff9a48, luz * 1.35, 1.5, 1.7],
       });
     }
     const suelto = (que, lugar, luz, id = que, zona) => poner(`${id}-${lugar.x}-${lugar.y}`, zona ? `${que}-${zona}` : que, HALLADO_3D[que], lugar, { luz, quemado: que === 'meteorito', d: { zona }, giro: id === 'meteorito' || id === 'cofre' ? 0 : fijo(lugar.x, lugar.y) * 6 });
@@ -729,6 +730,7 @@ const EFECTOS = {
   avisa(o, e, p) { p.claro.explode(12, e.x, o.enElAire() + 0.3, e.y); },
   esfuma(o, e, p) { p.sombra.explode(22, e.x, o.enElAire(), e.y); },
   golpeHeroe(o, e) { o.sacude = Math.max(o.sacude, e.cubierto ? 0.4 : 0.9); },
+  obraLista(o, e, p) { p.claro.explode(14, e.x, 0.6, e.y); },
   hoguera(o, e, p) { p.fuego.explode(80, e.x, 1, e.y); },
   nucleoFuerte(o, e, p) { p.fuego.explode(150, e.x, 1.4, e.y); p.claro.explode(60, e.x, 1.8, e.y); o.onda(e.x, e.y, 9, 0xff9d3c, 1.6); },
   lagrima(o, e, p) { p.claro.explode(90, e.x, 1, e.y); o.onda(e.x, e.y, 5, 0xffe27a, 1.2); },
