@@ -73,6 +73,11 @@ export class Menu {
     return !$('menu-inicio').hidden;
   }
 
+  /** Tapa todo y ya terminó de cargar: no hace falta dibujar el juego por detrás. */
+  get tapa() {
+    return this.abierto && !this.apertura.cargando;
+  }
+
   /** `id`: modo y lugar, por ejemplo "oleadas-2". */
   guardada(id) {
     return this.guardadas.find(({ estado: e }) => `${e.modo}-${e.lugar}` === id);

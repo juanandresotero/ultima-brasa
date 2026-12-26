@@ -14,8 +14,9 @@ export class Portada {
     addEventListener('pointermove', (e) => { this.mouse = { x: e.clientX, y: e.clientY }; });
   }
 
+  /** Devuelve dónde quedó la brasa, en la pantalla. */
   mostrar() {
-    if (this.activa) return;
+    if (this.activa) return this.fuego;
     this.activa = true;
     this.medir();
     this.antes = performance.now();
@@ -26,6 +27,7 @@ export class Portada {
       requestAnimationFrame(cuadro);
     };
     requestAnimationFrame(cuadro);
+    return this.fuego;
   }
 
   ocultar() {

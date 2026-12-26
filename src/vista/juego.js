@@ -756,7 +756,8 @@ class Partida extends Phaser.Scene {
     }
     const callado = this.menu.abierto || document.hidden;
     this.paisaje.avanzar(delta / 1000, callado ? null : this.estado, callado ? null : this.oido());
-    if (this.menu.abierto) return; // la portada tapa todo: no hace falta dibujar
+    this.sys.setVisible(!this.menu.tapa); // la portada tapa todo: el motor tampoco tiene que dibujar el mapa detrás
+    if (this.menu.abierto) return;
     const segundos = Math.min(delta / 1000, 0.1);
     this.guia.avanzar(this.mundo, segundos * (this.enPrimera ? 1 : this.velocidad));
     if (this.enPrimera) return this.verConSusOjos(segundos, tiempo / 1000);

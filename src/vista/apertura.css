@@ -3,10 +3,14 @@
 body.en-apertura :is(#presentacion, #portada) { display: none; }
 /* Mientras dura, el fondo de la página es el mismo negro: si al cambiar de tamaño queda un borde sin tapar, no se ve el verde de la página. */
 html:has(body.en-apertura), body.en-apertura, body.en-apertura #menu-inicio { background: #020307; }
-#apertura { --u: min(100vw / 1600, 100vh / 900); position: fixed; inset: 0; z-index: 20; overflow: hidden; background: #020307; cursor: pointer; -webkit-tap-highlight-color: transparent;
-  transform-origin: 50% calc(50% + 188 * var(--u)); transition: opacity .9s ease-in, transform 1s cubic-bezier(.6, 0, .9, .5); }
-#apertura.saliendo { opacity: 0; transform: scale(1.5); } /* se entra por la brasa */
-#apertura canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#apertura { --u: min(100vw / 1600, 100vh / 900); position: fixed; inset: 0; z-index: 20; overflow: hidden; background: #020307; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#apertura canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transform-origin: 50% calc(50% + 188 * var(--u)); transition: opacity 1s, transform .56s cubic-bezier(.5, 0, .9, .6); }
+#apertura.lista canvas { opacity: 1; }
+/* Se entra por la brasa: se acercan solo las pinturas. Agrandar también los textos obligaba a repintarlos y frenaba la imagen. */
+#apertura.saliendo canvas { transform: scale(1.5); }
+#apertura.encendida.saliendo :is(#apertura-titulo, #apertura-entrar) { animation: none; opacity: 0; transition: opacity .25s; }
+/* La luz que tapa el cambio al menú: la apertura y la portada nunca se ven juntas. La mueve apertura.js. */
+#fogonazo { position: fixed; z-index: 21; left: 0; top: 0; pointer-events: none; opacity: 0; will-change: transform, opacity; }
 #apertura-frente { z-index: 2; }
 
 /* Grano de película y bordes en sombra, por encima de todo. */
@@ -54,6 +58,5 @@ html:has(body.en-apertura), body.en-apertura, body.en-apertura #menu-inicio { ba
 
 @media (prefers-reduced-motion: reduce) {
   #apertura, #apertura * , #apertura::before { transition: opacity .3s; animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
-  #apertura.saliendo { transform: none; }
   #apertura h1 b { animation: none !important; -webkit-mask: none !important; mask: none !important; } /* el título se queda quieto */
 }

@@ -20,6 +20,21 @@ const HEXAGONOS = [[24, '#8a2f14', 0.25], [19.5, '#e0691f', -0.35], [14, '#ff9d3
 const frena = (v) => 1 - (1 - entre(v)) ** 3; // sale rápido y llega despacio
 const mezcla = (a, b, k) => a + (b - a) * k;
 
+/** Un par de ojos ya pintado, abierto: dibujarlos de a uno, con sus cuatro manchas, era lo más caro de cada cuadro. */
+function pintarOjos(color) {
+  const lienzo = document.createElement('canvas');
+  [lienzo.width, lienzo.height] = [90, 54];
+  const c = lienzo.getContext('2d');
+  c.setTransform(10, 0, 0, 10, 45, 27);
+  for (const l of [-1, 1]) {
+    c.fillStyle = `rgba(${color},0.13)`;
+    c.beginPath(); c.arc(l * 1.8, 0, 2.6, 0, TAU); c.fill();
+    c.fillStyle = `rgba(${color},0.95)`;
+    c.beginPath(); c.ellipse(l * 1.8, 0, 1, 0.8, l * 0.25, 0, TAU); c.fill();
+  }
+  return lienzo;
+}
+
 export class EscenaApertura {
   mira = 0; // hacia dónde está corrida la vista: -1 a 1
   mouse = null;
@@ -47,6 +62,8 @@ export class EscenaApertura {
     this.rayos = [11, 29].map((semilla, i) => this.suelto(SOL.r * 2.1, (c) => pintarRayos(c, semilla, !i), FLOJO));
     this.niebla ??= pintarNiebla();
     this.punto ??= pintarPunto();
+    this.ojo ??= { rojo: pintarOjos('255,84,58'), ambar: pintarOjos('255,196,92') };
+    this.frias = [this.cielo.lienzo, this.lejos.lienzo, this.bosque.lienzo, this.niebla, ...this.rayos.map((r) => r.lienzo), this.disco.lienzo];
     this.poblar();
     return u;
   }
@@ -94,8 +111,8 @@ export class EscenaApertura {
     this.pavesas = Array.from({ length: 9 }, () => ({ x: (n() - 0.5) * 2 * a, y: (n() - 0.5) * 2 * b, sube: 12 + n() * 30, ritmo: 0.2 + n() * 0.5, fase: n() * TAU, r: 9 + n() * 24, alfa: 0.07 + n() * 0.13 }));
   }
 
-  /** `t`: segundos desde que se abrió. `e`: desde que se encendió, y `s`: desde que se empezó a ir (negativos si todavía no). */
-  dibujar(t, dt, e, s) {
+  /** `t`: segundos desde que se abrió. `e`: desde que se encendió (negativo si todavía no). */
+  dibujar(t, dt, e) {
     const { c, k, W, H, esc } = this;
     const luz = frena(e / 1.6); // 0 a oscuras, 1 encendida
     const pulso = 1 + Math.sin(t * 2.3) * 0.035 + Math.sin(t * 7.1) * 0.015;
@@ -108,6 +125,9 @@ export class EscenaApertura {
     c.globalAlpha = 1;
     if (e < 0) { // a oscuras solo se ve lo que rodea a la brasa: el resto no hace falta pintarlo
       c.setTransform(1, 0, 0, 1, 0, 0);
+      // Lo que aparece al encender se va cargando de a una pintura por cuadro, tapado por lo negro: todas juntas trababan el estallido.
+      const fria = this.frias.pop();
+      if (fria) c.drawImage(fria, 0, 0);
       c.fillStyle = `rgb(${NEGRO})`;
       c.fillRect(0, 0, W * esc, H * esc);
     } else {
@@ -126,7 +146,7 @@ export class EscenaApertura {
     en(CORRE.fuerte); this.tapar(t, e);
     en(CORRE.sol); this.asomar(t, e);
     en(CORRE.bosque); this.mirar(t, dt, e);
-    en(CORRE.fuerte); this.estallar(e, s, luz);
+    en(CORRE.fuerte); this.estallar(e, luz);
     this.adelante(t, dt, e, luz);
   }
 
@@ -328,18 +348,13 @@ export class EscenaApertura {
       o.abre += (quiere - o.abre) * Math.min(1, dt * (quiere ? 1.2 : 9));
       const abre = o.abre * entre(Math.sin(t * o.ritmo + o.fase) * 2.5 + 1.6);
       if (abre < 0.04) continue;
-      const color = o.rojo ? '255,84,58' : '255,196,92';
-      for (const l of [-1, 1]) {
-        c.fillStyle = `rgba(${color},${0.13 * abre})`;
-        c.beginPath(); c.arc(o.x + l * o.t * 1.8, o.y, o.t * 2.6, 0, TAU); c.fill();
-        c.fillStyle = `rgba(${color},0.95)`;
-        c.beginPath(); c.ellipse(o.x + l * o.t * 1.8, o.y, o.t, o.t * 0.8 * abre, l * 0.25, 0, TAU); c.fill();
-      }
+      const [ancho, alto] = [o.t * 4.5, o.t * 2.7 * abre]; // el párpado: se achican de alto
+      c.drawImage(o.rojo ? this.ojo.rojo : this.ojo.ambar, o.x - ancho, o.y - alto, ancho * 2, alto * 2);
     }
   }
 
-  /** El golpe de luz al encender, la luz del mouse y el fogonazo al irse. */
-  estallar(e, s, luz) {
+  /** El golpe de luz al encender y la luz del mouse. */
+  estallar(e, luz) {
     const { c, a, b, W, H, u } = this;
     const { x, y } = BRASA;
     c.globalCompositeOperation = 'lighter';
@@ -354,16 +369,6 @@ export class EscenaApertura {
       if (e < 0.5) { c.fillStyle = `rgba(255,170,90,${0.42 * (1 - e / 0.5)})`; c.fillRect(-a - MARGEN, -b, (a + MARGEN) * 2, b * 2); }
     }
     if (this.mouse && luz > 0.5) this.brillo(c, (this.mouse.x - W / 2) / u + this.mira * CORRE.fuerte, (this.mouse.y - H / 2) / u, 190, 0.22 * luz);
-    if (s > 0) { // se entra por la brasa
-      const v = entre(s / 0.9);
-      const r = 80 + 2100 * v * v;
-      const g = c.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, `rgba(255,226,172,${Math.min(1, v * 2.4)})`);
-      g.addColorStop(0.5, `rgba(255,150,60,${0.55 * v})`);
-      g.addColorStop(1, 'rgba(255,150,60,0)');
-      c.fillStyle = g;
-      c.fillRect(-a - MARGEN, -b, (a + MARGEN) * 2, b * 2);
-    }
     c.globalCompositeOperation = 'source-over';
   }
 
@@ -399,6 +404,6 @@ export class EscenaApertura {
   /** Devuelve la memoria de los dibujos: ya no hacen falta. */
   soltar() {
     for (const l of this.lienzos) l.width = l.height = 0;
-    for (const cual of ['cielo', 'lejos', 'fuerte', 'bosque', 'disco', 'rayos', 'niebla', 'punto']) this[cual] = null;
+    for (const cual of ['cielo', 'lejos', 'fuerte', 'bosque', 'disco', 'rayos', 'niebla', 'punto', 'ojo', 'frias']) this[cual] = null;
   }
 }
