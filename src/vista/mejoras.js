@@ -1,7 +1,7 @@
 // La pestaña de construcciones en la ventana de mejoras.
 import { CONSTRUCCIONES, MEJORAS, nombreTorre } from '../datos.js';
 import { alcanza, costoMejora, mejorasDe, rangoMejora } from '../reglas/ordenes.js';
-import { sinLlevar, tiposConstruidos } from '../reglas/mejoras.js';
+import { porGrupos, sinLlevar, tiposConstruidos } from '../reglas/mejoras.js';
 import { faltaParaMutar, precioMutacion } from './perfil.js';
 
 const ATRIBUTOS = {
@@ -23,6 +23,9 @@ export const verMejora = (c, atributo) => ATRIBUTOS[atributo].map((x) => (typeof
 
 export const nombreDe = (estado, tipo) => { const mut = estado.mutaciones?.[tipo] ?? 0; return mut ? nombreTorre(tipo, mut) : CONSTRUCCIONES[tipo].nombre; };
 
+/** La lista de la izquierda en Cristal y en Caminos, con un título por grupo. `boton`: el html de cada tipo. */
+export const listaPorGrupos = (tipos, boton) => porGrupos(tipos).map(([nombre, suyos]) => `<h4>${nombre}</h4>${suyos.map(boton).join('')}`).join('');
+
 /**
  * La pestaña Cristal, armada como la de Caminos: a la izquierda cada tipo que tenés construido, y a la derecha el elegido,
  * con sus cuatro mejoras en grande: qué da cada una, cuántas lleva y cuánto cuesta la próxima. `elegido`: el tipo que se está mirando.
@@ -30,13 +33,15 @@ export const nombreDe = (estado, tipo) => { const mut = estado.mutaciones?.[tipo
 export function htmlConstrucciones(estado, iconos, simbolo, elegido) {
   const dibujo = (c) => `<i class="dibujo ${iconos.construccion(c.tipo, { recurso: c.recurso, nivel: c.progreso.nivel, mut: estado.mutaciones?.[c.tipo] ?? 0 })}"></i>`;
   const tipos = tiposConstruidos(estado);
-  const c = tipos.find((o) => o.tipo === elegido) ?? tipos[0];
-  if (!c) return '<p class="explica">Todavía no construiste nada: las mejoras aparecen acá cuando tengas algo en pie.</p>';
+  if (!tipos.length) return '<p class="explica">Todavía no construiste nada: las mejoras aparecen acá cuando tengas algo en pie.</p>';
+  const deTipo = (tipo) => tipos.find((o) => o.tipo === tipo);
+  const c = deTipo(elegido) ?? deTipo(porGrupos(tipos.map((o) => o.tipo))[0][1][0]);
   const llevadas = (o) => mejorasDe(o).reduce((t, a) => t + rangoMejora(o, a), 0);
-  const lista = tipos.map((o) => {
+  const lista = listaPorGrupos(tipos.map((o) => o.tipo), (tipo) => {
+    const o = deTipo(tipo);
     const puede = mejorasDe(o).some((a) => rangoMejora(o, a) < MEJORAS.rangoMax && alcanza(estado, costoMejora(o, a)));
     return `<button data-ver-obra="${o.tipo}" class="${o === c ? 'activo' : ''}${puede ? ' espera' : ''}">${dibujo(o)}<span><b>${nombreDe(estado, o.tipo)}</b><small>${llevadas(o)} de ${mejorasDe(o).length * MEJORAS.rangoMax} mejoras${puede ? ' · podés subir' : ''}</small></span></button>`;
-  }).join('');
+  });
   const tarjetas = mejorasDe(c).map((atributo) => {
     const [rotulo, detalle, icono] = verMejora(c, atributo);
     const rango = rangoMejora(c, atributo);

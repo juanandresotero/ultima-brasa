@@ -115,6 +115,8 @@ export const OFICIOS = [
   ['Ayudan', 'Curan, marcan o juntan', ['zarza', 'ojo', 'alambique']],
 ];
 export const FAMILIAS = { mina: 'Minas', deposito: 'Depósitos', muro: 'Muros', torre: 'Torres', apoyo: 'Apoyo', farol: 'Faroles' };
+// Cómo se agrupan en las listas de Mejoras, en orden. Lo que no tiene familia ya estaba en el mundo: el Núcleo, las hogueras, los santuarios.
+export const GRUPOS_MEJORAS = [['Ataque', ['torre']], ['Defensa', ['muro', 'apoyo']], ['Recursos', ['mina', 'deposito']], ['Luz', ['farol']], ['Del mundo', [undefined]]];
 // Cómo se agrupan en la barra de construir, en orden. Los grupos chicos van primero para que siempre tengan tecla.
 export const CATEGORIAS = {
   luz: { nombre: 'Luz', familias: ['farol'] },

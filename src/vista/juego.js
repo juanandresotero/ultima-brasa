@@ -351,6 +351,7 @@ class Partida extends Phaser.Scene {
       sonar('error');
     } else if (orden.tipo === 'construir') sonar(CONSTRUCCIONES[orden.que].luz ? 'farol' : 'obra');
     else sonar(SUENA[orden.tipo]);
+    if (r.ok && orden.tipo === 'automatico' && !this.estado.heroe.auto) this.interfaz.explicarAMano(this.estado.heroe);
     return r.ok;
   }
 

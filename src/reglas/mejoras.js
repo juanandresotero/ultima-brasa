@@ -1,5 +1,5 @@
 // Todo lo que se puede mejorar durante la partida, junto: el árbol, cada tipo de construcción y las habilidades por elegir.
-import { ARBOL, caminosDe, CONSTRUCCIONES, MEJORAS, RAMAS } from '../datos.js';
+import { ARBOL, caminosDe, CONSTRUCCIONES, GRUPOS_MEJORAS, MEJORAS, RAMAS } from '../datos.js';
 import { alcanzables, costoNodo, estadoNodo } from './arbol.js';
 import { atributos } from './atributos.js';
 import { alcanza, costoMejora, mejorasDe, rangoMejora } from './ordenes.js';
@@ -16,6 +16,9 @@ export function tiposConstruidos(estado) {
   for (const c of estado.construcciones) if (!unaPorTipo.has(c.progreso)) unaPorTipo.set(c.progreso, c);
   return [...unaPorTipo.values()].sort((a, b) => sinLlevar(estado, a.tipo) - sinLlevar(estado, b.tipo) || lugar(a) - lugar(b));
 }
+
+/** Los tipos repartidos por lo que hacen: [[nombre del grupo, tipos]]. Los grupos vacíos no aparecen. */
+export const porGrupos = (tipos) => GRUPOS_MEJORAS.map(([nombre, familias]) => [nombre, tipos.filter((t) => familias.includes(CONSTRUCCIONES[t].familia))]).filter(([, suyos]) => suyos.length);
 
 const todosLosProgresos = (estado) => [...estado.construcciones, ...Object.entries(estado.progresos).map(([tipo, progreso]) => ({ tipo, progreso }))];
 

@@ -1,14 +1,14 @@
 // La pestaña "Caminos": los dos caminos de cada construcción, a la vista desde el principio, y con qué otra torre hace pareja.
-import { caminosDe, CONSTRUCCIONES, EXPERIENCIA, habilidadesTipo, nombreTorre, parejasDe } from '../datos.js';
+import { caminosDe, CONSTRUCCIONES, EXPERIENCIA, habilidadesTipo, parejasDe } from '../datos.js';
 import { cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
 import { paraSubir } from '../reglas/experiencia.js';
 import { sinLlevar, tiposConstruidos } from '../reglas/mejoras.js';
+import { listaPorGrupos, nombreDe } from './mejoras.js';
 
 const SIN_USAR = { nivel: 1, puntos: 0, habilidades: [], pendientes: [] };
 const PRIMERO = ['torre', 'mina', 'muro'];
 
 const progresoDe = (estado, tipo) => estado.progresos[tipo] ?? SIN_USAR;
-const nombreDe = (estado, tipo) => { const mut = estado.mutaciones?.[tipo] ?? 0; return mut ? nombreTorre(tipo, mut) : CONSTRUCCIONES[tipo].nombre; };
 
 /** Los tipos de tu equipo que aprenden algo, y los que quedaron en pie fuera de él: primero las torres. */
 export const tiposConCamino = (estado) => [...estado.equipo, ...tiposConstruidos(estado).map((c) => c.tipo).filter((t) => sinLlevar(estado, t))].filter((t) => habilidadesTipo(t) && PRIMERO.includes(CONSTRUCCIONES[t].familia))
@@ -44,12 +44,12 @@ export function htmlCaminos(estado, vista, iconos) {
   const { tipo } = vista;
   const p = progresoDe(estado, tipo);
   const dibujo = (t) => `<i class="dibujo ${iconos.construccion(t, { nivel: progresoDe(estado, t).nivel, mut: estado.mutaciones?.[t] ?? 0 })}"></i>`;
-  const lista = tiposConCamino(estado).map((t) => {
+  const lista = listaPorGrupos(tiposConCamino(estado), (t) => {
     const suyo = progresoDe(estado, t);
     const elegido = caminosDe(t)?.find((c) => suyo.habilidades.includes(c.id));
     const dice = suyo.pendientes.length ? '¡Podés elegir!' : trabada(estado, t) ? 'Con candado' : elegido ? elegido.nombre : `Nivel ${suyo.nivel}`;
     return `<button data-ver-camino="${t}" class="${t === tipo ? 'activo' : ''}${suyo.pendientes.length ? ' espera' : ''}${trabada(estado, t) ? ' candado' : ''}">${dibujo(t)}<span><b>${nombreDe(estado, t)}</b><small>${dice}</small></span></button>`;
-  }).join('');
+  });
   const maximo = p.nivel >= EXPERIENCIA.nivelMax;
   const avance = maximo || !p.costoNivel ? '' : `<div class="medidor"><i style="width: ${Math.floor((p.puntos / paraSubir(p)) * 20) * 5}%"></i></div>`;
   return `<div class="mapa-caminos"><nav>${lista}</nav><section><header>${dibujo(tipo)}<div><h3>${nombreDe(estado, tipo)}</h3><small>${trabada(estado, tipo) ? `${cuandoSeAbre(estado, tipo)}.` : `Nivel ${p.nivel} de ${EXPERIENCIA.nivelMax}. Sube con el uso.`}</small></div>${avance}</header>${

@@ -1,7 +1,7 @@
 import { BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, EXPANSION, EXPERIENCIA, HALLAZGOS, habilidadesTipo, HEROE, MASCOTA, MEJORAS, nombreTorre, PIEDRA, PODERES, RITMO, TECLAS_PODER } from '../datos.js';
 import { atributos, habilidadesDe } from '../reglas/atributos.js';
 import { furia } from '../reglas/enemigos.js';
-import { alcanzaCaido, atributosHeroe, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe } from '../reglas/heroe.js';
+import { alcanzaCaido, atributosHeroe, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, siempreAMano } from '../reglas/heroe.js';
 import { construccionEn, dentro, meteoritoEn, porId, tope, yacimientoEn } from '../reglas/estado.js';
 import { iluminada } from '../reglas/luz.js';
 import { tramoAbierto } from '../reglas/camino.js';
@@ -20,7 +20,7 @@ import { aguante, alasSueltas, aliento, descansado } from '../reglas/vuelo.js';
 import { disponibles } from '../reglas/mejoras.js';
 import { paraSubir } from '../reglas/experiencia.js';
 import { alcanza, mejorasDe, rangoMejora, costoConstruir, costoMejora, costoEn, costoReparar, reemplaza } from '../reglas/ordenes.js';
-import { perfil } from './perfil.js';
+import { guardarPerfil, perfil } from './perfil.js';
 import { CANDADO, Personaje } from './personaje.js';
 import { PantallaArbol } from './arbol.js';
 import { nombreDe, verMejora } from './mejoras.js';
@@ -30,6 +30,7 @@ const $ = (id) => document.getElementById(id);
 const RECURSOS = { madera: 'Madera', piedra: 'Piedra', hierro: 'Hierro', cristal: 'Cristal' };
 const BORDES = ['norte', 'este', 'sur', 'oeste'];
 const DURA_NOTICIA = 8000;
+const EXPLICA_A_MANO = 3; // las primeras veces que apaga los poderes automáticos se le explica qué cambia
 const MISION_GRANDE = 9000; // milisegundos que una misión nueva se muestra completa
 const DURA_CHARLA = 18000;
 const APURA_CHARLA = 6000; // lo que le queda al que habla cuando hay otra cosa esperando
@@ -291,7 +292,7 @@ export class Interfaz {
       if (e.tipo === 'hallazgo') this.noticia(`Encontraste: ${HALLAZGOS[e.que].nombre}`, `${HALLAZGOS[e.que].texto} Te dio: ${e.texto}.`, { relato: e.relato });
       else if (e.tipo === 'nucleoFuerte') this.noticia('El Núcleo se volvió fuerte', `Juntó tanto calor que desborda${e.cargas > 1 ? `, y guarda ${e.cargas} cargas` : ''}. Avivalo y elegí qué nace de ese fuego: algo con candado, un recurso o un poder de dios.`);
       else if (e.tipo === 'hoguera') this.noticia('Hoguera encendida', `Vuelve la luz a la región: ${BIOMAS[e.bioma].nombre}.`);
-      else if (e.tipo === 'heroeLibre') this.noticia('Liberaste al héroe', 'Movelo con {arriba}, {izquierda}, {abajo} y {derecha}: la cámara lo sigue. Su ki es su fuerza y su luz; en la oscuridad lo va perdiendo. Pega solo con su arma y tira poderes con {poder1}. Con la {equipo} ves su equipo, y con la {automatico} decide solo cuándo usar los poderes.');
+      else if (e.tipo === 'heroeLibre') this.noticia('Liberaste al héroe', 'Movelo con {arriba}, {izquierda}, {abajo} y {derecha}: la cámara lo sigue. Su ki es su fuerza y su luz; en la oscuridad lo va perdiendo. Pega solo con su arma y tira poderes con {poder1}. Con la {equipo} ves su equipo, y con la {automatico} elegís si los poderes los tira solo o los tirás vos.');
       else if (e.tipo === 'pideMascota') this.hablar('El héroe', `Gracias por soltarme. Pero no estoy completo: me falta ${MASCOTA.nombre}, mi guardiana, un zorro de fuego. Nos separaron cuando me atraparon. Puedo sentir dónde está: te la marqué en el mapa. Llevame hasta ella.`);
       else if (e.tipo === 'mascotaLibre') this.hablar('El héroe', `¡${MASCOTA.nombre}! Sabía que seguías viva. Ahora viene con nosotros: cuando me veas perdiendo una pelea, ella me va a dar fuerza. Llevemos la luz hasta una hoguera.`);
       else if (e.tipo === 'mision' && e.numero === 4) this.hablar('El héroe', 'Con esa hoguera la oscuridad se asustó: puso una piedra negra para sostenerse. Te la marqué. Solo yo puedo romperla, pero cuando se rompa va a caernos encima todo lo que hay ahí afuera, por todos lados y durante minutos. Reforzá la base entera antes de llevarme.');
@@ -415,6 +416,26 @@ export class Interfaz {
     const falta = estado.episodio === 2 && leFalta(estado, estado.hogueras.find((h) => h.x === x && h.y === y));
     if (!falta) return 'Le faltan las chispas del dragón de las tinieblas. Primero hay que vencerlo en su cueva.';
     return falta === 'raices' ? 'Primero hay que arrancar las tres raíces de sombra de este tramo.' : `Primero hay que entrar a la cueva de este tramo y vencer a lo que vive ahí.`;
+  }
+
+  /** Acaba de apagar los poderes automáticos: qué hacían, qué cambia y con qué botones se tiran. Solo las primeras veces. */
+  explicarAMano(h) {
+    if (perfil.apagoPoderes >= EXPLICA_A_MANO) return;
+    perfil.apagoPoderes++;
+    guardarPerfil();
+    const antes = this.partida.velocidad;
+    this.partida.velocidad = 0; // que lea tranquilo
+    const seguir = () => { this.partida.velocidad = antes; };
+    const boton = (accion) => (TACTIL ? '' : `<kbd>{${accion}}</kbd> `);
+    const mios = poderesDe(h).map((id, i) => `<li>${boton(`poder${i + 1}`)}<b>${PODERES[id].nombre}</b>${siempreAMano(id) ? ' <small>este siempre lo tirás vos</small>' : ''}</li>`).join('');
+    const tirar = TACTIL ? 'Tocá el botón de cada poder' : 'Apretá la tecla de cada poder, o hacé clic en su botón';
+    const prender = TACTIL ? 'Tocá otra vez el mismo botón' : `Apretá ${boton('automatico')}o tocá otra vez el mismo botón, al lado de los poderes`;
+    this.cartel('Ahora tirás vos', conTeclas(`<div class="a-mano">
+      <p><b>Prendidos</b> El héroe tiraba los poderes solo: contra un jefe o varios enemigos juntos, y los de curar cuando le quedaba poca vida. En la oscuridad guardaba parte del ki.</p>
+      <p><b>Apagados</b> No tira ninguno hasta que vos se lo pidas. Con el arma sigue pegando solo.</p>
+      ${mios ? `<p><b>Cómo se tiran</b> ${tirar}. Si el botón está oscuro, le falta ki o se está recargando.</p><ul>${mios}</ul>` : ''}
+      <p><b>Para volver a prenderlos</b> ${prender}.</p></div>`),
+    'Los tiro yo', seguir, ['Volver a prenderlos', () => { seguir(); this.partida.ordenar({ tipo: 'automatico' }); }]);
   }
 
   /** En el portal que se abre después de ganar. El juego espera a que decida. */

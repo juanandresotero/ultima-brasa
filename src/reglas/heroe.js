@@ -26,12 +26,14 @@ export function crearHeroe({ prision: { x, y, nido }, bonos }) {
     listo: {}, pedido: null, animo: 0, // animo: fuerza extra que le da su mascota
     poderes: [], dones: [], // los que eligió en su árbol, y lo que algún poder le está sumando por un rato
     piezas: sinPiezas(), mochila: [],
+    auto: true, // usa los poderes por su cuenta; con sus ojos espera, y al volver a la vista de arriba sigue como estaba
   };
 }
 
 /** Pone al día partidas guardadas de versiones anteriores: poderes que ya no están y equipo de cuando era solo un número por ranura. */
 export function actualizarEquipo(estado) {
   const h = estado.heroe;
+  h.auto ??= true; // antes venía apagado: el que nunca lo tocó lo tiene como los de ahora
   if (!PODERES[h.pedido]) h.pedido = null; // pudo quedar pedido un poder que ya no existe
   // Lo mágico es siempre del nivel más alto, también lo que salió cuando había menos niveles.
   const sueltas = [estado, estado.cueva?.mapa].filter(Boolean).flatMap((m) => [...(m.caidos ?? []).map((c) => c.pieza), ...(m.bolsas ?? []).flatMap((b) => (h.mochila ? b.piezas : []))]);
@@ -196,7 +198,7 @@ export function pasoHeroe(estado, dt, eventos) {
   const encendidas = estado.hogueras.filter((o) => o.encendida).length;
   if (encendidas > (h.logros ?? 0)) h.logros = encendidas;
   if (h.puntos >= paraSubirHeroe(h)) ganarPuntos(estado, h, 0, eventos); // cumplió el logro que le faltaba
-  if (h.auto && !h.pedido) decidir(estado, h, a, enCasa);
+  if (h.auto && !h.primera && !h.pedido) decidir(estado, h, a, enCasa);
   if (h.pedido) lanzar(estado, h, eventos);
   golpear(estado, h, eventos);
   recogerBolsas(estado, h, eventos);
@@ -395,6 +397,9 @@ export function pedirPoder(estado, id) {
   return { ok: true };
 }
 
+/** Los de línea y los saltos no salen nunca solos: hay que apuntarlos. */
+export const siempreAMano = (id) => Boolean(PODERES[id].largo || PODERES[id].salto);
+
 /** Elige un poder si vale la pena. Los que no conoce, no están listos o no puede pagar los descarta `pedirPoder`. */
 function decidir(estado, h, a, enCasa) {
   if (estado.tiempo - (h.ultimoPoder ?? -Infinity) < A.pausa) return;
@@ -403,9 +408,9 @@ function decidir(estado, h, a, enCasa) {
   const valen = (enemigos, cuantos) => enemigos.length >= cuantos || enemigos.some((e) => ENEMIGOS[e.tipo].jefe);
   const cerca = (radio) => alrededor(estado, h, radio);
   const umbral = (p) => A.enemigos.find(([ki]) => p.ki >= ki)[1];
-  // Cada poder sale cuando lo que hace sirve. Los de línea y el salto no: esos los tira quien juega.
+  // Cada poder sale cuando lo que hace sirve.
   const quiere = (id, p = PODERES[id]) => {
-    if (p.largo || p.salto) return false;
+    if (siempreAMano(id)) return false;
     if (p.sinGasto) return !enCasa && !h.volando && estado.tiempo >= h.pasoHasta && h.ki < a.kiMax * A.kiParaPaso;
     if (p.respira && !p.cura) return h.ki < a.kiMax * A.kiParaPaso;
     if (p.cura) return h.vida < a.vidaMax * (p.cura >= 1 ? A.vidaBaja * 0.6 : A.curarse);
