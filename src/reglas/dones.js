@@ -3,6 +3,7 @@ import { COMIENZOS, HEROE, MUTACIONES, RASGOS, RELIQUIAS } from '../datos.js';
 import { recalcular } from './arbol.js';
 import { cambiarVarias } from './atributos.js';
 import { sembrarMeteoritos } from './expansion.js';
+import { atributosHeroe } from './heroe.js';
 import { iluminar } from './luz.js';
 
 export const sirveEn = (cosa, modo) => (cosa.solo ?? modo) === modo;
@@ -37,5 +38,5 @@ export function aplicarComienzo(estado, id) {
   for (const [r, n] of Object.entries(c.recursos ?? {})) estado.recursos[r] += n;
   if (c.meteoritos) sembrarMeteoritos(estado, c.meteoritos);
   for (const ranura of c.piezas ?? []) estado.heroe.piezas[ranura] = { ranura, grado: c.grado, rasgo: Object.keys(RASGOS[ranura])[0] };
-  if (c.piezas) estado.heroe.vida = HEROE.vida;
+  if (c.piezas) estado.heroe.vida = atributosHeroe(estado.heroe).vidaMax; // con la coraza puesta, arranca con la vida llena
 }

@@ -116,13 +116,13 @@ export const PODER_3D = {
   /** La oscuridad se le cierra encima y lo envuelve: velos violetas que suben girando. */
   paso(o, e) {
     const y = o.terreno.piso(e.x, e.y);
-    const velos = Array.from({ length: 16 }, (_, i) => o.mundo.addBillboard(0, 0, 0, 'luz').setOrigin(0.5, 0.5).setUpright(false).setTint(i % 3 ? 0x7a3cff : 0x3a1a8a).setLighting(false).setBlendMode('ADD'));
+    const velos = Array.from({ length: 16 }, (_, i) => o.mundo.addBillboard(0, 0, 0, 'luz').setOrigin(0.5, 0.5).setUpright(false).setTint(i % 3 ? 0x6f4cc8 : 0x3a1a8a).setLighting(false).setBlendMode('ADD'));
     o.efecto(1.5, velos, (t) => velos.forEach((m, i) => {
       const h = (i / 16 + t * 1.4) % 1;
       const [a, r, tam] = [t * 9 + i * 2.1, 1.9 * (1 - t) + 0.3 + h * 0.5, 1.3 - h * 0.7];
       m.setPosition(o.aca.x + cos(a) * r, y + 0.15 + h * 2.4, o.aca.y + sin(a) * r).setSize(tam, tam).setAlpha(min(1, t * 6, (1 - t) * 2.5) * 0.8);
     }));
-    cupula(o, e.x, y + 0.8, e.y, 3.6, 0.3, 0x6a2aff, 0.55, 0.3);
+    cupula(o, e.x, y + 0.8, e.y, 3.6, 0.3, 0x6243b8, 0.55, 0.3);
     o.onda(e.x, e.y, 2.6, 0xc58bff, 0.6);
     o.polvos.sombra.explode(70, e.x, y + 0.9, e.y);
     fogonazo(o, e.x, y + 1.2, e.y, 0x8a4cff, 1.8, 9, 0.8);

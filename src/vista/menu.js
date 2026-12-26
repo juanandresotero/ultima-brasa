@@ -230,7 +230,8 @@ export class Menu {
     const digitos = $('semilla').value.replace(/\D/g, '').slice(0, 9);
     // `guia`: vio la historia y quiere que le enseñen a jugar jugando.
     const empezar = (guia = false) => this.alElegir({ modo, lugar, episodio, semilla: digitos ? Number(digitos) : undefined, guia });
-    if (preguntar) this.tutorial.preguntar(empezar);
+    // La guía paso a paso es de la Expansión: en los otros modos no se promete lo que no hay.
+    if (preguntar && modo === 'expansion' && episodio !== 2) this.tutorial.preguntar(empezar);
     else empezar(guia);
   }
 

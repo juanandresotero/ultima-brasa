@@ -30,6 +30,8 @@
 
 /* La guía que acompaña la primera partida: una tarjeta al costado, con la partida corriendo. */
 #tutor { position: fixed; right: 14px; top: 132px; z-index: 2; width: 318px; padding: 14px 18px 16px; animation: subir .35s both; }
+/* Con el panel de una construcción abierto, la guía se corre al lado: los dos iban en la misma esquina. */
+:root:not(.tactil) body:has(#panel:not([hidden])) #tutor { right: 408px; }
 body.en-menu #tutor { display: none; }
 #tutor-paso { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--brasa); }
 #tutor-titulo { margin: 2px 0 6px; font: 700 30px/1 'Grenze Gotisch', serif; color: #ffe9bd; }

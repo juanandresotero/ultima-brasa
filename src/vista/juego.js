@@ -84,7 +84,7 @@ const SOBRANTE_POR_BRASA = 1000;
 const BRASAS_POR_FRAGMENTO = 20;
 const SUENA = { arbol: 'mejorar', elegir: 'mejorar', mejorar: 'mejorar', demoler: 'vender', reparar: 'reparar', repararTodo: 'reparar', equipar: 'equipar', fijar: 'equipar', desarmar: 'vender' }; // qué se oye con cada orden
 const AUTOGUARDADO = 20; // segundos
-const CADA_CUANTO_INTERFAZ = 0.1; // segundos, en primera persona
+const CADA_CUANTO_INTERFAZ = 0.1; // segundos
 const CADA_CUANTO_MINAN = 3; // segundos entre los "+N" que flotan sobre las minas
 const VELOCIDAD_CAMARA = 700;
 const TINTA = { madera: '#e0a468', piedra: '#d5dde0', cristal: '#8ff0ee', hierro: '#f09a68', brasas: '#ffb658', hallazgo: '#ffe2a1', meteorito: '#dcb8ff', magia: '#a6f5ff' };
@@ -115,7 +115,7 @@ class Partida extends Phaser.Scene {
     this.oscuridad = 0;
     this.iconos = new Iconos(this.capas.modelos);
     this.interfaz = new Interfaz(this);
-    this.minimapa = new Minimapa(document.getElementById('minimapa'), (x, y) => this.cameras.main.centerOn(x * CASILLA, y * CASILLA));
+    this.minimapa = new Minimapa(document.getElementById('minimapa'), (x, y) => { this.camaraLibre = true; this.cameras.main.centerOn(x * CASILLA, y * CASILLA); });
     this.alarmas = new Alarmas(this.iconos, (x, y) => { this.camaraLibre = true; this.cameras.main.centerOn(medio(x), medio(y)); });
     this.ojos = this.scene.get('Ojos');
     this.viaje = new Viaje(this, this.minimapa);
@@ -173,7 +173,7 @@ class Partida extends Phaser.Scene {
     const { heroe } = this.estado;
     const evento = { tipo: 'viaje', x: heroe.x, y: heroe.y };
     this.efectos.recibir([evento]);
-    this.ojos.recibir([evento]);
+    if (this.enPrimera) this.ojos.recibir([evento]);
     this.mando.recibir([evento]);
     sonar('viaje');
     this.viaje.alternar(false);
@@ -197,6 +197,7 @@ class Partida extends Phaser.Scene {
     if (estado.mascota) estado.mascota.pelaje = llevados('pelaje')[0];
     this.velocidad = 1;
     this.menu.ocultar();
+    this.input.keyboard.enableGlobalCapture();
     sonar('farol');
     const listas = nuevas.filter((t) => !trabada(estado, t));
     if (listas.length) this.interfaz.noticia('Nuevo en tu equipo', `Ya podés construir: ${listas.map((t) => CONSTRUCCIONES[t].nombre).join(', ')}.`);
@@ -214,6 +215,8 @@ class Partida extends Phaser.Scene {
     this.mando.soltar();
     await this.guardarAhora();
     this.menu.mostrar(await cargarTodas().catch(() => []));
+    // En el menú las teclas son de la página: Tab cambia de botón y las flechas mueven el texto y la semilla.
+    this.input.keyboard.disableGlobalCapture();
   }
 
   /** Guarda la partida en curso. Si se perdió, borra la guardada; si se ganó en Expansión, queda para seguir. `avisar`: lo pidió la persona. */
@@ -288,8 +291,7 @@ class Partida extends Phaser.Scene {
     this.ganadas = 0;
     this.minan = 0;
     this.interfaz.premios.cerrar();
-    this.interfaz.nuevas = {};
-    this.interfaz.callar();
+    this.interfaz.reiniciar();
     this.interfaz.ocultar(false);
     this.vieneDeCueva = false;
     if (canje + porFragmentos) {
@@ -769,6 +771,13 @@ class Partida extends Phaser.Scene {
       venta: this.vendiendo && this.cursor ? construccionEn(this.estado, this.cursor.x, this.cursor.y) : null,
       efectos: this.efectos,
     });
+    this.cuidarInterfaz(segundos);
+  }
+
+  /** Rehacer los carteles en cada cuadro se llevaba mucho tiempo: con diez veces por segundo se ve igual. */
+  cuidarInterfaz(segundos) {
+    if ((this.faltaInterfaz = (this.faltaInterfaz ?? 0) - segundos) > 0) return;
+    this.faltaInterfaz = CADA_CUANTO_INTERFAZ;
     this.interfaz.actualizar();
   }
 
@@ -799,11 +808,8 @@ class Partida extends Phaser.Scene {
     this.alarmas.avanzar(segundos, null);
     this.minimapa.avanzar(segundos, { x: 0, y: 0, width: 0, height: 0 }, this.alarmas.focos);
     if (!porId(estado, this.elegida)) this.elegida = null;
-    // Rehacer los carteles en cada cuadro se llevaba la mitad del tiempo: con diez veces por segundo se ve igual.
-    if ((this.faltaInterfaz = (this.faltaInterfaz ?? 0) - segundos) <= 0) {
-      this.faltaInterfaz = CADA_CUANTO_INTERFAZ;
-      this.interfaz.actualizar();
-    }
+    this.rotulos.avanzar(segundos); // acá no se ven, pero tienen que irse: si no, aparecían todos juntos al volver a mirar desde arriba
+    this.cuidarInterfaz(segundos);
     mando.mostrar(estado);
   }
 

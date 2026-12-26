@@ -2,14 +2,17 @@
 import { dentro } from '../reglas/estado.js';
 import { biomaEn } from '../reglas/mundo.js';
 import { BIOMA_COLOR, fijo } from './base.js';
-import { Malla, tono } from './malla.js';
+import { APAGA_BRILLO, Malla, tono } from './malla.js';
 import { ADORNOS_3D, CIMA_3D, ORILLA_3D } from './adornos3d.js';
 import { ruido, trazarCaminos } from './suelo.js';
 import { crearTexturas3D } from './texturas3d.js';
 
-const LLENA = 60000 * 3; // números que entran en una pieza: tres por vértice
+// Números que entran en una pieza: tres por vértice. El motor no acepta más de 65.535 vértices y, si se pasa, el juego se congela:
+// por eso se mira antes de cada adorno y queda lugar de sobra para el más grande.
+const LLENA = 52000 * 3;
 const PLANTAS = 14; // hasta dónde se ven pastos y árboles secos, contando desde el borde de cada parcela
 const TROZO = 16; // casillas por lado de cada parcela
+const SUELTA = 2.2; // a cuántas parcelas más allá de lo que se ve se sueltan sus formas
 const BIOMA_ROCA = { pradera: 0x7d867b, bosque: 0x75695a, montania: 0x808793, pantano: 0x5f7a70, abismo: 0x3f3450, desierto: 0xb06a42 };
 const CIMA = { pradera: 0x6d8f56, bosque: 0x7d7a48, montania: 0xd9e2ee, pantano: 0x4f8468, abismo: 0x5a3f7a, desierto: 0xe0b878 }; // lo que cubre la punta de los montes
 const TIERRA = [104, 86, 62];
@@ -38,7 +41,7 @@ export class Terreno3D {
     const { lado } = estado;
     this.colores = coloresDelPiso(estado);
     this.altos = alturasDelPiso(estado);
-    const ocupadas = new Set([...estado.yacimientos, ...estado.hallazgos, ...estado.hogueras, estado.nucleo].map((v) => v.y * lado + v.x));
+    const ocupadas = new Set([...estado.yacimientos, ...estado.hallazgos, ...estado.hogueras, ...estado.construcciones].map((v) => v.y * lado + v.x));
     const n = Math.ceil(lado / TROZO);
     // Las parcelas se arman recién cuando hacen falta: así entrar a esta vista es rápido.
     this.trozos = Array.from({ length: n * n }, (_, k) => ({ i: k % n, j: Math.floor(k / n), x: ((k % n) + 0.5) * TROZO, y: (Math.floor(k / n) + 0.5) * TROZO, formas: null, suelo: null, plantas: null, agua: null }));
@@ -52,6 +55,7 @@ export class Terreno3D {
       const d = Math.hypot(t.x - x, t.y - y) - TROZO * 0.71;
       if (!t.formas && d < 0) this.terminar(t); // la que está pisando no puede esperar
       if (!t.formas) continue;
+      if (d > lejos + TROZO * SUELTA) { this.liberar(t); continue; }
       for (const que of ['suelo', 'plantas', 'luces', 'agua']) {
         const cerca = d < (que === 'plantas' || que === 'luces' ? PLANTAS : lejos);
         if (cerca === Boolean(t[que])) continue;
@@ -75,15 +79,58 @@ export class Terreno3D {
         if (!t) return listas;
         this.enObra = { t, pasos: this.armar(t) };
       }
-      if (this.enObra.pasos.next().done) { this.enObra = null; listas = true; }
+      if (this.unPaso(this.enObra.t, this.enObra.pasos)) { this.enObra = null; listas = true; }
     }
     return listas;
   }
 
   terminar(t) {
     const pasos = this.enObra?.t === t ? this.enObra.pasos : this.armar(t);
-    while (!pasos.next().done);
+    while (!this.unPaso(t, pasos));
     if (this.enObra?.t === t) this.enObra = null;
+  }
+
+  /** Lo construido tapa el pasto y los árboles de su casilla: antes un pino podía asomar por el medio de una torre. Si la parcela ya estaba armada con un adorno ahí, se rehace. */
+  ocupar(construcciones) {
+    const { lado } = this.estado;
+    const n = Math.ceil(lado / TROZO);
+    const rehacer = new Set();
+    for (const c of construcciones) {
+      const k = c.y * lado + c.x;
+      if (this.ocupadas.has(k)) continue;
+      this.ocupadas.add(k);
+      const t = this.trozos[Math.floor(c.y / TROZO) * n + Math.floor(c.x / TROZO)];
+      if (!adornosEn(this.estado, c.x, c.y).length) continue;
+      if (t.formas) rehacer.add(t);
+      else if (this.enObra?.t === t) this.enObra = null; // estaba a medio armar: empieza de nuevo
+    }
+    for (const t of rehacer) { this.liberar(t); this.terminar(t); }
+  }
+
+  /** Suelta las formas de una parcela que quedó muy lejos: en un mundo grande recorrido entero ocupaban cientos de megas. Si se vuelve, se arma de nuevo. */
+  liberar(t) {
+    for (const que of ['suelo', 'plantas', 'luces', 'agua']) {
+      for (const m of t[que] ?? []) m.destroy();
+      t[que] = null;
+      for (const [clave] of t.formas[que]) {
+        const forma = this.mundo.geometries?.[clave];
+        if (!forma) continue;
+        delete this.mundo.geometries[clave];
+        forma.destroy();
+      }
+    }
+    t.formas = null;
+  }
+
+  /** Un paso del armado; devuelve si terminó. Si una parcela falla queda vacía: mejor un hueco que el juego congelado. */
+  unPaso(t, pasos) {
+    try {
+      return pasos.next().done;
+    } catch (error) {
+      console.error('No se pudo armar la parcela', t.i, t.j, error);
+      t.formas = { suelo: [], plantas: [], luces: [], agua: [] };
+      return true;
+    }
   }
 
   /** A qué altura está el piso en un punto cualquiera. */
@@ -117,18 +164,20 @@ export class Terreno3D {
     const [agua, montes] = [new Malla(), new Malla()];
     const luces = new Malla(); // lo que alumbra solo
     montes.luces = luces;
-    const tierras = [new Malla()]; // el motor no acepta piezas muy grandes: si una se llena, sigue en otra
+    const tierras = []; // el motor no acepta piezas muy grandes: si una se llena, sigue en otra
+    const tierraLibre = () => {
+      if (!tierras.length || tierras.at(-1).v.length > LLENA) tierras.push(Object.assign(new Malla(), { luces }));
+      return tierras.at(-1);
+    };
     for (let y = t.j * TROZO; y < Math.min(lado, (t.j + 1) * TROZO); y++) {
       yield;
       for (let x = t.i * TROZO; x < Math.min(lado, (t.i + 1) * TROZO); x++) {
         const que = terreno[y * lado + x];
-        if (tierras.at(-1).v.length > LLENA) tierras.push(new Malla());
-        const tierra = tierras.at(-1);
-        tierra.luces = luces;
         if (que === 1) {
           if (estado.recorrido && estado.recorrido[y * lado + x] < 0) continue;
           const pico = monte(montes, estado, x, y);
           const zona = biomaEn(estado, x, y);
+          const tierra = tierraLibre();
           if (fijo(x, y, 120) < MONTE[zona].arriba) encima([tierra, luces], pico[1] - 0.12, () => CIMA_3D[zona][Math.floor(fijo(x, y, 121) * CIMA_3D[zona].length)](tierra, pico[0], pico[2], 0.8 + fijo(x, y, 122) * 0.4));
           continue;
         }
@@ -146,10 +195,8 @@ export class Terreno3D {
         const orilla = cercaDelAgua(estado, x, y);
         if (que === 2 || orilla) charco(agua, estado, x, y, BARRO[bioma]);
         if (que === 2 || this.ocupadas.has(y * lado + x)) continue;
-        const suelta = (lista, n) => { const [ax, az] = [x + (fijo(x, y, 5 + n) - 0.5) * 0.85, y + (fijo(x, y, 6 + n * 5) - 0.5) * 0.85]; encima([tierra, luces], this.piso(ax, az), () => lista[Math.floor(fijo(x, y, 3 + n * 7) * lista.length)](tierra, ax, az, 0.7 + fijo(x, y, 4 + n * 3) * 0.6)); };
-        const tupido = ruido(x / 5, y / 5, 77); // las mismas zonas tupidas que se ven desde arriba
-        for (let n = 0; n < 2; n++) if (fijo(x, y, 2 + n * 7) < 0.14 + tupido * 0.4) suelta(ADORNOS_3D[bioma], n);
-        if (orilla && fijo(x, y, 71) < 0.55) suelta(ORILLA_3D[bioma], 3);
+        const suelta = (lista, n) => { const tierra = tierraLibre(); const [ax, az] = [x + (fijo(x, y, 5 + n) - 0.5) * 0.85, y + (fijo(x, y, 6 + n * 5) - 0.5) * 0.85]; encima([tierra, luces], this.piso(ax, az), () => lista[Math.floor(fijo(x, y, 3 + n * 7) * lista.length)](tierra, ax, az, 0.7 + fijo(x, y, 4 + n * 3) * 0.6)); };
+        for (const n of adornosEn(estado, x, y)) suelta(n === 3 ? ORILLA_3D[bioma] : ADORNOS_3D[bioma], n);
       }
     }
     const desde = [t.x, 0, t.y];
@@ -158,13 +205,21 @@ export class Terreno3D {
     for (const [bioma, piso] of pisos) { piso.uv = piso.uv.map((v) => v * GRANO); suelo.push(...forma(piso, `piso-${bioma}`, `piso-${bioma}`)); }
     const plantas = [];
     for (const [k, tierra] of tierras.entries()) { yield; plantas.push(...forma(tierra, `plantas${k}`, 'materia-3d', { apoya: true })); }
-    t.formas = { suelo, plantas, luces: forma(luces, 'luces', undefined, { apaga: 0 }), agua: forma(agua, 'agua', 'agua-3d') };
+    t.formas = { suelo, plantas, luces: forma(luces, 'luces', undefined, { apaga: APAGA_BRILLO }), agua: forma(agua, 'agua', 'agua-3d') };
   }
 }
 
 const tipoEn = ({ terreno, lado }, x, y) => (x >= 0 && y >= 0 && x < lado && y < lado ? terreno[y * lado + x] : 1);
 const VECINAS = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 const cercaDelAgua = (estado, x, y) => VECINAS.some(([i, j]) => tipoEn(estado, x + i, y + j) === 2);
+
+/** Qué adornos le tocan a una casilla: 0 y 1, los de su zona; 3, el de la orilla. */
+function adornosEn(estado, x, y) {
+  const tupido = ruido(x / 5, y / 5, 77); // las mismas zonas tupidas que se ven desde arriba
+  const cuales = [0, 1].filter((n) => fijo(x, y, 2 + n * 7) < 0.14 + tupido * 0.4);
+  if (cercaDelAgua(estado, x, y) && fijo(x, y, 71) < 0.55) cuales.push(3);
+  return cuales;
+}
 
 /** Cuánta agua hay en un punto, de 0 a 1: suave entre casilla y casilla, con un poco de ondulación. */
 function mojado(estado, u, v) {

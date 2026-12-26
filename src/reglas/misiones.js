@@ -24,7 +24,7 @@ const CUMPLIDA = [
   (e) => sinEncender(e).length <= 1 && !venganza(e),
   (e) => !sinEncender(e).length || Boolean(e.cueva?.vencida),
   (e) => e.hogueras.every((h) => h.encendida),
-  cruzoPortal,
+  (e) => cruzoPortal(e),
   (e) => e.lagrimas.every((l) => l.tomada),
 ];
 // Las del episodio 2: el camino.

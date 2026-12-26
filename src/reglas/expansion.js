@@ -156,9 +156,8 @@ function encenderHogueras(estado, eventos) {
     h.encendida = true;
     const nueva = h.encendidaEn === undefined; // si se la apagan y la vuelve a encender, no enseña otra vez
     h.encendidaEn = estado.tiempo;
-    const pieza = crearPieza(estado, h);
-    const { ranura, grado, clase } = pieza;
-    eventos.push({ tipo: 'hoguera', x: h.x, y: h.y, bioma: h.bioma, nueva, torres: abrirTorres(estado), pieza: { ranura, grado, clase, texto: entregarPieza(estado, pieza) } });
+    const pieza = nueva ? crearPieza(estado, h) : null; // el equipo también se da una sola vez
+    eventos.push({ tipo: 'hoguera', x: h.x, y: h.y, bioma: h.bioma, nueva, torres: abrirTorres(estado), pieza: pieza && { ranura: pieza.ranura, grado: pieza.grado, clase: pieza.clase, texto: entregarPieza(estado, pieza) } });
     if (nueva) aprenderPoder(estado, h, eventos);
     if (nueva) abrirPuerta(estado, estado.hogueras.indexOf(h), eventos);
   }

@@ -260,7 +260,8 @@ export function evolucionTrabada(estado, h) {
   if (!sigue?.pide) return null;
   const { hogueras = 0, piedra } = sigue.pide;
   // `logros` recuerda el máximo: si después apagan una hoguera, no se pierde.
-  const listo = (h.logros ?? 0) >= hogueras && (!piedra || estado.piedra?.rota);
+  // En el episodio 2 no hay piedra oscura: quedó rota en el mundo de antes. Sin esto, allá el héroe no pasaba del nivel 19.
+  const listo = (h.logros ?? 0) >= hogueras && (!piedra || estado.piedra?.rota || estado.episodio === 2);
   return listo ? null : sigue;
 }
 
@@ -340,7 +341,7 @@ function decidir(estado, h, a, enCasa) {
   const valen = (enemigos, cuantos) => enemigos.length >= cuantos || enemigos.some((e) => ENEMIGOS[e.tipo].jefe);
   const cerca = (radio) => alrededor(estado, h, radio);
   const quiere = {
-    paso: () => !enCasa && estado.tiempo >= h.pasoHasta && h.ki < a.kiMax * A.kiParaPaso,
+    paso: () => !enCasa && !h.volando && estado.tiempo >= h.pasoHasta && h.ki < a.kiMax * A.kiParaPaso,
     amanecer: () => puedePagar('amanecer') && valen(cerca(PODERES.amanecer.radio * 0.8), A.amanecer),
     desafio: () => puedePagar('desafio') && valen(cerca(3), A.desafio),
     destello: () => puedePagar('destello') && (valen(cerca(PODERES.destello.radio), A.destello) || (mal && cerca(PODERES.destello.radio).length > 0)),

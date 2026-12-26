@@ -124,7 +124,7 @@ const TIROS = {
     boca(o, a, 0xd8c8ff, 1.6);
   },
   fuego(o, e, a, b, p) { for (let k = 1; k <= 4; k++) p.fuego.explode(k === 4 ? 9 : 4, ...a.map((v, i) => v + ((b[i] - v) * k) / 4)); },
-  esporas(o, e, a, b, p) { arrojar(o, a, b, 'gota', 0x9be04b, (q) => { p.verde.explode(18, ...q); o.onda(q[0], q[2], e.radio ?? 1, 0x9be04b, 0.5); }); },
+  esporas(o, e, a, b, p) { arrojar(o, a, b, 'gota', 0x86b85a, (q) => { p.verde.explode(18, ...q); o.onda(q[0], q[2], e.radio ?? 1, 0x86b85a, 0.5); }); },
   // Tres cuchillas que salen girando alrededor de la torre.
   tajo(o, e, a) {
     const hojas = [0, 1, 2].map(() => pieza(o, 'cuchilla', 0xe6f0f8, 1.3));
@@ -139,13 +139,13 @@ const TIROS = {
   filo(o, e, a, b, p) { volar(o, pieza(o, 'cuchilla', 0xffffff), a, b, { rapidez: 24, gira: 5, estela: 0xffffff, alLlegar: (q) => { p.sangre.explode(6, ...q); p.claro.explode(4, ...q); } }); },
   cuervo(o, e, a, b, p) { volar(o, pieza(o, 'cuervo', 0x8a6ac0), a, b, { rapidez: 17, sube: 0.5, alLlegar: (q) => p.sombra.explode(8, ...q) }); },
   // Le saca la vida al enemigo y la trae: las gotas vuelven a la torre.
-  drena(o, e, a, b) { o.linea(a, b, 0.03, 0xff5a7d, 0.25); for (const espera of [0, 0.12]) luego(o, espera, () => volar(o, pieza(o, 'bala', 0xff5a7d, 1.4), b, a, { rapidez: 13, sube: 0.3 })); },
+  drena(o, e, a, b) { o.linea(a, b, 0.03, 0xd9506a, 0.25); for (const espera of [0, 0.12]) luego(o, espera, () => volar(o, pieza(o, 'bala', 0xd9506a, 1.4), b, a, { rapidez: 13, sube: 0.3 })); },
   marca(o, e, a, b) {
-    o.linea(a, b, 0.03, 0xc353e6, 0.3);
-    const ojo = o.mundo.addBillboard(b[0], b[1] + 0.9, b[2], 'mirada-3d').setLighting(false).setTransparent().setTint(0xe07aff);
+    o.linea(a, b, 0.03, 0xa85fc4, 0.3);
+    const ojo = o.mundo.addBillboard(b[0], b[1] + 0.9, b[2], 'mirada-3d').setLighting(false).setTransparent().setTint(0xc48ae0);
     o.efecto(0.7, [ojo], (t) => ojo.setSize(0.7, 0.35 * min(1, t * 5, (1 - t) * 3)));
   },
-  pocion(o, e, a, b, p) { arrojar(o, a, b, 'frasco', 0xa8df3a, (q) => { p.verde.explode(14, ...q); o.onda(q[0], q[2], 0.8, 0xa8df3a, 0.35); }, { rapidez: 14 }); },
+  pocion(o, e, a, b, p) { arrojar(o, a, b, 'frasco', 0x93b84e, (q) => { p.verde.explode(14, ...q); o.onda(q[0], q[2], 0.8, 0x93b84e, 0.35); }, { rapidez: 14 }); },
   brea(o, e, a, b, p) { arrojar(o, a, [b[0], o.terreno.piso(b[0], b[2]) + 0.1, b[2]], 'gota', 0x5a4636, (q) => p.tierra.explode(6, ...q)); },
   siembra(o, e, a, b) { arrojar(o, a, [b[0], o.terreno.piso(b[0], b[2]) + 0.1, b[2]], 'gota', 0x8a94a0, null, { sube: 1 }); },
 };

@@ -40,7 +40,11 @@ export function pasoEnemigos(estado, dt, eventos) {
       const vigilada = estado.luzBase[Math.round(e.y) * estado.lado + Math.round(e.x)] || (h && distancia(h, e) < tipo.cerca);
       if (vigilada && estado.tiempo >= e.llamaEn && estado.enemigos.filter((o) => o.deRaiz === e.id).length < tipo.hijos) {
         e.llamaEn = estado.tiempo + tipo.cadaCuanto;
-        for (let i = 0; i < tipo.llama; i++) crearEnemigo(estado, sortearEnemigo(estado, e.x, e.y), Math.round(e.x) + (i % 2 ? 1 : -1), Math.round(e.y), e.nivel).deRaiz = e.id;
+        for (let i = 0; i < tipo.llama; i++) {
+          // Si al costado hay roca o agua, sale de la raíz misma: adentro de la piedra quedaba trabado para siempre.
+          const lado = Math.round(e.x) + (i % 2 ? 1 : -1);
+          crearEnemigo(estado, sortearEnemigo(estado, e.x, e.y), bloqueada(estado, lado, Math.round(e.y)) ? Math.round(e.x) : lado, Math.round(e.y), e.nivel).deRaiz = e.id;
+        }
       }
       continue;
     }

@@ -38,6 +38,7 @@ export function biomaEn(estado, x, y) {
   if (estado.huella) return 'bosque'; // la cueva
   if (estado.recorrido) return EPISODIO2.biomas[Math.max(1, tramoDe(estado, x, y)) - 1];
   const { nucleo, giro, ondas } = estado;
+  if (!ondas) return 'pradera'; // Oleadas y Asedio: un solo campo, sin zonas
   if (lejania(estado, x, y) < 13 + ondas[y * estado.lado + x] * 4) return 'pradera';
   const angulo = Math.atan2(y - nucleo.y, x - nucleo.x) + giro + (ondas[y * estado.lado + x] - 0.5) * 0.9;
   const vuelta = (((angulo / (Math.PI * 2)) % 1) + 1) % 1;

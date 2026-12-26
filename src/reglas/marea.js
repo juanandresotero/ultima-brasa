@@ -38,8 +38,10 @@ export function blancoDeMarea(estado) {
 /** Ya rompió lo que vino a romper: lo que queda se va deshaciendo. */
 export function pasoMarea(estado, dt) {
   if (!estado.piedra?.marea || blancoDeMarea(estado)) return;
-  for (const e of estado.enemigos) if (e.marea) e.vida -= e.vidaMax * M.seDeshace * dt;
-  estado.enemigos = estado.enemigos.filter((e) => !e.marea || e.vida > 0);
+  // Solo saca a los que deshizo ella: los que mató el héroe en este paso todavía tienen que dejar su botín.
+  const deshechos = new Set();
+  for (const e of estado.enemigos) if (e.marea && e.vida > 0 && (e.vida -= e.vidaMax * M.seDeshace * dt) <= 0) deshechos.add(e);
+  estado.enemigos = estado.enemigos.filter((e) => !deshechos.has(e));
 }
 
 /** La casilla a oscuras con el camino más corto hasta el blanco, sin quedar pegada a la luz ni a la defensa. */

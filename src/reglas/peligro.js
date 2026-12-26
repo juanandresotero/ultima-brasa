@@ -23,7 +23,7 @@ export function peligro(estado) {
   let n = 0;
   for (const e of estado.enemigos) {
     const tipo = ENEMIGOS[e.tipo];
-    if (tipo.propia && !e.dormida && e.sigue) return 2; // despertó un jefe de los que cierran una historia
+    if (tipo.propia && !e.dormida && (e.sigue || !estado.huella)) return 2; // despertó un jefe de los que cierran una historia
     if (tipo.vuela || e.dormida || (e.marea && e.quietoHasta > estado.tiempo)) continue;
     if (e.marea) return 2;
     if (estado.huella ? e.sigue : estado.modo !== 'expansion' || cercaDeLuz(estado, e)) n += tipo.jefe ? JEFE_VALE : 1;
@@ -33,7 +33,8 @@ export function peligro(estado) {
 }
 
 const enElCielo = ({ enemigos }) => enemigos.some((e) => e.vida > 0 && e.sigue && ENEMIGOS[e.tipo].vuela);
-const jefeDespierto = ({ enemigos }) => enemigos.some((e) => e.vida > 0 && ENEMIGOS[e.tipo].propia && !e.dormida && e.sigue);
+// En la cueva el amo persigue (`sigue`); Ella y la Oscuridad Eterna, afuera, pelean desde su lugar.
+const jefeDespierto = ({ enemigos, huella }) => enemigos.some((e) => e.vida > 0 && ENEMIGOS[e.tipo].propia && !e.dormida && (e.sigue || !huella));
 
 /** El nombre de lo que está pasando: el mismo que lleva la pieza que lo acompaña en temas.js. */
 export function situacion(estado) {

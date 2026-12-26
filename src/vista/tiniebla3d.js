@@ -1,6 +1,7 @@
 // La tiniebla vista con los ojos del héroe: el piso se ennegrece donde no llega la luz de la base, y en el borde flota
 // una nube de polvo negro. Marca lo mismo que miden las reglas: del otro lado del polvo el héroe pierde ki.
 import { fijo } from './base.js';
+import { ver } from './malla.js';
 
 const LEJOS = 24; // hasta dónde se ve el polvo
 const NUBES = 64; // cuántas hay a la vez, como mucho
@@ -27,7 +28,9 @@ export class Tiniebla3D {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { v.push(i - 0.5, terreno.altos[j * n + i] + 0.06, j - 0.5); uv.push(i / lado, j / lado); }
     for (let j = 0; j < lado; j++) for (let i = 0; i < lado; i++) { const k = j * n + i; caras.push(k, k + n, k + 1, k + 1, k + n, k + n + 1); }
     mundo.createGeometry('tiniebla-hoja', v, uv, caras);
-    this.piso = mundo.addMesh(0, 0, 0, 'tiniebla-hoja', 'tiniebla-piso').setLighting(false).setTransparent().setDoubleSided();
+    // Va como calcomanía: se dibuja después de lo sólido y antes de todo lo transparente. Como hoja común, según para dónde se mirara
+    // tapaba de negro los ojos que acechan y el brillo de lo que hay tirado en lo oscuro.
+    this.piso = mundo.addMesh(0, 0, 0, 'tiniebla-hoja', 'tiniebla-piso').setLighting(false).setTransparent().setDoubleSided().setDecal();
     // Volando no se puede espiar adentro de lo oscuro: desde arriba, la tiniebla es un manto cerrado a la altura de la nube.
     // Es un plano que mira para arriba: de a pie no se ve, y son dos triángulos, así que no pesa nada.
     this.manto = mundo.addPlane((lado - 1) / 2, MANTO, (lado - 1) / 2, lado, lado, 'tiniebla-piso').setLighting(false);
@@ -46,9 +49,9 @@ export class Tiniebla3D {
     if (!this.hay) return;
     const { estado } = this;
     const hay = !estado.amanecio;
-    this.piso.setVisible(hay);
-    this.manto.setVisible(hay);
-    if (!hay) { for (const n of this.nubes) n.setVisible(false); return; }
+    ver(this.piso, hay);
+    ver(this.manto, hay);
+    if (!hay) { for (const n of this.nubes) ver(n, false); return; }
     const casilla = `${Math.round(x)}-${Math.round(z)}`;
     if (this.version !== estado.versionLuz || casilla !== this.casilla) {
       if (this.version !== estado.versionLuz && this.cambioLaLuz()) this.pintarPiso();
@@ -60,7 +63,7 @@ export class Tiniebla3D {
     const adentro = this.aOscuras(Math.round(x), Math.round(z)) ? 0.6 : 1; // desde adentro tiene que verse por dónde salir
     this.nubes.forEach((n, i) => {
       const b = i < entran ? this.borde[i] : null;
-      n.setVisible(Boolean(b));
+      ver(n, Boolean(b));
       if (!b) return;
       const px = b.x + Math.sin(reloj * 0.45 + b.fase) * 0.3;
       const pz = b.y + Math.cos(reloj * 0.38 + b.fase * 1.7) * 0.3;

@@ -13,7 +13,7 @@ import { biomaEn } from '../reglas/mundo.js';
 import { colorDe, pintarSimbolo, simboloDe } from './simbolos.js';
 import { fijo } from './base.js';
 import { GRADO_COLOR } from './heroe.js';
-import { Malla, tono } from './malla.js';
+import { Malla, tono, ver } from './malla.js';
 import { crearMonstruo, MONSTRUOS_3D, posar, zorro3D } from './monstruos3d.js';
 import { ELLA_3D, HALLADO_3D, RECETAS_3D, registrar } from './modelos3d.js';
 import { ARMAS_3D, BRAZO_3D, ESCUDO_3D, FLECHA_3D, LARGO_FLECHA, MANO_3D, MUNECA, PUNTAS_ARCO } from './manos3d.js';
@@ -97,6 +97,7 @@ export class Ojos extends Phaser.Scene {
     this.mundo = null;
     this.estado = null;
     this.deDia = null;
+    this.aca = null; // sin mundo no hay dónde mostrar efectos
   }
 
   armar(estado) {
@@ -232,7 +233,7 @@ export class Ojos extends Phaser.Scene {
     if (estado.piedra && !estado.piedra.rota) suelto('piedraOscura', estado.piedra, [0xff5a45, 6, 1.2, 1]);
     for (const [id, p] of this.piezas) {
       const q = quiero.get(id);
-      if (q && q.clave === p.clave && q.tam === p.tam) quiero.delete(id);
+      if (q && q.clave === p.clave && (q.tam ?? 1) === p.tam) quiero.delete(id);
       else { for (const m of p.mallas) m.destroy(); if (p.luz) this.mundo.removeLight(p.luz); this.piezas.delete(id); }
     }
     for (const [id, q] of quiero) this.piezas.set(id, this.crearPieza(q));
@@ -350,6 +351,8 @@ export class Ojos extends Phaser.Scene {
     this.vuelo = (this.vuelo ?? 0) + ((h.volando ? Math.max(2.6, this.terreno.alto(x, z) - 0.1) + Math.sin(reloj * 3) * 0.12 : 0) - (this.vuelo ?? 0)) * Math.min(1, segundos * 3.5);
     const y = this.altura + this.suelo + this.vuelo + salto - pisada * 0.06;
     w.camera.setPosition(x - Math.sin(mira.giro) * alLado * 0.03 + Math.sin(reloj * 91) * s, y + Math.sin(reloj * 77) * s, z + Math.cos(mira.giro) * alLado * 0.03 + Math.cos(reloj * 83) * s).setRotation(mira.alto, -mira.giro - Math.PI / 2, caido ? 0.5 : alLado * 0.011 - this.ladeo);
+    // Si viajó de un salto, el piso de allá se arma de una vez: si no, por un rato las cosas quedaban flotando sin suelo.
+    if (this.aca && Math.hypot(x - this.aca.x, z - this.aca.y) > 8) this.entrando = true;
     this.aca = { x, y: z, alto: y };
     this.giro = mira.giro;
     this.mira = mira;
@@ -357,11 +360,14 @@ export class Ojos extends Phaser.Scene {
     this.zona = estado.huella ? null : biomaEn(estado, Math.round(h.x), Math.round(h.y));
     this.aire3d.avanzar(this.zona, x, this.vuelo * 0.8, z);
 
-    if (this.terreno.preparar(x, z, LEJOS, this.entrando ? 400 : 2)) this.falta = 0;
+    // Al llegar a un lugar arma de un tirón lo de cerca, y por un segundo sigue apurado con lo que rodea: después, de a poquito.
+    if (this.entrando) this.apuro = 60;
+    if (this.terreno.preparar(x, z, LEJOS, this.entrando ? 400 : this.apuro-- > 0 ? 12 : 2)) this.falta = 0;
     this.entrando = false;
     if ((this.falta -= segundos) <= 0 || this.versionMapa !== estado.versionMapa) {
       this.falta = REVISAR;
       this.versionMapa = estado.versionMapa;
+      this.terreno.ocupar(estado.construcciones);
       this.revisar(estado);
       this.terreno.mostrar(x, z, LEJOS);
       this.verAcecho(estado);
@@ -391,7 +397,9 @@ export class Ojos extends Phaser.Scene {
     for (const e of this.efectos.splice(0)) {
       e.edad += segundos;
       const t = e.edad / e.dura;
-      if (t < 1) { e.paso(t); siguen.push(e); } else for (const m of e.mallas) m.destroy();
+      if (t < 1) { e.paso(t); siguen.push(e); continue; }
+      e.paso(1); // el último paso se da siempre: ahí revientan los tiros, aunque el cuadro haya venido lento
+      for (const m of e.mallas) m.destroy();
     }
     this.efectos.unshift(...siguen);
   }
@@ -583,12 +591,12 @@ export class Ojos extends Phaser.Scene {
 
   moverElla(estado, h, pos, reloj) {
     const e = ella(estado);
-    this.cuerpoElla.setVisible(Boolean(e));
+    ver(this.cuerpoElla, Boolean(e));
     this.luzElla.setIntensity(e ? 1.3 : 0);
     const balas = [...(estado.balas ?? []), ...(estado.dardos ?? [])];
     this.balas.forEach((b, i) => {
       const o = balas[i];
-      b.malla.setVisible(Boolean(o));
+      ver(b.malla, Boolean(o));
       b.luz.setIntensity(o && i < 6 ? 1.5 : 0);
       if (!o) return;
       const { tinte, tam, alto } = o.de ? { ...DARDOS[o.de], alto: this.enElAire() } : { tinte: 0xff7a4a, tam: 1, alto: 0.95 + this.terreno.piso(o.x, o.y) };
@@ -609,7 +617,7 @@ export class Ojos extends Phaser.Scene {
   marcar(carga, tiempo) {
     this.marcas.forEach((m, i) => {
       const p = carga?.puntos[i];
-      m.setVisible(Boolean(p));
+      ver(m, Boolean(p));
       if (!p) return;
       const listo = Math.min(1, (tiempo - carga.desde) / (carga.hasta - carga.desde));
       m.setPosition(p.x, this.terreno.piso(p.x, p.y) + 0.06, p.y).setScale(carga.radio * 2.6, carga.radio * 2.6, 1).setTint(carga.que === 'apagon' ? 0xb48cff : 0xff5a2a).setAlpha(0.35 + listo * 0.6);
@@ -663,14 +671,16 @@ export class Ojos extends Phaser.Scene {
 
   /** Cuelga un símbolo sobre un lugar. Si está lejos lo acerca, siempre para el mismo lado, así la niebla no lo tapa. */
   colgar(cartel, lugar, x, z, tam, que) {
-    cartel.setVisible(Boolean(lugar));
+    ver(cartel, Boolean(lugar));
     if (!lugar) return;
     const lejos = Math.hypot(lugar.x - x, lugar.y - z) || 1;
     const d = Math.min(lejos, 9);
     // Se dibuja más cerca y más chico: se ve igual, pero por delante de la nube de la tiniebla.
     const k = Math.min(1, DELANTE / d);
     const { alto } = this.aca;
-    cartel.setTexture(this.simbolo(que)).setSize(tam * k, tam * k).setPosition(x + ((lugar.x - x) / lejos) * d * k, alto + (3.6 - alto) * k, z + ((lugar.y - z) / lejos) * d * k);
+    const dibujo = this.simbolo(que);
+    if (cartel.texture?.key !== dibujo) cartel.setTexture(dibujo);
+    cartel.setSize(tam * k, tam * k).setPosition(x + ((lugar.x - x) / lejos) * d * k, alto + (3.6 - alto) * k, z + ((lugar.y - z) / lejos) * d * k);
   }
 
   linea(a, b, grosor, tinte, dura) {

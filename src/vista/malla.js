@@ -5,6 +5,7 @@ const SEIS = Array.from({ length: 6 }, (_, i) => [Math.cos((i / 6) * TAU), Math.
 const ARRIBA = [[0, 1, 0], [0, 1, 0], [0, 1, 0]]; // el pasto recibe la misma luz que el piso
 const SUBE = 1.12; // la textura oscurece un poco: se compensa acá
 const APAGA = 0.48; // cuánto color pierde todo lo que no brilla: es un mundo gastado, no uno de juguete
+export const APAGA_BRILLO = 0.2; // lo que brilla solo pierde un poco: sigue saltando a la vista, pero sin colores de juguete
 /** Le saca color a un tono y lo entibia. */
 const gastar = (c, a) => {
   const [r, g, b] = [c >> 16, (c >> 8) & 255, c & 255];
@@ -12,6 +13,8 @@ const gastar = (c, a) => {
   return (Math.round((r + (gris - r) * a) * (1 - a * 0.1)) << 16) | (Math.round((g + (gris - g) * a) * (1 - a * 0.17)) << 8) | Math.round((b + (gris - b) * a) * (1 - a * 0.26));
 };
 
+/** Muestra u oculta una pieza solo si cambia: para el motor, cada aviso es volver a acomodarla, aunque quede igual. */
+export const ver = (m, si) => { if (m.visible !== si) m.setVisible(si); return m; };
 export const color = (t) => (typeof t === 'number' ? t : parseInt(t.slice(1), 16));
 /** Aclara (f > 1) u oscurece (f < 1) un color. */
 export const tono = (c, f) => [16, 8, 0].reduce((s, b) => s | (Math.min(255, Math.round(((color(c) >> b) & 255) * f)) << b), 0);

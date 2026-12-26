@@ -120,7 +120,8 @@ export class Oscuridad {
   /** En la cueva: un punto por casilla recorrida, agrandado para que los bordes se fundan. La guarida deja ver un poco al dragón. */
   pintarHuella(ctx, estado, L) {
     const { lado, guarida, chispas } = estado;
-    const chico = this.chico ??= new OffscreenCanvas(lado, lado);
+    if (this.chico?.width !== lado) this.chico = new OffscreenCanvas(lado, lado); // cada cueva tiene su tamaño
+    const { chico } = this;
     const c = chico.getContext('2d');
     const datos = c.createImageData(lado, lado);
     for (let i = 0; i < lado * lado; i++) datos.data[i * 4 + 3] = 235 * brilloDeHuella(estado, i);

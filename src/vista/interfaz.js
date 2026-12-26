@@ -28,6 +28,7 @@ const BORDES = ['norte', 'este', 'sur', 'oeste'];
 const DURA_NOTICIA = 8000;
 const MISION_GRANDE = 9000; // milisegundos que una misión nueva se muestra completa
 const DURA_CHARLA = 18000;
+const APURA_CHARLA = 6000; // lo que le queda al que habla cuando hay otra cosa esperando
 /** Segundos como minutos y segundos: 1:05. */
 const reloj = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const ESPERA_AVISO_LUZ = 10000;
@@ -35,7 +36,7 @@ const ESPERA_AVISO_DESGASTE = 15000; // milisegundos entre dos avisos iguales so
 const COMO_VUELA = {
   murcielago: 'Vienen muchos, muerden y se apartan. Son los que menos aguantan.',
   avispon: 'Se queda lejos y tira aguijones: movete de costado para esquivarlos.',
-  gargola: 'Se frena, se pone roja y embiste derecho. Corréte y pegale mientras descansa.',
+  gargola: 'Se frena, se pone roja y embiste derecho. Correte y pegale mientras descansa.',
   espectro: 'Se esfuma y aparece a tu espalda. Pega poco, pero te chupa el ki que te sostiene en el aire.',
   guiverno: 'Gira a tu alrededor y escupe tres fuegos en abanico. Pasá entre medio y pegale de cerca.',
 };
@@ -53,6 +54,7 @@ function htmlCosto(estado, costo) {
 export class Interfaz {
   constructor(partida) {
     this.vistosEnElCielo = new Set();
+    this.enEspera = []; // lo que el héroe tiene para decir cuando termine de hablar
     this.partida = partida;
     this.htmlPrevio = new Map();
     this.minas = {};
@@ -105,6 +107,8 @@ export class Interfaz {
     $('panel').onclick = (e) => this.clicPanel(e.target.closest('[data-orden]'));
     // Así la barra espaciadora pausa, en vez de repetir el último botón tocado.
     document.addEventListener('click', (e) => e.target.closest('button')?.blur());
+    // Los carteles se rehacen diez veces por segundo; después de un clic o una tecla, enseguida.
+    for (const que of ['click', 'keydown']) document.addEventListener(que, () => { partida.faltaInterfaz = 0; });
   }
 
   get cartelAbierto() {
@@ -180,9 +184,20 @@ export class Interfaz {
 
   // Solo toca la página si algo cambió: así no se pierden clics por redibujar.
   html(id, contenido) {
-    if (this.htmlPrevio.get(id) === contenido) return;
+    if (this.htmlPrevio.get(id) === contenido) return false;
     this.htmlPrevio.set(id, contenido);
     $(id).innerHTML = contenido;
+    return true;
+  }
+
+  /** Al empezar o cargar otra partida: nada de lo que se contó o quedó prendido en la anterior vale para esta. */
+  reiniciar() {
+    this.enEspera = [];
+    this.callar();
+    this.nuevas = {};
+    this.vistosEnElCielo.clear();
+    Object.assign(this, { explicoEmboscada: false, explicoBotin: false, misionVista: null });
+    document.body.classList.remove('venganza');
   }
 
   clicPanel(boton) {
@@ -209,24 +224,41 @@ export class Interfaz {
     for (const [etiqueta, contenido] of [['b', titulo], ['span', texto], ['i', relato]]) {
       if (contenido) caja.appendChild(Object.assign(document.createElement(etiqueta), { textContent: contenido }));
     }
-    $('noticias').prepend(caja); // la nueva arriba: si no entran todas, se corta la más vieja
+    $('noticias').prepend(caja); // la nueva arriba: si no entran todas, no se ve la más vieja
     while ($('noticias').children.length > 4) $('noticias').lastChild.remove();
-    setTimeout(() => caja.remove(), relato ? DURA_NOTICIA * 1.6 : DURA_NOTICIA);
+    // Las largas se quedan más: tienen que poder leerse enteras.
+    const letras = `${titulo}${texto ?? ''}${relato ?? ''}`.length;
+    setTimeout(() => caja.remove(), Math.min(26000, Math.max(relato ? DURA_NOTICIA * 1.6 : DURA_NOTICIA, 3500 + letras * 55)));
   }
 
   /** Alguien le habla a la persona: recuadro al centro, bien visible. */
   hablar(quien, texto) {
-    if (this.premios.abierta) { this.callado = [quien, texto]; return; } // espera a que termine la presentación
+    // De a uno: si está hablando o se están mostrando los premios, lo nuevo espera su turno y lo de ahora se apura.
+    if (this.premios.abierta || !$('dialogo').hidden) {
+      this.enEspera.push([quien, texto]);
+      if (this.enEspera.length > 3) this.enEspera.shift();
+      if (!this.premios.abierta) this.charlaHasta(Math.min(this.charlaFin, performance.now() + APURA_CHARLA));
+      return;
+    }
     $('dialogo-cara').className = `dibujo ${this.partida.iconos.heroe(this.partida.estado.heroe)}`;
     $('dialogo-quien').textContent = quien;
     $('dialogo-texto').textContent = texto;
     $('dialogo').hidden = false;
-    clearTimeout(this.charla);
-    this.charla = setTimeout(() => this.callar(), DURA_CHARLA);
+    this.charlaHasta(performance.now() + DURA_CHARLA);
   }
 
+  charlaHasta(cuando) {
+    this.charlaFin = cuando;
+    clearTimeout(this.charla);
+    this.charla = setTimeout(() => this.callar(), Math.max(0, cuando - performance.now()));
+  }
+
+  /** Se calla, y dice lo que tenía esperando. */
   callar() {
     $('dialogo').hidden = true;
+    clearTimeout(this.charla);
+    const sigue = !this.premios?.abierta && this.enEspera.shift();
+    if (sigue) this.hablar(...sigue);
   }
 
   /** Las torres de pelea se gastan: lo cuenta cuando empieza, cuando se gastan, cuando están por caerse y cuando se caen. */
@@ -366,20 +398,18 @@ export class Interfaz {
   }
 
   premiarHoguera(estado, hoguera, poder) {
-    this.callado = null;
     this.senialar(null);
     let volver;
     this.premios.mostrar(estado, hoguera, poder, () => {
       volver();
       for (const t of hoguera.torres) this.nuevas[t] = performance.now() + BRILLA_NUEVA;
-      if (this.callado) this.hablar(...this.callado);
-      this.callado = null;
+      if ($('dialogo').hidden) this.callar(); // lo que quiso decir mientras tanto
     });
     volver = this.partida.enfocar(hoguera, this.premios.hueco());
   }
 
   /** `otro`: [texto, acción] del segundo botón; si falta, vuelve al menú. */
-  cartel(titulo, texto, boton, accion = () => this.partida.empezar({ modo: this.partida.estado.modo }), otro = ['Volver al menú', () => this.partida.irAlMenu()]) {
+  cartel(titulo, texto, boton, accion = () => this.partida.empezar({ modo: this.partida.estado.modo, episodio: this.partida.estado.episodio }), otro = ['Volver al menú', () => this.partida.irAlMenu()]) {
     $('cartel-titulo').textContent = titulo;
     $('cartel-texto').innerHTML = texto;
     $('cartel-boton').textContent = boton;
@@ -695,7 +725,7 @@ export class Interfaz {
     if (this.panelDe !== c.id) Object.assign(this, { panelDe: c.id, solapa: null }); // al tocar otra se empieza por la primera
     const a = atributos(c);
     const p = c.progreso;
-    this.html('panel', this.htmlPanel(estado, c, a, p));
+    if (this.html('panel', this.htmlPanel(estado, c, a, p))) this.htmlPrevio.delete('p-reparar'); // el botón se volvió a crear
     const medir = (id, valor, max) => {
       if (!$(id)) return;
       $(id).style.width = `${Math.min(100, (valor / max) * 100)}%`;
@@ -711,7 +741,6 @@ export class Interfaz {
   }
 
   htmlPanel(estado, c, a, p) {
-    this.htmlPrevio.delete('p-reparar'); // el botón puede haberse vuelto a crear
     const { nombre, texto, costo } = CONSTRUCCIONES[c.tipo];
     const lista = habilidadesTipo(c.tipo);
     const fila = (id, rotulo, clase = '') =>
@@ -744,7 +773,7 @@ export class Interfaz {
       mejorar: ['Mejorar', `<p>Se paga con cristal${p.compartido ? ' y vale para todas las de este tipo' : ''}.</p><div class="mejoras">${mejoras}</div>`],
     };
     const activa = solapas[this.solapa] ? this.solapa : Object.keys(solapas)[0];
-    return `<button class="cerrar" data-orden="cerrar" aria-label="Cerrar">x</button>
+    return `<button class="cerrar" data-orden="cerrar" aria-label="Cerrar">×</button>
       <header><i class="dibujo ${this.partida.iconos.construccion(c.tipo, { recurso: c.recurso, nivel: p.nivel, mut })}"></i><div><h2>${mut ? nombreTorre(c.tipo, mut) : nombre}</h2>${lista ? `<em>Nivel ${p.nivel}${mut ? ` · Mutación ${mut} de 5` : ''}</em>` : ''}<p>${texto}</p></div></header>
       ${fila('p-vida', 'Vida')}
       <nav>${Object.entries(solapas).map(([id, [rotulo]]) => `<button data-orden="solapa" data-solapa="${id}" class="${id === activa ? 'activo' : ''}${id === 'elegir' ? ' nuevo' : ''}">${rotulo}</button>`).join('')}</nav>

@@ -7,7 +7,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--tinta)
 #juego { position: fixed; inset: 0; }
 [hidden] { display: none !important; }
 button { font: inherit; color: var(--texto); background: #2b3e36; border: 1px solid var(--borde); border-radius: 4px; padding: 6px 12px; cursor: pointer; }
-button:hover:not(:disabled) { background: #395247; border-color: var(--brasa); }
+button:hover:not(:disabled) { background: #2a2118; border-color: var(--brasa); }
 button:focus-visible { outline: 2px solid var(--brasa); outline-offset: 2px; }
 button:disabled { opacity: .45; cursor: not-allowed; }
 button.activo { background: var(--brasa); color: #22150a; border-color: var(--brasa); }

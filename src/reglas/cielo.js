@@ -15,6 +15,7 @@ export function pasoCielo(estado, dt, eventos) {
   const h = vivo(estado);
   const arriba = Boolean(h?.volando);
   if (arriba) salirABuscarlo(estado, h, dt, eventos);
+  else if (h?.cielo > 0) h.cielo = 0; // al bajar, la cuenta empieza de nuevo: si no, al despegar le caía una bandada en el acto
   let sobran = false;
   for (const e of estado.enemigos) {
     if (!vuela(e)) continue;

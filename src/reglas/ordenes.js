@@ -71,6 +71,7 @@ export function impedimento(estado, que, x, y) {
   if (estado.hogueras?.some((h) => h.x === x && h.y === y)) return 'Ahí hay una hoguera apagada';
   if (estado.piedra && !estado.piedra.rota && estado.piedra.x === x && estado.piedra.y === y) return 'Ahí está la piedra oscura';
   if ([estado.portal, estado.cueva, ...(estado.lagrimas ?? []).filter((l) => !l.tomada), ...(estado.cofres ?? []).filter((c) => !c.abierto)].some((s) => s?.x === x && s.y === y)) return 'Ahí hay algo más importante';
+  if (estado.hallazgos?.some((h) => !h.visto && h.x === x && h.y === y)) return 'Ahí hay algo sin explorar: acercá al héroe';
   if (meteoritoEn(estado, x, y)) return 'Hay un meteorito: tocalo para recogerlo';
   if (construccionEn(estado, x, y)?.tipo === que) return 'Ahí ya hay una igual';
   if (construccionEn(estado, x, y) && !reemplaza(estado, que, x, y)) return 'La casilla está ocupada';

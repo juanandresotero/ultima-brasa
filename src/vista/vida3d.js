@@ -115,7 +115,7 @@ const luz = (o, tinte, tam) => o.mundo.addBillboard(0, 0, 0, 'luz').setOrigin(0.
 /** Cada uno arma sus mallas y devuelve cómo están en el momento `t`, de 0 a 1. `o`: la vista (ojos.js). */
 const PASA = {
   mariposas(o, s) {
-    const v = [0xffd27a, 0xff9fb8, 0x9fd8ff].map((c) => volador(o, c, 0.42, false));
+    const v = [0xe8c27a, 0xd99aa6, 0x9bbfd6].map((c) => volador(o, c, 0.42, false));
     return [v.map((k) => k.caja), (t) => v.forEach(({ caja, bate }, i) => {
       const r = t * s.dura; const k = s.semilla + i * 7;
       caja.setPosition(s.x + sin(r * 0.9 + k) * 0.8, 0.75 + sin(r * 1.7 + k) * 0.25 + (1 - asoma(t)) * 1.6, s.y + cos(r * 1.1 + k) * 0.8).setRotation(0, r * 0.8 + k, 0);
