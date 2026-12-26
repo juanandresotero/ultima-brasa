@@ -34,7 +34,7 @@ import { Oscuridad } from './oscuridad.js';
 import { brasasDe, equipoOrdenado, ganar, guardarPerfil, llevados, perfil } from './perfil.js';
 import { Rotulos } from './rotulos.js';
 import { Paisaje } from './paisaje.js';
-import { ambientar, sonar, sonarEventos } from './sonido.js';
+import { ambientar, sonar, sonarEventos, vocear } from './sonido.js';
 import { Vida } from './vida.js';
 import { Suelo } from './suelo.js';
 import { anotar } from './diario.js';
@@ -623,6 +623,7 @@ class Partida extends Phaser.Scene {
     this.guia.recibir(eventos);
     sonarEventos(eventos, estado, this.oido());
     ambientar(segundos, estado);
+    vocear(segundos, estado, this.oido());
     this.interfaz.contar(eventos, estado);
     this.premiar(eventos);
     for (const e of eventos) {

@@ -20,14 +20,15 @@ import { C } from './plano.js';
 import { caeMeteorito, PODER_3D } from './poderes3d.js';
 import { Portal3D } from './portal3d.js';
 import { Terreno3D } from './terreno3d.js';
+import { tiro3D } from './tiros3d.js';
 import { Tiniebla3D } from './tiniebla3d.js';
 import { forma } from './torres.js';
 import { pintarMotas, Polvo3D, TONO_AIRE, vivir3D } from './vida3d.js';
 
 const MANOS = 0.31; // tamaño de lo que lleva en las manos
 const CODO = [0.36, -0.46, 0.04]; // el derecho, visto desde los ojos
-// El arco, visto desde los ojos: dónde se agarra, tamaño, inclinación, dónde queda la cuerda floja y tensa, y cuánto tarda en volver a tensarse.
-const ARCO = { en: [0.17, -0.29, -0.6], tam: 0.36, manos: 0.43, codo: -0.2, inclina: -0.45, floja: -0.545, tensa: -0.33, espera: 0.12, tarda: 0.5, vuela: 46 };
+// El arco, visto desde los ojos: dónde se agarra, tamaño, inclinación, cuánto se gira de lado para que se le vea la curva, dónde queda la cuerda floja y tensa, y cuánto tarda en volver a tensarse.
+const ARCO = { en: [-0.2, -0.3, -0.6], tam: 0.27, manos: 0.33, codo: -0.3, inclina: -0.5, deLado: 0.4, floja: -0.55, tensa: -0.36, espera: 0.12, tarda: 0.5, vuela: 46 };
 const ALTURA = 0.95; // de los ojos
 const DELANTE = 1.6; // a qué distancia de los ojos se dibujan los símbolos de los lugares
 const ZORRO = 0.5; // tamaño de Ascua al lado de los monstruos
@@ -145,7 +146,7 @@ export class Ojos extends Phaser.Scene {
       tierra: w.addParticles(0, 0, 0, 'luz', { emitting: false, lifespan: { min: 900, max: 1900 }, speed: { min: 0.3, max: 1.2 }, spread: 85, size: { start: 0.5, end: 1.7 }, alpha: { start: 0.42, end: 0 }, tint: { start: 0x656b7c, end: 0x3c4150 }, maxParticles: 60 }),
       arena: w.addParticles(0, 0, 0, 'veta-3d', { emitting: false, lifespan: { min: 350, max: 900 }, speed: { min: 9, max: 17 }, spread: 7, zone: { x: 1.5, y: 1.1, z: 1.5 }, size: { start: 0.045, end: 0.03 }, alpha: { start: 0.85, end: 0 }, tint: { start: 0xe8c48c, end: 0x94703f }, maxParticles: 480 }),
       bruma: w.addParticles(0, 0, 0, 'luz', { emitting: false, lifespan: { min: 700, max: 1300 }, speed: { min: 6, max: 11 }, spread: 12, zone: { x: 4, y: 1, z: 4 }, size: { start: 1.6, end: 3.6 }, alpha: { start: 0.2, end: 0 }, tint: { start: 0xb08a58, end: 0x6a5032 }, maxParticles: 60 }),
-      fuego: polvo({ start: 0xffd890, end: 0xff3a10 }), sombra: polvo({ start: 0xb07cff, end: 0x3a1a6a }), claro: polvo({ start: 0xffffff, end: 0xffc060 }), verde: polvo({ start: 0xd8ff9a, end: 0x3fa040 }), sangre: polvo({ start: 0xff8a70, end: 0x80100a }, { size: { start: 0.07, end: 0.01 }, alpha: { start: 0.8, end: 0 } }),
+      fuego: polvo({ start: 0xffd890, end: 0xff3a10 }), sombra: polvo({ start: 0xb07cff, end: 0x3a1a6a }), claro: polvo({ start: 0xffffff, end: 0xffc060 }), verde: polvo({ start: 0xd8ff9a, end: 0x3fa040 }), hielo: polvo({ start: 0xffffff, end: 0x7fd0ff }, { blendMode: 'NORMAL', size: { start: 0.16, end: 0.02 } }), sangre: polvo({ start: 0xff8a70, end: 0x80100a }, { size: { start: 0.07, end: 0.01 }, alpha: { start: 0.8, end: 0 } }),
       portal: w.addParticles(0, 1.4, 0, 'luz', { emitting: false, frequency: 45, lifespan: { min: 900, max: 1800 }, speed: { min: 0.2, max: 0.9 }, spread: 180, zone: { x: 0.8, y: 2, z: 0.8 }, size: { start: 0.2, end: 0 }, alpha: { start: 0.9, end: 0 }, tint: { start: 0xffd890, end: 0xa060ff }, blendMode: 'ADD', maxParticles: 90 }),
     };
   }
@@ -421,7 +422,7 @@ export class Ojos extends Phaser.Scene {
     const tenso = tira * tira * (3 - 2 * tira);
     const salto = arco.desde < ARCO.espera ? Math.sin((arco.desde / ARCO.espera) * Math.PI) : 0;
     const [x, y, z] = ARCO.en;
-    this.hojaEspada.setPosition(x + k * 0.14, y + paso - k * 0.75, z - salto * 0.03).setRotation(0, 0, ARCO.inclina - salto * 0.06);
+    this.hojaEspada.setPosition(x + k * 0.14, y + paso - k * 0.75, z - salto * 0.03).setRotation(0, ARCO.deLado, ARCO.inclina - salto * 0.06);
     const enOjos = ([x, y, z]) => { const m = manos.getLocalPoint(...Object.values(this.hojaEspada.getWorldPoint(z, y, -x))); return [m.x, m.y, m.z]; };
     const apoyo = enOjos([0.045, 0.29, -0.075]);
     // La flecha va paralela a la mirada: apunta a la mira, y sale de donde se la ve.
@@ -640,7 +641,7 @@ export class Ojos extends Phaser.Scene {
 
   // ---------- Efectos ----------
   efecto(dura, mallas, paso) {
-    if (this.efectos.length > 60) { for (const m of mallas) m.destroy(); return; }
+    if (this.efectos.length > 110) { for (const m of mallas) m.destroy(); return; }
     this.efectos.push({ edad: 0, dura, mallas, paso });
     paso(0);
   }
@@ -675,8 +676,9 @@ export class Ojos extends Phaser.Scene {
 
   onda(x, y, radio, tinte, dura = 0.6) {
     if (!this.modelos.has('onda')) this.modelos.set('onda', new Malla().aro(0, 0, 0, 1, 0.05, '#ffffff', 28).crear(this.mundo, 'onda'));
-    const m = this.mundo.addMesh(x, this.terreno.piso(x, y) + 0.15, y, 'onda').setTint(tinte).setLighting(false).setGlow(1);
-    this.efecto(dura, [m], (t) => { const r = radio * Math.sqrt(t) + 0.05; m.setScale(r, 6 * (1 - t) + 0.1, r); });
+    // De luz, no de plástico: suma brillo y se va apagando.
+    const m = this.mundo.addMesh(x, this.terreno.piso(x, y) + 0.15, y, 'onda').setTint(tinte).setLighting(false).setBlendMode('ADD');
+    this.efecto(dura, [m], (t) => { const r = radio * Math.sqrt(t) + 0.05; m.setScale(r, 4 * (1 - t) + 0.1, r).setAlpha(0.85 * (1 - t * t)); });
   }
 
   recibir(eventos) {
@@ -694,21 +696,8 @@ export class Ojos extends Phaser.Scene {
 const PASO_LARGO = Math.PI / 0.95; // un paso cada 0,95 casillas, igual que el sonido de las pisadas
 const PASOS_POR_CASILLA = { raiz: 1, eterna: 1, comun: 7, rapido: 4.2, blindado: 9, explosivo: 8, jefe: 4.5 }; // radianes de paso por casilla que avanzan
 const DARDOS = { avispon: { tinte: 0xd8ff5a, tam: 0.45 }, guiverno: { tinte: 0xff8a3a, tam: 1.1 } }; // lo que tiran los del cielo
-// Grosor, color y duración de los disparos que en primera persona son una línea.
-const RAYOS = { prisma: [0.09, 0xddd8f2, 0.2], haz: [0.06, 0xf7e94e, 0.12], arpon: [0.05, 0xdbe8f5, 0.3], filo: [0.12, 0xffffff, 0.15], cuervo: [0.05, 0x553680, 0.25], drena: [0.05, 0xff5a7d, 0.25], marca: [0.03, 0xc353e6, 0.3], pocion: [0.06, 0xa8df3a, 0.2] };
 const EFECTOS = {
-  disparo(o, e, polvos) {
-    const alto = o.piezas.get(`c${e.id}`)?.alto ?? 1;
-    const [a, b] = [[e.x, alto, e.y], [e.ax, e.vuela ? o.enElAire() : 0.5, e.ay]];
-    if (e.que === 'canon') { polvos.fuego.explode(14, e.ax, 0.4, e.ay); o.onda(e.ax, e.ay, e.radio, 0xff9d3c, 0.35); } else if (e.que === 'hielo') o.linea(a, b, 0.07, 0x9fe4ff, 0.2);
-    else if (e.que === 'rayo') { let previo = a; for (const p of e.puntos) { const q = [p.x, 0.6, p.y]; const medio = previo.map((k, i) => (k + q[i]) / 2 + (Math.random() - 0.5) * 0.5); o.linea(previo, medio, 0.05, 0xd8c8ff, 0.18); o.linea(medio, q, 0.05, 0xd8c8ff, 0.18); previo = q; } } else if (e.que === 'fuego') polvos.fuego.explode(3, e.x, alto, e.y);
-    else if (e.que === 'tajo' || e.que === 'viento' || e.que === 'campana') o.onda(e.x, e.y, e.radio, { tajo: 0xdbe8f5, viento: 0x7fe3bb, campana: 0xf3d49a }[e.que], 0.5);
-    else if (e.que === 'rebote' || e.que === 'cohetes') for (const p of e.puntos) { polvos.fuego.explode(8, p.x, 0.4, p.y); o.onda(p.x, p.y, e.radio, 0xff9d3c, 0.35); o.linea(a, [p.x, 0.4, p.y], 0.04, 0xffd0a0, 0.15); }
-    else if (RAYOS[e.que]) o.linea(a, b, ...RAYOS[e.que]);
-    else if (e.que === 'brea' || e.que === 'siembra') o.linea(a, [e.ax, 0.1, e.ay], 0.05, 0x8b7560, 0.2);
-    else if (e.que === 'esporas') polvos.verde.explode(8, e.ax, 0.5, e.ay);
-    else o.linea(a, b, 0.035, 0xfff1cf, 0.12);
-  },
+  disparo(o, e, p) { tiro3D(o, e, p); },
   explosion(o, e, p) { p.fuego.explode(40, e.x, 0.5, e.y); o.onda(e.x, e.y, e.radio, 0xff9d3c); o.sacude = Math.max(o.sacude, 0.8); },
   lluviaCae(o, e, p) { for (const q of e.puntos) { (e.apagon ? p.sombra : p.fuego).explode(16, q.x, 0.4, q.y); o.onda(q.x, q.y, e.radio, e.apagon ? 0xb48cff : 0xff9d3c, 0.5); } o.sacude = Math.max(o.sacude, 0.7); },
   puerta(o, e, p) { p.sombra.explode(90, e.x, 1.2, e.y); o.sacude = 1; },

@@ -1,5 +1,7 @@
 // Sonidos fabricados en el momento: no hay archivos de audio.
+import { ENEMIGOS } from '../datos.js';
 import { atributos } from '../reglas/atributos.js';
+import { biomaEn } from '../reglas/mundo.js';
 
 let ctx;
 let salida;
@@ -184,10 +186,25 @@ const SONIDOS = {
   gruniido() { garganta(alAzar(55, 85), alAzar(38, 60), alAzar(0.5, 1.1), { boca: alAzar(280, 480), ronca: alAzar(16, 26), fuerza: 0.4 }); },
 
   // El héroe
-  flecha() { nota(320, 150, 0.09, { fuerza: 0.12 }); soplido(0.14, 2600, 5200, 0.1, { paso: 'bandpass', q: 3 }); },
-  mazazo() { golpe(85, 0.4); soplido(0.14, 1800, 400, 0.16, { paso: 'bandpass', q: 2 }); },
-  espada() { soplido(0.09, 4200, 900, 0.16, { paso: 'bandpass', q: 2 }); },
-  paso() { golpe(alAzar(62, 78), 0.16); soplido(0.05, alAzar(700, 1100), 250, 0.12); },
+  // El arco: la cuerda que salta, la flecha que silba, y enseguida la madera que cruje al tensar la que sigue.
+  flecha() {
+    nota(alAzar(190, 215), 96, 0.16, { onda: 'triangle', fuerza: 0.22 }); nota(alAzar(380, 420), 190, 0.07, { onda: 'square', fuerza: 0.05 });
+    soplido(0.2, 1800, 6200, 0.13, { paso: 'bandpass', q: 3 });
+    for (let i = 0; i < 4; i++) nota(alAzar(95, 130), alAzar(120, 160), 0.035, { onda: 'square', fuerza: 0.035, espera: 0.3 + i * 0.07 + alAzar(0, 0.02) });
+    soplido(0.22, 500, 900, 0.07, { paso: 'bandpass', q: 5, espera: 0.3 });
+  },
+  flechaDa() { SONIDOS.flecha(); golpe(alAzar(150, 190), 0.3, 0.09); soplido(0.05, 1500, 300, 0.25, { espera: 0.09 }); },
+  mazazo() { soplido(0.2, 500, 1500, 0.22, { paso: 'bandpass', q: 1.5 }); },
+  mazazoDa() { SONIDOS.mazazo(); golpe(alAzar(60, 75), 0.75, 0.08); soplido(0.16, 900, 80, 0.5, { espera: 0.08 }); metal(alAzar(120, 150), 0.25, 0.08, 0.08); },
+  espada() { soplido(0.12, 5200, 1200, 0.18, { paso: 'bandpass', q: 2.5 }); },
+  espadaDa() { SONIDOS.espada(); metal(alAzar(1500, 2100), 0.16, 0.07, 0.04); soplido(0.07, 2400, 300, 0.32, { espera: 0.05 }); golpe(alAzar(110, 140), 0.25, 0.05); },
+  escudo() { golpe(alAzar(95, 115), 0.6); metal(alAzar(300, 380), 0.22, 0.12); soplido(0.08, 1400, 250, 0.3); },
+  salto() { soplido(0.16, 400, 1300, 0.18, { paso: 'bandpass', q: 1.5 }); golpe(alAzar(70, 85), 0.3, 0.42); soplido(0.07, 1100, 250, 0.2, { espera: 0.42 }); },
+  // Cada suelo suena distinto bajo las botas, y cada tanto tintinea lo que lleva puesto.
+  paso(zona) {
+    (PISADAS[zona] ?? PISADAS.pradera)();
+    if (Math.random() < 0.3) metal(alAzar(1700, 2600), 0.05, 0.018, 0.03);
+  },
   aletazo() { soplido(0.28, 260, 900, 0.3, { paso: 'bandpass', q: 1.2 }); },
   volar() { soplido(1.3, 150, 2600, 0.45); acorde([147, 220, 294, 349], 1.6, 0.16, 0.14); },
   aterrizar() { soplido(0.5, 1400, 120, 0.3); golpe(60, 0.5, 0.25); },
@@ -244,7 +261,7 @@ const SONIDOS = {
   eternaCarga() { nota(880, 110, 2.4, { onda: 'sawtooth', fuerza: 0.16 }); soplido(2.2, 3000, 120, 0.3); },
   eternaLlama() { SONIDOS.despertar(); },
   lluviaCae() { soplido(0.6, 900, 45, 0.8); golpe(52, 0.8); golpe(66, 0.5, 0.08); },
-  dragonDespierta() { garganta(82, 34, 2.8, { boca: 460, ronca: 13, fuerza: 1 }); nota(61, 34, 2.4, { onda: 'sawtooth', fuerza: 0.35 }); soplido(2.2, 900, 60, 0.6, { espera: 0.3 }); },
+  dragonDespierta() { aullidoDragon(0.4); garganta(82, 34, 2.8, { boca: 460, ronca: 13, fuerza: 1 }); nota(61, 34, 2.4, { onda: 'sawtooth', fuerza: 0.35 }); soplido(2.2, 900, 60, 0.6, { espera: 0.3 }); },
   dragonCarga() { soplido(1.1, 120, 1500, 0.45, { paso: 'bandpass', q: 1.5 }); garganta(46, 74, 1.1, { boca: 300, ronca: 20, fuerza: 0.5 }); },
   dragonAliento() { soplido(1, 2600, 90, 0.95); golpe(52, 0.7); garganta(90, 48, 0.8, { boca: 520, ronca: 18, fuerza: 0.5 }); },
   dragonSalta() { soplido(0.5, 200, 1200, 0.5, { paso: 'bandpass', q: 1.2 }); soplido(0.5, 200, 1000, 0.4, { paso: 'bandpass', q: 1.2, espera: 0.5 }); },
@@ -254,9 +271,9 @@ const SONIDOS = {
   chispas() { acorde([294, 440, 587, 880, 1175], 1.8, 0.15, 0.12); soplido(1.6, 300, 4000, 0.35); },
 
   // Ella
-  ellaDespierta() { SONIDOS.oleadaPiedra(); nota(740, 698, 2.2, { onda: 'sine', fuerza: 0.12 }); },
+  ellaDespierta() { SONIDOS.oleadaPiedra(); nota(740, 698, 2.2, { onda: 'sine', fuerza: 0.12 }); risa(1.2, 7); },
   ellaCarga() { nota(110, 880, 2.9, { onda: 'sawtooth', fuerza: 0.2 }); nota(113, 905, 2.9, { onda: 'sawtooth', fuerza: 0.16 }); },
-  ellaMira() { soplido(0.9, 4000, 60, 0.9); nota(90, 35, 0.9, { fuerza: 0.5 }); },
+  ellaMira() { soplido(0.9, 4000, 60, 0.9); nota(90, 35, 0.9, { fuerza: 0.5 }); risa(1.1, 5); },
   ellaTira() { nota(420, 130, 0.25, { onda: 'sawtooth', fuerza: 0.12 }); },
   ellaLlama() { SONIDOS.despertar(); },
   balaRota() { soplido(0.12, 2600, 300, 0.25); },
@@ -287,6 +304,90 @@ const SONIDOS = {
   quejido() { nota(alAzar(300, 360), alAzar(180, 230), 1.6, { onda: 'sine', fuerza: 0.05 }); nota(alAzar(310, 372), alAzar(186, 238), 1.6, { onda: 'sine', fuerza: 0.05 }); },
   alarma() { metal(82, 1.8, 0.3); metal(82, 1.8, 0.26, 0.55); },
 };
+/** La risa de Ella: una voz de mujer que baja a los saltos, con otra más grave pegada abajo y el aire que queda después. */
+function risa(espera = 0, veces = 6) {
+  for (let i = 0; i < veces; i++) {
+    const [e, f] = [espera + i * (0.17 + i * 0.012), 560 - i * 34 + alAzar(-12, 12)];
+    garganta(f, f * 0.78, 0.13, { boca: 1500, ronca: 46, fuerza: 0.3, espera: e });
+    garganta(f / 2.02, f * 0.38, 0.15, { boca: 620, ronca: 23, fuerza: 0.16, espera: e + 0.015 });
+  }
+  const fin = espera + veces * 0.2;
+  nota(330, 262, 1.3, { onda: 'sine', fuerza: 0.05, espera: fin }); nota(349, 277, 1.3, { onda: 'sine', fuerza: 0.04, espera: fin });
+  soplido(1.1, 2600, 900, 0.07, { paso: 'bandpass', q: 6, espera: fin });
+}
+
+/** El aullido del dragón: arranca grave, trepa, se quiebra arriba y cae largo. */
+function aullidoDragon(espera = 0) {
+  garganta(70, 190, 0.9, { boca: 520, ronca: 16, fuerza: 0.7, espera });
+  garganta(190, 250, 0.7, { boca: 900, ronca: 30, fuerza: 0.75, espera: espera + 0.85 });
+  garganta(250, 58, 2.2, { boca: 700, ronca: 12, fuerza: 0.8, espera: espera + 1.5 });
+  nota(140, 380, 0.9, { onda: 'sawtooth', fuerza: 0.1, espera }); nota(380, 90, 2.4, { onda: 'sawtooth', fuerza: 0.1, espera: espera + 0.9 });
+  soplido(2.6, 1200, 90, 0.3, { espera: espera + 1.2 });
+}
+
+// Las botas sobre cada suelo.
+const PISADAS = {
+  pradera() { golpe(alAzar(62, 78), 0.15); soplido(0.07, alAzar(2200, 3200), 900, 0.1); },
+  bosque() { golpe(alAzar(58, 72), 0.14); for (let i = 0; i < 3; i++) soplido(0.03, alAzar(3500, 6000), 1800, 0.1, { espera: i * 0.03 + alAzar(0, 0.02) }); },
+  montania() { golpe(alAzar(110, 140), 0.2); soplido(0.03, alAzar(2600, 3600), 900, 0.2); if (Math.random() < 0.35) soplido(0.05, 5000, 2600, 0.08, { espera: 0.08 }); },
+  pantano() { nota(alAzar(130, 170), alAzar(60, 80), 0.12, { onda: 'sine', fuerza: 0.2 }); soplido(0.14, 700, 250, 0.2); nota(alAzar(260, 340), 520, 0.05, { onda: 'sine', fuerza: 0.06, espera: 0.12 }); },
+  desierto() { golpe(alAzar(50, 60), 0.1); soplido(0.16, alAzar(3800, 5200), 1500, 0.09, { paso: 'bandpass', q: 0.8 }); },
+  abismo() { golpe(alAzar(84, 98), 0.2); nota(alAzar(180, 210), 150, 0.25, { onda: 'sine', fuerza: 0.04 }); },
+  cueva() { golpe(alAzar(95, 120), 0.2); soplido(0.03, 2400, 800, 0.16); nota(alAzar(200, 240), 190, 0.3, { onda: 'sine', fuerza: 0.025, espera: 0.09 }); },
+};
+
+// La voz de cada criatura mientras anda suelta: lo que es, y cómo se porta.
+const VOCES = {
+  // El común: un cuerpo torpe que arrastra los pies y se queja con la boca abierta.
+  comun() { garganta(alAzar(92, 118), alAzar(70, 84), alAzar(0.5, 0.9), { boca: alAzar(420, 560), ronca: 21, fuerza: 0.3 }); if (Math.random() < 0.4) garganta(alAzar(120, 140), 96, 0.22, { boca: 700, ronca: 26, fuerza: 0.18, espera: 0.75 }); },
+  // El rápido: chico y nervioso, se ríe como una hiena y castañetea los dientes.
+  rapido() { const n = 3 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) garganta(alAzar(420, 620), alAzar(520, 760), 0.07, { boca: 2000, ronca: 70, fuerza: 0.16, espera: i * alAzar(0.08, 0.11) }); for (let i = 0; i < 4; i++) nota(alAzar(1400, 1900), 900, 0.02, { onda: 'square', fuerza: 0.03, espera: 0.5 + i * 0.045 }); },
+  // El blindado: resopla adentro del casco y las placas le chocan al andar.
+  blindado() { garganta(alAzar(52, 62), 40, 0.9, { boca: 250, ronca: 13, fuerza: 0.5 }); soplido(0.5, 500, 250, 0.16, { paso: 'bandpass', q: 3, espera: 0.2 }); for (const e of [0.15, 0.55]) metal(alAzar(210, 280), 0.18, 0.07, e); },
+  // El explosivo: le silba la mecha, gorgotea, y se le escapa una risita.
+  explosivo() { soplido(1, alAzar(5200, 6800), 7600, 0.07, { paso: 'bandpass', q: 5 }); for (let i = 0; i < 4; i++) nota(alAzar(170, 260), alAzar(330, 480), 0.06, { onda: 'sine', fuerza: 0.12, espera: 0.15 + i * alAzar(0.09, 0.14) }); if (Math.random() < 0.5) for (let i = 0; i < 3; i++) garganta(380 + i * 40, 430 + i * 40, 0.06, { boca: 1600, ronca: 60, fuerza: 0.12, espera: 0.75 + i * 0.09 }); },
+  // El jefe: lento y enorme. Respira hondo y brama.
+  jefe() { soplido(1.1, 200, 600, 0.3, { paso: 'bandpass', q: 1.5 }); garganta(alAzar(58, 66), 30, 2, { boca: 330, ronca: 10, fuerza: 0.85, espera: 0.9 }); nota(62, 33, 1.8, { onda: 'sawtooth', fuerza: 0.2, espera: 0.95 }); golpe(42, 0.6, 2.6); },
+  murcielago() { for (let i = 0; i < 5; i++) nota(alAzar(3200, 4600), alAzar(2400, 3000), 0.035, { onda: 'square', fuerza: 0.035, espera: i * alAzar(0.05, 0.08) }); soplido(0.12, 400, 1100, 0.12, { paso: 'bandpass', q: 1.3 }); },
+  avispon() { const f = alAzar(150, 175); nota(f, f * 1.25, 0.5, { onda: 'sawtooth', fuerza: 0.09 }); nota(f * 1.02, f * 0.8, 0.5, { onda: 'sawtooth', fuerza: 0.09, espera: 0.45 }); nota(f * 2.01, f * 2.4, 0.9, { onda: 'square', fuerza: 0.02 }); },
+  // La gárgola: piedra contra piedra, y un gruñido que viene de adentro.
+  gargola() { for (let i = 0; i < 4; i++) soplido(0.16, alAzar(380, 620), alAzar(220, 320), 0.3, { paso: 'bandpass', q: 7, espera: i * 0.17 }); garganta(alAzar(64, 76), 50, 0.9, { boca: 300, ronca: 9, fuerza: 0.45, espera: 0.3 }); },
+  // El espectro: un lamento de dos voces que no terminan de afinar.
+  espectro() { const f = alAzar(420, 520); nota(f, f * 0.7, 1.6, { onda: 'sine', fuerza: 0.08 }); nota(f * 1.06, f * 0.73, 1.6, { onda: 'sine', fuerza: 0.07 }); soplido(1.4, 1800, 3200, 0.06, { paso: 'bandpass', q: 7 }); },
+  guiverno() { garganta(alAzar(300, 340), 520, 0.35, { boca: 1500, ronca: 40, fuerza: 0.4 }); garganta(520, 210, 0.9, { boca: 1300, ronca: 26, fuerza: 0.5, espera: 0.3 }); soplido(0.4, 250, 800, 0.25, { paso: 'bandpass', q: 1.2, espera: 1 }); },
+  // La tejedora: patas que repiquetean y un siseo.
+  tejedora() { for (let i = 0; i < 9; i++) nota(alAzar(700, 1100), 500, 0.025, { onda: 'square', fuerza: 0.05, espera: i * alAzar(0.05, 0.07) }); soplido(0.8, 5000, 7000, 0.12, { paso: 'bandpass', q: 3, espera: 0.5 }); },
+  coloso() { golpe(36, 0.9); golpe(34, 0.8, 0.7); garganta(46, 26, 2.2, { boca: 220, ronca: 7, fuerza: 0.8, espera: 0.3 }); },
+  raiz() { for (let i = 0; i < 5; i++) nota(alAzar(70, 110), alAzar(90, 150), 0.09, { onda: 'square', fuerza: 0.06, espera: i * alAzar(0.14, 0.22) }); soplido(1, 300, 700, 0.1, { paso: 'bandpass', q: 6 }); },
+  eterna() { garganta(alAzar(38, 44), 24, 2.6, { boca: 210, ronca: 6, fuerza: 0.7 }); nota(55, 52, 2.6, { onda: 'sine', fuerza: 0.12 }); },
+  dragon() { if (Math.random() < 0.5) aullidoDragon(); else { soplido(1.3, 180, 520, 0.4, { paso: 'bandpass', q: 1.5 }); garganta(56, 40, 1.4, { boca: 280, ronca: 9, fuerza: 0.6, espera: 0.9 }); } },
+  ella() { if (Math.random() < 0.6) risa(0, 5 + Math.floor(Math.random() * 4)); else { for (let i = 0; i < 6; i++) soplido(alAzar(0.1, 0.22), alAzar(1800, 3600), alAzar(1500, 2800), 0.12, { paso: 'bandpass', q: 6, espera: i * 0.19 }); nota(784, 740, 1.6, { onda: 'sine', fuerza: 0.05, espera: 0.4 }); } },
+};
+// Cada cuánto puede volver a hablar cada clase, en segundos. Los grandes hablan poco, y se los oye de más lejos.
+const CALLA = { jefe: 7, dragon: 8, ella: 9, coloso: 7, eterna: 9, tejedora: 5, guiverno: 4, raiz: 6 };
+const SE_OYE_LEJOS = 2.2;
+let proximaVoz = 2;
+
+/** Las criaturas que andan cerca de donde se mira se hacen oír, cada una con su voz y desde donde está. */
+export function vocear(segundos, estado, oido) {
+  if (!activo || !ctx || ctx.state !== 'running' || (proximaVoz -= segundos) > 0) return;
+  const cerca = [];
+  for (const e of estado.enemigos) {
+    const grande = CALLA[e.tipo] !== undefined;
+    const d = Math.hypot(e.x - oido.x, e.y - oido.y);
+    if (d < oido.alcance * (grande ? SE_OYE_LEJOS : 1.15)) cerca.push({ e, d, grande });
+  }
+  proximaVoz = cerca.length ? alAzar(1.1, 2.8) / Math.min(2.2, 1 + cerca.length / 9) : 1.5;
+  if (!cerca.length) return;
+  // Si hay uno grande cerca, es el que más se hace oír.
+  const grandes = cerca.filter((o) => o.grande);
+  const { e, d, grande } = grandes.length && Math.random() < 0.45 ? grandes[Math.floor(Math.random() * grandes.length)] : cerca[Math.floor(Math.random() * cerca.length)];
+  ubicar(grande ? d / SE_OYE_LEJOS : d, e.x - oido.x, oido);
+  if (e.dormida) nivel *= 0.4; // dormido se lo oye respirar, bajito
+  if (nivel > 0.05) uno(`voz-${e.tipo}`, VOCES[e.tipo] ?? (ENEMIGOS[e.tipo] ? SONIDOS.gruniido : null), CALLA[e.tipo] ?? 0.9);
+  [nivel, lado] = [1, 0];
+}
+
 const EN_LO_OSCURO = ['rama', 'rama', 'susurro', 'aullido', 'raspa', 'pasos', 'quejido', 'gruniido', 'gruniido'];
 
 // Cada torre suena a lo que es.
@@ -351,7 +452,8 @@ function nombrar(e, estado) {
   if (e.tipo === 'fin') return e.fase;
   if (e.tipo === 'muerte') return `muerte${e.que[0].toUpperCase()}${e.que.slice(1)}`;
   if (e.tipo === 'golpe') return e.x === estado.nucleo.x && e.y === estado.nucleo.y ? 'golpeNucleo' : e.escudo ? 'golpeEscudo' : 'golpe';
-  if (e.tipo === 'espada') return { arco: 'flecha', mazo: 'mazazo' }[e.con] ?? 'espada';
+  if (e.tipo === 'espada') return `${{ arco: 'flecha', mazo: 'mazazo' }[e.con] ?? 'espada'}${e.pega ? 'Da' : ''}`;
+  if (e.tipo === 'golpeHeroe' && e.cubierto) return 'escudo';
   return e.tipo;
 }
 
@@ -399,8 +501,10 @@ export function ambientar(segundos, estado) {
     if (d < 2) andado += d;
     if (andado > (h.volando ? 2.2 : 0.95)) {
       andado = 0;
-      (h.volando ? SONIDOS.aletazo : SONIDOS.paso)();
+      if (h.volando) SONIDOS.aletazo();
+      else SONIDOS.paso(estado.huella ? 'cueva' : estado.modo === 'expansion' ? biomaEn(estado, Math.round(h.x), Math.round(h.y)) : 'pradera');
     }
+    if (h.saltaHasta > estado.tiempo) uno('salto', SONIDOS.salto, 0.6);
     if (h.enSombra) uno('respira', SONIDOS.respira, 3.2);
   }
   if (estado.nucleo.vida > 0 && estado.nucleo.vida < atributos(estado.nucleo).vidaMax * 0.35) uno('alarma', SONIDOS.alarma, 4);

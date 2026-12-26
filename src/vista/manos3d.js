@@ -76,25 +76,24 @@ export const ARMAS_3D = {
     }
     m.cristal(0, 0.89, 0, 0.045, 0.13, t);
   },
-  // Arco de guerra: palas anchas de madera y metal, con la empuñadura gruesa. La cuerda y la flecha van aparte, porque se mueven.
+  // Arco recurvo, fino: palas redondas de madera oscura que se afinan, puntas de cuerno y empuñadura de cuero.
+  // Visto desde atrás queda de canto, así casi no tapa. La cuerda y la flecha van aparte, porque se mueven.
   arco(m, t) {
-    const [oscura, clara] = [mezcla('#2b211c', t, 0.12), mezcla('#6b4a30', t, 0.3)];
-    // Cada corte de la pala: dónde está, ancho y espesor.
-    const cortes = [[0.03, 0.12, 0.08, 0.06], [0.045, 0.24, 0.135, 0.044], [0.005, 0.4, 0.14, 0.038], [-0.085, 0.55, 0.12, 0.034], [-0.18, 0.67, 0.092, 0.03], [-0.2, 0.76, 0.07, 0.03], [-0.13, 0.86, 0.03, 0.022]];
+    const [madera, cuerno] = [mezcla('#3b2b21', t, 0.12), mezcla('#d9cdb4', t, 0.18)];
+    // Por dónde pasa cada pala, desde la empuñadura hasta la punta, y su grosor.
+    const curva = [[0.03, 0.12, 0.046], [0.048, 0.24, 0.043], [0.01, 0.4, 0.037], [-0.082, 0.55, 0.031], [-0.176, 0.67, 0.025], [-0.2, 0.76, 0.02], [-0.14, 0.86, 0.014]];
     for (const l of [-1, 1]) {
-      const marco = ([x, y, ancho, grueso], de = 0, a = 1, f = 1) => [[de, -1], [de, 1], [a, 1], [a, -1]].map(([k, z]) => [x + (k - 0.5) * grueso * 2, 0.1 + y * l, (z * ancho * f) / 2]);
-      for (let i = 1; i < cortes.length; i++) {
-        const [a, b] = [cortes[i - 1], cortes[i]];
-        m.prisma(marco(a, 0, 0.55), marco(b, 0, 0.55), clara); // la madera, del lado de la cuerda
-        m.prisma(marco(a, 0.55, 1), marco(b, 0.55, 1), oscura);
-        m.prisma(marco(a, -0.14, 0, 0.36), marco(b, -0.14, 0, 0.36), t); // la veta de metal
-      }
-      for (const i of [1, 4]) { const [x, y, ancho, grueso] = cortes[i]; m.caja(x, 0.1 + y * l - 0.02, 0, grueso * 2.7, 0.04, ancho * 1.25, ORO); }
-      if (l > 0) m.cristal(-0.13, 0.94, 0, 0.034, 0.12, t);
+      const puntos = curva.map(([x, y, r]) => [[x, 0.1 + y * l, 0], r]);
+      puntos.forEach(([p, r], i) => {
+        const tinte = i >= 5 ? cuerno : tono(madera, i % 2 ? 1.2 : 1);
+        m.bola(...p, r, tinte, 7);
+        if (i) m.rollo(puntos[i - 1][0], p, puntos[i - 1][1], r, tinte, null, 8);
+      });
+      for (const i of [1, 4]) m.bola(...puntos[i][0], puntos[i][1] + 0.007, ORO, 7, 0.55); // dos anillos de metal
     }
-    m.rollo([0.03, -0.04, 0], [0.03, 0.24, 0], 0.036, 0.036, CUERO, undefined, 12);
-    for (let y = -0.03; y < 0.23; y += 0.036) m.rollo([0.03, y, 0], [0.03, y + 0.024, 0], 0.041, 0.041, '#4d3a2e', undefined, 12);
-    m.caja(0.045, 0.235, 0, 0.1, 0.035, 0.1, mezcla(FIERRO, t, 0.4)); // donde apoya la flecha
+    m.rollo([0.03, -0.045, 0], [0.03, 0.245, 0], 0.048, 0.048, CUERO, undefined, 8);
+    for (let y = -0.03; y < 0.23; y += 0.045) m.rollo([0.03, y, 0], [0.03, y + 0.02, 0], 0.053, 0.053, '#4d3a2e', undefined, 8);
+    m.caja(0.045, 0.235, 0, 0.08, 0.028, 0.07, mezcla(FIERRO, t, 0.4)); // donde apoya la flecha
   },
 };
 
@@ -116,40 +115,44 @@ export const LARGO_FLECHA = 1.14;
 export const PUNTAS_ARCO = [[-0.2, 0.86, 0], [-0.2, -0.66, 0]];
 
 /**
- * Guante cerrado sobre el mango. `l`: 1 la mano derecha, -1 la izquierda.
- * El guante es de cuero; el grado se ve en las placas y en el ribete.
+ * Guantelete cerrado sobre el mango, de caras planas como el resto del mundo. `l`: 1 la mano derecha, -1 la izquierda.
+ * Es de cuero; el grado se ve en la guarda de los nudillos y en el puño.
  */
 export function MANO_3D(m, l, { placa }) {
   const p = (x, y, z) => [x, y, z * l];
-  const cuero = mezcla(CUERO, placa, 0.12);
-  // La palma, por afuera del mango.
-  tubo(m, [p(-0.015, 0.035, 0.05), p(-0.14, 0.035, 0.05)], [0.042, 0.046], cuero);
-  tubo(m, [p(-0.015, 0.1, 0.052), p(-0.14, 0.075, 0.05)], [0.045, 0.05], cuero);
-  tubo(m, [p(-0.015, 0.16, 0.05), p(-0.14, 0.11, 0.045)], [0.04, 0.046], cuero);
-  // Cuatro dedos que envuelven el mango, con una placa en cada nudillo.
+  const cuero = mezcla(CUERO, placa, 0.1);
+  const [claro, oscuro] = [tono(cuero, 1.3), tono(cuero, 0.82)];
+  // El dorso: un bloque que se afina hacia la muñeca.
+  const dorso = (y, de, a) => [p(-0.15, y + 0.012, 0.028), p(0.004, y, 0.034), p(0.004, y, a), p(-0.15, y + 0.012, de)];
+  m.prisma(dorso(-0.012, 0.078, 0.09), dorso(0.196, 0.078, 0.09), cuero, claro);
+  // Cuatro dedos que envuelven el mango: tres falanges cada uno.
   for (let k = 0; k < 4; k++) {
-    const y = 0.016 + k * 0.052;
-    const g = [0.022, 0.025, 0.026, 0.024][k];
-    tubo(m, [p(0.012, y, 0.066), p(0.06, y - 0.004, 0.034), p(0.056, y - 0.008, -0.026), p(0.008, y - 0.01, -0.052)], [g + 0.003, g, g * 0.95, g * 0.84], tono(cuero, k % 2 ? 1.12 : 0.98));
-    m.bola(...p(0.006, y + 0.002, 0.083), g * 0.92, placa, 9);
+    const y = 0.014 + k * 0.05;
+    const g = [0.045, 0.049, 0.049, 0.043][k];
+    const tinte = k % 2 ? claro : cuero;
+    const [a, b, c, d] = [p(-0.005, y, 0.066), p(0.064, y - 0.004, 0.056), p(0.068, y - 0.008, -0.024), p(0.014, y - 0.01, -0.052)];
+    m.viga(a, b, g, tinte); m.viga(b, c, g * 0.93, tono(tinte, 0.9)); m.viga(c, d, g * 0.86, oscuro, g * 0.55);
   }
-  tubo(m, [p(-0.12, 0.12, 0.012), p(-0.045, 0.168, -0.04), p(0.03, 0.15, -0.06)], [0.04, 0.03, 0.024], tono(cuero, 1.1)); // el pulgar
-  m.rollo(p(-0.045, 0.1, 0.092), p(-0.13, 0.082, 0.09), 0.038, 0.032, tono(placa, 0.85), undefined, 8); // placa del dorso
-  m.bola(...p(...MUNECA), 0.057, cuero, 10);
+  // La guarda de los nudillos, del color del grado.
+  const guarda = (y) => [p(-0.03, y, 0.088), p(0.04, y, 0.082), p(0.044, y, 0.1), p(-0.03, y, 0.106)];
+  m.prisma(guarda(-0.016), guarda(0.208), placa, tono(placa, 1.2));
+  // El pulgar, por arriba.
+  m.viga(p(-0.115, 0.125, 0.02), p(-0.04, 0.186, -0.034), 0.056, claro);
+  m.viga(p(-0.04, 0.186, -0.034), p(0.036, 0.166, -0.06), 0.05, cuero, 0.03);
+  m.rollo(p(-0.13, 0.08, 0.05), p(...MUNECA), 0.062, 0.066, oscuro, undefined, 8);
 }
 
 /** Dónde nace el antebrazo en la mano derecha; en la izquierda, con z al revés. */
 export const MUNECA = [-0.16, 0.07, 0.046];
 
-/** Puño del guante, brazal con correas y manga: sale de la muñeca hacia -z, y se apunta al codo en cada cuadro. */
+/** Puño del guante, brazal con dos correas y manga: sale de la muñeca hacia -z, y se apunta al codo en cada cuadro. */
 export function BRAZO_3D(m, { placa, manga }) {
-  const tramo = (a, b, ra, rb, tinte) => m.rollo([0, 0, -a], [0, 0, -b], ra, rb, tinte, undefined, 16);
-  tramo(-0.02, 0.1, 0.055, 0.08, mezcla(CUERO, placa, 0.12));
-  tramo(0.09, 0.115, 0.086, 0.088, placa);
-  tramo(0.11, 0.42, 0.07, 0.09, mezcla(FIERRO, placa, 0.3));
-  for (const z of [0.18, 0.3]) tramo(z, z + 0.032, 0.083 + z * 0.04, 0.084 + z * 0.04, CUERO);
-  tramo(0.41, 0.435, 0.099, 0.101, placa);
-  tramo(0.43, 1.6, 0.09, 0.16, manga);
+  const tramo = (a, b, ra, rb, tinte) => m.rollo([0, 0, -a], [0, 0, -b], ra, rb, tinte, undefined, 8);
+  tramo(-0.02, 0.09, 0.062, 0.08, mezcla(CUERO, placa, 0.1));
+  tramo(0.09, 0.4, 0.074, 0.09, mezcla(FIERRO, placa, 0.22));
+  for (const z of [0.17, 0.3]) tramo(z, z + 0.03, 0.084 + z * 0.04, 0.085 + z * 0.04, CUERO);
+  tramo(0.4, 0.425, 0.097, 0.099, tono(placa, 0.8));
+  tramo(0.425, 1.6, 0.088, 0.15, manga);
 }
 
 const RADIO = 0.4;

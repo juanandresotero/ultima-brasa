@@ -14,7 +14,7 @@ function astilla(o, tinte) {
 }
 
 /** Hace algo un rato después. */
-function luego(o, espera, hacer) {
+export function luego(o, espera, hacer) {
   let ya = false;
   o.efecto(espera + 0.1, [], (t) => { if (!ya && t * (espera + 0.1) >= espera) { ya = true; hacer(); } });
 }
@@ -32,7 +32,7 @@ function fogonazo(o, x, y, z, tinte, fuerza, radio, dura) {
 }
 
 /** El piso queda negro, con grietas al rojo que se enfrían. */
-function quemar(o, x, z, tam, dura, tinte = 0xff7a2a) {
+export function quemar(o, x, z, tam, dura, tinte = 0xff7a2a) {
   const y = o.terreno.piso(x, z) + 0.05;
   const negro = o.mundo.addDecal(x, y, z, 0, 1, 0, tam, 'quemado-3d', null, x * 3 + z).setLighting(false);
   const brasa = o.mundo.addDecal(x, y + 0.012, z, 0, 1, 0, tam * 0.8, 'grietas-3d', null, z * 5 + x).setLighting(false).setBlendMode('ADD').setTint(tinte);
