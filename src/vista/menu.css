@@ -165,3 +165,21 @@ body.en-menu > :not(#menu-inicio, #juego, #version) { visibility: hidden; }
   #lema, [data-seccion="principal"] .modo small { display: none; }
   #ajustes { grid-template-columns: repeat(4, auto); margin-top: 8px; gap: 5px; } #ajustes button { min-height: 32px; padding-block: 3px; font-size: 13px; }
 }
+
+/* ===== La tienda por grupos: cada uno con su título, y las tarjetas en relieve. ===== */
+#tienda-estante, #tienda-estante.chico { display: block; padding: 2px 6px 6px 2px; } #tienda-estante section + section { margin-top: 14px; }
+#tienda-estante h3 { display: flex; align-items: baseline; gap: 12px; margin: 0 0 7px; padding-bottom: 4px; font: 600 25px/1 'Grenze Gotisch', serif; color: var(--brasa); border-bottom: 1px solid #ff9d3c40; } #tienda-estante h3 small { font: 13px Bahnschrift, 'Segoe UI', sans-serif; color: var(--suave); }
+.rejilla { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(136px, 190px); gap: 9px; } .chico .rejilla { grid-template-columns: repeat(6, minmax(0, 1fr)); } .torres .rejilla { grid-auto-rows: minmax(118px, 138px); }
+#tienda .articulo { border-radius: 10px; } #tienda-temas button { border-radius: 9px; } #tienda-detalle-grande { border-radius: 12px; } #tienda .articulo:not(.elegido):not(.pareja) { box-shadow: inset 0 1px 0 #ffffff24, 0 3px 6px #000a, 0 0 0 1px #000; } #tienda .articulo.puesta:not(.elegido):not(.pareja) { box-shadow: inset 0 1px 0 #ffd27a80, inset 0 0 0 1px #ff9d3c8c, 0 3px 6px #000a; }
+#tienda-temas button:not(.activo) { background: linear-gradient(#262e39, #141a21); box-shadow: inset 0 1px 0 #ffffff24, 0 2px 4px #000a, 0 0 0 1px #000; } #tienda button.comprar, #tienda .mutacion button:not(:disabled) { background: linear-gradient(#ffd592, var(--brasa) 48%, #c46a1a); border-radius: 8px; box-shadow: inset 0 1px 0 #fff9, 0 2px 4px #000c; }
+@media (max-width: 1250px) { .chico .rejilla { grid-template-columns: repeat(5, minmax(0, 1fr)); } } @media (max-width: 900px) { .rejilla, .chico .rejilla { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ===== Partida nueva: primero el modo, después cómo la querés, y al final Empezar. ===== */
+[data-seccion="nueva"] > h3 { margin: 10px 0 2px 24px; font: 600 23px/1 'Grenze Gotisch', serif; color: var(--brasa); }
+[data-seccion="nueva"] .modo { max-width: 520px; padding: 7px 14px 8px 24px; } [data-seccion="nueva"] .modo b { font-size: 31px; } [data-seccion="nueva"] .modo small { margin-top: 2px; font-size: 14px; }
+[data-seccion="nueva"] .modo.elegido { background: linear-gradient(90deg, #6a2a0899, transparent); box-shadow: inset 3px 0 var(--brasa); } .modo.elegido b { color: var(--brasa); } .modo.elegido::before { transform: translateY(-50%) rotate(45deg) scale(1.2); opacity: 1; }
+[data-seccion="nueva"] .opciones { margin-top: 8px; } #empezar-partida { padding: 12px 44px; font: 700 30px/1 'Grenze Gotisch', serif; color: #22150a; background: linear-gradient(#ffd592, var(--brasa) 48%, #c46a1a); border: 0; border-radius: 10px; box-shadow: inset 0 1px 0 #fff9, 0 4px 10px #000c, 0 0 22px #ff9d3c59; cursor: pointer; } #empezar-partida:hover { filter: brightness(1.12); } .arrancar { display: flex; align-items: center; gap: 14px; margin: 12px 0 0 24px; } .arrancar .volver { margin: 0; }
+[data-seccion="nueva"] .modo { max-width: 600px; } #op-nota { max-width: 600px; }
+/* En pantallas bajas solo el modo elegido cuenta de qué se trata: así Empezar siempre queda a la vista. */
+@media (max-height: 860px) { [data-seccion="nueva"] .modo { padding-top: 4px; padding-bottom: 4px; } [data-seccion="nueva"] .modo b { font-size: 27px; } [data-seccion="nueva"] .modo:not(.elegido) small { display: none; } [data-seccion="nueva"] > h3 { margin-top: 6px; } [data-seccion="nueva"] .arrancar { margin-top: 6px; } }
+@media (max-height: 700px) { [data-seccion="nueva"] .opciones { margin-top: 4px; } #empezar-partida { padding: 8px 34px; font-size: 25px; } }

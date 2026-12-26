@@ -49,7 +49,7 @@ export const evolucion = (h) => EVOLUCIONES.findLast((e) => e.nivel <= h.nivel);
 export const poderesDe = (h) => h.poderes ?? PODERES_CLASICOS.slice(0, h.brasas);
 /** Cuántos le falta elegir: uno por cada brasa que todavía no usó. */
 export const porElegir = (h) => Math.max(0, Math.min(TECLAS_PODER.length, h.brasas ?? 0) - poderesDe(h).length);
-const ORDINAL = ['primera', 'segunda', 'tercera', 'cuarta', 'quinta'];
+const ORDINAL = ['primer', 'segundo', 'tercer', 'cuarto', 'quinto'];
 /** Los cinco que ofrece la brasa número `n`, contando desde 1: uno de cada rama. */
 export const deBrasa = (n) => Object.keys(PODERES).filter((id) => PODERES[id].fila === n);
 
@@ -68,8 +68,8 @@ export function comoSeAprende(estado, id) {
   const mios = poderesDe(h);
   if (mios.includes(id)) return 'Ya lo sabe';
   const { fila } = PODERES[id];
-  if (fila <= mios.length) return 'Descartado: con esa brasa eligió otro';
-  if (fila > mios.length + 1) return `Lo ofrece la ${ORDINAL[fila - 1]} brasa`;
+  if (fila <= mios.length) return 'Descartado: en su lugar eligió otro';
+  if (fila > mios.length + 1) return `Se ofrece como ${ORDINAL[fila - 1]} poder`;
   if (porElegir(h)) return null;
   const apagadas = estado.apagadasAfuera ?? estado.hogueras.filter((o) => o.encendidaEn === undefined).length;
   return apagadas ? 'Se elige con la próxima hoguera que enciendas' : 'Se elige con las lágrimas de sol, después del portal';

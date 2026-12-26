@@ -1,5 +1,6 @@
 // El tutorial. Al empezar una partida nueva se ofrece la historia, y después una guía enseña a jugar adentro de la partida (guia.js).
 // Desde el menú se ve entero: la historia, cómo moverse, qué sube de nivel y la misión.
+import { conTeclas } from './controles.js';
 import { sonar } from './sonido.js';
 import { ESCENAS, LUZ_BASE, META } from './tutorial-escenas.js';
 
@@ -14,12 +15,12 @@ const PAGINAS = [
   ['La historia', 'nucleo', 'Queda una sola brasa', 'Se llama Núcleo y está a tu cuidado. Alrededor vas a construir tu base. <b>Si el Núcleo cae, perdés.</b>'],
   ['La historia', 'atado', 'Alguien sigue vivo', 'Hay un héroe atado en la oscuridad. Tu primera misión es llevar la luz hasta él y vencer a sus guardias. Desde ahí, lo manejás vos.'],
   ['La oscuridad', 'oscuridad', 'La oscuridad está habitada', 'Solo podés construir donde hay luz. Un farol ilumina una zona nueva, pero <b>despierta a todo lo que dormía ahí</b>. Por eso, primero las torres y después el farol.'],
-  ['La oscuridad', 'moverse', 'Probá: mové al héroe', () => `${tactil() ? 'Arrastrá el dedo hacia donde quieras ir' : 'Usá las teclas <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>'} y juntá las tres brasas. La barra celeste es su <b>ki</b>, que es su fuerza y su luz: en lo oscuro se gasta y camina más lento; en la luz de tu base se recarga.`],
+  ['La oscuridad', 'moverse', 'Probá: mové al héroe', () => `${tactil() ? 'Arrastrá el dedo hacia donde quieras ir' : 'Usá las teclas <kbd>{arriba}</kbd> <kbd>{izquierda}</kbd> <kbd>{abajo}</kbd> <kbd>{derecha}</kbd>'} y juntá las tres brasas. La barra celeste es su <b>ki</b>, que es su fuerza y su luz: en lo oscuro se gasta y camina más lento; en la luz de tu base se recarga.`],
   ['La oscuridad', 'mirar', 'Mirar el mundo', () => `${tactil() ? 'Arrastrá para recorrer el mapa y usá dos dedos para acercar.' : 'Arrastrá con el mouse o usá las flechas para recorrer el mapa.'} El mapita de la esquina muestra hacia dónde ir. Si algo te supera, poné pausa: con el juego quieto también se construye.`],
   ['Tu base', 'base', 'Minas, torres y faroles', 'Las minas van sobre árboles, rocas, hierro o cristales y no se agotan. Con eso construís torres para defenderte y faroles para llegar más lejos.'],
   ['Tu base', 'pelea', 'Las torres pelean solas', 'Cada una tiene lo suyo: unas pegan fuerte, otras frenan o golpean a varios. Combinalas y poné muros adelante. En Expansión empezás con dos; las otras tienen candado y se abren avivando el Núcleo.'],
-  ['Crecer', 'niveles', '1. Tus construcciones', 'Ganan experiencia con el uso y suben hasta el nivel 10. En el nivel 3, muchas torres eligen uno de dos caminos, y es para siempre. Mirá todos con la T antes de decidir. También podés mejorar cada una con cristal: tocala para ver sus opciones.'],
-  ['Crecer', 'arbol', '2. El árbol de Mejoras', () => `Se paga con cristal y vale para toda la base. Tiene tres ramas: Luz, Recursos y Pelea. ${tactil() ? 'Se abre con el botón de abajo a la derecha' : 'Se abre con la tecla <kbd>T</kbd>'}, y el número te dice cuántas cosas ya podés subir.`],
+  ['Crecer', 'niveles', '1. Tus construcciones', 'Ganan experiencia con el uso y suben hasta el nivel 10. En el nivel 3, muchas torres eligen uno de dos caminos, y es para siempre. Mirá todos con la {mejoras} antes de decidir. También podés mejorar cada una con cristal: tocala para ver sus opciones.'],
+  ['Crecer', 'arbol', '2. El árbol de Mejoras', () => `Se paga con cristal y vale para toda la base. Tiene tres ramas: Luz, Recursos y Pelea. ${tactil() ? 'Se abre con el botón de abajo a la derecha' : 'Se abre con la tecla <kbd>{mejoras}</kbd>'}, y el número te dice cuántas cosas ya podés subir.`],
   ['Crecer', 'brasas', '3. Lo que queda para siempre', 'Jugando ganás brasas, aunque pierdas. En la tienda del menú comprás torres nuevas, mutaciones, reliquias y ropa que sirven en todas las partidas.'],
   ['La misión', 'camino', 'Tu camino', 'Vas de una misión a la otra, a tu ritmo. Cada una tiene su símbolo de luz: lo vas a ver en la oscuridad, en el mapa y arriba a la izquierda, con lo que hay que hacer.'],
   ['La misión', 'vuelve', 'Volvé a encender el mundo', 'Encendé todas las hogueras, cruzá el portal y encontrá a la que apagó el sol. Empezá con una mina sobre los árboles más cercanos: el juego te va guiando.'],
@@ -120,7 +121,7 @@ export class Tutorial {
     this.sonidos = [...this.escena.sonidos];
     const ultima = n === this.paginas.length - 1;
     $('tuto-titulo').textContent = titulo;
-    $('tuto-texto').innerHTML = typeof texto === 'function' ? texto() : texto;
+    $('tuto-texto').innerHTML = conTeclas(typeof texto === 'function' ? texto() : texto);
     for (const id of ['tuto-titulo', 'tuto-texto']) { const e = $(id); e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; } // que vuelva a entrar
     $('tuto-capitulos').innerHTML = [...new Set(this.paginas.map(([c]) => c))].map((nombre) => {
       const suyas = this.paginas.flatMap(([c], i) => (c === nombre ? [i] : []));

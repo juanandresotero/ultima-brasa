@@ -176,9 +176,9 @@ export class Mando {
     }
     $('ojos').classList.toggle('peligro', Boolean(e?.cargaHasta));
     const falta = Math.ceil((h.listo.viaje ?? 0) - estado.tiempo);
-    interfaz.html('ojos-teclas', vendiendo ? '<b>Vendiendo</b> Clic para vender lo que apuntás. X para terminar.'
+    interfaz.html('ojos-teclas', vendiendo ? '<b>Vendiendo</b> Clic para vender lo que apuntás. {vender} para terminar.'
       : obra ? `<b>${CONSTRUCCIONES[obra].nombre}</b> Clic para ponerlo, clic derecho para volver a la espada.`
-        : performance.now() > this.ayudaHasta ? '' : `<kbd>Clic</kbd> pegar <kbd>Clic der.</kbd> cubrirse <kbd>M</kbd> viajar${falta > 0 ? ` (${falta} s)` : ''} <kbd>Tab</kbd> usar el mouse <kbd>B</kbd> ver desde arriba`);
+        : performance.now() > this.ayudaHasta ? '' : `<kbd>Clic</kbd> pegar <kbd>Clic der.</kbd> cubrirse <kbd>{viajar}</kbd> viajar${falta > 0 ? ` (${falta} s)` : ''} <kbd>Tab</kbd> usar el mouse <kbd>{camara}</kbd> ver desde arriba`);
   }
 
   /** La luz de la base que queda más cerca: a dónde escapar. */

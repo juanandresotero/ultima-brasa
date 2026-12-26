@@ -86,8 +86,7 @@ export class Personaje {
     $('personaje').hidden = !abrir;
     if (!abrir) return;
     this.mirando = null;
-    this.partida.soltar();
-    this.partida.interfaz.alternarArbol(false);
+    this.partida.interfaz.soloUna('personaje');
   }
 
   actualizar(estado) {
@@ -103,7 +102,7 @@ export class Personaje {
     this.html('per-orden', Object.keys(ORDENES).map((o) => `<button data-orden="${o}" class="${o === this.orden ? 'activo' : ''}">Por ${o}</button>`).join(''));
     const lugares = h.mochila.map((p, i) => i).filter((i) => !this.filtro || h.mochila[i].ranura === this.filtro).sort((a, b) => ORDENES[this.orden](h.mochila[a], h.mochila[b]) || a - b);
     // Después de los lugares que tiene, la hilera que le va a abrir la próxima brasa.
-    const cerrados = (h.brasas ?? 0) < HEROE.hilerasMas ? `<span class="casillero cerrado" data-tip="Hilera cerrada|Se abre con la próxima brasa del héroe.">${CANDADO}</span>`.repeat(HEROE.hilera) : '';
+    const cerrados = (h.brasas ?? 0) < HEROE.hilerasMas ? `<span class="casillero cerrado" data-tip="Hilera cerrada|Se abre con la próxima hoguera.">${CANDADO}</span>`.repeat(HEROE.hilera) : '';
     this.html('per-mochila', Array.from({ length: lugaresMochila(h) }, (_, k) => this.casillero(h.mochila[lugares[k]], lugares[k], h)).join('') + cerrados);
     this.html('per-detalle', this.detalle(h));
     this.html('per-arbol', this.arbol(estado, h));
@@ -118,7 +117,7 @@ export class Personaje {
       const letra = nombreTecla(teclaDe(`poder${i + 1}`));
       if (p) return `<li class="sabe" style="${tinte(p.rama)}">${emblema(mios[i], 'chico', `<kbd>${letra}</kbd>`)}<span><b>${p.nombre}</b><small>${p.texto}</small></span></li>`;
       const toca = i < mios.length + quedan;
-      return `<li class="${toca ? 'elegir' : ''}"><i class="emblema chico vacio">${toca ? '+' : CANDADO_PODER}<kbd>${letra}</kbd></i><span><b>${toca ? 'Para elegir' : 'Lugar libre'}</b><small>${toca ? 'Tenés una brasa sin usar.' : 'Se abre con otra brasa.'}</small></span></li>`;
+      return `<li class="${toca ? 'elegir' : ''}"><i class="emblema chico vacio">${toca ? '+' : CANDADO_PODER}<kbd>${letra}</kbd></i><span><b>${toca ? 'Para elegir' : 'Lugar libre'}</b><small>${toca ? 'Elegí uno de los cinco.' : 'Se gana con otra hoguera.'}</small></span></li>`;
     }).join('');
     return `<ol class="mis-poderes">${filas}</ol><button class="principal${quedan ? ' llama' : ''}" data-arbol-poderes>${quedan ? `Elegir ${quedan === 1 ? 'un poder' : `${quedan} poderes`}` : 'Ver el árbol de poderes'}</button>`;
   }

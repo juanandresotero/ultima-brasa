@@ -107,6 +107,13 @@ export const PELAJES = {
   nocturna: { nombre: 'Ascua nocturna', precio: 180, texto: 'Casi no se la ve, salvo por la cola.', pelo: 'noche', llama: 'violeta' },
   dorada: { nombre: 'Ascua dorada', precio: 270, texto: 'Brilla como una moneda recién hecha.', pelo: 'oro', llama: 'fuego' },
 };
+// Las torres, juntas por lo que hacen: así las ordena la tienda.
+export const OFICIOS = [
+  ['Pegan a uno', 'Para los duros y los jefes', ['flechas', 'ballesta', 'guillotina', 'molinete', 'espejo']],
+  ['Pegan a varios', 'Para cuando vienen en montón', ['canon', 'brasero', 'esporas', 'tesla', 'sierra', 'catapulta', 'mortero', 'cuervos', 'minera', 'prisma', 'cohetes']],
+  ['Frenan y mueven', 'Le dan tiempo a las demás', ['cuartel', 'hielo', 'fuelle', 'brea', 'arpon', 'campana']],
+  ['Ayudan', 'Curan, marcan o juntan', ['zarza', 'ojo', 'alambique']],
+];
 export const FAMILIAS = { mina: 'Minas', deposito: 'Depósitos', muro: 'Muros', torre: 'Torres', apoyo: 'Apoyo', farol: 'Faroles' };
 // Cómo se agrupan en la barra de construir, en orden. Los grupos chicos van primero para que siempre tengan tecla.
 export const CATEGORIAS = {
@@ -654,7 +661,7 @@ export const CUEVAS = {
 export const MISIONES = [
   { nombre: 'Encontrá al héroe', texto: 'Está atado lejos, donde no hay hogueras. Armá la base, llevá tu luz hasta él y vencé a sus guardias.' },
   { nombre: 'Encontrá a su guardiana', texto: 'Acercá al héroe hasta su mascota.' },
-  { nombre: 'Encendé una hoguera', texto: 'Llevá tu luz hasta una y vencé a su guardián. Cada brasa que se enciende le enseña un poder al héroe.' },
+  { nombre: 'Encendé una hoguera', texto: 'Llevá tu luz hasta una y vencé a su guardián. Cada una que encendés le enseña un poder al héroe.' },
   { nombre: 'Rompé la piedra oscura', texto: 'Solo el héroe puede. Al romperse hay 3 minutos para prepararse, y después llega la oleada más grande de todas, por todos lados.' },
   { nombre: 'Encendé las hogueras, menos la última', texto: 'Cada una le enseña al héroe un poder nuevo. La última necesita algo más que luz.' },
   { nombre: 'Vencé al dragón de las tinieblas', texto: 'Duerme al fondo de una cueva, detrás de un bosque lleno de monstruos. El héroe va solo, sin torres. Sus chispas encienden la última hoguera.' },

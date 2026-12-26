@@ -33,6 +33,7 @@ export class Menu {
     this.alElegir = alElegir;
     this.alBorrar = alBorrar;
     this.guardadas = [];
+    this.modo = 'expansion'; // el que está elegido en Partida nueva
     this.portada = new Portada($('portada'));
     this.apertura = new Apertura($('apertura'), () => this.portada.mostrar());
     const menu = $('menu-inicio');
@@ -50,8 +51,8 @@ export class Menu {
       if (d.continuar) this.alElegir({ guardada: this.guardada(d.continuar).estado });
       else if (d.borrar) this.borrar(d.borrar);
       else if (d.ayuda || d.cambiar || d.restaurar || d.pagina !== undefined) this.ayuda.tocar(d);
-      else if (d.jugar === 'episodio2') this.nueva('expansion', 2);
-      else if (d.jugar) this.nueva(d.jugar);
+      else if (d.jugar) { this.modo = d.jugar; if (b.closest('[data-seccion="nueva"]')) this.opciones(); else this.ver('nueva'); }
+      else if (b.id === 'empezar-partida') this.modo === 'episodio2' ? this.nueva('expansion', 2) : this.nueva(this.modo);
       else if (d.ver) this.ver(d.ver);
       else if (d.opcion) this.elegirOpcion(d.opcion, d.valor);
       else if (b.id === 'ver-tutorial') this.tutorial.abrir();
@@ -272,7 +273,9 @@ export class Menu {
     }
     const d = DIFICULTADES[perfil.dificultad];
     const m = MUNDOS[perfil.tamanio];
-    $('op-nota').textContent = `Enemigos al ${Math.round(d.enemigos * 100)} % de fuerza y brasas al ${Math.round(d.brasas * 100)} %. Expansión: mundo ${m.nombre.toLowerCase()} con ${m.hogueras} hogueras.`;
+    for (const b of document.querySelectorAll('[data-seccion="nueva"] [data-jugar]')) b.classList.toggle('elegido', b.dataset.jugar === this.modo);
+    $('fila-tamanio').hidden = this.modo !== 'expansion';
+    $('op-nota').textContent = `Enemigos al ${Math.round(d.enemigos * 100)} % de fuerza y brasas al ${Math.round(d.brasas * 100)} %.${this.modo === 'expansion' ? ` Mundo ${m.nombre.toLowerCase()}, con ${m.hogueras} hogueras.` : ''}`;
   }
 
   rotulos() {

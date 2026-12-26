@@ -66,7 +66,7 @@
       </div>
       <div id="partida">
         <button id="guardar" data-tip="Guardar la partida|También se guarda sola cada 20 segundos.">Guardar</button>
-        <button id="ocultar" data-tip="Ocultar o mostrar la interfaz (H)">Ocultar</button>
+        <button id="ocultar" data-tip="Ocultar o mostrar la interfaz ({ocultar})">Ocultar</button>
         <button id="ir-menu">Menú</button>
       </div>
     </div>
@@ -120,14 +120,13 @@
   </aside>
   <!-- El mando: lo que se maneja desde el Núcleo y el héroe, todo junto encima del mapita. -->
   <div id="mando">
-  <div id="recordar" class="placa" role="status" hidden></div>
   <div id="poderio">
-    <button id="ver-arbol" aria-label="Mejoras" data-tip="Mejoras (T)|Todo lo que podés subir, en un solo lugar: la base entera, cada construcción y sus caminos."></button>
+    <button id="ver-arbol" aria-label="Mejoras" data-tip="Mejoras ({mejoras})|Todo lo que podés subir, en un solo lugar: la base entera, cada construcción y sus caminos."></button>
     <div id="dioses"></div>
   </div>
   <div id="aviva" hidden></div>
   <aside id="heroe" hidden>
-    <div id="heroe-cara" data-tip="Ver al héroe (I)|Equipo, mochila, números y poderes."><i id="heroe-foto" class="dibujo"></i><b id="heroe-nivel"></b></div>
+    <div id="heroe-cara" data-tip="Ver al héroe ({equipo})|Equipo, mochila, números y poderes."><i id="heroe-foto" class="dibujo"></i><b id="heroe-nivel"></b></div>
     <div id="heroe-datos">
       <b id="heroe-nombre"></b>
       <div class="medidor" data-tip="Vida del héroe"><i id="h-vida"></i></div>
@@ -136,11 +135,11 @@
     </div>
     <div id="heroe-fila">
       <div id="heroe-poderes"></div>
-      <button id="heroe-equipo" class="icono" aria-label="Equipo" data-tip="Equipo (I)|Lo que lleva puesto y la mochila. El número son piezas de mejor grado."></button>
-      <button id="heroe-auto" class="icono" aria-label="Poderes automáticos" data-tip="Poderes automáticos (G)|El héroe decide cuándo usarlos. Vos también podés tirarlos. La Lanza de luz (E) es siempre tuya."></button>
+      <button id="heroe-equipo" class="icono" aria-label="Equipo" data-tip="Equipo ({equipo})|Lo que lleva puesto y la mochila. El número son piezas de mejor grado."></button>
+      <button id="heroe-auto" class="icono" aria-label="Poderes automáticos" data-tip="Poderes automáticos ({automatico})|El héroe decide cuándo usarlos. Vos también podés tirarlos. La Lanza de luz es siempre tuya."></button>
       <span id="heroe-mascota" class="icono"></span>
     </div>
-    <div id="heroe-portal" hidden><button id="cambiar-camara" data-tip="Cambiar de cámara (B)|Ver con los ojos del héroe. Ahí los poderes, los golpes y el escudo los manejás vos.">Ver con sus ojos</button><button id="abrir-viaje" data-tip="Viajar (M)|Aparece al lado de cualquiera de tus luces.">Viajar</button></div>
+    <div id="heroe-portal" hidden><button id="cambiar-camara" data-tecla="camara" data-tip="Cambiar de cámara ({camara})|Ver con los ojos del héroe. Ahí los poderes, los golpes y el escudo los manejás vos.">Ver con sus ojos</button><button id="abrir-viaje" data-tecla="viajar" data-tip="Viajar ({viajar})|Aparece al lado de cualquiera de tus luces.">Viajar</button></div>
     <small id="heroe-estado"></small>
   </aside>
   </div>
@@ -163,13 +162,13 @@
     <div id="consola">
       <div id="construir"></div>
       <div id="herramientas">
-        <button id="reparar" aria-label="Reparar todo" data-tip="Reparar todo (R)|Arregla lo dañado, si te alcanzan los recursos."><kbd>R</kbd><i></i><span>Reparar</span></button>
-        <button id="vender" aria-label="Vender" data-tip="Vender (X)|Tocá o arrastrá por encima de varias. Devuelve la mitad."><kbd>X</kbd><i></i><span>Vender</span></button>
+        <button id="reparar" aria-label="Reparar todo" data-tip="Reparar todo ({reparar})|Arregla lo dañado, si te alcanzan los recursos."><kbd data-tecla="reparar"></kbd><i></i><span>Reparar</span></button>
+        <button id="vender" aria-label="Vender" data-tip="Vender ({vender})|Tocá o arrastrá por encima de varias. Devuelve la mitad."><kbd data-tecla="vender"></kbd><i></i><span>Vender</span></button>
       </div>
     </div>
     <div id="acciones">
       <button id="habilidades" aria-label="Elegir habilidad" data-tip="Elegir habilidad|Hay construcciones que aprendieron algo. Tocá para ir a la próxima." hidden></button>
-      <button id="adelantar" aria-label="Adelantar la noche" data-tip="Adelantar la noche (N)|Te da recursos por los segundos que faltan."></button>
+      <button id="adelantar" aria-label="Adelantar la noche" data-tip="Adelantar la noche ({adelantar})|Te da recursos por los segundos que faltan."></button>
     </div>
   </footer>
   <div id="pista" hidden><i id="pista-dibujo" class="dibujo"></i><div><b id="pista-titulo"></b><span id="pista-texto"></span><em id="pista-precio"></em></div></div>
@@ -240,15 +239,17 @@
       </section>
 
       <section data-seccion="nueva" hidden>
+        <h3>Elegí el modo</h3>
         <button class="modo" data-jugar="expansion"><b>Expansión</b><small id="detalle-expansion"></small></button>
         <button class="modo" id="jugar-episodio2" data-jugar="episodio2" hidden><b>Episodio 2</b><small>El final de la oscuridad. Un solo camino, puertas de sombra y cuevas enormes. Empezás con un héroe curtido.</small></button>
         <button class="modo" data-jugar="oleadas"><b>Oleadas</b><small id="detalle-oleadas"></small></button>
         <button class="modo" data-jugar="asedio"><b>Asedio</b><small id="detalle-asedio"></small></button>
+        <h3>Cómo la querés</h3>
         <div class="opciones"><span>Dificultad</span><div class="grupo" id="op-dificultad"></div></div>
-        <div class="opciones"><span>Mundo de Expansión</span><div class="grupo" id="op-tamanio"></div></div>
+        <div class="opciones" id="fila-tamanio"><span>Tamaño del mundo</span><div class="grupo" id="op-tamanio"></div></div>
         <div class="opciones"><span>Semilla del mundo</span><input id="semilla" inputmode="numeric" maxlength="9" placeholder="vacía: mundo al azar" title="Cada número arma siempre el mismo mundo. Sirve para repetirlo o pasárselo a alguien."></div>
         <p id="op-nota"></p>
-        <button class="volver" data-ver="principal">Volver</button>
+        <div class="arrancar"><button id="empezar-partida">Empezar</button><button class="volver" data-ver="principal">Volver</button></div>
       </section>
 
       <section data-seccion="tienda" id="tienda" hidden>

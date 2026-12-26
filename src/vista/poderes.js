@@ -9,7 +9,7 @@ import { CANDADO, emblema, glifo, GOTA_KI, RELOJ, tinte } from './poderes-dibujo
 const $ = (id) => document.getElementById(id);
 /** La tecla del poder que está en ese lugar: la que tenga puesta quien juega. */
 const tecla = (lugar) => nombreTecla(teclaDe(`poder${lugar + 1}`));
-const BRASAS = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta'];
+const BRASAS = ['Primero', 'Segundo', 'Tercero', 'Cuarto', 'Quinto'];
 /** Lo que cuesta y lo que tarda en volver, en dos fichas. */
 const fichas = (p) => `<span class="fichas"><span class="ki">${GOTA_KI}${p.ki ? `${p.ki} ki` : 'gratis'}</span><span>${RELOJ}${p.espera} s</span></span>`;
 
@@ -42,6 +42,7 @@ export class Poderes {
     const h = this.partida.estado.heroe;
     if (abrir && (!h || h.cautivo)) return;
     $('poderes').hidden = !abrir;
+    if (abrir) this.partida.interfaz.soloUna('poderes');
     this.confirma = null;
     if (abrir && h) this.brasa = Math.min(BRASAS.length, poderesDe(h).length + 1); // abre en la brasa que toca elegir
   }
@@ -52,21 +53,21 @@ export class Poderes {
     if (!h || h.cautivo) return this.alternar(false);
     const mios = poderesDe(h);
     const quedan = porElegir(h);
-    this.html('pod-estado', quedan ? `Tenés <b>${quedan}</b> ${quedan === 1 ? 'poder' : 'poderes'} para elegir. Es para siempre.` : mios.length < TECLAS_PODER.length ? `Sabe ${mios.length} de ${TECLAS_PODER.length}. El próximo se elige con la próxima brasa.` : 'Ya eligió sus cinco poderes.');
+    this.html('pod-estado', quedan ? `Tenés <b>${quedan}</b> ${quedan === 1 ? 'poder' : 'poderes'} para elegir. Es para siempre.` : mios.length < TECLAS_PODER.length ? `Sabe ${mios.length} de ${TECLAS_PODER.length}. El próximo se gana con otra hoguera.` : 'Ya eligió sus cinco poderes.');
     this.html('pod-mios', TECLAS_PODER.map((_, i) => {
       const p = PODERES[mios[i]];
       if (p) return `<button data-ir="${mios[i]}" class="sabe" style="${tinte(p.rama)}">${emblema(mios[i], 'chico', `<kbd>${tecla(i)}</kbd>`)}<span><b>${p.nombre}</b>${fichas(p)}</span></button>`;
       const toca = i < mios.length + quedan;
-      return `<div class="${toca ? 'elegir' : ''}"><i class="emblema chico vacio">${toca ? '+' : CANDADO}<kbd>${tecla(i)}</kbd></i><span><b>${toca ? 'Para elegir' : 'Lugar libre'}</b><small>${toca ? 'Elegí uno de los cinco.' : 'Se abre con otra brasa.'}</small></span></div>`;
+      return `<div class="${toca ? 'elegir' : ''}"><i class="emblema chico vacio">${toca ? '+' : CANDADO}<kbd>${tecla(i)}</kbd></i><span><b>${toca ? 'Para elegir' : 'Lugar libre'}</b><small>${toca ? 'Elegí uno de los cinco.' : 'Se gana con otra hoguera.'}</small></span></div>`;
     }).join(''));
     // Una pestaña por brasa: el poder que se eligió con ella, o si toca elegir, o que todavía falta.
     this.html('pod-ramas', BRASAS.map((nombre, i) => {
       const suyo = deBrasa(i + 1).find((id) => mios.includes(id)) ?? null;
       const puede = quedan > 0 && i === mios.length;
-      const dice = suyo ? PODERES[suyo].nombre : puede ? 'Elegí uno' : i < mios.length ? 'Ya elegida' : 'Falta la brasa';
+      const dice = suyo ? PODERES[suyo].nombre : puede ? 'Elegí uno' : i < mios.length ? 'Ya elegido' : 'Otra hoguera';
       return `<button data-brasa="${i + 1}" style="${tinte(suyo ? PODERES[suyo].rama : 'brasa')}" class="${i + 1 === this.brasa ? 'activo' : ''}${puede ? ' puede' : ''}${!suyo && !puede ? ' falta' : ''}">${suyo ? glifo(suyo) : `<i class="numero">${i + 1}</i>`}<b>${nombre}</b><small>${dice}</small></button>`;
     }).join(''));
-    this.html('pod-cuerpo', `<p class="lema" style="${tinte('brasa')}"><b>${BRASAS[this.brasa - 1]} brasa</b><span>Elegís uno solo de estos cinco. Los otros cuatro se pierden para siempre.</span></p><ol class="camino-poder">${deBrasa(this.brasa).map((id) => this.carta(estado, id, mios)).join('')}</ol>`);
+    this.html('pod-cuerpo', `<p class="lema" style="${tinte('brasa')}"><b>${['Primer', 'Segundo', 'Tercer', 'Cuarto', 'Quinto'][this.brasa - 1]} poder</b><span>Elegís uno solo de estos cinco. Los otros cuatro se pierden para siempre.</span></p><ol class="camino-poder">${deBrasa(this.brasa).map((id) => this.carta(estado, id, mios)).join('')}</ol>`);
   }
 
   /** Uno de los cinco de esa brasa: de qué rama es, qué hace, cuánto cuesta y, si se puede, el botón para elegirlo. */

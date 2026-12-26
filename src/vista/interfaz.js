@@ -10,6 +10,8 @@ import { cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
 import { Avivar } from './avivar.js';
 import { Poderes } from './poderes.js';
 import { cruzoPortal } from '../reglas/final.js';
+import { conTeclas, nombreTecla, teclaDe } from './controles.js';
+import { glifo, tinte } from './poderes-dibujos.js';
 import { TACTIL } from './tactil.js';
 import { misionesDe, objetivo, venganza } from '../reglas/misiones.js';
 import { faltaObra, tiempoObra } from '../reglas/obra.js';
@@ -21,7 +23,7 @@ import { alcanza, mejorasDe, rangoMejora, costoConstruir, costoMejora, costoEn, 
 import { perfil } from './perfil.js';
 import { CANDADO, Personaje } from './personaje.js';
 import { PantallaArbol } from './arbol.js';
-import { Recordatorio, verMejora } from './mejoras.js';
+import { nombreDe, verMejora } from './mejoras.js';
 import { Premios } from './premios.js';
 
 const $ = (id) => document.getElementById(id);
@@ -52,6 +54,8 @@ function htmlCosto(estado, costo) {
     `<span class="${estado.recursos[r] < n ? 'falta' : ''}"><i class="punto ${r}"></i>${n}</span>`).join('')}</span>`;
 }
 
+const VENTANAS = ['arbol', 'personaje', 'poderes', 'ventana-avivar', 'viaje']; // las grandes: se ve una sola por vez
+
 /** Botones y paneles en HTML. Lee el estado y manda órdenes; nunca lo modifica. */
 export class Interfaz {
   constructor(partida) {
@@ -64,7 +68,6 @@ export class Interfaz {
     this.arbol = new PantallaArbol(partida, (id, contenido) => this.html(id, contenido));
     this.personaje = new Personaje(partida, (id, contenido) => this.html(id, contenido));
     this.premios = new Premios(partida);
-    this.recordatorio = new Recordatorio(partida, (donde) => this.alternarArbol(true, donde));
     this.avivar = new Avivar(partida, (id, contenido) => this.html(id, contenido));
     this.poderes = new Poderes(partida, (id, contenido) => this.html(id, contenido));
     this.nuevas = {}; // torre recién desbloqueada -> hasta cuándo brilla su botón
@@ -126,7 +129,7 @@ export class Interfaz {
     this.senialado = elemento;
     $('pista').hidden = !elemento;
     if (!elemento) return;
-    const [titulo, texto = ''] = elemento.dataset.tip.split('|');
+    const [titulo, texto = ''] = conTeclas(elemento.dataset.tip).split('|');
     this.html('pista-titulo', titulo);
     this.html('pista-texto', texto);
     this.precioPista();
@@ -156,14 +159,20 @@ export class Interfaz {
     this.senialar([...document.querySelectorAll('[data-tip]')].find((e) => nombre(e) === nombre(this.senialado)) ?? null);
   }
 
+  /** ¿Hay algo abierto que se use con el mouse? Con los ojos del héroe, eso lo suelta. */
   get hayPanel() {
-    return ['arbol', 'personaje', 'viaje', 'panel'].some((id) => !$(id).hidden);
+    return [...VENTANAS, 'panel'].some((id) => !$(id).hidden);
+  }
+
+  /** Las ventanas grandes van de a una: abrir esta cierra las demás. Sin `id`, las cierra todas. */
+  soloUna(id = null) {
+    for (const otra of VENTANAS) if (otra !== id) $(otra).hidden = true;
+    this.senialar(null);
+    if (id) this.partida.soltar(); // tampoco entra junto con el panel de una construcción
   }
 
   cerrarPaneles() {
-    this.alternarArbol(false);
-    this.personaje.alternar(false);
-    this.partida.viaje.alternar(false);
+    this.soloUna();
     this.partida.elegida = null;
     $('panel').hidden = true;
   }
@@ -179,14 +188,13 @@ export class Interfaz {
   alternarArbol(abrir = $('arbol').hidden, donde) {
     $('arbol').hidden = !abrir;
     if (abrir) this.arbol.abrirEn(this.partida.estado, donde);
-    if (abrir) this.recordatorio.posponer(this.partida.estado);
-    if (abrir) this.personaje.alternar(false);
+    if (abrir) this.soloUna('arbol');
     this.senialar(null);
-    if (abrir) this.partida.soltar(); // el árbol y el panel de una construcción no entran juntos
   }
 
   // Solo toca la página si algo cambió: así no se pierden clics por redibujar.
   html(id, contenido) {
+    contenido = conTeclas(contenido);
     if (this.htmlPrevio.get(id) === contenido) return false;
     this.htmlPrevio.set(id, contenido);
     $(id).innerHTML = contenido;
@@ -215,7 +223,7 @@ export class Interfaz {
   }
 
   avisar(texto, bueno = false) {
-    $('aviso').textContent = texto;
+    $('aviso').textContent = conTeclas(texto);
     $('aviso').classList.toggle('bien', bueno);
     $('aviso').classList.add('ver');
     clearTimeout(this.reloj);
@@ -227,7 +235,7 @@ export class Interfaz {
     const caja = document.createElement('div');
     caja.className = `noticia placa${mal ? ' mal' : ''}`;
     for (const [etiqueta, contenido] of [['b', titulo], ['span', texto], ['i', relato]]) {
-      if (contenido) caja.appendChild(Object.assign(document.createElement(etiqueta), { textContent: contenido }));
+      if (contenido) caja.appendChild(Object.assign(document.createElement(etiqueta), { textContent: conTeclas(contenido) }));
     }
     $('noticias').prepend(caja); // la nueva arriba: si no entran todas, no se ve la más vieja
     while ($('noticias').children.length > 4) $('noticias').lastChild.remove();
@@ -247,7 +255,7 @@ export class Interfaz {
     }
     $('dialogo-cara').className = `dibujo ${this.partida.iconos.heroe(this.partida.estado.heroe)}`;
     $('dialogo-quien').textContent = quien;
-    $('dialogo-texto').textContent = texto;
+    $('dialogo-texto').textContent = conTeclas(texto);
     $('dialogo').hidden = false;
     this.charlaHasta(performance.now() + DURA_CHARLA);
   }
@@ -283,7 +291,7 @@ export class Interfaz {
       if (e.tipo === 'hallazgo') this.noticia(`Encontraste: ${HALLAZGOS[e.que].nombre}`, `${HALLAZGOS[e.que].texto} Te dio: ${e.texto}.`, { relato: e.relato });
       else if (e.tipo === 'nucleoFuerte') this.noticia('El Núcleo se volvió fuerte', `Juntó tanto calor que desborda${e.cargas > 1 ? `, y guarda ${e.cargas} cargas` : ''}. Avivalo y elegí qué nace de ese fuego: algo con candado, un recurso o un poder de dios.`);
       else if (e.tipo === 'hoguera') this.noticia('Hoguera encendida', `Vuelve la luz a la región: ${BIOMAS[e.bioma].nombre}.`);
-      else if (e.tipo === 'heroeLibre') this.noticia('Liberaste al héroe', 'Movelo con WASD: la cámara lo sigue. Su ki es su fuerza y su luz; en la oscuridad lo va perdiendo. Pega solo con su arma y tira poderes con Q. Con la I ves su equipo, y con la G decide solo cuándo usar los poderes.');
+      else if (e.tipo === 'heroeLibre') this.noticia('Liberaste al héroe', 'Movelo con {arriba}, {izquierda}, {abajo} y {derecha}: la cámara lo sigue. Su ki es su fuerza y su luz; en la oscuridad lo va perdiendo. Pega solo con su arma y tira poderes con {poder1}. Con la {equipo} ves su equipo, y con la {automatico} decide solo cuándo usar los poderes.');
       else if (e.tipo === 'pideMascota') this.hablar('El héroe', `Gracias por soltarme. Pero no estoy completo: me falta ${MASCOTA.nombre}, mi guardiana, un zorro de fuego. Nos separaron cuando me atraparon. Puedo sentir dónde está: te la marqué en el mapa. Llevame hasta ella.`);
       else if (e.tipo === 'mascotaLibre') this.hablar('El héroe', `¡${MASCOTA.nombre}! Sabía que seguías viva. Ahora viene con nosotros: cuando me veas perdiendo una pelea, ella me va a dar fuerza. Llevemos la luz hasta una hoguera.`);
       else if (e.tipo === 'mision' && e.numero === 4) this.hablar('El héroe', 'Con esa hoguera la oscuridad se asustó: puso una piedra negra para sostenerse. Te la marqué. Solo yo puedo romperla, pero cuando se rompa va a caernos encima todo lo que hay ahí afuera, por todos lados y durante minutos. Reforzá la base entera antes de llevarme.');
@@ -308,7 +316,7 @@ export class Interfaz {
       else if (e.tipo === 'saleCueva' && !e.vencida) this.noticia(e.cayo ? 'La cueva te escupió' : 'Saliste de la cueva', e.cayo ? 'El héroe vuelve al Núcleo en unos segundos. Su equipo lo espera en la entrada de la cueva. Los monstruos que venció no vuelven.' : 'Podés volver a entrar cuando quieras: los monstruos que venciste no vuelven.');
       else if (e.tipo === 'salida') this.preguntarSalida();
       else if (e.tipo === 'portal') this.hablar('El héroe', 'Todas arden… y se abrió algo al lado de la última. Un portal. No se cierra. Creo que me está esperando a mí: llevame.');
-      else if (e.tipo === 'portalCruzado') this.hablar('El héroe', 'Es el mismo mundo, pero ahora lo veo con mis ojos. Puedo viajar entre tus luces con la M. Siento tres lágrimas de sol escondidas, y cofres que desde arriba no se veían. Con la B volvés a ver desde el cielo.');
+      else if (e.tipo === 'portalCruzado') this.hablar('El héroe', 'Es el mismo mundo, pero ahora lo veo con mis ojos. Puedo viajar entre tus luces con la {viajar}. Siento tres lágrimas de sol escondidas, y cofres que desde arriba no se veían. Con la {camara} volvés a ver desde el cielo.');
       else if (e.tipo === 'guardia') this.noticia('La lágrima tiene guardia', 'Salieron de la oscuridad. ¡Cubrite!', { mal: true });
       else if (e.tipo === 'lagrima') this.noticia('Lágrima de sol', e.faltan ? `Está tibia. Faltan ${e.faltan}.` : 'Ya tenés las tres. Algo se despertó muy lejos.');
       else if (e.tipo === 'cofre') this.noticia('Abriste un cofre', `${e.texto}.`);
@@ -341,12 +349,12 @@ export class Interfaz {
       } else if (e.tipo === 'bolsa') this.noticia('Recuperaste tu equipo', 'El héroe volvió a ponerse lo que había perdido.');
       else if (e.tipo === 'nivelHeroe' && e.evolucion) this.noticia(`Tu héroe evolucionó: ${e.evolucion}`, 'Es más fuerte, y se le nota.');
       else if (e.tipo === 'poderNuevo') {
-        this.noticia('La brasa te deja elegir un poder', 'Abrí sus poderes (P) y elegí uno de los cinco que trae esta brasa. Es para siempre: los otros cuatro se pierden.');
-        if (estado.heroe.brasas <= HEROE.hilerasMas) this.noticia('La mochila creció', `La brasa le abrió una hilera más: ahora entran ${HEROE.mochila + HEROE.hilera * estado.heroe.brasas} piezas.`);
-        this.hablar('El héroe', 'Esta brasa me despertó algo. Puedo aprender un poder nuevo: elegilo vos, en mi árbol, con la P.');
+        this.noticia('El héroe puede aprender un poder', 'Abrí sus poderes ({poderes}) y elegí uno de los cinco. Es para siempre: los otros cuatro se pierden.');
+        if (estado.heroe.brasas <= HEROE.hilerasMas) this.noticia('La mochila creció', `La hoguera le abrió una hilera más: ahora entran ${HEROE.mochila + HEROE.hilera * estado.heroe.brasas} piezas.`);
+        this.hablar('El héroe', 'Este fuego me despertó algo. Puedo aprender un poder nuevo: elegilo vos, con la {poderes}.');
       }
       else if (e.tipo === 'alas' && e.vuelven) {
-        this.noticia('Volvieron las alas de ceniza', 'Están marcadas en dorado en el mapa. Con ellas el héroe pasa por encima de muros y montes (Z). Ahora no se apagan.');
+        this.noticia('Volvieron las alas de ceniza', 'Están marcadas en dorado en el mapa. Con ellas el héroe pasa por encima de muros y montes ({volar}). Ahora no se apagan.');
         this.hablar('El héroe', 'Con mis ojos los muros me cortan el paso… pero siento otra vez esas alas. Están marcadas en el mapa: llevame y vamos a poder volar.');
       }
       else if (e.tipo === 'alas') {
@@ -460,6 +468,10 @@ export class Interfaz {
     this.poderes.actualizar(estado);
     this.mision(estado);
     this.html('consejo', this.cartelAbierto ? '' : this.consejo(estado));
+    for (const k of document.querySelectorAll('[data-tecla]')) { // las letras de los botones
+      const letra = nombreTecla(teclaDe(k.dataset.tecla));
+      if (k.dataset.letra !== letra) { k.dataset.letra = letra; if (k.tagName === 'KBD') k.textContent = letra; }
+    }
     for (const b of $('tiempo').children) b.classList.toggle('activo', Number(b.dataset.velocidad) === velocidad);
     this.cuidarPista();
   }
@@ -542,8 +554,8 @@ export class Interfaz {
     const hay = disponibles(estado);
     $('ver-arbol').classList.toggle('gratis', hay.pendientes.length > 0);
     $('ver-arbol').classList.toggle('hay', hay.total > 0);
-    this.html('ver-arbol', `<i></i><span><b>Mejoras</b><small>${hay.pendientes.length ? 'Elegí un camino' : hay.total ? `${hay.total} para subir` : 'Nada por ahora'}</small></span><kbd>T</kbd>`);
-    if (!this.premios.abierta && $('arbol').hidden) this.recordatorio.actualizar(estado, hay);
+    this.html('ver-arbol', `<i></i><span><b>Mejoras</b><small>${hay.pendientes.length ? 'Elegí un camino' : hay.total ? `${hay.total} para subir` : 'Nada por ahora'}</small></span><kbd>{mejoras}</kbd>`);
+    this.avisarCaminos(estado, hay.pendientes);
   }
 
   botonObra(estado, t, i) {
@@ -588,6 +600,17 @@ export class Interfaz {
     return lados.filter(Boolean).join(' y ');
   }
 
+  /** Un tipo de construcción llegó a un nivel donde se elige camino: se cuenta una vez, y el botón de Mejoras queda llamando hasta que se elija. */
+  avisarCaminos(estado, pendientes) {
+    if (this.caminosDe !== estado) { this.caminosDe = estado; this.caminosVistos = new Set(); }
+    for (const { c, nivel } of pendientes) {
+      const cual = `${c.tipo}-${nivel}`;
+      if (this.caminosVistos.has(cual)) continue;
+      this.caminosVistos.add(cual);
+      this.noticia(`${nombreDe(estado, c.tipo)} llegó al nivel ${nivel}`, 'Tiene dos caminos y elegís uno solo, para siempre. Está en Mejoras ({mejoras}).');
+    }
+  }
+
   /** Tecla que construye algo, para nombrarla en los consejos. */
   tecla(tipo) {
     return (this.partida.obras.indexOf(tipo) + 1) % 10;
@@ -595,7 +618,7 @@ export class Interfaz {
 
   consejo(estado) {
     const { obra, vendiendo } = this.partida;
-    if (vendiendo) return 'Vendiendo: tocá una construcción o arrastrá por encima de varias. Te devuelve la mitad del costo. X, Esc o clic derecho para terminar.';
+    if (vendiendo) return 'Vendiendo: tocá una construcción o arrastrá por encima de varias. Te devuelve la mitad del costo. {vender}, Esc o clic derecho para terminar.';
     if (obra) {
       const p = this.partida.cursor;
       const viejo = p && reemplaza(estado, obra, p.x, p.y);
@@ -651,7 +674,7 @@ export class Interfaz {
     if (hoguera && faltanChispas(estado, hoguera)) return 'La última hoguera está sellada por el dragón: primero hay que vencerlo en su cueva y traer sus chispas. Podés dejar la base armada acá.';
     if (hoguera) return hoguera.encendida ? 'Hoguera encendida: ilumina una zona grande y cuenta para ganar.' : 'Hoguera apagada: iluminala y vencé a su guardián para encenderla.';
     if (estado.portal && aca(estado.portal)) return cruzoPortal(estado) ? 'El portal: siempre se puede viajar hasta acá.' : 'El portal: llevá al héroe para cruzarlo.';
-    if (estado.lagrimas?.some((l) => !l.tomada && aca(l))) return 'Una lágrima de sol. Desde arriba no se puede tomar: hay que verla con los ojos del héroe (B).';
+    if (estado.lagrimas?.some((l) => !l.tomada && aca(l))) return 'Una lágrima de sol. Desde arriba no se puede tomar: hay que verla con los ojos del héroe ({camara}).';
     const h = estado.hallazgos?.find(aca);
     if (h?.visto) return `${HALLAZGOS[h.que].nombre}: ${HALLAZGOS[h.que].texto} Te dio: ${h.texto}.`;
     if (h && this.partida.capas.oscuridad.destellos.includes(h)) return 'Algo brilla ahí. Acercá la luz para descubrir qué es.';
@@ -696,16 +719,16 @@ export class Interfaz {
     $('heroe-auto').hidden = Boolean(h.primera) || !poderesDe(h).length;
     const mios = poderesDe(h);
     const quedan = porElegir(h);
-    this.html('heroe-poderes', TECLAS_PODER.map((letra, i) => {
+    this.html('heroe-poderes', TECLAS_PODER.map((_, i) => {
       const poder = mios[i];
-      // Un lugar vacío: si tiene una brasa sin usar, late y lleva a su árbol.
-      if (!poder) return i < mios.length + quedan ? `<button class="falta elegir" data-arbol-poderes data-tip="Poder para elegir|Tocá para ver los cinco que trae esta brasa y elegir uno. Es para siempre."><b>+</b></button>` : `<button class="falta" data-arbol-poderes data-tip="Lugar libre|Cada brasa te deja elegir un poder del árbol del héroe."><b>${letra.toUpperCase()}</b></button>`;
+      // Un lugar vacío: si puede aprender uno, late y lleva a elegirlo.
+      if (!poder) return i < mios.length + quedan ? `<button class="falta elegir" data-arbol-poderes data-tip="Poder para elegir|Tocá para ver los cinco y elegir uno. Es para siempre."><b>+</b></button>` : `<button class="falta" data-arbol-poderes data-tip="Lugar libre|Cada hoguera que encendés le deja aprender un poder."><b>{poder${i + 1}}</b></button>`;
       const p = PODERES[poder];
-      const tecla = TACTIL ? p.nombre.split(' ')[0] : letra.toUpperCase();
+      const tecla = TACTIL ? p.nombre.split(' ')[0] : `{poder${i + 1}}`;
       const espera = Math.ceil((h.listo[poder] ?? 0) - estado.tiempo);
       const listo = espera <= 0 && h.ki >= p.ki && !caido;
-      return `<button data-poder="${poder}" class="${listo ? 'listo' : 'espera'}" style="--falta: ${Math.max(0, espera / p.espera).toFixed(2)}" data-tip="${p.nombre} (${tecla})|${p.texto}" data-costo="Gasta ${p.ki} de ki"><b>${tecla}</b>${espera > 0 ? `<small>${espera}</small>` : ''}</button>`;
-    }).join('') + (h.alas ? `<button data-volar class="${h.volando ? 'listo volando' : descansado(h) && !caido ? 'listo' : 'espera'}" data-tip="${h.volando ? 'Bajar' : 'Volar'} (Z)|Pasa por encima de montes, agua y muros, y nadie de a pie lo alcanza. Contra los que vuelan sirve cualquier arma, y cada uno que mata le devuelve aliento. A los de abajo solo les llegan los poderes y, con sus ojos, las flechas (${HEROE.alas.flecha} de ki cada una). Al bajar golpea a los que estén cerca." data-costo="${h.volando ? `Le queda aliento para ${reloj(aliento(h))}` : descansado(h) ? `Aguanta ${reloj(aguante(h))} volando. No gasta ki` : 'Recuperando el aliento'}"><b>${TACTIL ? (h.volando ? 'Bajar' : 'Volar') : 'Z'}</b></button>` : ''));
+      return `<button data-poder="${poder}" class="${listo ? 'listo' : 'espera'}" style="${tinte(p.rama)}; --falta: ${Math.max(0, espera / p.espera).toFixed(2)}" data-tip="${p.nombre} ({poder${i + 1}})|${p.texto}" data-costo="Gasta ${p.ki} de ki">${glifo(poder)}<b>${tecla}</b>${espera > 0 ? `<small>${espera}</small>` : ''}</button>`;
+    }).join('') + (h.alas ? `<button data-volar class="${h.volando ? 'listo volando' : descansado(h) && !caido ? 'listo' : 'espera'}" data-tip="${h.volando ? 'Bajar' : 'Volar'} ({volar})|Pasa por encima de montes, agua y muros, y nadie de a pie lo alcanza. Contra los que vuelan sirve cualquier arma, y cada uno que mata le devuelve aliento. A los de abajo solo les llegan los poderes y, con sus ojos, las flechas (${HEROE.alas.flecha} de ki cada una). Al bajar golpea a los que estén cerca." data-costo="${h.volando ? `Le queda aliento para ${reloj(aliento(h))}` : descansado(h) ? `Aguanta ${reloj(aguante(h))} volando. No gasta ki` : 'Recuperando el aliento'}"><b>${TACTIL ? (h.volando ? 'Bajar' : 'Volar') : 'Z'}</b></button>` : ''));
     const m = estado.mascota;
     const espera = Math.ceil(m.listaEn - estado.tiempo);
     const dice = !m.anunciada || !m.libre ? `Le falta su guardiana, ${MASCOTA.nombre}.` : h.animo ? `${MASCOTA.nombre} lo anima: +${Math.round(MASCOTA.fuerza * 100)} % de daño` : espera > 0 ? `${MASCOTA.nombre} descansa ${espera} s` : `${MASCOTA.nombre} lo acompaña.`;

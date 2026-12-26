@@ -1,5 +1,5 @@
 // La tienda: temas a la izquierda, lo que hay en el medio, y a la derecha lo elegido en grande con su botón.
-import { CONSTRUCCIONES, CUPOS, FAMILIAS, MUTACIONES, nombreTorre, parejasDe, textoMutacion } from '../datos.js';
+import { CONSTRUCCIONES, CUPOS, FAMILIAS, MUTACIONES, nombreTorre, OFICIOS, parejasDe, textoMutacion } from '../datos.js';
 import { simbolo } from './arbol.js';
 import { laminaHeroe } from './laminas.js';
 import { OBJETOS } from './objetos.js';
@@ -65,7 +65,8 @@ export class Tienda {
     }).join('');
     $('tienda-cupos').innerHTML = clases.map((c) => `<div><span>${NOMBRES[c]}</span>${this.cupos(c)}</div>`).join('') + (texto ? `<p>${texto}</p>` : '');
     $('tienda-estante').className = clases.includes('torre') ? 'chico torres' : clases.includes('reliquia') ? 'chico' : '';
-    $('tienda-estante').innerHTML = clases.flatMap(todos).map((id) => this.tarjeta(id)).join('');
+    const grupos = clases.includes('torre') ? OFICIOS.map(([nombre, para, ids]) => [nombre, para, [...ids].sort((p, q) => (articulo(p).precio ?? 0) - (articulo(q).precio ?? 0))]) : clases.map((c) => [clases.length > 1 ? NOMBRES[c] : '', '', todos(c)]);
+    $('tienda-estante').innerHTML = grupos.map(([nombre, para, ids]) => `<section>${nombre ? `<h3>${nombre}<small>${para ? `${para}. ` : ''}Tenés ${ids.filter(tiene).length} de ${ids.length}</small></h3>` : ''}<div class="rejilla">${ids.map((id) => this.tarjeta(id)).join('')}</div></section>`).join('');
     $('tienda-detalle-grande').innerHTML = this.detalle(this.elegido);
   }
 
@@ -99,7 +100,7 @@ export class Tienda {
     const proxima = MUTACIONES[id][n];
     const cuesta = `<span class="cuesta"><i class="piedra"></i>${precio.piedras}<i class="brasa"></i>${precio.brasas}</span>`;
     const falta = faltaParaMutar(id);
-    const boton = !tiene(id) ? '' : falta ? `<button disabled>Te faltan ${falta}</button>` : '<button data-hacer="mutar">Mutar</button>';
+    const boton = !tiene(id) ? '' : falta ? `<button disabled>${falta.startsWith('1 ') ? 'Te falta' : 'Te faltan'} ${falta}</button>` : '<button data-hacer="mutar">Mutar</button>';
     return `<div class="mutacion">${gemas(id)}<b>${proxima[0]}</b><small>${textoMutacion(proxima)}</small>${cuesta}${boton}</div>`;
   }
 

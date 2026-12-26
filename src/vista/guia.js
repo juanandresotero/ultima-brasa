@@ -1,5 +1,6 @@
 // La guía: después de la historia, enseña a jugar jugando. Un paso por vez, con la partida corriendo:
 // dice qué hacer, y recién cuando lo hiciste te cuenta por qué importa. Al final te deja solo.
+import { conTeclas } from './controles.js';
 import { CONSTRUCCIONES } from '../datos.js';
 import { sonar } from './sonido.js';
 
@@ -19,7 +20,7 @@ const PASOS = [
     marca: 'torre', titulo: 'Poné una torre',
     texto: 'Elegí una <b>torre</b> y ponela hacia el borde de tu luz, del lado que quieras cuidar.',
     listo: (e) => cuantos(e, (c) => c.torre) > 0,
-    bien: 'Las torres <b>pelean solas</b>. Cada una tiene lo suyo: unas pegan fuerte, otras frenan o le dan a varios. Empezás con dos, y cada hoguera que enciendas desbloquea más.',
+    bien: 'Las torres <b>pelean solas</b>. Cada una tiene lo suyo: unas pegan fuerte, otras frenan o le dan a varios. Empezás con dos; las que tienen candado se abren avivando el Núcleo.',
   },
   {
     marca: 'farol', titulo: 'Llevá la luz más lejos',
@@ -29,13 +30,13 @@ const PASOS = [
   },
   {
     titulo: 'Aguantá lo que viene',
-    texto: 'Lo que despertaste va a venir por tu luz. Dejá trabajar a las torres. Si te supera, <kbd>Espacio</kbd> pone pausa, y en pausa también se construye.',
+    texto: 'Lo que despertaste va a venir por tu luz. Dejá trabajar a las torres. Si te supera, <kbd>{pausa}</kbd> pone pausa, y en pausa también se construye.',
     listo: (e, g) => g.caidos > 0 || g.enPaso > ESPERA_PELEA,
-    bien: 'Así se gana terreno: torres, farol y aguantar. Lo que cae les da experiencia a tus construcciones, que <b>suben de nivel</b> con el uso. <kbd>R</kbd> repara todo lo dañado.',
+    bien: 'Así se gana terreno: torres, farol y aguantar. Lo que cae les da experiencia a tus construcciones, que <b>suben de nivel</b> con el uso. <kbd>{reparar}</kbd> repara todo lo dañado.',
   },
   {
     marca: 'mejoras', titulo: 'Abrí Mejoras',
-    texto: 'Tocá el botón de <b>Mejoras</b>, abajo a la derecha, o la tecla <kbd>T</kbd>.',
+    texto: 'Tocá el botón de <b>Mejoras</b>, abajo a la derecha, o la tecla <kbd>{mejoras}</kbd>.',
     listo: () => !$('arbol').hidden,
     bien: 'Acá está todo lo que sube: tus construcciones y las tres ramas del árbol. Se paga con <b>cristal</b> y vale para toda la base. El número del botón avisa cuando hay algo para subir.',
   },
@@ -47,9 +48,9 @@ const PASOS = [
 
 // Lo que se explica más adelante, la primera vez que pasa.
 const CUANDO_PASE = {
-  heroeLibre: ['El héroe es tuyo', 'Movelo con WASD. La barra celeste es su ki: su fuerza y su luz. En lo oscuro se gasta y camina lento; en la luz de tu base se recarga. Los que lo ven lo persiguen: traelos a tus torres.'],
+  heroeLibre: ['El héroe es tuyo', 'Movelo con {arriba}, {izquierda}, {abajo} y {derecha}. La barra celeste es su ki: su fuerza y su luz. En lo oscuro se gasta y camina lento; en la luz de tu base se recarga. Los que lo ven lo persiguen: traelos a tus torres.'],
   nivel: ['Una construcción subió de nivel', 'Llegan hasta el nivel 10. En el 3, muchas torres eligen uno de dos caminos, y es para siempre: miralos en Mejoras antes de decidir.'],
-  hoguera: ['Encendiste una hoguera', 'Cada una le enseña un poder al héroe y desbloquea torres. Además ganás brasas, que quedan aunque pierdas: en la tienda del menú comprás torres, reliquias y ropa para todas las partidas.'],
+  hoguera: ['Encendiste una hoguera', 'Cada una le enseña un poder al héroe y te da más lugar para guardar. Además ganás brasas, que quedan aunque pierdas: en la tienda del menú comprás torres, reliquias y ropa para todas las partidas.'],
 };
 
 /** `contar(titulo, texto)` muestra una noticia en la partida. */
@@ -112,7 +113,7 @@ export class Guia {
     $('tutor').classList.toggle('hecho', this.hecho);
     $('tutor-paso').textContent = `Paso ${this.n + 1} de ${PASOS.length}`;
     $('tutor-titulo').textContent = this.hecho ? '¡Bien!' : titulo;
-    $('tutor-texto').innerHTML = this.hecho ? bien : texto;
+    $('tutor-texto').innerHTML = conTeclas(this.hecho ? bien : texto);
     $('tutor-seguir').hidden = Boolean(listo) && !this.hecho;
     $('tutor-seguir').textContent = ultimo ? 'A jugar' : 'Seguir';
     $('tutor-saltar').hidden = ultimo;

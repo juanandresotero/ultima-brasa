@@ -305,7 +305,7 @@ class Partida extends Phaser.Scene {
     if (canje) this.interfaz.noticia('Tenías recursos de más', `Ahora hay un límite de almacenamiento. Lo que no entraba se cambió por ${canje} brasas para la tienda.`);
     if (porFragmentos) this.interfaz.noticia('Las torres ahora se mutan en la tienda', `Cada torre tiene cinco mutaciones que quedan para siempre. Tus fragmentos y lo que ya habías mutado se cambiaron por ${porFragmentos} brasas.`);
     if (porMejoras) this.interfaz.noticia('Cada construcción tiene sus mejoras', `Las torres, cadencia y alcance; las minas, veta doble y precio. Te devolvimos ${porMejoras} de cristal de las que ya no van.`);
-    if (cristal) this.interfaz.noticia('Árbol de mejoras nuevo', `Ahora tiene tres ramas y se arma a tu gusto. Te devolvimos ${cristal} de cristal de las mejoras anteriores: abrilo con la T y volvé a elegir.`);
+    if (cristal) this.interfaz.noticia('Árbol de mejoras nuevo', `Ahora tiene tres ramas y se arma a tu gusto. Te devolvimos ${cristal} de cristal de las mejoras anteriores: abrilo con la {mejoras} y volvé a elegir.`);
     this.mostrarMapa();
   }
 
@@ -563,13 +563,10 @@ class Partida extends Phaser.Scene {
       if (obra) this.elegirObra(obra);
       else if (tecla === 'escape') {
         this.soltar();
-        this.interfaz.alternarArbol(false);
-        this.interfaz.personaje.alternar(false);
-        this.interfaz.avivar.alternar(false);
-        this.interfaz.poderes.alternar(false);
+        this.interfaz.soloUna();
       } else if (tecla === 'tab' && this.enPrimera) this.tomarMouse();
       else if (accion === 'pausa' && !this.enPrimera) this.cambiarVelocidad(this.velocidad ? 0 : this.ultimaVelocidad ?? 1);
-      else if (accion === 'adelantar' && this.estado.modo !== 'expansion') this.ordenar({ tipo: 'adelantar' });
+      else if (accion === 'adelantar') this.estado.modo === 'expansion' ? this.interfaz.avivar.pedir() : this.ordenar({ tipo: 'adelantar' });
       else if (accion === 'reparar' && !this.enCueva) this.ordenar({ tipo: 'repararTodo' });
       else if (accion === 'ocultar') this.interfaz.ocultar();
       else if (accion === 'equipo') this.interfaz.personaje.alternar();

@@ -1,4 +1,5 @@
 // Al encender una hoguera el juego se frena, la cámara va al fuego y se muestran, de a uno, los premios y lo que cambió.
+import { conTeclas } from './controles.js';
 import { BIOMAS, BRASAS, CONSTRUCCIONES, DIFICULTADES, EXPANSION, HEROE } from '../datos.js';
 import { lugaresMochila } from '../reglas/heroe.js';
 import { tope } from '../reglas/estado.js';
@@ -58,7 +59,7 @@ export class Premios {
     const { iconos } = this.partida;
     return [
       ...torres.map((t) => ({ clase: 'torre', dibujo: `<i class="dibujo ${iconos.construccion(t, { nivel: 3, mut: estado.mutaciones[t] })}"></i>`, que: 'Torre desbloqueada', nombre: CONSTRUCCIONES[t].nombre, texto: CONSTRUCCIONES[t].texto })),
-      poder && { clase: 'poder', dibujo: '<i class="tecla">+</i>', que: 'Poder del héroe', nombre: 'Elegí un poder', texto: `Abrí sus poderes${TACTIL ? '' : ' (P)'} y elegí uno de los cinco de esta brasa. Es para siempre.` },
+      poder && { clase: 'poder', dibujo: '<i class="tecla">+</i>', que: 'Poder del héroe', nombre: 'Elegí un poder', texto: `Abrí sus poderes${TACTIL ? '' : conTeclas(' ({poderes})')} y elegí uno de los cinco. Es para siempre.` },
       { clase: 'pieza', dibujo: laminaPieza(pieza), que: 'Equipo', nombre: pieza.texto.split(/ \(|, /)[0], texto: pieza.texto.split(', ').at(-1).replace(/^./, (l) => l.toUpperCase()) },
       { clase: 'brasas', dibujo: '<i class="punto brasas"></i>', que: 'Para la tienda', nombre: `+${Math.round(BRASAS.hoguera * DIFICULTADES[estado.dificultad].brasas)} brasas`, texto: 'Quedan para siempre.' },
     ].filter(Boolean);
@@ -69,7 +70,7 @@ export class Premios {
     return [
       `Ahora entran <b>${tope(estado)}</b> de cada recurso (+${EXPANSION.almacen.porHoguera})`,
       'La hoguera ilumina una zona grande: ya podés construir ahí',
-      estado.heroe && estado.heroe.brasas <= HEROE.hilerasMas ? `La brasa le abrió una hilera a la mochila del héroe: ahora entran <b>${lugaresMochila(estado.heroe)}</b> piezas (+${HEROE.hilera})` : '',
+      estado.heroe && estado.heroe.brasas <= HEROE.hilerasMas ? `La hoguera le abrió una hilera a la mochila del héroe: ahora entran <b>${lugaresMochila(estado.heroe)}</b> piezas (+${HEROE.hilera})` : '',
       estado.puertas ? '<b>Se abrió la puerta de sombra</b>: el camino sigue' : '',
       total ? `Tenés <b>${total}</b> ${total === 1 ? 'mejora' : 'mejoras'} para subir: están todas en el botón Mejoras` : '',
     ].filter(Boolean);

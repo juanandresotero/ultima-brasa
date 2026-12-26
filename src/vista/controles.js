@@ -7,7 +7,7 @@ export const ACCIONES = {
   arriba: ['Caminar hacia arriba', 'w', 'heroe'], abajo: ['Caminar hacia abajo', 's', 'heroe'], izquierda: ['Caminar a la izquierda', 'a', 'heroe'], derecha: ['Caminar a la derecha', 'd', 'heroe'],
   poder1: ['Primer poder', 'q', 'heroe'], poder2: ['Segundo poder', 'e', 'heroe'], poder3: ['Tercer poder', 'f', 'heroe'], poder4: ['Cuarto poder', 'c', 'heroe'], poder5: ['Quinto poder', 'v', 'heroe'],
   volar: ['Volar (con las alas)', 'z', 'heroe'], automatico: ['Poderes automáticos', 'g', 'heroe'], equipo: ['Equipo del héroe', 'i', 'heroe'], poderes: ['Árbol de poderes', 'p', 'heroe'],
-  pausa: ['Pausa', ' ', 'base'], mejoras: ['Mejoras', 't', 'base'], sugerida: ['Subir lo sugerido', 'u', 'base'], vender: ['Vender varias', 'x', 'base'], reparar: ['Reparar todo', 'r', 'base'], adelantar: ['Adelantar el día (Oleadas)', 'n', 'base'],
+  pausa: ['Pausa', ' ', 'base'], mejoras: ['Mejoras', 't', 'base'], sugerida: ['Subir lo sugerido', 'u', 'base'], vender: ['Vender varias', 'x', 'base'], reparar: ['Reparar todo', 'r', 'base'], adelantar: ['Avivar el Núcleo (en Oleadas, adelantar el día)', 'n', 'base'],
   camara: ['Ver con los ojos del héroe', 'b', 'vista'], viajar: ['Viajar entre tus luces', 'm', 'vista'], ocultar: ['Ocultar la interfaz', 'h', 'vista'],
 };
 export const GRUPOS = { heroe: 'El héroe', base: 'La base', vista: 'La vista' };
@@ -27,6 +27,8 @@ function guardar() {
 export const teclaDe = (accion) => teclas[accion];
 /** Cómo se muestra una tecla: en mayúscula, y con nombre las que no se ven. */
 export const nombreTecla = (tecla) => NOMBRES[tecla] ?? tecla.toUpperCase();
+/** Cambia {accion} por la tecla que tenga puesta: así ningún texto nombra una que ya no es. */
+export const conTeclas = (texto) => texto.replace(/\{(\w+)\}/g, (todo, accion) => (ACCIONES[accion] ? nombreTecla(teclaDe(accion)) : todo));
 export const accionDe = (tecla) => Object.keys(teclas).find((accion) => teclas[accion] === tecla);
 export const cambiada = (accion) => teclas[accion] !== ACCIONES[accion][1];
 

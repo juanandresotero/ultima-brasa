@@ -1,11 +1,8 @@
-// La pestaña de construcciones en la ventana de mejoras, y el recordatorio que avisa cuando hay algo para mejorar.
+// La pestaña de construcciones en la ventana de mejoras.
 import { CONSTRUCCIONES, MEJORAS, nombreTorre } from '../datos.js';
 import { alcanza, costoMejora, mejorasDe, rangoMejora } from '../reglas/ordenes.js';
-import { sinLlevar, sugerida, tiposConstruidos } from '../reglas/mejoras.js';
-import { porElegir } from './caminos.js';
+import { sinLlevar, tiposConstruidos } from '../reglas/mejoras.js';
 import { faltaParaMutar, precioMutacion } from './perfil.js';
-
-const $ = (id) => document.getElementById(id);
 
 const ATRIBUTOS = {
   fuerza: [(c) => (c.recurso ? 'Producción' : 'Daño'), (c) => (c.recurso ? '+15 % de lo que saca' : '+15 % de daño'), (c) => (c.recurso ? 'pico' : 'martillo')],
@@ -24,7 +21,7 @@ const ATRIBUTOS = {
 /** Nombre, efecto y símbolo de una mejora para esa construcción. */
 export const verMejora = (c, atributo) => ATRIBUTOS[atributo].map((x) => (typeof x === 'function' ? x(c) : x));
 
-const nombreDe = (estado, tipo) => { const mut = estado.mutaciones?.[tipo] ?? 0; return mut ? nombreTorre(tipo, mut) : CONSTRUCCIONES[tipo].nombre; };
+export const nombreDe = (estado, tipo) => { const mut = estado.mutaciones?.[tipo] ?? 0; return mut ? nombreTorre(tipo, mut) : CONSTRUCCIONES[tipo].nombre; };
 
 /**
  * La pestaña Cristal, armada como la de Caminos: a la izquierda cada tipo que tenés construido, y a la derecha el elegido,
@@ -60,48 +57,4 @@ export function textoTienda(estado) {
   const fuera = tiposConstruidos(estado).some((c) => sinLlevar(estado, c.tipo)) ? ' Lo que está fuera de tu equipo sigue funcionando; para construir más, sumalo en la Tienda.' : '';
   const vale = `Cada mejora vale para todas las de su tipo.${fuera}`;
   return torres.length ? `${vale} Además, ya te alcanza para mutar en la Tienda: ${torres.map((t) => CONSTRUCCIONES[t].nombre).join(', ')}.` : vale;
-}
-
-const PRIMERO = 5; // segundos de partida hasta el primer aviso
-const DESCANSA = 150; // entre un aviso de cristal y el siguiente
-const DURA = 20;
-
-/** Tarjeta que avisa que hay algo para mejorar y lleva a la ventana. Nunca elige ni compra: eso se piensa mirando todo. */
-export class Recordatorio {
-  constructor(partida, abrir) {
-    this.partida = partida;
-    $('recordar').onclick = (e) => {
-      if (e.target.closest('[data-despues]')) this.posponer(partida.estado);
-      else abrir(this.donde);
-    };
-  }
-
-  /** Se calla por `espera` segundos de partida. */
-  posponer(estado, espera = DESCANSA) {
-    this.de = estado;
-    this.desde = estado.tiempo + espera;
-    $('recordar').hidden = true;
-  }
-
-  actualizar(estado, hay) {
-    if (this.de !== estado) this.posponer(estado, PRIMERO);
-    if (estado.tiempo < this.desde) return;
-    const primero = porElegir(estado); // el mismo que va a mostrar la ventana al abrirse
-    const pendiente = hay.pendientes.find(({ c }) => c.tipo === primero) ?? hay.pendientes[0];
-    if (estado.huella || !hay.total) {
-      this.desde = estado.tiempo; // todavía no hay nada: se avisa apenas haya
-      $('recordar').hidden = true;
-      return;
-    }
-    if (!pendiente && estado.tiempo - this.desde >= DURA) return this.posponer(estado);
-    this.donde = pendiente ? 'caminos' : sugerida(estado, hay)?.en;
-    $('recordar').hidden = false;
-    const [titulo, texto, boton] = pendiente
-      ? [`${nombreDe(estado, pendiente.c.tipo)} llegó al nivel ${pendiente.nivel}`, 'Tiene dos caminos y elegís uno solo.', 'Ver sus caminos']
-      : ['Tenés cristal para gastar', `Te alcanza para ${hay.total} ${hay.total === 1 ? 'mejora' : 'mejoras'}.`, 'Ver las mejoras (T)'];
-    const html = `<b>${titulo}</b><small>${texto}</small><div><button><b>${boton}</b></button></div><footer><span></span><button data-despues>Después</button></footer>`;
-    if (this.dicho === html) return;
-    this.dicho = html;
-    $('recordar').innerHTML = html;
-  }
 }
