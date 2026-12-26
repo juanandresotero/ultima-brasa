@@ -1,6 +1,5 @@
-import { CONSTRUCCIONES, ENEMIGOS, GUERREROS, HEROE, MAPA, PODERES, DESGASTE } from '../datos.js';
+import { CONSTRUCCIONES, ENEMIGOS, GUERREROS, HEROE, MAPA, PODERES } from '../datos.js';
 import { atributos } from '../reglas/atributos.js';
-import { gastada, leQueda } from '../reglas/desgaste.js';
 import { construccionEn } from '../reglas/estado.js';
 import { iluminada, radioLuz } from '../reglas/luz.js';
 import { cargas, seAviva } from '../reglas/nucleo.js';
@@ -56,7 +55,6 @@ export function dibujar(capas, estado, v) {
   for (const c of visibles) {
     modelos.construccion(estado, c, v.efectos.apuntado.get(c.id) ?? -Math.PI / 2, v.efectos.tiros.get(c.id));
     animarConstruccion(obras, c, v);
-    if (gastada(estado, c)) dibujarGastada(destellos, frente, c, leQueda(estado, c), reloj);
   }
   modelos.terminar();
   if (!v.lejos) { dibujarVida(obras, frente, v.vida, ver); dibujarAire(obras, estado, v.vista, reloj); }
@@ -808,16 +806,6 @@ function dibujarZona(g, z, estado, reloj) {
     if (z.que === 'sol') g.lineStyle(3, color, 0.5 * (1 - sube)).lineBetween(rx, ry - 150 + sube * 150, rx, ry - 110 + sube * 110 + 40);
     else g.fillStyle(0xd9ffd0, 1 - sube).fillCircle(rx, ry - sube * 46, 2.6);
   }
-}
-
-/** Una torre gastada: oscurecida, rajada y con una marca que late; en rojo y más rápido cuando está por caerse. */
-function dibujarGastada(luz, g, c, queda, reloj) {
-  const [x, y] = [medio(c.x), medio(c.y)];
-  g.fillStyle(0x140c06, 0.45).fillCircle(x, y - 3, 15);
-  g.lineStyle(1.5, 0x0a0604, 0.9).lineBetween(x - 9, y - 14, x - 3, y - 5).lineBetween(x - 3, y - 5, x - 7, y + 4).lineBetween(x + 8, y - 10, x + 3, y - 1).lineBetween(x + 3, y - 1, x + 7, y + 7);
-  const urge = queda < DESGASTE.avisa;
-  g.fillStyle(urge ? COLOR.mal : 0xffb445, 0.55 + Math.sin(reloj * (urge ? 9 : 3.5)) * 0.45).fillTriangle(x - 7, y - 18, x + 7, y - 18, x, y - 31);
-  g.fillStyle(0x1a120a).fillRect(x - 1, y - 27, 2, 5).fillRect(x - 1, y - 21, 2, 2);
 }
 
 // Se dibuja por encima de la oscuridad: un meteorito lejano se ve brillar y tienta a ir a buscarlo.

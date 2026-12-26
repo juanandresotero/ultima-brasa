@@ -28,9 +28,8 @@ export const DIBUJOS = {
     <path d="M38 78 44 54 62 44 82 54 86 78 70 92 48 90z" fill="#15111a"/><path d="M42 76 47 56 62 48 78 56 82 76 68 87 50 86z" fill="#3a2e48"/><path d="M47 56 62 48 60 62 50 70z" fill="#55456b"/>
     <path class="late" d="M52 62l8 9 10-5M60 71l-2 12" stroke="#ff7a2c" stroke-width="3" fill="none" stroke-linecap="round"/><path class="parpadea" d="m58 50 2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#f1e4ff"/>
     ${[[40, 34, 9, 0], [54, 22, 12, 0.8], [34, 14, 8, 1.6]].map(([x, y, r, espera]) => `<circle class="humo" style="animation-delay: ${espera}s" cx="${x}" cy="${y}" r="${r}" fill="#8a8494"/>`).join('')}`),
-  /** Se gastan: un reloj de arena. No es una torre, para que no parezca otra cosa del menú. */
-  reloj: () => svg(`${halo('reloj', '#e2b23b')}<path d="M30 14h60v10H30zM30 96h60v10H30z" fill="#7a5533"/><path d="M36 24h48c0 20-14 26-20 36 6 10 20 16 20 36H36c0-20 14-26 20-36-6-10-20-16-20-36z" fill="#e8f1f5" opacity=".28" stroke="#c9d6dc" stroke-width="2"/>
-    <path d="M44 30h32c-2 12-10 18-16 26-6-8-14-14-16-26z" fill="#e2b23b"/><path d="M40 94c2-14 12-18 20-22 8 4 18 8 20 22z" fill="#c9952a"/><path class="cae" d="M60 56v22" stroke="#ffe7a0" stroke-width="3" stroke-dasharray="4 5"/>`),
+  /** Reparar: una llave, la misma del botón. */
+  llave: () => svg(`${halo('llave', '#7fb2d9')}<g transform="translate(18 18) scale(3.5)"><path class="late" d="M21.6 6.3l-3.7 3.7-2.6-.6-.6-2.6 3.7-3.7a6.2 6.2 0 0 0-7.8 7.9L2.7 18.9a2.4 2.4 0 1 0 3.4 3.4l7.900-7.900a6.2 6.2 0 0 0 7.600-8.100z" fill="#cfe4f2"/></g>`),
   /** La misión: un símbolo de luz que se ve desde lejos. */
   mision: () => svg(`${halo('mision', '#ffe9bd')}<path class="late" d="M52 110 56 30h8l4 80z" fill="#ffe9bd" opacity=".35"/><path d="m60 14 14 18-14 22-14-22z" fill="#ffb658"/><path d="m60 20 9 12-9 15z" fill="#fff3d0"/><ellipse cx="60" cy="108" rx="22" ry="6" fill="none" stroke="#ffb658" stroke-width="2.500"/>`),
   /** Un candado que se abre: avivar el Núcleo. */

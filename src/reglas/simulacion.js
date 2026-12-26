@@ -2,7 +2,6 @@ import { ESCUDO, EXPANSION, EXPERIENCIA, PASO, RITMO } from '../datos.js';
 import { bono } from './arbol.js';
 import { atributos } from './atributos.js';
 import { pasoCielo } from './cielo.js';
-import { pasoDesgaste } from './desgaste.js';
 import { auras, enZona } from './auras.js';
 import { azar } from './azar.js';
 import { pasoSuelo, pasoTorres, pasoVeneno } from './combate.js';
@@ -59,7 +58,6 @@ function pasoAdentro(mundo, dt, eventos) {
 function paso(estado, dt, eventos) {
   estado.tiempo += dt;
   pasoConstrucciones(estado, dt, eventos);
-  pasoDesgaste(estado, eventos);
   if (estado.fase === 'dia') {
     pasoSoldados(estado, dt, eventos); // de día se forman y esperan en sus puestos
     estado.restante -= dt;

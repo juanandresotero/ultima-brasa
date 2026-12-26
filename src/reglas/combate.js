@@ -1,5 +1,4 @@
-import { COMBINACIONES, CONSTRUCCIONES, DESGASTE, ENEMIGOS, EXPANSION, PIEDRA } from '../datos.js';
-import { gastada } from './desgaste.js';
+import { COMBINACIONES, CONSTRUCCIONES, ENEMIGOS, EXPANSION, PIEDRA } from '../datos.js';
 import { bono } from './arbol.js';
 import { atributos } from './atributos.js';
 import { auras } from './auras.js';
@@ -95,11 +94,11 @@ export function daniarEnemigo(estado, e, cantidad, eventos, { fuente, ignoraBlin
   }
 }
 
-/** Los atributos de una torre en este momento: con lo que le suman las que tiene cerca, y más lenta si está gastada. */
+/** Los atributos de una torre en este momento: con lo que le suman las que tiene cerca. */
 export function enPelea(estado, c, refuerzos = auras(estado).refuerzos) {
   const propios = atributos(c);
   const b = refuerzos.get(c.id);
-  return { ...propios, danio: propios.danio * (1 + (b?.danio ?? 0)), cadencia: propios.cadencia * (1 + (b?.cadencia ?? 0)) * (gastada(estado, c) ? DESGASTE.cadencia : 1) };
+  return { ...propios, danio: propios.danio * (1 + (b?.danio ?? 0)), cadencia: propios.cadencia * (1 + (b?.cadencia ?? 0)) };
 }
 
 /** Dispara todo lo que tenga cadencia: torres y también alguna mina armada. */

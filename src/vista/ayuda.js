@@ -30,7 +30,7 @@ const TEMAS = {
     [{ obra: 'flechas', nivel: 6 }, 'Torres', 'Pelean solas. Llevás hasta seis: empezás con dos y las demás tienen candado.'],
     [{ obra: 'cuartel', nivel: 3 }, 'Guerreros', 'El Cuartel saca guerreros que traban a lo que entra en su zona, mientras tus torres disparan. Tocalo para decirles dónde pararse.'],
     [{ obra: 'puerta' }, 'Murallas y puertas', 'Ni el héroe ni tus guerreros atraviesan una muralla: dejales puertas. Los monstruos no pasan por ellas.'],
-    [{ svg: 'reloj' }, 'Se gastan', 'Después de la primera hoguera las torres se gastan: a los 25 minutos tiran más lento y a los 35 se caen. Se arreglan todas juntas.'],
+    [{ svg: 'llave' }, 'Reparar y vender', 'Con la R se arregla todo lo dañado, si te alcanzan los recursos. Con la X vendés: una torre que casi no disparó o un muro sin golpes te devuelven todo lo que pagaste.'],
     [{ svg: 'meteoro' }, 'Meteoritos', 'Caen cada tanto y traen regalos. Tocalos cuando estén en tu luz: además, cada uno deja una piedra de meteoro.'],
   ]],
   heroe: ['El héroe', [
