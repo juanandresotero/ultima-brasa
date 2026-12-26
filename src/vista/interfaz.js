@@ -341,7 +341,7 @@ export class Interfaz {
       } else if (e.tipo === 'bolsa') this.noticia('Recuperaste tu equipo', 'El héroe volvió a ponerse lo que había perdido.');
       else if (e.tipo === 'nivelHeroe' && e.evolucion) this.noticia(`Tu héroe evolucionó: ${e.evolucion}`, 'Es más fuerte, y se le nota.');
       else if (e.tipo === 'poderNuevo') {
-        this.noticia('La brasa te deja elegir un poder', 'Abrí sus poderes (P) y elegí uno de su árbol. Es para siempre: para llegar a los del fondo hay que seguir una rama.');
+        this.noticia('La brasa te deja elegir un poder', 'Abrí sus poderes (P) y elegí uno de los cinco que trae esta brasa. Es para siempre: los otros cuatro se pierden.');
         if (estado.heroe.brasas <= HEROE.hilerasMas) this.noticia('La mochila creció', `La brasa le abrió una hilera más: ahora entran ${HEROE.mochila + HEROE.hilera * estado.heroe.brasas} piezas.`);
         this.hablar('El héroe', 'Esta brasa me despertó algo. Puedo aprender un poder nuevo: elegilo vos, en mi árbol, con la P.');
       }
@@ -699,7 +699,7 @@ export class Interfaz {
     this.html('heroe-poderes', TECLAS_PODER.map((letra, i) => {
       const poder = mios[i];
       // Un lugar vacío: si tiene una brasa sin usar, late y lleva a su árbol.
-      if (!poder) return i < mios.length + quedan ? `<button class="falta elegir" data-arbol-poderes data-tip="Poder para elegir|Tocá para abrir el árbol del héroe y elegir uno. Es para siempre."><b>+</b></button>` : `<button class="falta" data-arbol-poderes data-tip="Lugar libre|Cada brasa te deja elegir un poder del árbol del héroe."><b>${letra.toUpperCase()}</b></button>`;
+      if (!poder) return i < mios.length + quedan ? `<button class="falta elegir" data-arbol-poderes data-tip="Poder para elegir|Tocá para ver los cinco que trae esta brasa y elegir uno. Es para siempre."><b>+</b></button>` : `<button class="falta" data-arbol-poderes data-tip="Lugar libre|Cada brasa te deja elegir un poder del árbol del héroe."><b>${letra.toUpperCase()}</b></button>`;
       const p = PODERES[poder];
       const tecla = TACTIL ? p.nombre.split(' ')[0] : letra.toUpperCase();
       const espera = Math.ceil((h.listo[poder] ?? 0) - estado.tiempo);

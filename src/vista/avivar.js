@@ -1,7 +1,7 @@
 // Avivar el Núcleo: el cartel que muestra cuánta fuerza lleva juntada, la ventana donde se elige el regalo y los sellos de los poderes de dios,
 // que se muestran pegados al botón de Mejoras.
 import { AVIVAR, CONSTRUCCIONES, DIOSES } from '../datos.js';
-import { avanceDeCarga, avivaDe, cargas, faltaParaAvivar, faltaParaInvocar, faltaParaLaProxima, opcionesAvivar, RECURSOS, seAviva } from '../reglas/nucleo.js';
+import { avanceDeCarga, avivaDe, cargas, enEsplendor, faltaParaAvivar, faltaParaInvocar, faltaParaLaProxima, opcionesAvivar, quedanAvivadas, RECURSOS, seAviva } from '../reglas/nucleo.js';
 import { guardarPerfil, perfil } from './perfil.js';
 import { sonar } from './sonido.js';
 
@@ -10,7 +10,7 @@ const reloj = (s) => `${Math.floor(s / 60)}:${String(Math.ceil(s % 60) % 60).pad
 const alcanza = () => perfil.brasas >= AVIVAR.brasas && perfil.meteoros >= AVIVAR.piedras;
 const PRECIO = `<span class="cuesta"><i class="piedra"></i>${AVIVAR.piedras}<i class="brasa"></i>${AVIVAR.brasas}</span>`;
 const [PRIMERA, SEGUNDA, LUEGO] = [...AVIVAR.esperas, AVIVAR.luego].map((s) => s / 60);
-const EXPLICA = `El Núcleo junta fuerza solo: la primera carga a los ${PRIMERA} minutos, la segunda ${SEGUNDA} después y luego una cada ${LUEGO}. Con cada carga lo avivás y elegís un regalo: abrir algo con candado, hacer florecer un recurso o un poder de dios. Las cargas se guardan. Cuesta ${AVIVAR.piedras} piedras de meteoro y ${AVIVAR.brasas} brasas.`;
+const EXPLICA = `El Núcleo junta fuerza solo: la primera carga a los ${PRIMERA} minutos, la segunda ${SEGUNDA} después y luego una cada ${LUEGO}. Con cada carga lo avivás y elegís un regalo: abrir algo con candado, hacer florecer un recurso o un poder de dios. Las cargas se guardan. Son ${AVIVAR.maximo} en toda la partida: no alcanza para todo. Cada una cuesta ${AVIVAR.piedras} piedras de meteoro y ${AVIVAR.brasas} brasas.`;
 /** Escribe solo si cambió: así no se cortan las animaciones de al lado. */
 const poner = (elemento, texto) => { if (elemento.textContent !== texto) elemento.textContent = texto; };
 
@@ -28,7 +28,11 @@ export class Avivar {
   constructor(partida, html) {
     this.partida = partida;
     this.html = html;
-    $('aviva').onclick = (e) => e.target.closest('button') && this.alternar();
+    $('aviva').onclick = (e) => {
+      if (!e.target.closest('button')) return;
+      if (enEsplendor(partida.estado)) return partida.interfaz.avisar('El Núcleo está en su máximo esplendor: ya dio sus diez regalos', true);
+      this.alternar();
+    };
     $('dioses').onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -52,6 +56,12 @@ export class Avivar {
       guardarPerfil();
       sonar('hoguera');
       this.alternar(false);
+      if (enEsplendor(partida.estado)) { // la décima: el último estallido, y queda brillando para siempre
+        const { x, y } = partida.estado.nucleo;
+        partida.efectos.agregar('nucleoFuerte', { x, y });
+        sonar('nucleoFuerte');
+        partida.interfaz.noticia('El Núcleo llegó a su máximo esplendor', 'Diste sus diez avivadas. No tiene más regalos, pero ya no se apaga su brillo.');
+      }
     };
   }
 
@@ -76,10 +86,12 @@ export class Avivar {
       sellos.innerHTML = dioses.map(sello).join(''); // los sellos van pegados al botón de Mejoras
     }
     const [falta, hay, boton] = [faltaParaAvivar(estado), cargas(estado), caja.firstChild];
-    boton.className = `nucleo ${hay ? (alcanza() ? 'listo' : 'caro') : 'espera'}`;
-    poner(boton.querySelector('small'), hay ? (alcanza() ? 'Elegí tu regalo' : 'Faltan materiales') : `Junta fuerza: ${reloj(falta)}`);
+    const pleno = enEsplendor(estado);
+    boton.className = `nucleo ${pleno ? 'pleno' : hay ? (alcanza() ? 'listo' : 'caro') : 'espera'}`;
+    poner(boton.querySelector('b'), pleno ? 'El Núcleo' : 'Avivar el Núcleo');
+    poner(boton.querySelector('small'), pleno ? 'Máximo esplendor' : hay ? (alcanza() ? 'Elegí tu regalo' : 'Faltan materiales') : `Junta fuerza: ${reloj(falta)}`);
     poner(boton.querySelector('em'), hay > 1 ? `×${hay}` : '');
-    boton.querySelector('u').style.setProperty('--a', (hay ? 1 : avanceDeCarga(estado)).toFixed(3));
+    boton.querySelector('u').style.setProperty('--a', (hay || pleno ? 1 : avanceDeCarga(estado)).toFixed(3));
     for (const b of sellos.querySelectorAll('.sello')) {
       const id = b.dataset.dios;
       const espera = faltaParaInvocar(estado, id);
@@ -100,8 +112,8 @@ export class Avivar {
     const poder = (id) => boton('dios', id, `<i class="sello-chico" style="--tono: ${TONO[id]}">${SELLOS[id]}</i>`, DIOSES[id].nombre, DIOSES[id].texto);
     const estadoAhora = falta ? `Todavía junta fuerza: falta ${reloj(falta)}.`
       : !alcanza() ? `Te faltan ${[perfil.meteoros < AVIVAR.piedras && 'piedras de meteoro', perfil.brasas < AVIVAR.brasas && 'brasas'].filter(Boolean).join(' y ')}.`
-        : hay > 1 ? `El Núcleo guarda ${hay} cargas: podés elegir ${hay} regalos, de a uno.` : `Elegí uno solo. La próxima carga llega en ${reloj(faltaParaLaProxima(estado))}.`;
-    return `<button class="cerrar" aria-label="Cerrar">×</button><header><h2>Avivar el Núcleo</h2><p>${estadoAhora} Cuesta ${PRECIO} y tenés <span class="cuesta"><i class="piedra"></i>${perfil.meteoros}<i class="brasa"></i>${perfil.brasas}</span></p></header>
+        : hay > 1 ? `El Núcleo guarda ${hay} cargas: podés elegir ${hay} regalos, de a uno.` : quedanAvivadas(estado) === 1 ? 'Elegí tu último regalo.' : `Elegí uno solo. La próxima carga llega en ${reloj(faltaParaLaProxima(estado))}.`;
+    return `<button class="cerrar" aria-label="Cerrar">×</button><header><h2>Avivar el Núcleo</h2><p><b>${quedanAvivadas(estado) === 1 ? 'Es la última avivada' : `Te quedan ${quedanAvivadas(estado)} de ${AVIVAR.maximo} avivadas`} en toda la partida.</b> ${estadoAhora} Cuesta ${PRECIO} y tenés <span class="cuesta"><i class="piedra"></i>${perfil.meteoros}<i class="brasa"></i>${perfil.brasas}</span></p></header>
       <div class="regalos"><section><h3>Abrir un candado</h3>${abrir.map(obra).join('') || '<p>Ya no te queda nada con candado.</p>'}</section>
       <section><h3>Hacer florecer</h3>${florecer.map(flor).join('')}</section>
       <section><h3>Un poder de dios</h3>${dios.map(poder).join('') || '<p>Ya tenés los tres.</p>'}</section></div>`;

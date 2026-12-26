@@ -34,16 +34,21 @@ export const seAviva = (estado) => estado.modo === 'expansion' && !estado.huella
 function juntadas(estado) {
   const { desde } = avivaDe(estado);
   let n = 0;
-  while (desde + cuandoSeJunta(n + 1) <= estado.tiempo + 1e-6) n++; // el reloj suma de a pasos y puede quedar un pelo corto
+  while (n < A.maximo && desde + cuandoSeJunta(n + 1) <= estado.tiempo + 1e-6) n++; // el reloj suma de a pasos y puede quedar un pelo corto
   return n;
 }
 /** Cuántas veces se lo puede avivar ahora. */
-export const cargas = (estado) => juntadas(estado) - avivaDe(estado).veces;
-/** Segundos que faltan para que junte la próxima carga. */
-export const faltaParaLaProxima = (estado) => Math.max(0, avivaDe(estado).desde + cuandoSeJunta(juntadas(estado) + 1) - estado.tiempo);
+export const cargas = (estado) => Math.max(0, juntadas(estado) - avivaDe(estado).veces);
+/** Cuántas le quedan en toda la partida, contando las que todavía no juntó. */
+export const quedanAvivadas = (estado) => Math.max(0, A.maximo - avivaDe(estado).veces);
+/** Ya dio todo lo que tenía: queda prendido al máximo para siempre. */
+export const enEsplendor = (estado) => quedanAvivadas(estado) === 0;
+/** Segundos que faltan para que junte la próxima carga. Infinito si ya juntó las diez. */
+export const faltaParaLaProxima = (estado) => (juntadas(estado) >= A.maximo ? Infinity : Math.max(0, avivaDe(estado).desde + cuandoSeJunta(juntadas(estado) + 1) - estado.tiempo));
 /** De 0 a 1: cuánto lleva juntado de la próxima carga. */
 export function avanceDeCarga(estado) {
   const n = juntadas(estado);
+  if (n >= A.maximo) return 1;
   return 1 - faltaParaLaProxima(estado) / (cuandoSeJunta(n + 1) - cuandoSeJunta(n));
 }
 /** Segundos que faltan para poder avivarlo: nada, si tiene una carga guardada. */
@@ -59,6 +64,7 @@ export const opcionesAvivar = (estado) => ({
 /** Aviva el Núcleo y da el regalo elegido: `que` es abrir, florecer o dios, y `cual`, cuál de ellos. */
 export function avivar(estado, { que, cual }) {
   if (estado.modo !== 'expansion') return { ok: false, motivo: 'El Núcleo solo se aviva en Expansión' };
+  if (enEsplendor(estado)) return { ok: false, motivo: 'El Núcleo ya está en su máximo esplendor: dio todo lo que tenía' };
   const falta = faltaParaAvivar(estado);
   if (falta > 0) return { ok: false, motivo: `El Núcleo todavía se está juntando: falta ${Math.max(1, Math.ceil((falta - 1) / 60))} min` };
   if (!opcionesAvivar(estado)[que]?.includes(cual)) return { ok: false, motivo: 'Eso no se puede elegir' };

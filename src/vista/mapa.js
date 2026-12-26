@@ -3,7 +3,7 @@ import { atributos } from '../reglas/atributos.js';
 import { construccionEn } from '../reglas/estado.js';
 import { avanceObra } from '../reglas/obra.js';
 import { iluminada, radioLuz } from '../reglas/luz.js';
-import { cargas, seAviva } from '../reglas/nucleo.js';
+import { cargas, enEsplendor, seAviva } from '../reglas/nucleo.js';
 import { barra, COLOR, figura, hacia, medio, poligono, T } from './base.js';
 import { CRIATURAS, CUADROS, GUERRERO } from './criaturas.js';
 import { dibujarCaidos } from './botin.js';
@@ -52,6 +52,7 @@ export function dibujar(capas, estado, v) {
   for (const s of estado.suelo ?? []) if (ver(s.x, s.y)) dibujarSuelo(bajo, s, estado, reloj);
   for (const z of estado.zonas ?? []) dibujarZona(frente, z, estado, reloj);
   if (v.dios) dibujarMira(frente, v.dios, reloj);
+  if (seAviva(estado) && enEsplendor(estado) && ver(estado.nucleo.x, estado.nucleo.y)) dibujarEsplendor(frente, destellos, estado.nucleo, reloj);
   if (seAviva(estado) && cargas(estado) > 0 && ver(estado.nucleo.x, estado.nucleo.y)) dibujarDesborde(frente, destellos, estado.nucleo, reloj);
   for (const c of visibles) {
     modelos.construccion(estado, c, v.efectos.apuntado.get(c.id) ?? -Math.PI / 2, v.efectos.tiros.get(c.id));
@@ -300,6 +301,29 @@ const anillo = (color, radio) => (g, d, t) => {
   g.lineStyle(4 * (1 - t) + 1, color, 1 - t).strokeCircle(medio(d.x), medio(d.y), radio * T * Math.sqrt(t));
   g.lineStyle(2, color, (1 - t) * 0.5).strokeCircle(medio(d.x), medio(d.y), radio * T * Math.sqrt(t) * 0.75);
 };
+
+/** El héroe cae o vuelve: un rayo baja del cielo donde está, el piso estalla y la onda se va lejos. */
+function caeRayo(color, claro, radio) {
+  return (g, d, t, luz) => {
+    const [x, y] = [medio(d.x), medio(d.y)];
+    const brillo = t < 0.1 ? 1 : t < 0.15 ? 0.25 : Math.max(0, 1 - (t - 0.15) / 0.4); // golpe, parpadeo y se apaga
+    if (brillo) {
+      const puntos = Array.from({ length: 12 }, (_, i) => [x + (i === 11 ? 0 : Math.sin(i * 12.9 + d.x * 7 + d.y) * 26 * (1 - i / 12)), y - 460 + (460 * i) / 11]);
+      for (const [ancho, tono, alfa] of [[26, color, 0.16], [11, color, 0.5], [4, claro, 1]]) {
+        g.lineStyle(ancho, tono, alfa * brillo).beginPath();
+        puntos.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py)));
+        g.strokePath();
+      }
+      halo(luz, x, y, T * 3.4, color, brillo);
+      halo(luz, x, y - 6, T * 1.3, claro, brillo);
+    }
+    for (let i = 0; i < 3; i++) {
+      const k = (t - i * 0.1) / (1 - i * 0.1);
+      if (k > 0) g.lineStyle(6 * (1 - k) + 1, i % 2 ? claro : color, 1 - k).strokeCircle(x, y, T * radio * Math.sqrt(k));
+    }
+    esquirlas(g, x, y, t, claro, 14, 64, d.x);
+  };
+}
 
 /** Algo que viaja del disparo al blanco. */
 const va = (d, t, arco = 0) => [medio(d.x + (d.ax - d.x) * t), medio(d.y + (d.ay - d.y) * t) - 10 * (1 - t) - Math.sin(t * Math.PI) * arco];
@@ -557,9 +581,9 @@ const EFECTOS = {
     g.fillStyle(color, 0.3 * (1 - t)).fillCircle(x, y, r);
     g.lineStyle(5 * (1 - t) + 1, color, 1 - t).strokeCircle(x, y, r);
   },
-  heroeCae: anillo(COLOR.mal, 2.5),
-  heroeLibre: anillo(COLOR.brasa, 5),
-  heroeVuelve: anillo(COLOR.claro, 2),
+  heroeCae: caeRayo(0xff4a52, 0xffd2c8, 5),
+  heroeLibre: caeRayo(0xffb658, 0xfff8e6, 6),
+  heroeVuelve: caeRayo(0xffd27a, 0xfff8e6, 5),
   poderNuevo: anillo(COLOR.claro, 6),
   portal: anillo(0xc58bff, 9),
   portalCruzado: anillo(COLOR.claro, 8),
@@ -777,6 +801,26 @@ function dibujarDesborde(g, luz, nucleo, reloj) {
     const k = (reloj * 0.55 + i * 0.137) % 1;
     const a = i * 2.399 + Math.sin(reloj * 0.7 + i) * 0.2;
     g.fillStyle(i % 3 ? 0xffb658 : 0xfff3d0, 1 - k).fillCircle(x + Math.cos(a) * T * (0.5 + k * 0.9), y - 6 + Math.sin(a) * T * 0.4 - k * 58, 2.6 * (1 - k * 0.5));
+  }
+}
+
+/** El Núcleo avivado las diez veces: rayos de luz que giran para los dos lados, un resplandor fuerte y brasas doradas que suben sin parar. */
+function dibujarEsplendor(g, luz, nucleo, reloj) {
+  const [x, y] = [medio(nucleo.x), medio(nucleo.y) - 6];
+  halo(luz, x, y, T * (3.1 + Math.sin(reloj * 1.7) * 0.2), 0xffc64a, 0.24);
+  halo(luz, x, y, T * 1.2, 0xffd27a, 0.28); // suave: tiene que brillar sin tapar al Núcleo ni al héroe
+  for (const [cuantos, largo, giro, ancho, color, alfa] of [[10, 3.4, 0.16, 0.075, 0xffd27a, 0.2], [7, 2.5, -0.24, 0.06, 0xfff3d0, 0.26]]) {
+    for (let i = 0; i < cuantos; i++) {
+      const a = (i / cuantos) * Math.PI * 2 + reloj * giro;
+      const [cerca, r] = [T * 1.05, T * largo * (1 + Math.sin(reloj * 1.3 + i * 2.1) * 0.12)]; // nacen en el borde y se afinan hacia afuera
+      luz.fillStyle(color, alfa * 1.6).fillTriangle(x + Math.cos(a - ancho * 1.7) * cerca, y + Math.sin(a - ancho * 1.7) * cerca, x + Math.cos(a + ancho * 1.7) * cerca, y + Math.sin(a + ancho * 1.7) * cerca, x + Math.cos(a) * r, y + Math.sin(a) * r);
+    }
+  }
+  g.lineStyle(2, 0xffe2a1, 0.55 + Math.sin(reloj * 2) * 0.2).strokeCircle(x, y + 6, T * 1.35);
+  for (let i = 0; i < 18; i++) {
+    const k = (reloj * 0.3 + i * 0.093) % 1;
+    const a = i * 2.399 + reloj * 0.25;
+    g.fillStyle(i % 2 ? 0xffd27a : 0xfff8e6, (1 - k) * 0.95).fillCircle(x + Math.cos(a) * T * (0.7 + k * 0.7), y + 8 + Math.sin(a) * T * 0.5 - k * 74, 2.4 * (1 - k * 0.4));
   }
 }
 

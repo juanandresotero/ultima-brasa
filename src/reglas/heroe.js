@@ -49,10 +49,11 @@ export const evolucion = (h) => EVOLUCIONES.findLast((e) => e.nivel <= h.nivel);
 export const poderesDe = (h) => h.poderes ?? PODERES_CLASICOS.slice(0, h.brasas);
 /** Cuántos le falta elegir: uno por cada brasa que todavía no usó. */
 export const porElegir = (h) => Math.max(0, Math.min(TECLAS_PODER.length, h.brasas ?? 0) - poderesDe(h).length);
-/** El de arriba en su rama: hay que saberlo antes. Null si es el primero. */
-const anterior = (id) => Object.keys(PODERES).find((o) => PODERES[o].rama === PODERES[id].rama && PODERES[o].fila === PODERES[id].fila - 1) ?? null;
+const ORDINAL = ['primera', 'segunda', 'tercera', 'cuarta', 'quinta'];
+/** Los cinco que ofrece la brasa número `n`, contando desde 1: uno de cada rama. */
+export const deBrasa = (n) => Object.keys(PODERES).filter((id) => PODERES[id].fila === n);
 
-/** Una brasa nueva le deja elegir un poder de su árbol. La gana aunque esté caído o todavía atado. */
+/** Una brasa nueva le deja elegir un poder entre los cinco que trae: los otros cuatro se pierden. La gana aunque esté caído o todavía atado. */
 export function aprenderPoder(estado, { x, y }, eventos) {
   const h = estado.heroe;
   if (!h || h.brasas >= TECLAS_PODER.length) return;
@@ -64,16 +65,17 @@ export function aprenderPoder(estado, { x, y }, eventos) {
 /** Por qué no puede aprender ese poder ahora, o null si puede. */
 export function comoSeAprende(estado, id) {
   const h = estado.heroe;
-  if (poderesDe(h).includes(id)) return 'Ya lo sabe';
-  const antes = anterior(id);
-  if (antes && !poderesDe(h).includes(antes)) return `Primero tiene que saber ${PODERES[antes].nombre}`;
+  const mios = poderesDe(h);
+  if (mios.includes(id)) return 'Ya lo sabe';
+  const { fila } = PODERES[id];
+  if (fila <= mios.length) return 'Descartado: con esa brasa eligió otro';
+  if (fila > mios.length + 1) return `Lo ofrece la ${ORDINAL[fila - 1]} brasa`;
   if (porElegir(h)) return null;
-  if (h.brasas >= TECLAS_PODER.length) return 'Ya eligió sus cinco poderes';
   const apagadas = estado.apagadasAfuera ?? estado.hogueras.filter((o) => o.encendidaEn === undefined).length;
   return apagadas ? 'Se elige con la próxima hoguera que enciendas' : 'Se elige con las lágrimas de sol, después del portal';
 }
 
-/** Elige un poder del árbol. Es para siempre. */
+/** Elige un poder de los cinco de su brasa. Es para siempre. */
 export function elegirPoder(estado, id) {
   const h = estado.heroe;
   if (!h || !PODERES[id]) return { ok: false, motivo: 'Ese poder no existe' };

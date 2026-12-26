@@ -1,10 +1,10 @@
-// En Expansión, parte de lo que llevás empieza con candado: todas las torres menos dos, y los muros y las luces que se compran.
+// En Expansión, parte de lo que llevás empieza con candado: todas las torres menos dos, y los muros, las luces y las minas que se compran.
 // Se abren de a una, avivando el Núcleo (nucleo.js). Encender hogueras ya no abre nada.
 import { CONSTRUCCIONES, EXPANSION } from '../datos.js';
 
 const esTorre = (tipo) => CONSTRUCCIONES[tipo].familia === 'torre';
-/** Lo que puede tener candado: las torres, y los muros y faroles que no vienen de entrada. */
-const conCandado = (tipo) => esTorre(tipo) || (['muro', 'farol'].includes(CONSTRUCCIONES[tipo].familia) && Boolean(CONSTRUCCIONES[tipo].precio));
+/** Lo que puede tener candado: las torres, y los muros, faroles y minas que no vienen de entrada. */
+const conCandado = (tipo) => esTorre(tipo) || (['muro', 'farol', 'mina'].includes(CONSTRUCCIONES[tipo].familia) && Boolean(CONSTRUCCIONES[tipo].precio));
 const DANIO_PARA_EMPEZAR = 10; // por segundo: con menos que esto, una torre sola no defiende
 
 /** Arrancan abiertas las que no piden hierro y pegan fuerte; después, en el orden del catálogo. */
@@ -23,6 +23,11 @@ export function abrirTorres(estado) {
   estado.abiertas ??= [...new Set(estado.construcciones.map((c) => c.tipo).filter(esTorre))];
   // Y las de antes de avivar el Núcleo conservan los muros y las luces que llevaban: esos no tenían candado.
   if (!estado.aviva) estado.abiertas.push(...estado.equipo.filter((t) => conCandado(t) && !esTorre(t) && !estado.abiertas.includes(t)));
+  // Las minas compradas tienen candado desde la versión 71: en una partida ya empezada siguen abiertas las que llevaba.
+  if (!estado.minasConCandado) {
+    if (estado.tiempo > 0) estado.abiertas.push(...estado.equipo.filter((t) => CONSTRUCCIONES[t].familia === 'mina' && !estado.abiertas.includes(t)));
+    estado.minasConCandado = true;
+  }
   const torres = enOrden(estado.equipo);
   const ya = torres.filter((t) => estado.abiertas.includes(t)).length;
   // El episodio 2 empieza con el héroe y la base ya hechos: ahí va todo abierto.
