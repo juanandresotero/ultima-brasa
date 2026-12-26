@@ -1,6 +1,7 @@
 import { ARMAS, EVOLUCIONES, HEROE, MASCOTA, PODERES, TECLAS_PODER } from '../datos.js';
 import { nombreTecla, teclaDe } from './controles.js';
 import { armaDe, atributosHeroe, cristalDe, esMagica, esRara, evolucion, evolucionTrabada, lugaresMochila, magiaDe, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, valorGrado, vivo } from '../reglas/heroe.js';
+import { esMejor, ventaja } from '../reglas/equipo.js';
 import { laminaHeroe, laminaPieza } from './laminas.js';
 import { CANDADO as CANDADO_PODER, emblema, tinte } from './poderes-dibujos.js';
 
@@ -33,13 +34,17 @@ export class Personaje {
     this.html = html;
     this.mirando = null; // qué pieza se ve en detalle: el nombre de una ranura o un lugar de la mochila
     this.orden = 'tipo';
+    this.rompiendo = false; // modo de romper tocando: cada pieza que se toca se vuelve cristal
+    this.dudosa = null; // la pieza rara que tocó una vez en ese modo: esas piden dos toques
     this.filtro = ''; // qué ranura se ve en la mochila; vacío, todas
     $('personaje').onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
       const { ver, equipar, desarmar, orden, filtro, fijar } = b.dataset;
       if ('arbolPoderes' in b.dataset) { this.alternar(false); partida.interfaz.poderes.alternar(true); return; }
-      if (b.id === 'per-romper') { if (partida.ordenar({ tipo: 'desarmarPeores' })) this.mirando = null; return; }
+      if (b.id === 'per-romper') { if (partida.ordenar({ tipo: 'desarmarPeores', ranura: this.filtro })) this.mirando = null; return; }
+      if (b.id === 'per-tocando') { this.rompiendo = !this.rompiendo; this.dudosa = this.mirando = null; return; }
+      if (this.rompiendo && ver && !RANURAS.includes(ver)) return this.romper(Number(ver));
       if (fijar) this.fijar(fijar);
       else if (orden) this.orden = orden;
       else if (filtro !== undefined) this.filtro = filtro;
@@ -57,7 +62,7 @@ export class Personaje {
     // Doble clic: ponérsela directamente.
     $('personaje').ondblclick = (e) => {
       const lugar = e.target.closest('#per-mochila [data-ver]');
-      if (lugar) this.poner(Number(lugar.dataset.ver));
+      if (lugar && !this.rompiendo) this.poner(Number(lugar.dataset.ver));
     };
     $('heroe-cara').onclick = $('heroe-equipo').onclick = () => this.alternar();
   }
@@ -68,6 +73,20 @@ export class Personaje {
 
   fijar(donde) {
     this.partida.ordenar({ tipo: 'fijar', donde: RANURAS.includes(donde) ? donde : Number(donde) });
+  }
+
+  /** Un toque en el modo de romper. Las verdes y violetas piden un segundo toque, y no vale si es el rebote del primero. */
+  romper(indice) {
+    const { estado } = this.partida;
+    const p = estado.heroe.mochila[indice];
+    if (!p) return;
+    if (esRara(p) && !p.fija && (this.dudosa?.p !== p || performance.now() - this.dudosa.en < 350)) {
+      if (this.dudosa?.p !== p) this.dudosa = { p, en: performance.now() };
+    } else {
+      this.dudosa = null;
+      this.partida.ordenar({ tipo: 'desarmar', indice });
+    }
+    this.actualizar(estado); // en el acto: si no, el toque siguiente caería sobre los lugares viejos
   }
 
   poner(indice) {
@@ -85,19 +104,22 @@ export class Personaje {
     }
     $('personaje').hidden = !abrir;
     if (!abrir) return;
-    this.mirando = null;
+    this.mirando = this.dudosa = null;
+    this.rompiendo = false;
     this.partida.interfaz.soloUna('personaje');
   }
 
   actualizar(estado) {
     const h = estado.heroe;
     if (!h || h.cautivo) return this.abierto && this.alternar(false);
-    const mejores = h.mochila.filter((p) => p.grado > (h.piezas[p.ranura]?.grado ?? 0)).length;
+    this.compararMochila(h);
+    const mejores = this.mejores.size;
     this.html('heroe-equipo', mejores ? `<b>${mejores}</b>` : '');
     if (!this.abierto) return;
     this.quien(estado, h);
     this.html('per-puesto', RANURAS.map((r) => this.ranura(r, h.piezas[r])).join(''));
-    this.html('per-mochila-titulo', `Mochila<small>${h.mochila.length} de ${lugaresMochila(h)}</small>${h.mochila.length ? '<button id="per-romper" data-tip="Romper lo que sobra|Cambia por cristal lo que no supera el nivel de lo que lleva puesto. No toca lo bloqueado, lo mágico, lo raro ni las armas de otro tipo del mismo nivel.">Romper lo que sobra</button>' : ''}`);
+    this.html('per-mochila-titulo', `Mochila<small>${h.mochila.length} de ${lugaresMochila(h)}</small>${h.mochila.length ? `<button id="per-tocando" class="${this.rompiendo ? 'activo' : ''}" data-tip="Romper tocando|Cada pieza que toques se rompe y te da cristal. Las verdes y violetas piden dos toques, y las bloqueadas no se rompen.">${this.rompiendo ? 'Terminar' : 'Romper tocando'}</button><button id="per-romper" data-tip="Romper lo que sobra|${this.filtro ? 'Solo de lo que estás mirando. ' : ''}Cambia por cristal lo que no es mejor que lo que lleva puesto, contando nivel y habilidades. No toca lo bloqueado, lo mágico, lo raro ni las armas de otro tipo del mismo nivel.">Romper lo que sobra${this.filtro ? ` (${this.filtro === 'arma' ? 'armas' : HEROE.piezas[this.filtro][0].toLowerCase()})` : ''}</button>` : ''}`);
+    $('per-mochila').classList.toggle('rompiendo', this.rompiendo);
     this.html('per-filtros', this.filtros(h.mochila));
     this.html('per-orden', Object.keys(ORDENES).map((o) => `<button data-orden="${o}" class="${o === this.orden ? 'activo' : ''}">Por ${o}</button>`).join(''));
     const lugares = h.mochila.map((p, i) => i).filter((i) => !this.filtro || h.mochila[i].ranura === this.filtro).sort((a, b) => ORDENES[this.orden](h.mochila[a], h.mochila[b]) || a - b);
@@ -140,6 +162,14 @@ export class Personaje {
     this.html('per-mascota', libre ? `${MASCOTA.nombre} lo acompaña. Si va perdiendo, le da +${Math.round(MASCOTA.fuerza * 100)} % de daño.` : `Le falta encontrar a ${MASCOTA.nombre}, su guardiana.`);
   }
 
+  /** Qué piezas de la mochila superan a la puesta. Se vuelve a medir solo si cambió el equipo. */
+  compararMochila(h) {
+    const clave = JSON.stringify([h.nivel, h.piezas, h.mochila]);
+    if (clave === this.comparada) return;
+    this.comparada = clave;
+    this.mejores = new Set(h.mochila.flatMap((p, i) => (esMejor(h, p) ? [i] : [])));
+  }
+
   /** Un botón por tipo de pieza, con cuántas hay. */
   filtros(mochila) {
     const boton = (r, dibujo, nombre, cuantas) => `<button data-filtro="${r}" class="${r === this.filtro ? 'activo' : ''}${cuantas ? '' : ' nada'}" aria-label="${nombre}" data-tip="${nombre}|${cuantas ? `${cuantas} en la mochila.` : 'Ninguna en la mochila.'}">${dibujo}<b>${cuantas || ''}</b></button>`;
@@ -153,22 +183,35 @@ export class Personaje {
 
   casillero(p, i, h) {
     if (!p) return '<span class="casillero"></span>';
-    const mejor = p.grado > (h.piezas[p.ranura]?.grado ?? 0);
-    return `<button class="casillero lleno m${magiaDe(p)}${esRara(p) ? ' rara' : ''}${this.mirando === i ? ' mirada' : ''}" data-ver="${i}" style="--grado: ${color(p)}" aria-label="${nombrePieza(p)}, nivel ${p.grado}">${laminaPieza(p)}<b>${p.grado}</b>${p.fija ? CANDADO : ''}${mejor ? '<u></u>' : ''}</button>`;
+    const mejor = this.mejores.has(i);
+    return `<button class="casillero lleno m${magiaDe(p)}${esRara(p) ? ' rara' : ''}${this.mirando === i ? ' mirada' : ''}${this.dudosa?.p === p ? ' dudosa' : ''}" data-ver="${i}" style="--grado: ${color(p)}" aria-label="${nombrePieza(p)}, nivel ${p.grado}">${laminaPieza(p)}<b>${p.grado}</b>${p.fija ? CANDADO : ''}${mejor ? '<u></u>' : ''}</button>`;
   }
 
   /** La pieza elegida, comparada con la que lleva puesta. */
   detalle(h) {
+    if (this.rompiendo) return `<p class="ayuda rompe"><b>${this.dudosa ? `${nombrePieza(this.dudosa.p)} es ${HEROE.magias[magiaDe(this.dudosa.p)].nombre.toLowerCase()}: tocala otra vez para romperla.` : 'Estás rompiendo: cada pieza que toques se vuelve cristal.'}</b><br>Las verdes y violetas piden dos toques. Las bloqueadas no se rompen: se bloquean con clic derecho. Tenés ${Math.floor(this.partida.estado.recursos.cristal)} de cristal.</p>`;
     const deMochila = typeof this.mirando === 'number';
     const p = deMochila ? h.mochila[this.mirando] : h.piezas[this.mirando];
     if (!p) return `<p class="ayuda">${h.mochila.length ? 'Tocá una pieza para verla. Con doble clic se la pone.' : 'Todavía no hay nada guardado. Las piezas las sueltan los enemigos que él lastima, más seguido si los vence solo: quedan en el piso y las agarrás tocándolas de cerca. También aparecen en ruinas y hogueras: mejores cuanto más lejos.'} Si el héroe cae, todo queda en el lugar hasta que vayas a buscarlo.</p>`;
     const puesta = h.piezas[p.ranura];
     const botonFijar = `<button data-fijar="${this.mirando}" class="${p.fija ? 'fija' : ''}" data-tip="${p.fija ? 'Desbloquear' : 'Bloquear'}|${p.fija ? 'Se va a poder romper de nuevo.' : 'La conservás aunque rompas todo lo que sobra. También con clic derecho sobre la pieza.'}">${CANDADO} ${p.fija ? 'Desbloquear' : 'Bloquear'}</button>`;
-    const que = `<b class="magia">${HEROE.magias[magiaDe(p)].nombre}</b>. Nivel ${p.grado} de ${HEROE.grados.length}`;
+    // Las tres cosas que tiene una pieza, cada una en su bandeja: de qué está hecha, cuánta magia trae y qué es.
+    const [magia, habilidades, esArma] = [magiaDe(p), rasgosDe(p).length, p.ranura === 'arma'];
+    const marcas = (n, de) => `<i class="marcas">${Array.from({ length: de }, (_, i) => `<u class="${i < n ? 'si' : ''}"></u>`).join('')}</i>`;
+    const tres = `<div class="tres"><span><small>Nivel</small><b>${p.grado} de ${HEROE.grados.length}</b>${marcas(p.grado, HEROE.grados.length)}<em>+${cuanto(p)} % de ${QUE_SUBE[p.ranura]}</em></span>
+      <span><small>Magia</small><b class="magia">${HEROE.magias[magia].nombre}</b>${marcas(magia, HEROE.magias.length - 1)}<em>${esMagica(p) ? 'Del dragón' : habilidades ? `${habilidades} ${habilidades === 1 ? 'habilidad' : 'habilidades'}` : 'Sin habilidades'}</em></span>
+      <span><small>Tipo</small><b>${esArma ? armaDe(p).nombre : HEROE.piezas[p.ranura][0]}</b><em>${esArma ? armaDe(p).texto : `Suma ${QUE_SUBE[p.ranura]}`}</em></span></div>`;
     return `<div class="ficha m${magiaDe(p)}" style="--grado: ${color(p)}"><div class="grande">${laminaPieza(p)}</div><div>
-      <h4>${nombrePieza(p)}</h4><p>${que}. <b>+${cuanto(p)} %</b> de ${QUE_SUBE[p.ranura]}</p>${p.ranura === 'arma' ? `<p>${armaDe(p).texto}</p>` : ''}<p class="rasgo">${textoRasgos(p)}</p></div>
-      ${deMochila ? `<p class="cambios">${this.cambios(h, p)}</p>${puesta ? `<p class="contra">Lleva puesta: ${nombrePieza(puesta)}. ${rasgosDe(puesta).map((r) => r.texto).join(' ')}</p>` : ''}
+      <h4>${nombrePieza(p)}</h4><p class="rasgo">${habilidades ? textoRasgos(p) : ''}</p>${deMochila && puesta ? this.veredicto(h, p, puesta) : ''}</div>${tres}
+      ${deMochila ? `<p class="cambios">${this.cambios(h, p)}</p>
       <footer><button class="principal" data-equipar="${this.mirando}">Ponérsela</button>${botonFijar}<button data-desarmar="${this.mirando}" ${p.fija ? 'disabled' : ''}>Romper por ${cristalDe(p)} <i class="punto cristal"></i></button></footer>` : `<footer>${botonFijar}</footer>`}</div>`;
+  }
+
+  /** Si conviene cambiarla, contando nivel y habilidades juntos. */
+  veredicto(h, p, puesta) {
+    const v = Math.round(ventaja(h, p) * 100);
+    const otra = p.ranura === 'arma' && armaDe(p) !== armaDe(puesta) ? ' Es de otro tipo: eso va en gustos.' : '';
+    return `<p class="veredicto ${v > 0 ? 'sube' : v < 0 ? 'baja' : ''}"><b>${v ? `${Math.abs(v)} % ${v > 0 ? 'mejor' : 'peor'} que la que lleva` : 'Vale lo mismo que la que lleva'}</b>${otra}</p>`;
   }
 
   /** Cómo quedaría el héroe con esa pieza: solo los números que cambian. */

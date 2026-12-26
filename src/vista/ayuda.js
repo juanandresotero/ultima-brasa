@@ -36,7 +36,7 @@ const TEMAS = {
   heroe: ['El héroe', [
     [{ heroe: 1 }, 'Está atado', 'Empieza preso en la oscuridad, lejos. Llevá tu luz hasta él y vencé a sus guardias. Desde ahí lo manejás vos.'],
     [{ svg: 'ki' }, 'El ki', 'Es su fuerza y su luz. En la oscuridad lo pierde y camina más lento; en la luz de tu base lo recupera.'],
-    [{ pieza: { ranura: 'arma', grado: 2 } }, 'Equipo', 'Lo sueltan los enemigos que él lastima. Empieza con un palo de madera y cada pieza puede ser mejor que la anterior. Tiene cuatro grados de magia: normal, mágico, especial y reliquia.'],
+    [{ pieza: { ranura: 'arma', grado: 2 } }, 'Equipo', 'Lo sueltan los enemigos que él lastima. Cada pieza tiene un nivel (de madera a celestial: cuánto suma), un color de magia (de cero a tres habilidades) y un tipo. La flecha verde marca la que le conviene.'],
     [{ svg: 'poder' }, 'Poderes', 'Con cada hoguera se le ofrecen cinco poderes y elige uno solo. Cada uno se puede resetear por separado, pagando cristal. Llega a tener cinco, y los últimos son los más fuertes.'],
     [{ zorro: true }, 'Ascua y las alas', 'Su guardiana lo sigue sola y le da fuerza cuando va perdiendo. Con la segunda hoguera caen unas alas: con ellas puede volar.'],
     [{ svg: 'portal' }, 'El portal', 'Al encender todo se abre un portal. Al cruzarlo podés ver con sus ojos y viajar entre tus luces. Del otro lado está la que apagó el sol.'],

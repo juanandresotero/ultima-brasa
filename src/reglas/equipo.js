@@ -1,0 +1,21 @@
+// Cuánto vale de verdad una pieza de equipo: su nivel y sus habilidades juntos, no solo el nivel.
+import { atributosHeroe } from './heroe.js';
+
+// Cuánto pesa cada cosa que cambia una pieza. Las que van con logaritmo se comparan por proporción: 10 % más de daño pesa igual con cualquier héroe.
+const PESOS = [
+  [(a) => Math.log(a.golpe * a.fuerza * a.cadencia), 1], [(a) => Math.log(a.vidaMax), 1], [(a) => Math.log(a.velocidad), 0.8], [(a) => Math.log(a.kiMax), 0.5],
+  [(a) => Math.log(a.kiEnSombra), -0.35], [(a) => Math.log(a.kiEnLuz), 0.15], [(a) => Math.log(a.espera), -0.6], [(a) => Math.log(a.vista), -0.25], [(a) => Math.log(a.curaEnLuz), 0.1],
+  [(a) => a.alcance, 0.2], [(a) => a.blancos, 0.07], [(a) => a.luzMax, 0.08], [(a) => a.robo, 2], [(a) => a.espinas, 0.4], [(a) => a.bloqueo, 0.8],
+];
+
+/** Lo que vale el héroe con esa pieza puesta. El tipo de arma no cuenta: daga o mazo es cuestión de gusto, así que todas se miden como espadas. */
+function valeCon(h, ranura, pieza) {
+  const puesta = pieza && ranura === 'arma' ? { ...pieza, clase: 'espada' } : pieza;
+  const a = atributosHeroe({ ...h, piezas: { ...h.piezas, [ranura]: puesta }, ki: 0, animo: 0, enSombra: false, volando: false, dones: [] });
+  return PESOS.reduce((t, [medir, peso]) => t + medir(a) * peso, 0);
+}
+
+/** Cuánto mejor es que la que lleva puesta: 0,12 es 12 % mejor; negativo, peor. */
+export const ventaja = (h, pieza) => Math.exp(valeCon(h, pieza.ranura, pieza) - valeCon(h, pieza.ranura, h.piezas[pieza.ranura])) - 1;
+/** Si conviene ponérsela. Por menos de 1 % no vale la pena avisar. */
+export const esMejor = (h, pieza) => ventaja(h, pieza) >= 0.01;

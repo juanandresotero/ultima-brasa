@@ -3,6 +3,7 @@ import { atributos } from './atributos.js';
 import { azar, entero } from './azar.js';
 import { daniarEnemigo } from './combate.js';
 import { alAlcance, PUERTA } from './camino.js';
+import { esMejor } from './equipo.js';
 import { bloqueada, cierra, construccionEn, dentro, distancia } from './estado.js';
 import { iluminar } from './luz.js';
 import { golpearPiedra } from './misiones.js';
@@ -634,8 +635,8 @@ function guardarPieza(estado, h, pieza) {
     return 'guardada';
   }
   const sueltas = h.mochila.filter((p) => !p.fija);
-  const peor = sueltas.length ? sueltas.reduce((a, b) => (b.grado < a.grado ? b : a)) : null;
-  if (peor && (pieza.fija || peor.grado < pieza.grado)) {
+  const peor = sueltas.length ? sueltas.reduce((a, b) => (valorPieza(b) < valorPieza(a) ? b : a)) : null;
+  if (peor && (pieza.fija || valorPieza(peor) < valorPieza(pieza))) {
     desarmada(estado, peor);
     h.mochila[h.mochila.indexOf(peor)] = pieza;
     return 'guardada';
@@ -655,6 +656,8 @@ export function entraPieza(estado, pieza) {
 /** Cuánto entra en la mochila: cada brasa del héroe le suma una hilera, hasta cinco. */
 export const lugaresMochila = (h) => H.mochila + H.hilera * Math.min(H.hilerasMas, h.brasas ?? 0);
 
+/** Para decidir qué se rompe cuando no entra más: cada habilidad vale más o menos lo que un nivel. */
+const valorPieza = (pieza) => pieza.grado + magiaDe(pieza);
 export const cristalDe = (pieza) => pieza.grado * H.cristalPorGrado;
 
 function desarmada(estado, pieza) {
@@ -684,15 +687,17 @@ export function equipar(estado, indice) {
   return { ok: true };
 }
 
-/** Rompe de una vez lo que no mejora lo que lleva puesto. Respeta lo bloqueado, lo mágico, lo raro y las armas de otro tipo del mismo nivel. */
-export function desarmarPeores(estado) {
+/** Rompe de una vez lo que no mejora lo que lleva puesto. Respeta lo bloqueado, lo mágico, lo raro y las armas de otro tipo del mismo nivel. Con `ranura`, mira solo esa clase de pieza. */
+export function desarmarPeores(estado, { ranura } = {}) {
   const h = estado.heroe;
   const sobra = (p) => {
-    const { grado = 0, clase } = h.piezas[p.ranura] ?? {};
-    return !p.fija && !esMagica(p) && !esRara(p) && (p.grado < grado || (p.grado === grado && (p.clase ?? 'espada') === (clase ?? 'espada')));
+    if (ranura && p.ranura !== ranura) return false;
+    const puesta = h.piezas[p.ranura];
+    const otroTipo = (p.clase ?? 'espada') !== (puesta?.clase ?? 'espada') && p.grado >= (puesta?.grado ?? 0);
+    return !p.fija && !esMagica(p) && !esRara(p) && !otroTipo && !esMejor(h, p);
   };
   const peores = h?.mochila.filter(sobra) ?? [];
-  if (!peores.length) return { ok: false, motivo: 'No hay nada que sobre en la mochila' };
+  if (!peores.length) return { ok: false, motivo: ranura ? 'De eso no sobra nada en la mochila' : 'No hay nada que sobre en la mochila' };
   h.mochila = h.mochila.filter((p) => !sobra(p));
   for (const p of peores) desarmada(estado, p);
   return { ok: true, texto: `+${peores.reduce((t, p) => t + cristalDe(p), 0)} cristal` };
