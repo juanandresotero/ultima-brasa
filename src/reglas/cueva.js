@@ -242,7 +242,7 @@ function crearCueva(mundo) {
     heroe, mascota: mundo.mascota, recursos: mundo.recursos, bonos: mundo.bonos, arbol: mundo.arbol, progresos: mundo.progresos, mutaciones: mundo.mutaciones,
     mision: mundo.mision, piedra: { rota: true, vengada: true }, apagadasAfuera: sinEncender(mundo).length,
     huella: new Float32Array(lado * lado).fill(-Infinity), // cuándo pasó el héroe por última vez cerca de cada casilla
-    nivel: 1 + heroe.nivel / C.nivelesPorNivel, cofres: [], fogones: [], chispas: null, magicas: [], proximaLuz: 0,
+    nivel: Q.nivel, cofres: [], fogones: [], chispas: null, magicas: [], proximaLuz: 0,
     hogueras: [], nidos: [], hallazgos: [],
   };
   const espejo = azar(mapa) < 0.5 ? (x) => x : (x) => lado - 1 - x;

@@ -602,25 +602,25 @@ for (const [ranura, m] of Object.entries(MAGICAS)) RASGOS[ranura].magica = { ...
 export const CUEVA = {
   min: 5, max: 16, toca: 1.3, alejarse: 4, pierde: 9, // a `pierde` casillas dejan de seguirlo
   luz: 3.5, dura: 420,
-  nivelesPorNivel: 8, // los monstruos se miden con el héroe: un nivel más cada tantos suyos
   botin: 2, magica: 0.02, magicasDelDragon: 2, // cuántas veces más sueltan equipo, y la suerte de que sea mágico
   verCaer: 2.5, revive: 10, despedida: 2.5,
 };
 // Cada cueva: su jefe, su camino de la entrada a la guarida, y qué cofres y fogones hay (desde qué punto del camino).
+// nivel: la fuerza de todo lo que vive ahí. Es fija: un héroe mejor entrenado la pasa mejor.
 // manada: monstruos por trecho. arboles: cuántos obstáculos sueltos.
 export const CUEVAS = {
   dragon: {
-    nombre: 'El bosque del dragón', jefe: 'dragon', lado: 80, manada: 5, arboles: 520, radioGuarida: 8,
+    nombre: 'El bosque del dragón', jefe: 'dragon', nivel: 2.5, lado: 80, manada: 5, arboles: 520, radioGuarida: 8,
     camino: [[40, 74], [15, 62], [58, 56], [22, 43], [64, 34], [26, 23], [54, 10]],
     cofres: [[1, [7, 48]], [2, [72, 62]], [4, [73, 21]], [5, [9, 13]]], fogones: [3, 5],
   },
   raices: {
-    nombre: 'La cueva de las raíces', jefe: 'tejedora', lado: 88, manada: 6, arboles: 640, radioGuarida: 9,
+    nombre: 'La cueva de las raíces', jefe: 'tejedora', nivel: 3.4, lado: 88, manada: 6, arboles: 640, radioGuarida: 9,
     camino: [[12, 78], [34, 66], [12, 50], [40, 42], [18, 26], [46, 14], [62, 34], [54, 56], [76, 70]],
     cofres: [[1, [52, 78]], [2, [7, 36]], [4, [8, 10]], [6, [80, 24]], [7, [36, 58]]], fogones: [3, 6],
   },
   foso: {
-    nombre: 'El foso', jefe: 'coloso', lado: 104, manada: 7, arboles: 820, radioGuarida: 10,
+    nombre: 'El foso', jefe: 'coloso', nivel: 4, lado: 104, manada: 7, arboles: 820, radioGuarida: 10,
     camino: [[52, 98], [20, 88], [74, 78], [92, 58], [54, 62], [16, 58], [30, 36], [62, 42], [88, 28], [56, 13]],
     cofres: [[1, [7, 74]], [2, [95, 90]], [3, [97, 40]], [5, [8, 40]], [6, [10, 20]], [8, [96, 12]]], fogones: [3, 5, 7],
   },

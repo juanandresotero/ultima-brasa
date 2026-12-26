@@ -14,7 +14,9 @@ import { GRADO_COLOR } from './heroe.js';
 import { Malla, tono } from './malla.js';
 import { crearMonstruo, MONSTRUOS_3D, posar, zorro3D } from './monstruos3d.js';
 import { ELLA_3D, ARMAS_3D, ESCUDO_3D, HALLADO_3D, RECETAS_3D, registrar } from './modelos3d.js';
+import { Portal3D } from './portal3d.js';
 import { Terreno3D } from './terreno3d.js';
+import { Tiniebla3D } from './tiniebla3d.js';
 import { forma } from './torres.js';
 
 const ALTURA = 0.95; // de los ojos
@@ -95,7 +97,6 @@ export class Ojos extends Phaser.Scene {
     w.setTiledLights();
     this.ponerCielo();
     this.modelos = new Map();
-    this.portalPuesto = false;
     this.piezas = new Map();
     this.bichos = new Map();
     this.efectos = [];
@@ -109,7 +110,9 @@ export class Ojos extends Phaser.Scene {
     this.ajustar();
     this.crearManos();
     this.crearElla();
-    this.crearPortal();
+    this.portal = new Portal3D(w, this.textures, 'portal');
+    this.salida = new Portal3D(w, this.textures, 'salida');
+    this.tiniebla = new Tiniebla3D(w, this.textures, estado);
     this.balas = Array.from({ length: 16 }, () => ({ malla: w.addSphere(0, 0, 0, 0.2, null, null, 8).setTint(0xff7a4a).setLighting(false).setGlow(1).setVisible(false), luz: w.addLight(0, 0, 0, 4, 0xff6a3a, 0) }));
     this.zorro = null;
     this.marcas = Array.from({ length: 8 }, () => w.addDecal(0, 0.03, 0, 0, 1, 0, 1, 'luz').setLighting(false).setVisible(false));
@@ -136,8 +139,21 @@ export class Ojos extends Phaser.Scene {
     const cielo = deDia ? 'cielo-sol-3d' : 'cielo-3d';
     if (!this.textures.exists(cielo)) (deDia ? pintarCieloConSol : pintarCielo)(this.textures, cielo);
     w.setSky(cielo);
+    this.aire = null;
     if (deDia) w.setAmbientColor(0x8f9ab4).setDirectionalLight(-0.5, -0.8, -0.35, 0xffe6b8, 0.85).setBackgroundColor(0xc9d6df).setFog(0xc9d2d4, 14, LEJOS);
     else w.setAmbientColor(estado.episodio === 2 ? 0x4c3558 : 0x343f5e).setDirectionalLight(-0.5, -1, -0.35, estado.episodio === 2 ? 0xc58fb4 : 0x93a6da, 0.6).setBackgroundColor(0x0a0e18).setFog(estado.episodio === 2 ? 0x170b1a : 0x0b101c, 8, LEJOS);
+  }
+
+  /** Dentro de la tiniebla el aire se cierra: se ve menos lejos y más negro. De día o en la cueva no cambia. */
+  cerrarAire(h, segundos) {
+    const { estado } = this;
+    if (estado.amanecio || estado.huella) return;
+    const antes = this.aire;
+    this.aire = Math.max(0, Math.min(1, (antes ?? 0) + (h.enSombra ? 1 : -1) * segundos * 1.6));
+    if (this.aire === antes) return;
+    const k = this.aire;
+    const [de, a] = [estado.episodio === 2 ? [23, 11, 26] : [11, 16, 28], [5, 3, 10]];
+    this.mundo.setFog(de.reduce((t, v, i) => (t << 8) | Math.round(v + (a[i] - v) * k), 0), 8 - k * 3, LEJOS - k * 5);
   }
 
   // ---------- Lo que hay en el mapa ----------
@@ -173,7 +189,6 @@ export class Ojos extends Phaser.Scene {
     for (const c of estado.cofres ?? []) suelto(c.abierto ? 'cofreAbierto' : 'cofre', c, !c.abierto && [0xffb445, 3.5, 1, 0.6], 'cofre');
     for (const l of estado.lagrimas ?? []) if (!l.tomada) suelto('lagrima', l, [0xffe27a, 7, 1.8, 1.2]);
     for (const p of estado.puertas ?? []) if (!p.abierta) for (const c of p.casillas) suelto('puertaSombra', c);
-    if (estado.salida) suelto('salida', estado.salida, [0xff5a40, 8, 1.8, 1.4]);
     if (estado.piedra && !estado.piedra.rota) suelto('piedraOscura', estado.piedra, [0xff5a45, 6, 1.2, 1]);
     for (const [id, p] of this.piezas) {
       const q = quiero.get(id);
@@ -199,7 +214,7 @@ export class Ojos extends Phaser.Scene {
     return { clave, tam, mallas, gira, torre, alto: g.alto * tam, luz: luz ? w.addLight(x, luz[3], y, luz[1], luz[0], luz[2]) : null };
   }
 
-  // ---------- Manos, Ella y portal ----------
+  // ---------- Manos y Ella ----------
   crearManos() {
     const w = this.mundo;
     this.manos = w.addContainer(0, 0, 0);
@@ -239,17 +254,6 @@ export class Ojos extends Phaser.Scene {
     this.cuerpoElla.setVisible(false);
     this.luzElla = w.addLight(0, 2.5, 0, 14, 0xff7030, 0);
     this.rayo = w.addBox(0, 0, 0, 1, 1, 1).setTint(0xffe0b0).setLighting(false).setGlow(1).setVisible(false);
-  }
-
-  crearPortal() {
-    const w = this.mundo;
-    const aro = (clave, r, grosor, tinte) => { new Malla().aro(0, 0, 0, r, grosor, tinte, 18, 'x').crear(w, clave); return w.addMesh(0, 0, 0, clave).setLighting(false).setGlow(1); };
-    const base = this.modelo('portal', HALLADO_3D.portal);
-    this.aros = [aro('aro-1', 1.35, 0.1, '#ffb347'), aro('aro-2', 1.1, 0.06, '#c58bff')];
-    this.velo = w.addBillboard(0, 0, 0, 'luz').setOrigin(0.5, 0.5).setSize(2.5, 2.7).setTint(0xb58cff).setLighting(false).setBlendMode('ADD');
-    this.puerta = [w.addMesh(0, 0, 0, base.cuerpo, 'materia-3d'), ...this.aros, this.velo];
-    this.luzPortal = w.addLight(0, 1.6, 0, 9, 0xc58bff, 0);
-    for (const m of this.puerta) m.setVisible(false);
   }
 
   // ---------- Cuadro a cuadro ----------
@@ -292,7 +296,9 @@ export class Ojos extends Phaser.Scene {
     this.moverBichos(estado, pos, reloj, { x, z }, segundos);
     this.moverElla(estado, h, pos, reloj);
     this.marcar(eterna(estado)?.carga, estado.tiempo);
-    this.moverPortal(estado, reloj);
+    this.moverPortales(estado, reloj);
+    this.tiniebla.avanzar(x, z, reloj, this.detalle ** 1.5);
+    this.cerrarAire(h, segundos);
     this.fantasma.setVisible(Boolean(obra));
     if (obra) this.fantasma.setPosition(obra.x, 0.51, obra.y).setTint(obra.valida ? 0x7ccb6b : 0xff6b57);
     const meta = objetivo(estado);
@@ -445,20 +451,12 @@ export class Ojos extends Phaser.Scene {
     });
   }
 
-  moverPortal(estado, reloj) {
-    const p = estado.portal;
-    if (!p) return;
-    if (!this.portalPuesto) {
-      this.portalPuesto = true;
-      for (const m of this.puerta) m.setVisible(true).setPosition(p.x, m === this.puerta[0] ? 0 : 1.5, p.y);
-      this.luzPortal.setPosition(p.x, 1.6, p.y).setIntensity(2);
-      const { portal } = this.polvos;
-      portal.x = p.x; portal.y = 1.5; portal.z = p.y;
-      portal.emitting = true;
-    }
-    this.aros[0].setRotation(0, reloj * 0.5, 0);
-    this.aros[1].setRotation(0, -reloj * 0.9, 0);
-    this.velo.setAlpha(0.7 + Math.sin(reloj * 3) * 0.2);
+  moverPortales(estado, reloj) {
+    this.portal.avanzar(estado.portal, estado.nucleo, reloj);
+    this.salida.avanzar(estado.salida, estado.nucleo, reloj);
+    const { portal } = this.polvos;
+    if (!estado.portal || portal.emitting) return;
+    Object.assign(portal, { x: estado.portal.x, y: 1.7, z: estado.portal.y, emitting: true });
   }
 
   // ---------- Mirar y tocar ----------

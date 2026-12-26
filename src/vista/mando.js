@@ -1,6 +1,8 @@
 // Los controles de la primera persona y lo que se ve encima: mira, brújula y la vida de Ella.
-import { CONSTRUCCIONES } from '../datos.js';
+import { CONSTRUCCIONES, ENEMIGOS } from '../datos.js';
+import { atributosHeroe } from '../reglas/heroe.js';
 import { ella } from '../reglas/final.js';
+import { fuentesDeLuz, radioLuz } from '../reglas/luz.js';
 import { objetivo } from '../reglas/misiones.js';
 import { simboloDe, simboloSVG } from './simbolos.js';
 import { impedimento } from '../reglas/ordenes.js';
@@ -12,6 +14,7 @@ const SENSIBLE_DEDO = 0.0045;
 const TOPE_ALTO = 1.25;
 const VUELTA = Math.PI * 2;
 const CAMPO = 1.9; // ángulo que abarca la brújula
+const AYUDA = 12000; // milisegundos que se ven las teclas al entrar; después quedan en el cartel de pausa
 const RUMBOS = [['E', 0], ['S', Math.PI / 2], ['O', Math.PI], ['N', -Math.PI / 2]];
 const alFrente = (a) => ((((a + Math.PI) % VUELTA) + VUELTA) % VUELTA) - Math.PI;
 
@@ -82,6 +85,7 @@ export class Mando {
   abrir(giro) {
     if (!this.activo) this.mira = { giro, alto: 0 };
     this.activo = true;
+    this.ayudaHasta = performance.now() + AYUDA;
     document.body.classList.add('con-ojos');
     this.agarrar();
   }
@@ -151,12 +155,18 @@ export class Mando {
     const marca = (clase, texto, a) => {
       const d = alFrente(a - giro);
       const borde = Math.abs(d) > CAMPO / 2;
-      if (borde && clase !== 'meta') return '';
+      if (borde && clase === 'rumbo') return '';
       return `<i class="${clase}${borde ? ' borde' : ''}" style="left:${(50 + (Math.max(-CAMPO / 2, Math.min(CAMPO / 2, d)) / CAMPO) * 88).toFixed(1)}%">${texto}</i>`;
     };
     const meta = objetivo(estado);
+    const a = atributosHeroe(h);
+    const oscuro = Boolean(h.enSombra) && !h.muertoHasta;
+    const casa = oscuro && !estado.huella ? this.luzCercana(estado) : null;
+    this.mostrarLuz(estado, a, oscuro);
+    $('mira').classList.toggle('blanco', this.alAlcance(estado, a.alcance));
     interfaz.html('brujula', RUMBOS.map(([n, a]) => marca('rumbo', n, a)).join('')
-      + (meta ? marca('meta', `${simboloSVG(simboloDe(estado))}${Math.round(Math.hypot(meta.x - h.x, meta.y - h.y))}`, Math.atan2(meta.y - h.y, meta.x - h.x)) : ''));
+      + (meta ? marca('meta', `${simboloSVG(simboloDe(estado))}${Math.round(Math.hypot(meta.x - h.x, meta.y - h.y))}`, Math.atan2(meta.y - h.y, meta.x - h.x)) : '')
+      + (casa ? marca('casa', `Luz ${casa.lejos}`, Math.atan2(casa.y - h.y, casa.x - h.x)) : ''));
     const e = ella(estado);
     $('ella').hidden = !e || e.dormida;
     if (e && !e.dormida) {
@@ -167,7 +177,38 @@ export class Mando {
     const falta = Math.ceil((h.listo.viaje ?? 0) - estado.tiempo);
     interfaz.html('ojos-teclas', vendiendo ? '<b>Vendiendo</b> Clic para vender lo que apuntás. X para terminar.'
       : obra ? `<b>${CONSTRUCCIONES[obra].nombre}</b> Clic para ponerlo, clic derecho para volver a la espada.`
-        : `<kbd>Clic</kbd> pegar <kbd>Clic der.</kbd> cubrirse <kbd>Espacio</kbd> saltar <kbd>M</kbd> viajar${falta > 0 ? ` (${falta} s)` : ''} <kbd>Tab</kbd> usar el mouse <kbd>B</kbd> ver desde arriba`);
+        : performance.now() > this.ayudaHasta ? '' : `<kbd>Clic</kbd> pegar <kbd>Clic der.</kbd> cubrirse <kbd>Espacio</kbd> saltar <kbd>M</kbd> viajar${falta > 0 ? ` (${falta} s)` : ''} <kbd>Tab</kbd> usar el mouse <kbd>B</kbd> ver desde arriba`);
+  }
+
+  /** La luz de la base que queda más cerca: a dónde escapar. */
+  luzCercana(estado) {
+    const { x, y } = estado.heroe;
+    let mejor = null;
+    for (const c of fuentesDeLuz(estado)) {
+      const lejos = Math.max(1, Math.round(Math.hypot(c.x - x, c.y - y) - radioLuz(estado, c.tipo)));
+      if (!mejor || lejos < mejor.lejos) mejor = { x: c.x, y: c.y, lejos };
+    }
+    return mejor;
+  }
+
+  /** Dice si está en la luz o en la tiniebla, y para cuánto le alcanza el ki. */
+  mostrarLuz(estado, a, oscuro) {
+    const { interfaz } = this.partida;
+    const h = estado.heroe;
+    $('ojos').classList.toggle('oscuro', oscuro);
+    const queda = Math.ceil(h.ki / a.kiEnSombra);
+    interfaz.html('ojos-luz', estado.amanecio || h.muertoHasta ? '' : !oscuro ? (h.volando ? '' : h.ki < a.kiMax - 1 ? 'En la luz: recuperás ki' : 'En la luz')
+      : queda > 0 ? `<b>En la tiniebla</b> ki para ${queda} s` : '<b>Sin ki</b> la tiniebla te lastima');
+    $('ojos-luz').classList.toggle('urge', oscuro && queda <= 4);
+  }
+
+  /** ¿Hay un enemigo donde llega el arma, justo adelante? */
+  alAlcance(estado, alcance) {
+    const { x, y } = estado.heroe;
+    return estado.enemigos.some((e) => {
+      const d = Math.hypot(e.x - x, e.y - y) - (ENEMIGOS[e.tipo].cuerpo ?? 0);
+      return d < alcance && Math.abs(alFrente(Math.atan2(e.y - y, e.x - x) - this.mira.giro)) < 0.6;
+    });
   }
 
   recibir(eventos) {

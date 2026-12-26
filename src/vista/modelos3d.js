@@ -119,8 +119,6 @@ export const HALLADO_3D = {
   cofreAbierto: { cuerpo(m) { m.caja(0, 0, 0, 0.5, 0.3, 0.72, tono(MARRON, 0.7), '#140c06'); m.caja(-0.3, 0.28, 0, 0.08, 0.4, 0.72, tono(MARRON, 0.7)); } },
   lagrima: { cuerpo(m) { m.tronco(0, 0, 0, 0.42, 0.34, 0.12, CREMA, 6); enRonda(3, 0.34, (x, z) => m.viga([x, 0.1, z], [x * 0.5, 0.75, z * 0.5], 0.07, ORO, 0.02)); }, brillo: (m) => m.cristal(0, 0.72, 0, 0.17, 0.62, '#ffe27a') },
   puertaSombra: { cuerpo(m) { m.caja(0, 0, 0, 1.06, 2.6, 1.06, '#0d0716'); for (let i = 0; i < 3; i++) m.cristal(-0.3 + i * 0.3, 2.4, (i % 2 ? 0.2 : -0.2), 0.2, 0.7 + i * 0.2, '#1b0f2c'); }, brillo(m) { for (const [x, z] of [[0.54, 0], [-0.54, 0], [0, 0.54], [0, -0.54]]) { m.viga([x, 0.2, z], [x + (z ? 0.2 : 0), 1.2, z + (x ? 0.2 : 0)], 0.03, '#8f1f4a'); m.viga([x + (z ? 0.2 : 0), 1.2, z + (x ? 0.2 : 0)], [x - (z ? 0.15 : 0), 2.3, z - (x ? 0.15 : 0)], 0.03, '#8f1f4a'); } } },
-  salida: { cuerpo(m) { m.tronco(0, 0, 0, 0.9, 0.8, 0.12, '#1d1518', 8); for (const l of [-1, 1]) { m.viga([0, 0.1, l * 0.75], [0, 1.6, l * 0.95], 0.26, '#241a20', 0.16); m.viga([0, 1.55, l * 0.95], [0, 2.7, l * 0.1], 0.18, '#241a20', 0.05); } }, brillo(m) { m.aro(0, 1.35, 0, 0.72, 0.07, '#ff5a40', 18, 'x'); enRonda(7, 0.5, (y, z) => m.cristal(0, 1.35 + y, z, 0.05, 0.2, '#ff8a6a')); } },
-  portal: { cuerpo(m) { m.tronco(0, 0, 0, 0.8, 0.7, 0.1, GRIS, 8); enRonda(4, 0.72, (x, z) => m.cristal(x, 0.05, z, 0.12, 0.7, CARBON)); } },
 };
 
 // Adornos sin peso en las reglas: se atraviesan. Van dentro de la geometría de cada trozo de mapa.

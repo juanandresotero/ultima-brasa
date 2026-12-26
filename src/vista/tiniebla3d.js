@@ -1,0 +1,135 @@
+// La tiniebla vista con los ojos del héroe: el piso se ennegrece donde no llega la luz de la base, y en el borde flota
+// una nube de polvo negro. Marca lo mismo que miden las reglas: del otro lado del polvo el héroe pierde ki.
+import { fijo } from './base.js';
+
+const LEJOS = 24; // hasta dónde se ve el polvo
+const NUBES = 64; // cuántas hay a la vez, como mucho
+const HONDO = 3; // casillas que el polvo entra en lo oscuro
+const TINTA = '6,4,12';
+
+export class Tiniebla3D {
+  constructor(mundo, texturas, estado) {
+    this.estado = estado;
+    // En la cueva la luz es la huella del héroe y se apaga sola: ahí no hay borde que marcar.
+    this.hay = estado.modo === 'expansion' && !estado.huella;
+    if (!this.hay) return;
+    if (!texturas.exists('polvo-3d')) pintarPolvo(texturas);
+    const { lado } = estado;
+    this.puntos = Math.min(1024, lado * 6);
+    if (texturas.exists('tiniebla-piso')) texturas.remove('tiniebla-piso');
+    this.lienzo = texturas.createCanvas('tiniebla-piso', this.puntos, this.puntos);
+    this.chico = new OffscreenCanvas(lado, lado);
+    this.piso = mundo.addPlane((lado - 1) / 2, 0.045, (lado - 1) / 2, lado, lado, 'tiniebla-piso').setLighting(false).setTransparent();
+    this.nubes = Array.from({ length: NUBES }, () => mundo.addBillboard(0, 0, 0, 'polvo-3d').setLighting(false).setTransparent().setVisible(false));
+    this.borde = [];
+    this.version = -1;
+  }
+
+  aOscuras(x, y) {
+    const { luzBase, lado } = this.estado;
+    return x >= 0 && y >= 0 && x < lado && y < lado && !luzBase[y * lado + x];
+  }
+
+  /** `calidad`: de 0 a 1, según lo que aguanta la computadora. */
+  avanzar(x, z, reloj, calidad) {
+    if (!this.hay) return;
+    const { estado } = this;
+    const hay = !estado.amanecio;
+    this.piso.setVisible(hay);
+    if (!hay) { for (const n of this.nubes) n.setVisible(false); return; }
+    const casilla = `${Math.round(x)}-${Math.round(z)}`;
+    if (this.version !== estado.versionLuz || casilla !== this.casilla) {
+      if (this.version !== estado.versionLuz && this.cambioLaLuz()) this.pintarPiso();
+      this.version = estado.versionLuz;
+      this.casilla = casilla;
+      this.buscarBorde(Math.round(x), Math.round(z));
+    }
+    const entran = Math.round(NUBES * calidad);
+    const adentro = this.aOscuras(Math.round(x), Math.round(z)) ? 0.6 : 1; // desde adentro tiene que verse por dónde salir
+    this.nubes.forEach((n, i) => {
+      const b = i < entran ? this.borde[i] : null;
+      n.setVisible(Boolean(b));
+      if (!b) return;
+      const px = b.x + Math.sin(reloj * 0.45 + b.fase) * 0.3;
+      const pz = b.y + Math.cos(reloj * 0.38 + b.fase * 1.7) * 0.3;
+      const d = Math.hypot(px - x, pz - z);
+      const late = 1 + Math.sin(reloj * 0.8 + b.fase * 2.3) * 0.08;
+      // La que está encima de los ojos se abre, para no pelear a ciegas; la de lejos se pierde en la niebla.
+      const alfa = Math.min(1, Math.max(0, (d - 0.7) / 1.7)) * Math.min(1, (LEJOS - d) / 5);
+      n.setPosition(px, -0.12, pz).setSize(b.ancho * late, b.alto * late).setAlpha(Math.max(0, alfa) * b.fuerza * adentro);
+    });
+  }
+
+  /** La luz del héroe también cambia la versión, pero no mueve el borde. */
+  cambioLaLuz() {
+    const { luzBase } = this.estado;
+    if (this.previa?.every((v, i) => v === luzBase[i])) return false;
+    this.previa = luzBase.slice();
+    return true;
+  }
+
+  /** Las casillas oscuras pegadas a la luz, y algunas más adentro, de la más cercana a la más lejana. */
+  buscarBorde(cx, cy) {
+    const { lado, terreno } = this.estado;
+    const lista = [];
+    for (let y = cy - LEJOS; y <= cy + LEJOS; y++) for (let x = cx - LEJOS; x <= cx + LEJOS; x++) {
+      if (!this.aOscuras(x, y) || terreno[y * lado + x] === 1) continue;
+      const lejos = Math.hypot(x - cx, y - cy);
+      if (lejos > LEJOS) continue;
+      const hondo = this.hastaLaLuz(x, y);
+      if (hondo > HONDO || (hondo > 1 && fijo(x, y, 61) > 0.34)) continue;
+      const crece = hondo > 1 ? 1.35 : 1;
+      lista.push({ x: x + (fijo(x, y, 62) - 0.5) * 0.6, y: y + (fijo(x, y, 63) - 0.5) * 0.6, d: lejos, fase: fijo(x, y, 64) * 6.3, ancho: (2.1 + fijo(x, y, 65) * 1.1) * crece, alto: (0.95 + fijo(x, y, 66) * 0.6) * crece, fuerza: 0.7 + fijo(x, y, 67) * 0.25 });
+    }
+    this.borde = lista.sort((a, b) => a.d - b.d);
+  }
+
+  hastaLaLuz(x, y) {
+    const { luzBase, lado } = this.estado;
+    for (let r = 1; r <= HONDO; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+      if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+      const [a, b] = [x + i, y + j];
+      if (a >= 0 && b >= 0 && a < lado && b < lado && luzBase[b * lado + a]) return r;
+    }
+    return HONDO + 1;
+  }
+
+  /** Un punto por casilla, estirado: los bordes quedan suaves. */
+  pintarPiso() {
+    const { luzBase, lado } = this.estado;
+    const c = this.chico.getContext('2d');
+    const datos = c.createImageData(lado, lado);
+    for (let i = 0; i < luzBase.length; i++) datos.data.set([6, 4, 12, luzBase[i] ? 0 : 205], i * 4);
+    c.putImageData(datos, 0, 0);
+    const g = this.lienzo.getContext();
+    g.clearRect(0, 0, this.puntos, this.puntos);
+    g.imageSmoothingEnabled = true;
+    g.drawImage(this.chico, 0, 0, this.puntos, this.puntos);
+    this.lienzo.refresh();
+  }
+}
+
+/** Humo de bolas encimadas, casi negro, con un filo violeta arriba para que se recorte contra la noche. */
+function pintarPolvo(texturas) {
+  const lienzo = texturas.createCanvas('polvo-3d', 256, 128);
+  const c = lienzo.getContext();
+  const bola = (x, y, r, tinte, alfa) => {
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(${tinte},${alfa})`); g.addColorStop(0.55, `rgba(${tinte},${alfa * 0.6})`); g.addColorStop(1, `rgba(${tinte},0)`);
+    c.fillStyle = g;
+    c.fillRect(x - r, y - r, r * 2, r * 2);
+  };
+  const montones = Array.from({ length: 26 }, (_, i) => { const x = 44 + fijo(i, 1, 70) * 168; const cima = 1 - Math.abs(x - 128) / 128; return [x, 92 - fijo(i, 2, 70) * 52 * cima, 17 + fijo(i, 3, 70) * 21]; });
+  for (const [x, y, r] of montones) bola(x, y - 5, r + 1, '112,84,160', 0.2);
+  for (const [x, y, r] of montones) bola(x, y + 2, r, TINTA, 0.62);
+  // Ningún borde recto: se desvanece contra los cuatro lados.
+  c.globalCompositeOperation = 'destination-in';
+  for (const [x1, y1] of [[256, 0], [0, 128]]) {
+    const g = c.createLinearGradient(0, 0, x1, y1);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.14, '#000'); g.addColorStop(0.86, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, 256, 128);
+  }
+  c.globalCompositeOperation = 'source-over';
+  lienzo.refresh();
+}
