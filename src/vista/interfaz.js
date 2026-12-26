@@ -317,6 +317,7 @@ export class Interfaz {
     for (const e of eventos) {
       if (premia && (e === hoguera || e.tipo === 'poderNuevo')) continue;
       if (e.tipo === 'hallazgo') this.noticia(`Encontraste: ${HALLAZGOS[e.que].nombre}`, `${HALLAZGOS[e.que].texto} Te dio: ${e.texto}.`, { relato: e.relato });
+      else if (e.tipo === 'nucleoFuerte') this.noticia('El Núcleo se volvió fuerte', `Juntó tanto calor que desborda${e.cargas > 1 ? `, y guarda ${e.cargas} cargas` : ''}. Avivalo y elegí qué nace de ese fuego: algo con candado, un recurso o un poder de dios.`);
       else if (e.tipo === 'hoguera') this.noticia('Hoguera encendida', `Vuelve la luz a la región: ${BIOMAS[e.bioma].nombre}.`);
       else if (e.tipo === 'heroeLibre') this.noticia('Liberaste al héroe', 'Movelo con WASD: la cámara lo sigue. Su ki es su fuerza y su luz; en la oscuridad lo va perdiendo. Pega solo con su arma y tira poderes con Q. Con la I ves su equipo, y con la G decide solo cuándo usar los poderes.');
       else if (e.tipo === 'pideMascota') this.hablar('El héroe', `Gracias por soltarme. Pero no estoy completo: me falta ${MASCOTA.nombre}, mi guardiana, un zorro de fuego. Nos separaron cuando me atraparon. Puedo sentir dónde está: te la marqué en el mapa. Llevame hasta ella.`);
@@ -800,7 +801,7 @@ export class Interfaz {
       ${fila('p-vida', 'Vida')}
       <nav>${Object.entries(solapas).map(([id, [rotulo]]) => `<button data-orden="solapa" data-solapa="${id}" class="${id === activa ? 'activo' : ''}${id === 'elegir' ? ' nuevo' : ''}">${rotulo}</button>`).join('')}</nav>
       <section>${solapas[activa][1]}</section>
-      ${a.guardia ? '<button class="opcion" data-orden="apostar">Mandar a los guerreros<small>Elegí dónde esperan, dentro de la zona de la torre. Desde ahí cuidan su propia zona, más chica que la de la torre (el círculo chico): en el borde, pelean más lejos que la torre.</small></button>' : ''}
+      ${a.guardia ? '<button class="opcion mover" data-orden="apostar" data-tip="Mover a los guerreros|Tocá un lugar dentro del círculo de la torre: van a esperar ahí y a cuidar su propia zona, la celeste.">Mover a los guerreros</button>' : ''}
       <div class="pie"><button data-orden="reparar" id="p-reparar"></button>${costo ? `<button data-orden="demoler" title="Devuelve la mitad del costo">Vender</button>` : ''}</div>`;
   }
 }

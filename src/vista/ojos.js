@@ -733,6 +733,7 @@ const EFECTOS = {
   esfuma(o, e, p) { p.sombra.explode(22, e.x, o.enElAire(), e.y); },
   golpeHeroe(o, e) { o.sacude = Math.max(o.sacude, e.cubierto ? 0.4 : 0.9); },
   hoguera(o, e, p) { p.fuego.explode(80, e.x, 1, e.y); },
+  nucleoFuerte(o, e, p) { p.fuego.explode(150, e.x, 1.4, e.y); p.claro.explode(60, e.x, 1.8, e.y); o.onda(e.x, e.y, 9, 0xff9d3c, 1.6); },
   lagrima(o, e, p) { p.claro.explode(90, e.x, 1, e.y); o.onda(e.x, e.y, 5, 0xffe27a, 1.2); },
   cofre(o, e, p) { p.claro.explode(40, e.x, 0.5, e.y); },
   piedraRota(o, e, p) { p.sombra.explode(90, e.x, 1, e.y); o.sacude = 1.4; },

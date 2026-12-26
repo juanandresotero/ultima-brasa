@@ -3,6 +3,7 @@ import { atributos } from '../reglas/atributos.js';
 import { gastada, leQueda } from '../reglas/desgaste.js';
 import { construccionEn } from '../reglas/estado.js';
 import { iluminada, radioLuz } from '../reglas/luz.js';
+import { cargas, seAviva } from '../reglas/nucleo.js';
 import { barra, COLOR, figura, hacia, medio, poligono, T } from './base.js';
 import { CRIATURAS, CUADROS, GUERRERO } from './criaturas.js';
 import { dibujarCaidos } from './botin.js';
@@ -50,6 +51,8 @@ export function dibujar(capas, estado, v) {
   ambiente.dibujar(estado, visibles, v);
   for (const s of estado.suelo ?? []) if (ver(s.x, s.y)) dibujarSuelo(bajo, s, estado, reloj);
   for (const z of estado.zonas ?? []) dibujarZona(frente, z, estado, reloj);
+  if (v.dios) dibujarMira(frente, v.dios, reloj);
+  if (seAviva(estado) && cargas(estado) > 0 && ver(estado.nucleo.x, estado.nucleo.y)) dibujarDesborde(frente, destellos, estado.nucleo, reloj);
   for (const c of visibles) {
     modelos.construccion(estado, c, v.efectos.apuntado.get(c.id) ?? -Math.PI / 2, v.efectos.tiros.get(c.id));
     animarConstruccion(obras, c, v);
@@ -602,6 +605,39 @@ const EFECTOS = {
     g.arc(medio(d.x), medio(d.y), 17, angulo - 1 + t * 0.5, angulo + 1);
     g.strokePath();
   },
+  // El Núcleo juntó una carga: primero chupa el calor de alrededor, después estalla en olas, lenguas de fuego y brasas que salen volando.
+  nucleoFuerte(g, d, t, luz) {
+    const [x, y] = [medio(d.x), medio(d.y)];
+    const junta = Math.min(1, t / 0.22); // el primer quinto: se carga
+    if (t < 0.22) {
+      for (let i = 0; i < 3; i++) { const k = (junta + i / 3) % 1; g.lineStyle(3, 0xffb658, k * 0.8).strokeCircle(x, y, T * 6.5 * (1 - k)); }
+      halo(luz, x, y - 8, T * (1 + junta * 2.2), 0xffe9bd, 0.5 + junta * 0.5);
+      return;
+    }
+    const k = (t - 0.22) / 0.78; // el resto: desborda
+    const sale = 1 - (1 - k) ** 2.4;
+    g.fillStyle(0xff7a1a, 0.2 * (1 - k)).fillCircle(x, y, T * 9 * sale); // el piso queda tibio
+    halo(luz, x, y - 8, T * (3.4 - k * 1.6), 0xffe9bd, (1 - k) * 1.6);
+    halo(luz, x, y, T * 9 * sale, 0xff8a2a, (1 - k) * 0.5);
+    for (let i = 0; i < 4; i++) { // olas de calor, una atrás de otra
+      const o = (k - i * 0.14) / (1 - i * 0.14);
+      if (o <= 0) continue;
+      const va = 1 - (1 - o) ** 2;
+      g.lineStyle(7 * (1 - o) + 1.5, i % 2 ? 0xffe2a1 : 0xff9d3c, (1 - o) * 0.95).strokeCircle(x, y, T * (1 + 9.5 * va));
+    }
+    const largo = T * 5.2 * Math.sin(Math.min(1, k * 1.7) * Math.PI) ** 0.7; // lenguas que salen y se recogen
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2 + (i % 2) * 0.12;
+      const [ux, uy, m] = [Math.cos(a), Math.sin(a), largo * (i % 2 ? 0.62 : 1)];
+      const [bx, by] = [x + ux * T * 0.9, y + uy * T * 0.9];
+      g.fillStyle(0xe0691f, 0.85 * (1 - k)).fillTriangle(bx - uy * 9, by + ux * 9, bx + uy * 9, by - ux * 9, bx + ux * m, by + uy * m);
+      g.fillStyle(0xffe2a1, 0.9 * (1 - k)).fillTriangle(bx - uy * 4, by + ux * 4, bx + uy * 4, by - ux * 4, bx + ux * m * 0.62, by + uy * m * 0.62);
+    }
+    for (let i = 0; i < 46; i++) { // brasas que vuelan y caen
+      const [a, lejos] = [i * 2.399, T * (2.2 + ((i * 53) % 80) / 10) * sale];
+      g.fillStyle(i % 3 ? 0xffb658 : 0xfff3d0, 1 - k).fillCircle(x + Math.cos(a) * lejos, y + Math.sin(a) * lejos - Math.sin(k * Math.PI) * (14 + (i % 5) * 8), 2 + (i % 3));
+    }
+  },
   guerreroCae: anillo(COLOR.brasa, 0.9),
   recluta: anillo(COLOR.brasa, 1.1),
   mareaAviso: anillo(COLOR.mal, 9),
@@ -710,13 +746,14 @@ function dibujarAmenaza(g, estado, reloj) {
   }
 }
 
+const COLOR_GUERREROS = 0x6fc4ff; // celeste: no se confunde con el alcance de la torre ni con la luz
 function dibujarSeleccion(g, estado, c) {
   g.lineStyle(2, 0xffe2a1).strokeRect(c.x * T, c.y * T, T, T);
   const { alcance } = atributos(c);
   const { aura, luz, guardia } = CONSTRUCCIONES[c.tipo];
   if (alcance) circuloAlcance(g, c.x, c.y, alcance);
-  // El círculo grande es hasta dónde se puede mandar a los guerreros; el chico, lo que cuidan desde donde esperan.
-  if (guardia) circuloAlcance(g, (c.reunion ?? c).x, (c.reunion ?? c).y, alcance * GUERREROS.zona, 0.07);
+  // El círculo grande es hasta dónde se puede mandar a los guerreros; el chico, de otro color, lo que cuidan desde donde esperan.
+  if (guardia) circuloAlcance(g, (c.reunion ?? c).x, (c.reunion ?? c).y, alcance * GUERREROS.zona, 0.1, COLOR_GUERREROS);
   if (c.reunion) { // el lugar donde se los mandó a esperar: un banderín
     const [x, y] = [medio(c.reunion.x), medio(c.reunion.y)];
     g.lineStyle(1.5, COLOR.brasa, 0.5).lineBetween(medio(c.x), medio(c.y), x, y);
@@ -725,6 +762,29 @@ function dibujarSeleccion(g, estado, c) {
   }
   if (aura) circuloAlcance(g, c.x, c.y, aura.radio, 0.1);
   else if (luz && estado.modo === 'expansion') circuloAlcance(g, c.x, c.y, radioLuz(estado, c.tipo), 0.04);
+}
+
+/** El Núcleo con una carga sin usar: desborda. Olas de calor que se alejan despacio, brasas que suben y un resplandor que late. */
+function dibujarDesborde(g, luz, nucleo, reloj) {
+  const [x, y] = [medio(nucleo.x), medio(nucleo.y)];
+  halo(luz, x, y - 8, T * (1.9 + Math.sin(reloj * 3.1) * 0.25), 0xffb658, 0.75);
+  for (let i = 0; i < 3; i++) {
+    const k = (reloj * 0.42 + i / 3) % 1;
+    g.lineStyle(2.5, 0xff9d3c, (1 - k) * 0.7).strokeCircle(x, y, T * (0.9 + k * 2.6));
+  }
+  for (let i = 0; i < 12; i++) {
+    const k = (reloj * 0.55 + i * 0.137) % 1;
+    const a = i * 2.399 + Math.sin(reloj * 0.7 + i) * 0.2;
+    g.fillStyle(i % 3 ? 0xffb658 : 0xfff3d0, 1 - k).fillCircle(x + Math.cos(a) * T * (0.5 + k * 0.9), y - 6 + Math.sin(a) * T * 0.4 - k * 58, 2.6 * (1 - k * 0.5));
+  }
+}
+
+/** Dónde va a caer el poder de dios que se está por lanzar: su zona, del color del sello, bajo el mouse. */
+function dibujarMira(g, { id, x, y, radio }, reloj) {
+  const [cx, cy, r, color] = [medio(x), medio(y), radio * T, COLOR_DIOS[id]];
+  g.fillStyle(color, 0.1).fillCircle(cx, cy, r).lineStyle(3, color, 0.65 + Math.sin(reloj * 6) * 0.25).strokeCircle(cx, cy, r);
+  for (let i = 0; i < 4; i++) { const a = reloj * 0.8 + i * Math.PI / 2; g.lineStyle(3, 0xfff8e6, 0.9).lineBetween(cx + Math.cos(a) * r * 0.82, cy + Math.sin(a) * r * 0.82, cx + Math.cos(a) * r * 1.08, cy + Math.sin(a) * r * 1.08); }
+  g.fillStyle(0xfff8e6, 0.9).fillCircle(cx, cy, 3);
 }
 
 // Los poderes de dios: el meteoro avisa dónde va a caer y se lo ve venir; la luz del sol y el manantial quedan marcados mientras duran.
@@ -782,9 +842,9 @@ function dibujarMeteorito(g, m, reloj) {
   }
 }
 
-function circuloAlcance(g, x, y, alcance, alfa = 0.08) {
-  g.fillStyle(0xffe2a1, alfa).fillCircle(medio(x), medio(y), alcance * T);
-  g.lineStyle(1.5, 0xffe2a1, 0.6).strokeCircle(medio(x), medio(y), alcance * T);
+function circuloAlcance(g, x, y, alcance, alfa = 0.08, color = 0xffe2a1) {
+  g.fillStyle(color, alfa).fillCircle(medio(x), medio(y), alcance * T);
+  g.lineStyle(color === 0xffe2a1 ? 1.5 : 2.2, color, color === 0xffe2a1 ? 0.6 : 0.85).strokeCircle(medio(x), medio(y), alcance * T);
 }
 
 function dibujarVistaPrevia(g, estado, { que, x, y, valida }) {

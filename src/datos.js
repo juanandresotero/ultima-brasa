@@ -448,7 +448,8 @@ export const MUNDOS = {
 // Avivar el Núcleo (reglas/nucleo.js). espera: segundos desde que empieza la partida, y entre una vez y otra. brasas y piedras: lo que cuesta
 // cada vez, de lo que queda entre partidas. brotes: yacimientos que nacen al hacer florecer un recurso, a `dondeBrota` casillas del Núcleo.
 // crece: cuánto más fuerte pega un poder de dios por cada vez que se avivó.
-export const AVIVAR = { espera: 300, brasas: 10, piedras: 2, brotes: 3, dondeBrota: [3, 8], crece: 0.3 };
+// esperas: segundos que tarda el Núcleo en juntar cada carga de fuerza (la primera, la segunda…); luego: lo que tardan todas las que siguen.
+export const AVIVAR = { esperas: [300, 600], luego: 480, brasas: 10, piedras: 2, brotes: 3, dondeBrota: [3, 8], crece: 0.3 };
 // Los poderes de dios: se aprenden avivando el Núcleo, quedan para toda la partida y se lanzan sobre el mapa. espera: segundos entre un uso y otro.
 // demora: lo que tarda en caer. dura: cuánto queda la zona. quema: daño por segundo. cura: parte de la vida por segundo.
 export const DIOSES = {

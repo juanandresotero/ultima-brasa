@@ -1,4 +1,4 @@
-import { CATEGORIAS, CONSTRUCCIONES, ENEMIGOS, EXPANSION, HEROE, PASO } from '../datos.js';
+import { CATEGORIAS, CONSTRUCCIONES, DIOSES, ENEMIGOS, EXPANSION, HEROE, PASO } from '../datos.js';
 import { accionDe, apretada } from './controles.js';
 import { migrarArbol } from '../reglas/arbol.js';
 import { actualizarCaminos, actualizarMejoras } from '../reglas/mejoras.js';
@@ -644,7 +644,10 @@ class Partida extends Phaser.Scene {
     this.interfaz.contar(eventos, estado);
     this.premiar(eventos);
     for (const e of eventos) {
-      if (e.tipo === 'piedraRota') this.rotulos.decir(medio(e.x), medio(e.y) - 14, e.texto, { color: TINTA.meteorito, dura: 5, tam: 16 });
+      if (e.tipo === 'nucleoFuerte' && !this.enPrimera) { // el estallido llega recién después de cargarse
+        this.time.delayedCall(800, () => this.cameras.main.shake(420, 0.004));
+        this.rotulos.decir(medio(e.x), medio(e.y) - 46, 'El Núcleo desborda de calor', { color: TINTA.hallazgo, dura: 5, tam: 18 });
+      } else if (e.tipo === 'piedraRota') this.rotulos.decir(medio(e.x), medio(e.y) - 14, e.texto, { color: TINTA.meteorito, dura: 5, tam: 16 });
       else if (e.tipo === 'hallazgo') this.rotulos.decir(medio(e.x), medio(e.y) - 14, e.texto, { color: TINTA.hallazgo, dura: 4, tam: 16 });
       else if (e.tipo === 'botin') this.mostrarBotin(e);
       else if (e.tipo === 'cofreMagico') this.rotulos.decir(medio(e.x), medio(e.y) - 26, e.texto, { color: TINTA.magia, dura: 4, tam: 19 });
@@ -782,6 +785,7 @@ class Partida extends Phaser.Scene {
       oscuridad: this.oscuridad,
       elegida: porId(this.estado, this.elegida),
       vistaPrevia: this.vistaPrevia(),
+      dios: this.invocando && this.cursor ? { id: this.invocando, ...this.cursor, radio: DIOSES[this.invocando].radio } : null,
       apuntado: TACTIL ? null : this.caidoBajoMouse(),
       venta: this.vendiendo && this.cursor ? construccionEn(this.estado, this.cursor.x, this.cursor.y) : null,
       efectos: this.efectos,

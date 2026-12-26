@@ -1,4 +1,4 @@
-// Avivar el Núcleo. Cada tanto se lo puede avivar, y cada vez se elige un solo regalo: abrir algo que tiene candado,
+// Avivar el Núcleo. Solo, con el tiempo, junta fuerza: cada carga permite avivarlo una vez (se guardan si no se usan), y cada vez se elige un solo regalo: abrir algo que tiene candado,
 // hacer florecer un recurso cerca de la base, o aprender un poder de dios que después se lanza sobre el mapa.
 // Lo que cuesta (brasas y piedras de meteoro) lo cobra quien llama: no son de la partida.
 import { AVIVAR as A, CONSTRUCCIONES, DIOSES, ENEMIGOS } from '../datos.js';
@@ -12,12 +12,42 @@ import { iluminada } from './luz.js';
 
 export const RECURSOS = { madera: 'Árboles', piedra: 'Piedra', hierro: 'Hierro', cristal: 'Cristales' };
 
-export const crearAviva = (tiempo = 0) => ({ veces: 0, listoEn: tiempo + A.espera, dioses: [], listos: {} });
-/** Lo que lleva avivado. Las partidas de antes arrancan de cero, con la primera espera por delante. */
-export const avivaDe = (estado) => (estado.aviva ??= crearAviva(estado.tiempo));
+/** `desde`: cuándo empezó a juntar. `veces`: cuántas cargas se gastaron. `avisadas`: cuántas ya se anunciaron. */
+export const crearAviva = (tiempo = 0) => ({ veces: 0, desde: tiempo, avisadas: 0, dioses: [], listos: {} });
+/** A los cuántos segundos de empezar junta la carga número `n`, contando desde 1. */
+export function cuandoSeJunta(n) {
+  let t = 0;
+  for (let i = 0; i < n; i++) t += A.esperas[i] ?? A.luego;
+  return t;
+}
+/** Lo que lleva avivado. Las partidas que no lo tenían arrancan de cero, con la primera espera por delante. */
+export function avivaDe(estado) {
+  const a = (estado.aviva ??= crearAviva(estado.tiempo));
+  // Antes se guardaba cuándo quedaba listo: se le arma el reloj para que la próxima carga llegue en ese mismo momento.
+  if (a.desde === undefined) Object.assign(a, { desde: (a.listoEn ?? estado.tiempo) - cuandoSeJunta(a.veces + 1), avisadas: a.veces });
+  return a;
+}
+/** Dónde se aviva: en Expansión, afuera de las cuevas y en el primer episodio. */
+export const seAviva = (estado) => estado.modo === 'expansion' && !estado.huella && estado.episodio !== 2;
 
-/** Segundos que faltan para poder avivarlo otra vez. */
-export const faltaParaAvivar = (estado) => Math.max(0, avivaDe(estado).listoEn - estado.tiempo);
+/** Cuántas cargas juntó hasta ahora, gastadas o no. */
+function juntadas(estado) {
+  const { desde } = avivaDe(estado);
+  let n = 0;
+  while (desde + cuandoSeJunta(n + 1) <= estado.tiempo + 1e-6) n++; // el reloj suma de a pasos y puede quedar un pelo corto
+  return n;
+}
+/** Cuántas veces se lo puede avivar ahora. */
+export const cargas = (estado) => juntadas(estado) - avivaDe(estado).veces;
+/** Segundos que faltan para que junte la próxima carga. */
+export const faltaParaLaProxima = (estado) => Math.max(0, avivaDe(estado).desde + cuandoSeJunta(juntadas(estado) + 1) - estado.tiempo);
+/** De 0 a 1: cuánto lleva juntado de la próxima carga. */
+export function avanceDeCarga(estado) {
+  const n = juntadas(estado);
+  return 1 - faltaParaLaProxima(estado) / (cuandoSeJunta(n + 1) - cuandoSeJunta(n));
+}
+/** Segundos que faltan para poder avivarlo: nada, si tiene una carga guardada. */
+export const faltaParaAvivar = (estado) => (cargas(estado) > 0 ? 0 : faltaParaLaProxima(estado));
 
 /** Entre qué se puede elegir ahora: lo que tiene candado, los cuatro recursos y los poderes de dios que todavía no sabe. */
 export const opcionesAvivar = (estado) => ({
@@ -30,7 +60,7 @@ export const opcionesAvivar = (estado) => ({
 export function avivar(estado, { que, cual }) {
   if (estado.modo !== 'expansion') return { ok: false, motivo: 'El Núcleo solo se aviva en Expansión' };
   const falta = faltaParaAvivar(estado);
-  if (falta > 0) return { ok: false, motivo: `El Núcleo todavía se está juntando: falta ${Math.ceil(falta / 60)} min` };
+  if (falta > 0) return { ok: false, motivo: `El Núcleo todavía se está juntando: falta ${Math.max(1, Math.ceil((falta - 1) / 60))} min` };
   if (!opcionesAvivar(estado)[que]?.includes(cual)) return { ok: false, motivo: 'Eso no se puede elegir' };
   const a = avivaDe(estado);
   let texto;
@@ -42,7 +72,6 @@ export function avivar(estado, { que, cual }) {
     texto = `Brotaron ${brotes} de ${RECURSOS[cual].toLowerCase()} cerca del Núcleo`;
   }
   a.veces++;
-  a.listoEn = estado.tiempo + A.espera;
   return { ok: true, texto };
 }
 
@@ -80,8 +109,18 @@ export function invocar(estado, { id, x, y }, eventos = []) {
   return { ok: true };
 }
 
-/** Lo que hacen los poderes de dios mientras duran. */
+/** Cada carga que junta el Núcleo se anuncia una sola vez: es el momento en que desborda de calor. */
+function anunciarCargas(estado, eventos) {
+  if (!seAviva(estado)) return;
+  const [a, n] = [avivaDe(estado), juntadas(estado)];
+  if (n <= a.avisadas) return;
+  a.avisadas = n;
+  eventos.push({ tipo: 'nucleoFuerte', x: estado.nucleo.x, y: estado.nucleo.y, cargas: n - a.veces });
+}
+
+/** El Núcleo junta fuerza, y lo que hacen los poderes de dios mientras duran. */
 export function pasoDioses(estado, dt, eventos) {
+  anunciarCargas(estado, eventos);
   if (!estado.zonas?.length) return;
   const adentro = (algo, z) => distancia(algo, z) <= z.radio;
   for (const z of estado.zonas) {

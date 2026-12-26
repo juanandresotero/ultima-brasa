@@ -1,6 +1,6 @@
-// Avivar el Núcleo: el cartel que dice cuánto falta, la ventana donde se elige el regalo y los botones de los poderes de dios.
+// Avivar el Núcleo: el cartel que muestra cuánta fuerza lleva juntada, la ventana donde se elige el regalo y los sellos de los poderes de dios.
 import { AVIVAR, CONSTRUCCIONES, DIOSES } from '../datos.js';
-import { faltaParaAvivar, faltaParaInvocar, opcionesAvivar, RECURSOS, avivaDe } from '../reglas/nucleo.js';
+import { avanceDeCarga, avivaDe, cargas, faltaParaAvivar, faltaParaInvocar, faltaParaLaProxima, opcionesAvivar, RECURSOS, seAviva } from '../reglas/nucleo.js';
 import { guardarPerfil, perfil } from './perfil.js';
 import { sonar } from './sonido.js';
 
@@ -8,6 +8,19 @@ const $ = (id) => document.getElementById(id);
 const reloj = (s) => `${Math.floor(s / 60)}:${String(Math.ceil(s % 60) % 60).padStart(2, '0')}`;
 const alcanza = () => perfil.brasas >= AVIVAR.brasas && perfil.meteoros >= AVIVAR.piedras;
 const PRECIO = `<span class="cuesta"><i class="piedra"></i>${AVIVAR.piedras}<i class="brasa"></i>${AVIVAR.brasas}</span>`;
+const [PRIMERA, SEGUNDA, LUEGO] = [...AVIVAR.esperas, AVIVAR.luego].map((s) => s / 60);
+const EXPLICA = `El Núcleo junta fuerza solo: la primera carga a los ${PRIMERA} minutos, la segunda ${SEGUNDA} después y luego una cada ${LUEGO}. Con cada carga lo avivás y elegís un regalo: abrir algo con candado, hacer florecer un recurso o un poder de dios. Las cargas se guardan. Cuesta ${AVIVAR.piedras} piedras de meteoro y ${AVIVAR.brasas} brasas.`;
+/** Escribe solo si cambió: así no se cortan las animaciones de al lado. */
+const poner = (elemento, texto) => { if (elemento.textContent !== texto) elemento.textContent = texto; };
+
+// Los sellos de los poderes de dios: cada uno con su dibujo, que se mueve cuando está listo, y su color.
+const TONO = { meteoro: '#ff7a3a', sol: '#ffe07a', manantial: '#7ccb6b' };
+export const SELLOS = {
+  meteoro: '<svg viewBox="0 0 48 48" aria-hidden="true"><g class="cae"><path d="M29 7 45 1 38 15 47 13 33 27z" fill="#ff7a1a"/><path d="M31 11 40 6 36 16z" fill="#ffe2a1"/><path d="M11 30 15 20 25 15 34 21 34 34 26 43 15 41z" fill="#3a2e48"/><path d="M15 20 25 15 24 26 17 30z" fill="#5b4a72"/><path d="M19 28l5 5 6-3M24 33l-1 7" stroke="#ff7a2c" stroke-width="2.2" fill="none" stroke-linecap="round"/></g></svg>',
+  sol: `<svg viewBox="0 0 48 48" aria-hidden="true"><g class="rueda" stroke="#ffd27a" stroke-width="3.2" stroke-linecap="round">${Array.from({ length: 8 }, (_, i) => `<path d="M24 ${i % 2 ? 6 : 2}v${i % 2 ? 5 : 8}" transform="rotate(${i * 45} 24 24)"/>`).join('')}</g><circle cx="24" cy="24" r="10" fill="#ffe07a"/><circle cx="24" cy="24" r="5.5" fill="#fffbe6"/></svg>`,
+  manantial: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 33q17 11 34 0l-4 10H11z" fill="#35604a"/><ellipse cx="24" cy="33" rx="17" ry="5.5" fill="#8fe0a8"/><path class="sube" d="M24 6c5 7 7 10 7 14a7 7 0 0 1-14 0c0-4 2-7 7-14z" fill="#d9ffd0"/><circle class="sube lenta" cx="11" cy="23" r="2.6" fill="#8fe0a8"/><circle class="sube lenta" cx="38" cy="20" r="2.1" fill="#8fe0a8"/></svg>',
+};
+const sello = (id) => `<button class="sello" data-dios="${id}" style="--tono: ${TONO[id]}" data-tip="${DIOSES[id].nombre}|${DIOSES[id].texto} Tocá el sello y después el lugar del mapa. Vuelve a los ${reloj(DIOSES[id].espera)} minutos.">${SELLOS[id]}<b>${DIOSES[id].nombre}</b></button>`;
 
 export class Avivar {
   /** `html(id, contenido)`: escribe solo si cambió. */
@@ -18,6 +31,8 @@ export class Avivar {
       const b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.dios) { // elegir dónde cae: el próximo toque en el mapa
+        if (partida.invocando === b.dataset.dios) return partida.soltar(); // tocarlo otra vez lo suelta
+        if (faltaParaInvocar(partida.estado, b.dataset.dios) > 0) { sonar('error'); return partida.interfaz.avisar(`${DIOSES[b.dataset.dios].nombre} se está recargando`); }
         partida.soltar();
         partida.invocando = b.dataset.dios;
         partida.interfaz.avisar(`${DIOSES[b.dataset.dios].nombre}: tocá en el mapa dónde lo querés. Con Esc se cancela.`, true);
@@ -48,28 +63,42 @@ export class Avivar {
   }
 
   actualizar(estado) {
-    const sirve = estado.modo === 'expansion' && !estado.huella && !this.partida.enPrimera && estado.episodio !== 2;
-    $('aviva').hidden = !sirve;
+    const sirve = seAviva(estado) && !this.partida.enPrimera;
+    const caja = $('aviva');
+    caja.hidden = !sirve;
     if (!sirve) return this.alternar(false);
-    const falta = faltaParaAvivar(estado);
-    const { partida } = this;
-    const dioses = avivaDe(estado).dioses.map((id) => {
-      const espera = Math.ceil(faltaParaInvocar(estado, id));
-      return `<button data-dios="${id}" class="${espera ? 'espera' : 'listo'}${partida.invocando === id ? ' activo' : ''}" data-tip="${DIOSES[id].nombre}|${DIOSES[id].texto} Vuelve a los ${DIOSES[id].espera} s."><b>${DIOSES[id].nombre}</b>${espera ? `<small>${reloj(espera)}</small>` : '<small>Listo</small>'}</button>`;
-    }).join('');
-    this.html('aviva', `<button class="${falta ? 'espera' : alcanza() ? 'listo' : 'caro'}" data-tip="Avivar el Núcleo|Cada 5 minutos podés avivarlo y elegir un regalo: abrir algo con candado, hacer florecer un recurso o un poder de dios. Cuesta ${AVIVAR.piedras} piedras de meteoro y ${AVIVAR.brasas} brasas."><b>Avivar el Núcleo</b><small>${falta ? `en ${reloj(falta)}` : alcanza() ? 'Listo: elegí tu regalo' : 'Listo, pero faltan piedras o brasas'}</small></button>${dioses}`);
-    if (this.abierta) this.html('ventana-avivar', this.ventana(estado, falta));
+    // El cartel se arma una vez y después solo se le cambian los números: rehacerlo en cada vuelta cortaba las animaciones de los sellos.
+    const { dioses } = avivaDe(estado);
+    if (this.armado !== dioses.join() || !caja.firstChild) {
+      this.armado = dioses.join();
+      caja.innerHTML = `<button class="nucleo" data-tip="Avivar el Núcleo|${EXPLICA}"><i class="ascua"></i><b>Avivar el Núcleo</b><small></small><u></u><em></em></button>${dioses.length ? `<div class="dioses">${dioses.map(sello).join('')}</div>` : ''}`;
+    }
+    const [falta, hay, boton] = [faltaParaAvivar(estado), cargas(estado), caja.firstChild];
+    boton.className = `nucleo ${hay ? (alcanza() ? 'listo' : 'caro') : 'espera'}`;
+    poner(boton.querySelector('small'), hay ? (alcanza() ? 'Desborda de calor: elegí tu regalo' : 'Desborda, pero faltan piedras o brasas') : `Junta fuerza: ${reloj(falta)}`);
+    poner(boton.querySelector('em'), hay > 1 ? `×${hay}` : '');
+    boton.querySelector('u').style.width = `${(hay ? 1 : avanceDeCarga(estado)) * 100}%`;
+    for (const b of caja.querySelectorAll('.sello')) {
+      const id = b.dataset.dios;
+      const espera = faltaParaInvocar(estado, id);
+      b.className = `sello ${espera ? 'espera' : 'listo'}${this.partida.invocando === id ? ' activo' : ''}`;
+      b.style.setProperty('--p', (1 - espera / DIOSES[id].espera).toFixed(3));
+      b.dataset.falta = espera ? reloj(espera) : '';
+    }
+    if (this.abierta) this.html('ventana-avivar', this.ventana(estado, falta, hay));
   }
 
-  ventana(estado, falta) {
+  ventana(estado, falta, hay) {
     const { iconos } = this.partida;
     const { abrir, florecer, dios } = opcionesAvivar(estado);
     const traba = falta || !alcanza() ? 'disabled' : '';
     const boton = (que, cual, dibujo, nombre, texto) => `<button data-que="${que}" data-cual="${cual}" ${traba}>${dibujo}<span><b>${nombre}</b><small>${texto}</small></span></button>`;
     const obra = (t) => boton('abrir', t, `<i class="dibujo ${iconos.construccion(t, { nivel: 3, mut: estado.mutaciones?.[t] ?? 0 })}"></i>`, CONSTRUCCIONES[t].nombre, CONSTRUCCIONES[t].texto);
     const flor = (r) => boton('florecer', r, `<i class="punto ${r}"></i>`, RECURSOS[r], `Brotan ${AVIVAR.brotes} cerca del Núcleo, listos para una mina.`);
-    const poder = (id) => boton('dios', id, '<i class="punto brasas"></i>', DIOSES[id].nombre, DIOSES[id].texto);
-    const estadoAhora = falta ? `Todavía se está juntando: falta ${reloj(falta)}.` : alcanza() ? 'Elegí uno solo: el próximo va a tardar otros 5 minutos.' : `Te faltan ${[perfil.meteoros < AVIVAR.piedras && 'piedras de meteoro', perfil.brasas < AVIVAR.brasas && 'brasas'].filter(Boolean).join(' y ')}.`;
+    const poder = (id) => boton('dios', id, `<i class="sello-chico" style="--tono: ${TONO[id]}">${SELLOS[id]}</i>`, DIOSES[id].nombre, DIOSES[id].texto);
+    const estadoAhora = falta ? `Todavía junta fuerza: falta ${reloj(falta)}.`
+      : !alcanza() ? `Te faltan ${[perfil.meteoros < AVIVAR.piedras && 'piedras de meteoro', perfil.brasas < AVIVAR.brasas && 'brasas'].filter(Boolean).join(' y ')}.`
+        : hay > 1 ? `El Núcleo guarda ${hay} cargas: podés elegir ${hay} regalos, de a uno.` : `Elegí uno solo. La próxima carga llega en ${reloj(faltaParaLaProxima(estado))}.`;
     return `<button class="cerrar" aria-label="Cerrar">×</button><header><h2>Avivar el Núcleo</h2><p>${estadoAhora} Cuesta ${PRECIO} y tenés <span class="cuesta"><i class="piedra"></i>${perfil.meteoros}<i class="brasa"></i>${perfil.brasas}</span></p></header>
       <div class="regalos"><section><h3>Abrir un candado</h3>${abrir.map(obra).join('') || '<p>Ya no te queda nada con candado.</p>'}</section>
       <section><h3>Hacer florecer</h3>${florecer.map(flor).join('')}</section>
