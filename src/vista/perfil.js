@@ -26,7 +26,15 @@ function leer() {
   }
 }
 
+let borrado = false;
+/** Olvida las brasas, lo comprado y el diario. Después hay que volver a cargar la página. */
+export function borrarPerfil() {
+  borrado = true; // nada vuelve a escribirse antes de recargar
+  try { for (const clave of [CLAVE, 'diario']) localStorage.removeItem(clave); } catch { /* sin permiso: no había nada guardado */ }
+}
+
 export function guardarPerfil() {
+  if (borrado) return;
   try { localStorage.setItem(CLAVE, JSON.stringify(perfil)); } catch { /* sin permiso para recordar: vale solo por ahora */ }
 }
 

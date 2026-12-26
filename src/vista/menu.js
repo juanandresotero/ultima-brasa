@@ -1,10 +1,10 @@
 import { DIFICULTADES, MUNDOS, RITMO } from '../datos.js';
 import { bajarCopia, leerCopia, ponerCopia } from './copia.js';
 import { ganoExpansion, textoDiario } from './diario.js';
-import { LUGARES, MODOS_GUARDADOS } from './guardado.js';
+import { LUGARES, MODOS_GUARDADOS, reponer } from './guardado.js';
 import { alternarMusica, musicaActiva, probarTema } from './musica.js';
 import { TEMAS as MUSICAS } from './temas.js';
-import { guardarPerfil, perfil } from './perfil.js';
+import { borrarPerfil, guardarPerfil, perfil } from './perfil.js';
 import { Portada } from './portada.js';
 import { alternarSonido, sonar, sonidoActivo } from './sonido.js';
 import { Tienda } from './tienda.js';
@@ -20,12 +20,14 @@ const OPCIONES = { dificultad: DIFICULTADES, tamanio: MUNDOS };
 
 /**
  * Menú de inicio: partidas guardadas, partida nueva con sus opciones, tienda y ayuda.
- * Avisa con `alElegir({ modo, guardada, lugar, semilla })`; `alBorrar(estado)` borra una guardada.
+ * Avisa con `alElegir({ modo, guardada, lugar, semilla, guia })`; `alBorrar(estado)` borra una guardada.
+ * `alVaciar()`: se está por borrar todo, y la partida que quedó abierta no tiene que volver a guardarse.
  */
 export class Menu {
-  constructor(alElegir, alBorrar, iconos) {
+  constructor(alElegir, alBorrar, iconos, alVaciar) {
+    this.alVaciar = alVaciar;
     this.tienda = new Tienda(iconos);
-    this.tutorial = new Tutorial(iconos.modelos, () => this.nueva('expansion', undefined, false));
+    this.tutorial = new Tutorial(iconos.modelos, () => this.nueva('expansion', undefined, false, true));
     this.alElegir = alElegir;
     this.alBorrar = alBorrar;
     this.guardadas = [];
@@ -52,6 +54,7 @@ export class Menu {
       else if (b.id === 'copiar-diario') this.copiarDiario();
       else if (b.id === 'bajar-copia') this.bajarCopia();
       else if (b.id === 'subir-copia') this.subirCopia();
+      else if (b.id === 'borrar-todo') this.borrarTodo();
       else if (b.id === 'ajuste-sonido') { alternarSonido(); this.rotulos(); sonar('farol'); }
       else if (b.id === 'ajuste-musica') { alternarMusica(); this.rotulos(); }
       else if (b.id === 'ajuste-pantalla') this.pantalla();
@@ -141,6 +144,31 @@ export class Menu {
     $('subir-copia').classList.add('seguro');
   }
 
+  /** Deja el juego como recién instalado. Pide dos toques, y dice antes todo lo que se va. */
+  async borrarTodo() {
+    if (!this.vaciando) {
+      this.vaciando = true;
+      $('borrar-todo').textContent = '¿Seguro? Tocá otra vez';
+      $('borrar-todo').classList.add('seguro');
+      return this.listarPartidas(`Vas a borrar todo: ${this.guardadas.length} ${this.guardadas.length === 1 ? 'partida' : 'partidas'}, tus ${perfil.brasas} brasas, las torres, mutaciones, reliquias y ropa que compraste, y el diario. No se puede deshacer: si querés conservar algo, antes guardá una copia.`);
+    }
+    try {
+      this.alVaciar();
+      await reponer([]);
+    } catch {
+      this.olvidarVaciado();
+      return this.listarPartidas('No se pudo borrar. Lo que tenías sigue como estaba.');
+    }
+    borrarPerfil();
+    location.reload();
+  }
+
+  olvidarVaciado() {
+    this.vaciando = false;
+    $('borrar-todo').textContent = 'Empezar de cero';
+    $('borrar-todo').classList.remove('seguro');
+  }
+
   olvidarCopia() {
     this.copia = null;
     $('subir-copia').textContent = 'Cargar una copia';
@@ -192,7 +220,7 @@ export class Menu {
   }
 
   /** Va al primer lugar libre de ese modo. Si están los tres ocupados, no pisa nada: manda a elegir cuál borrar. */
-  nueva(modo, episodio, preguntar = true) {
+  nueva(modo, episodio, preguntar = true, guia = false) {
     const lugar = this.lugarLibre(modo);
     if (lugar === undefined) {
       this.ver('partidas');
@@ -200,9 +228,10 @@ export class Menu {
       return;
     }
     const digitos = $('semilla').value.replace(/\D/g, '').slice(0, 9);
-    const empezar = () => this.alElegir({ modo, lugar, episodio, semilla: digitos ? Number(digitos) : undefined });
+    // `guia`: vio la historia y quiere que le enseñen a jugar jugando.
+    const empezar = (guia = false) => this.alElegir({ modo, lugar, episodio, semilla: digitos ? Number(digitos) : undefined, guia });
     if (preguntar) this.tutorial.preguntar(empezar);
-    else empezar();
+    else empezar(guia);
   }
 
   ver(cual) {
@@ -213,6 +242,7 @@ export class Menu {
     $('menu-inicio').scrollTop = 0;
     this.confirmar = null;
     this.olvidarCopia();
+    this.olvidarVaciado();
     for (const [modo, [, texto]] of Object.entries(MODOS)) $(`detalle-${modo}`).textContent = modo === 'asedio' && perfil.record ? `${texto} Tu récord: ${perfil.record} noches.` : texto;
     $('tienda-detalle').textContent = `Tenés ${perfil.brasas} brasas. Torres, reliquias, comienzos y ropa para tu héroe.`;
     if (cual === 'nueva') this.opciones();

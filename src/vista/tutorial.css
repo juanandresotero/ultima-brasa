@@ -27,3 +27,20 @@
 }
 @media (max-width: 760px) { #tutorial > footer { grid-template-columns: 1fr; } #tuto-capitulos { gap: 6px 14px; flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { #tutorial *, #tuto-pregunta { animation: none !important; } }
+
+/* La guía que acompaña la primera partida: una tarjeta al costado, con la partida corriendo. */
+#tutor { position: fixed; right: 14px; top: 132px; z-index: 2; width: 318px; padding: 14px 18px 16px; animation: subir .35s both; }
+body.en-menu #tutor { display: none; }
+#tutor-paso { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--brasa); }
+#tutor-titulo { margin: 2px 0 6px; font: 700 30px/1 'Grenze Gotisch', serif; color: #ffe9bd; }
+#tutor.hecho #tutor-titulo { color: var(--vida); }
+#tutor-texto { margin: 0 0 12px; font-size: 15px; line-height: 1.4; color: #d9d3c2; }
+#tutor-texto b { color: var(--brasa); font-weight: 600; } #tutor-texto kbd { padding: 0 6px; border: 1px solid #ffffff4d; border-radius: 3px; font-size: 13px; color: var(--texto); }
+#tutor div { display: flex; align-items: center; gap: 14px; }
+#tutor-seguir { padding: 8px 20px; font-size: 15px; font-weight: 600; color: #22150a; background: var(--brasa); border: 0; border-radius: 0; } #tutor-seguir:hover { background: #ffc46b; }
+#tutor-saltar { padding: 2px 0; font-size: 13px; color: #a9a392; background: none; border: 0; border-bottom: 1px solid #ffffff2e; border-radius: 0; } #tutor-saltar:hover { color: var(--texto); background: none; }
+/* El botón que hay que tocar late. */
+body[data-guia="mina"] #construir [data-obra="mina"], body[data-guia="farol"] #construir [data-obra="farol"], body[data-guia="torre"] #construir .categoria.pelea .obra:not(.trabada), body[data-guia="mejoras"] #ver-arbol { outline: 2px solid var(--brasa); outline-offset: 3px; animation: guiado 1s ease-in-out infinite; }
+@keyframes guiado { 50% { outline-offset: 7px; box-shadow: 0 0 22px 4px #ff9d3c99; } }
+@media (max-width: 760px) { #tutor { left: 8px; right: 8px; top: 96px; width: auto; padding: 10px 14px 12px; } #tutor-titulo { font-size: 24px; } #tutor-texto { font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { #tutor, body[data-guia] * { animation: none !important; } }

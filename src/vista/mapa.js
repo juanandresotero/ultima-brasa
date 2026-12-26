@@ -683,11 +683,22 @@ function dibujarSeleccion(g, estado, c) {
 function dibujarMeteorito(g, m, reloj) {
   const [x, y] = [medio(m.x), medio(m.y)];
   const pulso = (reloj * 0.6 + m.x * 0.37) % 1;
-  g.fillStyle(0xc58bff, 0.16).fillCircle(x, y, 24);
+  // La tierra quemada y el surco por donde entró.
+  g.fillStyle(0x0b0908, 0.5).fillEllipse(x, y + 4, 62, 34);
+  figura(g, 0x0b0908, [x + 6, y - 2], [x + 16, y + 6], [x + 52, y - 30], [x + 46, y - 34]);
   g.lineStyle(2, 0xc58bff, 0.7 * (1 - pulso)).strokeCircle(x, y, 12 + pulso * 34);
-  poligono(g, 0x1d1826, x, y + 3, 14, 7, 0.3);
-  poligono(g, 0x5a4a78, x - 1, y, 11, 7, 0.3);
-  poligono(g, 0xe9d2ff, x - 1, y - 1, 5, 4, reloj * 1.5);
+  // El borde del cráter y la piedra clavada de costado, con las grietas todavía al rojo.
+  for (let i = 0; i < 7; i++) { const [px, py] = hacia(x, y + 5, 0.5 + i * 0.52, 19); g.fillStyle(i % 2 ? 0x2a2422 : 0x3d322b).fillCircle(px, py * 0.5 + (y + 5) * 0.5 + 3, 5 + (i % 3)); }
+  poligono(g, 0x15111a, x, y + 3, 14, 7, 0.3);
+  poligono(g, 0x3a2e48, x - 1, y, 11, 7, 0.3);
+  const calor = 0.65 + Math.sin(reloj * 3 + m.x) * 0.25;
+  g.lineStyle(2, 0xff7a2c, calor).lineBetween(x - 6, y - 3, x - 1, y + 2).lineBetween(x - 1, y + 2, x + 5, y - 1).lineBetween(x - 1, y + 2, x - 2, y + 8);
+  poligono(g, 0xe9d2ff, x - 2, y - 4, 3.5, 4, reloj * 1.5);
+  // El humo sube y se abre.
+  for (let i = 0; i < 4; i++) {
+    const k = (reloj * 0.33 + i / 4 + m.x * 0.37) % 1;
+    g.fillStyle(0x4a4444, 0.34 * (1 - k)).fillCircle(x + 3 + Math.sin(k * 5 + i * 2) * 5 + k * 12, y - 8 - k * 44, 5 + k * 11);
+  }
 }
 
 function circuloAlcance(g, x, y, alcance, alfa = 0.08) {

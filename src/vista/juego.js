@@ -18,6 +18,7 @@ import { CASILLA, medio } from './base.js';
 import { Alarmas } from './alarmas.js';
 import { Ambiente } from './ambiente.js';
 import { Efectos } from './efectos.js';
+import { Guia } from './guia.js';
 import { borrar, cargarTodas, guardar } from './guardado.js';
 import { aplicarComienzo, ponerMutaciones, ponerReliquias } from '../reglas/dones.js';
 import { Iconos } from './iconos.js';
@@ -121,7 +122,9 @@ class Partida extends Phaser.Scene {
     this.mando = new Mando(this);
     this.paisaje = new Paisaje();
     this.tactil = new Tactil((que, apretado) => this.accionTactil(que, apretado));
-    this.menu = new Menu((eleccion) => this.empezar(eleccion), borrar, this.iconos);
+    this.guia = new Guia((titulo, texto) => this.interfaz.noticia(titulo, texto));
+    // Al empezar de cero, la partida que quedó abierta no tiene que volver a guardarse sola.
+    this.menu = new Menu((eleccion) => this.empezar(eleccion), borrar, this.iconos, () => this.usar(crearEstado(1)));
     this.usar(crearEstado(1));
     this.irAlMenu();
     addEventListener('pagehide', () => this.guardarAhora());
@@ -179,7 +182,7 @@ class Partida extends Phaser.Scene {
   }
 
   /** `guardada` es una partida a continuar; si falta, arranca una nueva en ese modo con lo elegido en el menú. */
-  empezar({ modo, guardada, semilla, lugar = this.mundo.lugar, episodio }) {
+  empezar({ modo, guardada, semilla, lugar = this.mundo.lugar, episodio, guia }) {
     const opciones = { dificultad: perfil.dificultad, tamanio: perfil.tamanio, equipo: equipoOrdenado() };
     // Al continuar vale el equipo de ahora: lo comprado en la tienda ya se puede construir.
     const nuevas = guardada ? opciones.equipo.filter((t) => !guardada.equipo.includes(t) && (CONSTRUCCIONES[t].soloEn ?? guardada.modo) === guardada.modo) : [];
@@ -197,6 +200,7 @@ class Partida extends Phaser.Scene {
     sonar('farol');
     const listas = nuevas.filter((t) => !trabada(estado, t));
     if (listas.length) this.interfaz.noticia('Nuevo en tu equipo', `Ya podés construir: ${listas.map((t) => CONSTRUCCIONES[t].nombre).join(', ')}.`);
+    if (guia && !guardada && modo === 'expansion' && episodio !== 2) this.guia.empezar(estado);
     if (episodio === 2) this.recibirAlFinal();
     else if (!guardada && modo === 'expansion') {
       const faltan = estado.equipo.filter((t) => trabada(estado, t)).length;
@@ -256,6 +260,7 @@ class Partida extends Phaser.Scene {
   }
 
   usar(estado) {
+    this.guia.olvidar();
     this.vida = new Vida();
     if (gano(estado)) amanecer(estado); // la cerró después de ganar
     loDeDespues(estado);
@@ -615,6 +620,7 @@ class Partida extends Phaser.Scene {
       this.mando.recibir(eventos);
     }
     this.alarmas.recibir(eventos, estado);
+    this.guia.recibir(eventos);
     sonarEventos(eventos, estado, this.oido());
     ambientar(segundos, estado);
     this.interfaz.contar(eventos, estado);
@@ -722,6 +728,7 @@ class Partida extends Phaser.Scene {
     this.paisaje.avanzar(delta / 1000, callado ? null : this.estado, callado ? null : this.oido());
     if (this.menu.abierto) return; // la portada tapa todo: no hace falta dibujar
     const segundos = Math.min(delta / 1000, 0.1);
+    this.guia.avanzar(this.mundo, segundos * (this.enPrimera ? 1 : this.velocidad));
     if (this.enPrimera) return this.verConSusOjos(segundos, tiempo / 1000);
     this.moverCamara(segundos);
     // La cámara se mueve con el héroe: lo que está bajo el mouse cambia aunque el mouse esté quieto.

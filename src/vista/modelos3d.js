@@ -112,6 +112,15 @@ for (const [tipo, receta] of Object.entries(RECETAS_3D)) {
   receta.alto = (receta.alto ?? 1) + sube;
 }
 
+// Todo lo que construiste va sobre una losa clara, con una brasa encendida en la esquina: se distingue del paisaje
+// aunque tenga sus mismos colores. Los muros van sin brasa, que son muchos.
+for (const [tipo, receta] of Object.entries(RECETAS_3D)) {
+  const { cuerpo, brillo } = receta;
+  const conBrasa = CONSTRUCCIONES[tipo].familia !== 'muro';
+  receta.cuerpo = (m, d) => { m.caja(0, -0.06, 0, 1.1, 0.12, 1.1, '#cfc8b6', '#e4ddca'); if (conBrasa) m.tronco(0.45, 0.06, 0.45, 0.07, 0.09, 0.1, CARBON, 6); cuerpo(m, d); };
+  if (conBrasa) receta.brillo = (m, d) => { brillo?.(m, d); m.cristal(0.45, 0.15, 0.45, 0.05, 0.2, LLAMA); };
+}
+
 // Lo que cubre las piedras en cada zona.
 const CUBRE = { pradera: '#5f8a4c', bosque: '#7d7a48', montania: '#d3dce6', pantano: '#4f8a5c', abismo: '#7a5a96', desierto: '#d9b070' };
 // La piedra parte distinto en cada zona, pero el color dice siempre qué da.
@@ -167,7 +176,18 @@ export const HALLADO_3D = {
   alas: { cuerpo(m) { m.tronco(0, 0, 0, 0.36, 0.3, 0.14, GRIS, 6); }, brillo(m) { for (const l of [-1, 1]) for (let i = 0; i < 4; i++) m.viga([0, 0.7, l * 0.06], [0, 1.5 - i * 0.32, l * (0.75 - i * 0.12)], 0.12, i % 2 ? '#ffd98f' : '#ff8a2c', 0.01); } },
   minaPuesta: { cuerpo: (m) => { m.tronco(0, 0, 0, 0.24, 0.16, 0.1, CARBON); }, brillo: (m) => m.bola(0, 0.12, 0, 0.05, '#ff4a3a', 5) },
   charco: { cuerpo: (m) => { m.tronco(0, 0.01, 0, 1.3, 1.25, 0.02, '#17100b', 12); enRonda(5, 0.7, (x, z) => m.bola(x, 0.03, z, 0.1, '#e58a1f', 6, 0.4)); } },
-  meteorito: { cuerpo: (m) => m.bola(0, 0.18, 0, 0.32, '#3b3150', 6, 0.8), brillo: (m) => m.cristal(0, 0.3, 0, 0.13, 0.45, '#c58bff') },
+  // Clavado de costado en su cráter: tierra levantada alrededor, cascotes quemados y las grietas todavía al rojo.
+  meteorito: {
+    cuerpo(m) {
+      enRonda(11, 0.64, (x, z, i, a) => m.bola(x, 0.02 + Math.max(0, Math.cos(a - 0.6)) * 0.1, z, 0.15 + (i % 3) * 0.04, i % 2 ? '#2a2422' : '#3d322b', 5, 0.62));
+      enRonda(8, 1.02, (x, z, i) => m.bola(x, 0.02, z, 0.06 + (i % 3) * 0.035, '#1c1817', 5, 0.7), 0.4);
+      m.bola(0.05, 0.12, 0, 0.37, '#241c2a', 6, 0.85); m.bola(-0.17, 0.2, 0.12, 0.21, '#30263a', 5);
+    },
+    brillo(m) {
+      for (const [a, y, l] of [[0.3, 0.3, 0.27], [2.2, 0.25, 0.2], [4.1, 0.34, 0.23], [5.3, 0.2, 0.18]]) m.viga([Math.cos(a) * 0.12, y, Math.sin(a) * 0.12], [Math.cos(a + 0.5) * (0.12 + l), y - 0.11, Math.sin(a + 0.5) * (0.12 + l)], 0.04, '#ff7a2c', 0.01);
+      m.cristal(0.03, 0.36, -0.02, 0.075, 0.26, '#c58bff', 0.06, 0);
+    },
+  },
   caido: { brillo(m) { m.cristal(0, 0.25, 0, 0.12, 0.5, '#ffe2a1'); enRonda(6, 0.3, (x, z) => m.bola(x, 0.03, z, 0.04, '#ffe2a1', 5)); } },
   caidoMagico: { brillo(m) { m.cristal(0, 0.25, 0, 0.16, 0.75, '#7df0ff'); enRonda(8, 0.36, (x, z) => m.bola(x, 0.03, z, 0.05, '#7df0ff', 5)); } },
   bolsa: { cuerpo(m) { m.bola(0, 0.18, 0, 0.24, MARRON, 7, 0.85); m.tronco(0, 0.34, 0, 0.08, 0.15, 0.14, ORO, 6); } },
@@ -176,6 +196,13 @@ export const HALLADO_3D = {
   lagrima: { cuerpo(m) { m.tronco(0, 0, 0, 0.42, 0.34, 0.12, CREMA, 6); enRonda(3, 0.34, (x, z) => m.viga([x, 0.1, z], [x * 0.5, 0.75, z * 0.5], 0.07, ORO, 0.02)); }, brillo: (m) => m.cristal(0, 0.72, 0, 0.17, 0.62, '#ffe27a') },
   puertaSombra: { cuerpo(m) { m.caja(0, 0, 0, 1.06, 2.6, 1.06, '#0d0716'); for (let i = 0; i < 3; i++) m.cristal(-0.3 + i * 0.3, 2.4, (i % 2 ? 0.2 : -0.2), 0.2, 0.7 + i * 0.2, '#1b0f2c'); }, brillo(m) { for (const [x, z] of [[0.54, 0], [-0.54, 0], [0, 0.54], [0, -0.54]]) { m.viga([x, 0.2, z], [x + (z ? 0.2 : 0), 1.2, z + (x ? 0.2 : 0)], 0.03, '#8f1f4a'); m.viga([x + (z ? 0.2 : 0), 1.2, z + (x ? 0.2 : 0)], [x - (z ? 0.15 : 0), 2.3, z - (x ? 0.15 : 0)], 0.03, '#8f1f4a'); } } },
 };
+
+// Donde va una mina se ve de lejos: un aro en el piso y cuatro astillas que brillan, del color de lo que da.
+const DA = { madera: '#f0a85c', piedra: '#e6eef2', hierro: '#ff8548', cristal: '#6fe3e1' };
+for (const [que, tinte] of Object.entries(DA)) {
+  const { brillo } = HALLADO_3D[que];
+  HALLADO_3D[que].brillo = (m, d) => { brillo?.(m, d); m.aro(0, 0.12, 0, 0.68, 0.05, tinte, 16); enRonda(4, 0.68, (x, z) => m.cristal(x, 0.06, z, 0.055, 0.34, tinte), 0.6); };
+}
 
 /** Ella, mirando hacia +x: capa rota, máscara pálida, astas y un eclipse detrás de la cabeza. */
 export const ELLA_3D = {
@@ -201,6 +228,7 @@ for (const [tipo, { color }] of Object.entries(TORRES)) {
 
 /** Registra cuerpo, brillo y giro de una receta. Devuelve { cuerpo, brillo, giro } con sus claves. */
 export function registrar(mundo, clave, receta, d = {}) {
-  const pieza = (parte) => { if (!receta[parte]) return null; const m = new Malla(); receta[parte](m, d); return m.crear(mundo, `${clave}-${parte}`, { apoya: parte === 'cuerpo' }); };
+  // Lo que brilla conserva todo su color, y lo construido casi todo: es lo que tiene que saltar a la vista.
+  const pieza = (parte) => { if (!receta[parte]) return null; const m = new Malla(); receta[parte](m, d); return m.crear(mundo, `${clave}-${parte}`, { apoya: parte === 'cuerpo', apaga: parte === 'brillo' ? 0 : d.propio ? 0.4 : undefined }); };
   return { cuerpo: pieza('cuerpo'), brillo: pieza('brillo'), giro: pieza('giro'), alto: receta.alto ?? 1 };
 }

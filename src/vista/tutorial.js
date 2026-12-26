@@ -1,4 +1,5 @@
-// El tutorial: se ofrece al empezar cada partida nueva y queda en el menú. Cuenta la historia, cómo moverse, qué sube de nivel y la misión.
+// El tutorial. Al empezar una partida nueva se ofrece la historia, y después una guía enseña a jugar adentro de la partida (guia.js).
+// Desde el menú se ve entero: la historia, cómo moverse, qué sube de nivel y la misión.
 import { sonar } from './sonido.js';
 import { ESCENAS, LUZ_BASE, META } from './tutorial-escenas.js';
 
@@ -24,7 +25,6 @@ const PAGINAS = [
   ['La misión', 'camino', 'Tu camino', 'Vas de una misión a la otra, a tu ritmo. Cada una tiene su símbolo de luz: lo vas a ver en la oscuridad, en el mapa y arriba a la izquierda, con lo que hay que hacer.'],
   ['La misión', 'vuelve', 'Volvé a encender el mundo', 'Encendé todas las hogueras, cruzá el portal y encontrá a la que apagó el sol. Empezá con una mina sobre los árboles más cercanos: el juego te va guiando.'],
 ];
-const CAPITULOS = [...new Set(PAGINAS.map(([capitulo]) => capitulo))];
 const TECLAS = { w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0], arrowup: [0, -1], arrowdown: [0, 1], arrowleft: [-1, 0], arrowright: [1, 0] };
 
 /** Guarda cada construcción ya dibujada: hacerlas de cero en cada cuadro es lento. */
@@ -49,23 +49,25 @@ class Fotos {
   }
 }
 
-/** `alJugar()`: terminó el tutorial que abrió desde el menú y quiere empezar una partida. */
+/** `alJugar(guia)`: terminó el tutorial que abrió desde el menú y quiere empezar una partida. */
 export class Tutorial {
   constructor(modelos, alJugar) {
     this.fotos = new Fotos(modelos);
     this.lienzo = $('tuto-lienzo');
     this.teclas = new Set();
+    this.paginas = PAGINAS;
     const cerrar = () => this.cerrar();
     $('tuto-si').onclick = () => this.abrir(this.alSeguir);
-    $('tuto-no').onclick = $('tuto-saltar').onclick = () => this.salir();
+    $('tuto-no').onclick = () => this.salir();
+    $('tuto-saltar').onclick = () => this.salir(this.conGuia); // se saltea la historia, no la guía
     $('tuto-atras').onclick = () => this.ir(this.pagina - 1);
     $('tuto-seguir').onclick = () => {
-      if (this.pagina < PAGINAS.length - 1) return this.ir(this.pagina + 1);
+      if (this.pagina < this.paginas.length - 1) return this.ir(this.pagina + 1);
       this.alSeguir ??= alJugar;
-      this.salir();
+      this.salir(this.conGuia);
     };
     $('tuto-menu').onclick = cerrar;
-    $('tuto-capitulos').onclick = (e) => { const b = e.target.closest('button'); if (b) this.ir(PAGINAS.findIndex(([capitulo]) => capitulo === b.dataset.capitulo)); };
+    $('tuto-capitulos').onclick = (e) => { const b = e.target.closest('button'); if (b) this.ir(this.paginas.findIndex(([capitulo]) => capitulo === b.dataset.capitulo)); };
     addEventListener('keydown', (e) => this.tecla(e), true);
     addEventListener('keyup', (e) => this.teclas.delete(e.key.toLowerCase()));
     addEventListener('blur', () => this.teclas.clear());
@@ -85,9 +87,11 @@ export class Tutorial {
     $('tuto-si').focus({ preventScroll: true });
   }
 
-  /** `alSeguir`: la partida que está esperando; sin ella, se abrió desde el menú. */
+  /** `alSeguir`: la partida que está esperando; sin ella, se abrió desde el menú. Con ella va solo la historia: lo demás se aprende jugando. */
   abrir(alSeguir = null) {
     this.alSeguir = alSeguir;
+    this.conGuia = Boolean(alSeguir);
+    this.paginas = alSeguir ? PAGINAS.filter(([capitulo]) => capitulo === 'La historia') : PAGINAS;
     $('tuto-pregunta').hidden = true;
     $('tutorial').hidden = false;
     this.ir(0);
@@ -104,32 +108,33 @@ export class Tutorial {
     this.teclas.clear();
   }
 
-  /** Sigue con la partida que estaba esperando, si había una. */
-  salir() {
+  /** Sigue con la partida que estaba esperando, si había una. `guia`: con el paso a paso adentro de la partida. */
+  salir(guia = false) {
     this.cerrar();
-    this.alSeguir?.();
+    this.alSeguir?.(guia);
   }
 
   ir(n) {
-    if (n < 0 || n >= PAGINAS.length) return;
+    if (n < 0 || n >= this.paginas.length) return;
     this.pagina = n;
     this.t = 0;
     this.dedo = null;
     this.practica = { x: 0, y: 84, ki: 100, juntadas: [], mueve: false, lado: 1 };
-    const [capitulo, escena, titulo, texto] = PAGINAS[n];
+    const [capitulo, escena, titulo, texto] = this.paginas[n];
     this.escena = ESCENAS[escena];
     this.sonidos = [...this.escena.sonidos];
-    const ultima = n === PAGINAS.length - 1;
+    const ultima = n === this.paginas.length - 1;
     $('tuto-titulo').textContent = titulo;
     $('tuto-texto').innerHTML = typeof texto === 'function' ? texto() : texto;
     for (const id of ['tuto-titulo', 'tuto-texto']) { const e = $(id); e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; } // que vuelva a entrar
-    $('tuto-capitulos').innerHTML = CAPITULOS.map((nombre) => {
-      const suyas = PAGINAS.flatMap(([c], i) => (c === nombre ? [i] : []));
+    $('tuto-capitulos').innerHTML = [...new Set(this.paginas.map(([c]) => c))].map((nombre) => {
+      const suyas = this.paginas.flatMap(([c], i) => (c === nombre ? [i] : []));
       return `<button data-capitulo="${nombre}" class="${nombre === capitulo ? 'actual' : ''}">${nombre}<span>${suyas.map((i) => `<i class="${i <= n ? 'si' : ''}"></i>`).join('')}</span></button>`;
     }).join('');
     $('tuto-atras').disabled = n === 0;
     $('tuto-seguir').textContent = ultima ? 'Empezar a jugar' : 'Seguir';
-    $('tuto-menu').hidden = !ultima;
+    $('tuto-saltar').textContent = this.conGuia ? 'Saltar la historia' : 'Salir del tutorial';
+    $('tuto-menu').hidden = !ultima || this.conGuia;
     $('tuto-saltar').hidden = ultima;
     $('tuto-seguir').focus({ preventScroll: true });
   }

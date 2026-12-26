@@ -1,0 +1,122 @@
+// La guía: después de la historia, enseña a jugar jugando. Un paso por vez, con la partida corriendo:
+// dice qué hacer, y recién cuando lo hiciste te cuenta por qué importa. Al final te deja solo.
+import { CONSTRUCCIONES } from '../datos.js';
+import { sonar } from './sonido.js';
+
+const $ = (id) => document.getElementById(id);
+const ESPERA_PELEA = 75; // segundos: si nadie vino a atacar, sigue igual
+const cuantos = (estado, cuales) => estado.construcciones.filter((c) => cuales(CONSTRUCCIONES[c.tipo])).length;
+
+// `marca`: qué botón se resalta. `listo(estado, guia)`: cuándo está hecho. `bien`: lo que se explica al hacerlo.
+const PASOS = [
+  {
+    marca: 'mina', titulo: 'Poné una mina',
+    texto: 'Tocá el botón de la <b>Mina</b>, abajo, y después un árbol o una roca dentro de tu luz. Con la rueda del mouse te acercás.',
+    listo: (e) => e.construcciones.some((c) => c.recurso),
+    bien: 'Esa mina ya junta sola y <b>no se agota nunca</b>. Arriba ves cuánto tenés de cada cosa: con madera y piedra se construye casi todo. Poné otra cuando puedas.',
+  },
+  {
+    marca: 'torre', titulo: 'Poné una torre',
+    texto: 'Elegí una <b>torre</b> y ponela hacia el borde de tu luz, del lado que quieras cuidar.',
+    listo: (e) => cuantos(e, (c) => c.torre) > 0,
+    bien: 'Las torres <b>pelean solas</b>. Cada una tiene lo suyo: unas pegan fuerte, otras frenan o le dan a varios. Empezás con dos, y cada hoguera que enciendas desbloquea más.',
+  },
+  {
+    marca: 'farol', titulo: 'Llevá la luz más lejos',
+    texto: 'Solo se construye donde hay luz. Poné un <b>Farol</b> cerca del borde para agrandarla.',
+    listo: (e, g) => cuantos(e, (c) => c.familia === 'farol') > g.faroles,
+    bien: 'Ojo: la luz nueva <b>despierta a todo lo que dormía ahí</b>. Por eso el orden es siempre el mismo: primero las torres, después el farol.',
+  },
+  {
+    titulo: 'Aguantá lo que viene',
+    texto: 'Lo que despertaste va a venir por tu luz. Dejá trabajar a las torres. Si te supera, <kbd>Espacio</kbd> pone pausa, y en pausa también se construye.',
+    listo: (e, g) => g.caidos > 0 || g.enPaso > ESPERA_PELEA,
+    bien: 'Así se gana terreno: torres, farol y aguantar. Lo que cae les da experiencia a tus construcciones, que <b>suben de nivel</b> con el uso. <kbd>R</kbd> repara todo lo dañado.',
+  },
+  {
+    marca: 'mejoras', titulo: 'Abrí Mejoras',
+    texto: 'Tocá el botón de <b>Mejoras</b>, abajo a la derecha, o la tecla <kbd>T</kbd>.',
+    listo: () => !$('arbol').hidden,
+    bien: 'Acá está todo lo que sube: tus construcciones y las tres ramas del árbol. Se paga con <b>cristal</b> y vale para toda la base. El número del botón avisa cuando hay algo para subir.',
+  },
+  {
+    titulo: 'Ahora, tu misión',
+    texto: 'Arriba está tu misión, con su símbolo de luz: lo vas a ver también en el mapa y en la oscuridad. La primera es llevar tu luz hasta el <b>héroe</b> que está atado, lejos. A tu ritmo: lo demás te lo cuento cuando pase.',
+  },
+];
+
+// Lo que se explica más adelante, la primera vez que pasa.
+const CUANDO_PASE = {
+  heroeLibre: ['El héroe es tuyo', 'Movelo con WASD. La barra celeste es su ki: su fuerza y su luz. En lo oscuro se gasta y camina lento; en la luz de tu base se recarga. Los que lo ven lo persiguen: traelos a tus torres.'],
+  nivel: ['Una construcción subió de nivel', 'Llegan hasta el nivel 10. En el 3, muchas torres eligen uno de dos caminos, y es para siempre: miralos en Mejoras antes de decidir.'],
+  hoguera: ['Encendiste una hoguera', 'Cada una le enseña un poder al héroe y desbloquea torres. Además ganás brasas, que quedan aunque pierdas: en la tienda del menú comprás torres, reliquias y ropa para todas las partidas.'],
+};
+
+/** `contar(titulo, texto)` muestra una noticia en la partida. */
+export class Guia {
+  constructor(contar) {
+    this.contar = contar;
+    this.n = null;
+    $('tutor-seguir').onclick = () => this.seguir();
+    $('tutor-saltar').onclick = () => this.terminar();
+  }
+
+  empezar(estado) {
+    Object.assign(this, { n: 0, hecho: false, caidos: 0, enPaso: 0, faroles: cuantos(estado, (c) => c.familia === 'farol'), contados: new Set() });
+    this.mostrar();
+  }
+
+  /** Cierra el paso a paso. Lo que se cuenta más adelante sigue. */
+  terminar() {
+    this.n = null;
+    $('tutor').hidden = true;
+    delete document.body.dataset.guia;
+  }
+
+  /** Otra partida: no queda nada de la guía anterior. */
+  olvidar() {
+    this.contados = null;
+    this.terminar();
+  }
+
+  recibir(eventos) {
+    if (!this.contados) return;
+    for (const e of eventos) {
+      if (e.tipo === 'muerte') this.caidos++;
+      const aviso = CUANDO_PASE[e.tipo];
+      if (!aviso || this.contados.has(e.tipo)) continue;
+      this.contados.add(e.tipo);
+      this.contar(...aviso);
+    }
+  }
+
+  avanzar(estado, segundos) {
+    if (this.n === null) return;
+    this.enPaso += segundos;
+    if (this.hecho || !PASOS[this.n].listo?.(estado, this)) return;
+    this.hecho = true;
+    sonar('mision');
+    this.mostrar();
+  }
+
+  seguir() {
+    if (this.n === null || ++this.n >= PASOS.length) return this.terminar();
+    Object.assign(this, { hecho: false, enPaso: 0 });
+    this.mostrar();
+  }
+
+  mostrar() {
+    const { marca, titulo, texto, listo, bien } = PASOS[this.n];
+    const ultimo = this.n === PASOS.length - 1;
+    $('tutor').hidden = false;
+    $('tutor').classList.toggle('hecho', this.hecho);
+    $('tutor-paso').textContent = `Paso ${this.n + 1} de ${PASOS.length}`;
+    $('tutor-titulo').textContent = this.hecho ? '¡Bien!' : titulo;
+    $('tutor-texto').innerHTML = this.hecho ? bien : texto;
+    $('tutor-seguir').hidden = Boolean(listo) && !this.hecho;
+    $('tutor-seguir').textContent = ultimo ? 'A jugar' : 'Seguir';
+    $('tutor-saltar').hidden = ultimo;
+    if (marca && !this.hecho) document.body.dataset.guia = marca;
+    else delete document.body.dataset.guia;
+  }
+}

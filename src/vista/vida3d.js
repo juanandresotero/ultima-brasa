@@ -41,6 +41,7 @@ export class Polvo3D {
 
 /** Una hoja y una veta de arena: se hacen una sola vez. */
 export function pintarMotas(texturas) {
+  pintarQuemado(texturas);
   if (texturas.exists('hoja-3d')) return;
   const veta = texturas.createCanvas('veta-3d', 128, 8);
   const v = veta.getContext();
@@ -55,6 +56,35 @@ export function pintarMotas(texturas) {
   c.beginPath(); c.moveTo(2, 16); c.quadraticCurveTo(16, 0, 30, 16); c.quadraticCurveTo(16, 32, 2, 16); c.fill();
   c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 2; c.beginPath(); c.moveTo(3, 16); c.lineTo(29, 16); c.stroke();
   lienzo.refresh();
+}
+
+/** La mancha negra que deja lo que quema, y las grietas al rojo que se van enfriando. */
+function pintarQuemado(texturas) {
+  if (texturas.exists('quemado-3d')) return;
+  const quemado = texturas.createCanvas('quemado-3d', 256, 256);
+  const q = quemado.getContext();
+  for (let i = 0; i < 46; i++) {
+    const [a, d, r] = [fijo(i, 1, 90) * 6.283, fijo(i, 2, 90) ** 0.8 * 78, 22 + fijo(i, 3, 90) * 34];
+    const [x, y] = [128 + cos(a) * d, 128 + sin(a) * d];
+    const g = q.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(8,6,5,.5)'); g.addColorStop(1, 'rgba(8,6,5,0)');
+    q.fillStyle = g;
+    q.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  quemado.refresh();
+  const grietas = texturas.createCanvas('grietas-3d', 256, 256);
+  const k = grietas.getContext();
+  k.lineCap = 'round';
+  for (let i = 0; i < 13; i++) {
+    let [x, y, a] = [128, 128, (i / 13) * 6.283 + fijo(i, 4, 90)];
+    for (let n = 0; n < 6; n++) {
+      a += (fijo(i, n, 91) - 0.5) * 1.1;
+      const l = 9 + fijo(i, n, 92) * 16;
+      k.strokeStyle = `rgba(255,255,255,${0.9 - n * 0.14})`; k.lineWidth = 5 - n * 0.7;
+      k.beginPath(); k.moveTo(x, y); x += cos(a) * l; y += sin(a) * l; k.lineTo(x, y); k.stroke();
+    }
+  }
+  grietas.refresh();
 }
 
 // ---------- Lo que pasa ----------
@@ -114,20 +144,21 @@ const PASA = {
     })];
   },
   arbusto(o, s) {
-    const mata = pieza(o, 'arbusto').setPosition(s.x, 0, s.y);
+    const piso = o.terreno.piso(s.x, s.y);
+    const mata = pieza(o, 'arbusto').setPosition(s.x, piso, s.y);
     const ojos = o.mundo.addBillboard(s.x, 0, s.y, 'mirada-3d').setSize(0.26, 0.13).setLighting(false).setTransparent().setTint(0xffd86a);
     let hojas = 0;
     return [[mata, ojos], (t) => {
       const r = t * s.dura; const tiembla = asoma(t) * (sin(r * 5) > -0.2 ? 1 : 0.1);
       mata.setRotation(sin(r * 31) * 0.09 * tiembla, 0, cos(r * 27) * 0.09 * tiembla).setScale(1, min(1, asoma(t, 0.08)), 1);
       const { x, y } = o.aca; const d = Math.hypot(x - s.x, y - s.y) || 1;
-      ojos.setVisible(t > 0.3 && t < 0.8 && r % 1.1 > 0.12).setPosition(s.x + ((x - s.x) / d) * 0.36, 0.25, s.y + ((y - s.y) / d) * 0.36);
+      ojos.setVisible(t > 0.3 && t < 0.8 && r % 1.1 > 0.12).setPosition(s.x + ((x - s.x) / d) * 0.36, piso + 0.25, s.y + ((y - s.y) / d) * 0.36);
       if (r > hojas) { hojas += 0.4; o.polvos.hojas.explode(4, s.x, 0.5, s.y); }
     }];
   },
   bicho(o, s) {
     const m = pieza(o, 'bicho').setRotation(0, -s.giro, 0);
-    return [[m], (t) => { const va = (t - 0.5) * 6; const salto = abs(sin(t * s.dura * 12)); m.setPosition(s.x + cos(s.giro) * va, salto * 0.16 - (1 - asoma(t, 0.1)) * 0.5, s.y + sin(s.giro) * va).setRotation(0, -s.giro, 0.2 - salto * 0.3); }];
+    return [[m], (t) => { const va = (t - 0.5) * 6; const salto = abs(sin(t * s.dura * 12)); const [px, pz] = [s.x + cos(s.giro) * va, s.y + sin(s.giro) * va]; m.setPosition(px, o.terreno.piso(px, pz) + salto * 0.16 - (1 - asoma(t, 0.1)) * 0.5, pz).setRotation(0, -s.giro, 0.2 - salto * 0.3); }];
   },
   derrumbe(o, s) {
     const alto = max(0.8, o.terreno.alto(s.x, s.y) * 0.75);
@@ -203,10 +234,10 @@ const PASA = {
   rodadora(o, s) {
     const m = pieza(o, 'mata');
     const sombra = o.mundo.addDecal(s.x, 0.014, s.y, 0, 1, 0, 0.8, 'sombra-3d');
-    return [[m, sombra], (t) => { const va = (t - 0.5) * 10; const salto = abs(sin(t * s.dura * 3.6)) * 0.45; const k = asoma(t, 0.06); m.setPosition(s.x + va, 0.3 + salto, s.y + va * 0.2).setRotation(0, -0.2, -va * 2.6).setScale(k, k, k); sombra.setPosition(s.x + va, 0.014, s.y + va * 0.2); }];
+    return [[m, sombra], (t) => { const va = (t - 0.5) * 10; const salto = abs(sin(t * s.dura * 3.6)) * 0.45; const k = asoma(t, 0.06); const piso = o.terreno.piso(s.x + va, s.y + va * 0.2); m.setPosition(s.x + va, piso + 0.3 + salto, s.y + va * 0.2).setRotation(0, -0.2, -va * 2.6).setScale(k, k, k); sombra.setPosition(s.x + va, piso + 0.035, s.y + va * 0.2); }];
   },
   llamarada(o, s) {
-    const m = pieza(o, 'llama', undefined).setPosition(s.x, 0, s.y).setTint(0xa060ff).setLighting(false).setGlow(1);
+    const m = pieza(o, 'llama', undefined).setPosition(s.x, o.terreno.piso(s.x, s.y), s.y).setTint(0xa060ff).setLighting(false).setGlow(1);
     const halo = luz(o, 0x8a4cff, 2.4).setPosition(s.x, 0.7, s.y);
     let soplo = 0;
     return [[m, halo], (t) => {

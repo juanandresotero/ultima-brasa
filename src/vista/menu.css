@@ -38,7 +38,8 @@ body.en-menu > :not(#menu-inicio, #juego, #version) { visibility: hidden; }
 #subir-copia { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M2 5h7l2 2.500h11V20H2zM12 10l-4 4h2.700v4h2.600v-4H16z'/%3E%3C/svg%3E"); }
 #copiar-diario { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M8 2h12v16H8zM4 6h2.500v13.500H16V22H4zM10.500 6h7v1.800h-7zM10.500 9.500h7v1.800h-7zM10.500 13h5v1.800h-5z'/%3E%3C/svg%3E"); }
 #ajuste-sonido.apagado { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M3 9h4l6-5v16l-6-5H3zM15 9.500l1.500-1.500 2 2 2-2L22 9.500l-2 2.300 2 2.200-1.500 1.500-2-2-2 2L15 14l2-2.200z'/%3E%3C/svg%3E"); }
-.pie-partidas { display: flex; flex-wrap: wrap; gap: 7px; max-width: 1040px; } .pie-partidas [data-ver] { margin-right: auto; } #subir-copia.seguro { color: #fff; background: #a8321f; }
+.pie-partidas { display: flex; flex-wrap: wrap; gap: 7px; max-width: 1040px; } .pie-partidas [data-ver] { margin-right: auto; } #subir-copia.seguro, #borrar-todo.seguro { color: #fff; background: #a8321f; }
+#borrar-todo { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M9 2h6l1 2h5v3H3V4h5zM5 9h14l-1.200 13H6.200zM9 12v7h2v-7zM13 12v7h2v-7z'/%3E%3C/svg%3E"); }
 
 #presentacion dl { margin: 0 0 20px; max-width: 540px; }
 #presentacion dt { font: 600 26px/1.1 'Grenze Gotisch', serif; color: var(--brasa); }

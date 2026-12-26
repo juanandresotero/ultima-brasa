@@ -4,6 +4,13 @@ const TAU = Math.PI * 2;
 const SEIS = Array.from({ length: 6 }, (_, i) => [Math.cos((i / 6) * TAU), Math.sin((i / 6) * TAU)]);
 const ARRIBA = [[0, 1, 0], [0, 1, 0], [0, 1, 0]]; // el pasto recibe la misma luz que el piso
 const SUBE = 1.12; // la textura oscurece un poco: se compensa acá
+const APAGA = 0.48; // cuánto color pierde todo lo que no brilla: es un mundo gastado, no uno de juguete
+/** Le saca color a un tono y lo entibia. */
+const gastar = (c, a) => {
+  const [r, g, b] = [c >> 16, (c >> 8) & 255, c & 255];
+  const gris = r * 0.3 + g * 0.59 + b * 0.11;
+  return (Math.round((r + (gris - r) * a) * (1 - a * 0.1)) << 16) | (Math.round((g + (gris - g) * a) * (1 - a * 0.17)) << 8) | Math.round((b + (gris - b) * a) * (1 - a * 0.26));
+};
 
 export const color = (t) => (typeof t === 'number' ? t : parseInt(t.slice(1), 16));
 /** Aclara (f > 1) u oscurece (f < 1) un color. */
@@ -187,12 +194,13 @@ export class Malla {
   /**
    * Registra la pieza en un mundo 3D. Devuelve la clave, o null si no tiene nada.
    * `apoya`: está en el piso, y abajo se oscurece como si le faltara luz. `desde`: punto que pasa a ser su (0, 0, 0).
+   * `apaga`: cuánto color pierde; 0 para lo que brilla solo.
    */
-  crear(mundo, clave, { apoya = false, desde } = {}) {
+  crear(mundo, clave, { apoya = false, desde, apaga = APAGA } = {}) {
     if (!this.v.length) return null;
     for (let i = 0; i < this.c.length; i++) {
       const cerca = apoya ? 0.55 + 0.45 * Math.min(1, Math.max(0, this.v[i * 3 + 1]) / 0.6) ** 0.7 : 1;
-      this.c[i] = tono(this.c[i], cerca * (this.n[i * 3 + 1] < -0.4 ? 0.7 : 1) * SUBE);
+      this.c[i] = gastar(tono(this.c[i], cerca * (this.n[i * 3 + 1] < -0.4 ? 0.7 : 1) * SUBE), apaga);
     }
     if (desde) for (let i = 0; i < this.v.length; i++) this.v[i] -= desde[i % 3];
     mundo.createGeometry(clave, this.v, this.uv, null, this.n, this.c);

@@ -76,6 +76,12 @@
     <p id="consejo"></p>
   </div>
   <div id="noticias" role="status"></div>
+  <aside id="tutor" class="placa" aria-live="polite" hidden>
+    <small id="tutor-paso"></small>
+    <h3 id="tutor-titulo"></h3>
+    <p id="tutor-texto"></p>
+    <div><button id="tutor-seguir">Seguir</button><button id="tutor-saltar">Saltar la guía</button></div>
+  </aside>
   <div id="alarmas"></div>
   <div id="dialogo" class="placa" role="status" hidden><i id="dialogo-cara" class="dibujo"></i><div><b id="dialogo-quien"></b><p id="dialogo-texto"></p></div></div>
   <p id="aviso" role="status"></p>
@@ -195,6 +201,7 @@
           <button class="volver" id="bajar-copia">Guardar una copia</button>
           <button class="volver" id="subir-copia">Cargar una copia</button>
           <button class="volver" id="copiar-diario">Copiar el diario</button>
+          <button class="volver" id="borrar-todo">Empezar de cero</button>
           <input type="file" id="archivo-copia" accept=".brasa" hidden>
         </div>
       </section>
@@ -248,7 +255,7 @@
     <div id="tuto-pregunta" role="dialog" aria-labelledby="tuto-hola" hidden>
       <div>
         <h2 id="tuto-hola">¿Querés ver el tutorial?</h2>
-        <p>Cuenta la historia de este mundo, tu misión y cómo se juega. Son unos tres minutos y podés cortarlo cuando quieras. Después empieza tu partida.</p>
+        <p>Primero la historia de este mundo, en medio minuto. Después empieza tu partida y te voy guiando paso a paso mientras jugás: cada cosa se explica cuando la hacés.</p>
         <div><button class="tuto-boton fuerte" id="tuto-si">Sí, mostrame</button><button class="tuto-boton" id="tuto-no">No, a jugar</button></div>
       </div>
     </div>

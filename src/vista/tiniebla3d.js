@@ -8,8 +8,10 @@ const HONDO = 3; // casillas que el polvo entra en lo oscuro
 const TINTA = '6,4,12';
 
 export class Tiniebla3D {
-  constructor(mundo, texturas, estado) {
+  /** `terreno`: de él salen las alturas del piso. */
+  constructor(mundo, texturas, estado, terreno) {
     this.estado = estado;
+    this.terreno = terreno;
     // En la cueva la luz es la huella del héroe y se apaga sola: ahí no hay borde que marcar.
     this.hay = estado.modo === 'expansion' && !estado.huella;
     if (!this.hay) return;
@@ -19,7 +21,12 @@ export class Tiniebla3D {
     if (texturas.exists('tiniebla-piso')) texturas.remove('tiniebla-piso');
     this.lienzo = texturas.createCanvas('tiniebla-piso', this.puntos, this.puntos);
     this.chico = new OffscreenCanvas(lado, lado);
-    this.piso = mundo.addPlane((lado - 1) / 2, 0.06, (lado - 1) / 2, lado, lado, 'tiniebla-piso').setLighting(false).setTransparent();
+    // Una hoja que copia las lomas del piso, apenas por encima.
+    const [n, v, uv, caras] = [lado + 1, [], [], []];
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { v.push(i - 0.5, terreno.altos[j * n + i] + 0.06, j - 0.5); uv.push(i / lado, j / lado); }
+    for (let j = 0; j < lado; j++) for (let i = 0; i < lado; i++) { const k = j * n + i; caras.push(k, k + n, k + 1, k + 1, k + n, k + n + 1); }
+    mundo.createGeometry('tiniebla-hoja', v, uv, caras);
+    this.piso = mundo.addMesh(0, 0, 0, 'tiniebla-hoja', 'tiniebla-piso').setLighting(false).setTransparent().setDoubleSided();
     this.nubes = Array.from({ length: NUBES }, () => mundo.addBillboard(0, 0, 0, 'polvo-3d').setLighting(false).setTransparent().setVisible(false));
     this.borde = [];
     this.version = -1;
@@ -56,7 +63,7 @@ export class Tiniebla3D {
       const late = 1 + Math.sin(reloj * 0.8 + b.fase * 2.3) * 0.08;
       // La que está encima de los ojos se abre, para no pelear a ciegas; la de lejos se pierde en la niebla.
       const alfa = Math.min(1, Math.max(0, (d - 0.7) / 1.7)) * Math.min(1, (LEJOS - d) / 5);
-      n.setPosition(px, -0.12, pz).setSize(b.ancho * late, b.alto * late).setAlpha(Math.max(0, alfa) * b.fuerza * adentro);
+      n.setPosition(px, this.terreno.piso(px, pz) - 0.12, pz).setSize(b.ancho * late, b.alto * late).setAlpha(Math.max(0, alfa) * b.fuerza * adentro);
     });
   }
 

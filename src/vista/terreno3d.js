@@ -26,6 +26,7 @@ const MONTE = {
   desierto: { alto: [1.35, 2.05, 2.7], ondula: 0.7, salta: 0, pico: 0, abre: 0.22, linea: 9, escalon: 0.62, franjas: [0x8f4a2e, 0xc07a4a, 0xa65a38, 0xd9a066, 0xb06a42], arriba: 0.07 }, // mesetas en capas
 };
 const BRILLA = 0x9a4ce0; // las vetas de las púas del abismo
+const RELIEVE = 0.55; // lo más que se levanta el piso
 const GRANO = 0.42; // la textura del piso se estira: menos repetición
 const ARRIBA = [[0, 1, 0], [0, 1, 0], [0, 1, 0]];
 const rgb = ([r, g, b]) => (Math.min(255, Math.round(r)) << 16) | (Math.min(255, Math.round(g)) << 8) | Math.min(255, Math.round(b));
@@ -36,6 +37,7 @@ export class Terreno3D {
     crearTexturas3D(texturas);
     const { lado } = estado;
     this.colores = coloresDelPiso(estado);
+    this.altos = alturasDelPiso(estado);
     const ocupadas = new Set([...estado.yacimientos, ...estado.hallazgos, ...estado.hogueras, estado.nucleo].map((v) => v.y * lado + v.x));
     const n = Math.ceil(lado / TROZO);
     // Las parcelas se arman recién cuando hacen falta: así entrar a esta vista es rápido.
@@ -84,6 +86,16 @@ export class Terreno3D {
     if (this.enObra?.t === t) this.enObra = null;
   }
 
+  /** A qué altura está el piso en un punto cualquiera. */
+  piso(x, z) {
+    const { lado } = this.estado;
+    const n = lado + 1;
+    const [u, v] = [Math.max(0, Math.min(lado - 1e-3, x + 0.5)), Math.max(0, Math.min(lado - 1e-3, z + 0.5))];
+    const [i, j] = [Math.floor(u), Math.floor(v)];
+    const [a, b, k, h] = [u - i, v - j, j * n + i, this.altos];
+    return (h[k] * (1 - a) + h[k + 1] * a) * (1 - b) + (h[k + n] * (1 - a) + h[k + n + 1] * a) * b;
+  }
+
   /** Hasta dónde llega el monte en ese lugar: quien vuela tiene que pasar por encima. */
   alto(x, y) {
     const [i, j] = [Math.round(x), Math.round(y)];
@@ -124,14 +136,17 @@ export class Terreno3D {
         const bioma = biomaEn(estado, x, y);
         if (!pisos.has(bioma)) pisos.set(bioma, new Malla());
         const piso = pisos.get(bioma);
-        const p = ([u, v]) => [u - 0.5, 0, v - 0.5];
+        const alto = (u, v) => this.altos[Math.max(0, Math.min(lado, v)) * (lado + 1) + Math.max(0, Math.min(lado, u))];
+        const p = ([u, v]) => [u - 0.5, alto(u, v), v - 0.5];
         const k = ([u, v]) => this.colores[v * (lado + 1) + u];
-        piso.tri(p(a), p(b), p(c), [k(a), k(b), k(c)], [x, -9, y], ARRIBA);
-        piso.tri(p(a), p(c), p(d), [k(a), k(c), k(d)], [x, -9, y], ARRIBA);
+        // La luz marca las lomas más de lo que son: así el relieve se lee de lejos.
+        const cae = ([u, v]) => { const [dx, dz] = [(alto(u + 1, v) - alto(u - 1, v)) * 1.6, (alto(u, v + 1) - alto(u, v - 1)) * 1.6]; const l = Math.hypot(dx, 1, dz); return [-dx / l, 1 / l, -dz / l]; };
+        piso.tri(p(a), p(b), p(c), [k(a), k(b), k(c)], [x, -9, y], [cae(a), cae(b), cae(c)]);
+        piso.tri(p(a), p(c), p(d), [k(a), k(c), k(d)], [x, -9, y], [cae(a), cae(c), cae(d)]);
         const orilla = cercaDelAgua(estado, x, y);
         if (que === 2 || orilla) charco(agua, estado, x, y, BARRO[bioma]);
         if (que === 2 || this.ocupadas.has(y * lado + x)) continue;
-        const suelta = (lista, n) => lista[Math.floor(fijo(x, y, 3 + n * 7) * lista.length)](tierra, x + (fijo(x, y, 5 + n) - 0.5) * 0.85, y + (fijo(x, y, 6 + n * 5) - 0.5) * 0.85, 0.7 + fijo(x, y, 4 + n * 3) * 0.6);
+        const suelta = (lista, n) => { const [ax, az] = [x + (fijo(x, y, 5 + n) - 0.5) * 0.85, y + (fijo(x, y, 6 + n * 5) - 0.5) * 0.85]; encima([tierra, luces], this.piso(ax, az), () => lista[Math.floor(fijo(x, y, 3 + n * 7) * lista.length)](tierra, ax, az, 0.7 + fijo(x, y, 4 + n * 3) * 0.6)); };
         const tupido = ruido(x / 5, y / 5, 77); // las mismas zonas tupidas que se ven desde arriba
         for (let n = 0; n < 2; n++) if (fijo(x, y, 2 + n * 7) < 0.14 + tupido * 0.4) suelta(ADORNOS_3D[bioma], n);
         if (orilla && fijo(x, y, 71) < 0.55) suelta(ORILLA_3D[bioma], 3);
@@ -143,7 +158,7 @@ export class Terreno3D {
     for (const [bioma, piso] of pisos) { piso.uv = piso.uv.map((v) => v * GRANO); suelo.push(...forma(piso, `piso-${bioma}`, `piso-${bioma}`)); }
     const plantas = [];
     for (const [k, tierra] of tierras.entries()) { yield; plantas.push(...forma(tierra, `plantas${k}`, 'materia-3d', { apoya: true })); }
-    t.formas = { suelo, plantas, luces: forma(luces, 'luces'), agua: forma(agua, 'agua', 'agua-3d') };
+    t.formas = { suelo, plantas, luces: forma(luces, 'luces', undefined, { apaga: 0 }), agua: forma(agua, 'agua', 'agua-3d') };
   }
 }
 
@@ -181,6 +196,25 @@ function charco(m, estado, x, y, barro) {
       llano(recortar(tres, 0.47), 0.042, ([, , f]) => (f < 0.56 ? 0x7fb4b0 : f < 0.8 ? 0x3f7c84 : 0x1f5262));
     }
   }
+}
+
+/** Cuánto se levanta el piso en cada esquina de casilla: lomas suaves, y llano junto al agua para que no se derrame. */
+function alturasDelPiso(estado) {
+  const { lado, terreno } = estado;
+  const n = lado + 1;
+  const SECO = 5; // casillas hasta el agua más cercana, contando hasta acá
+  const lejos = new Uint8Array(lado * lado).fill(SECO);
+  for (let i = 0; i < lejos.length; i++) if (terreno[i] === 2) lejos[i] = 0;
+  for (let paso = 1; paso < SECO; paso++) for (let y = 0; y < lado; y++) for (let x = 0; x < lado; x++) {
+    if (lejos[y * lado + x] === SECO && VECINAS.some(([i, j]) => x + i >= 0 && y + j >= 0 && x + i < lado && y + j < lado && lejos[(y + j) * lado + x + i] === paso - 1)) lejos[y * lado + x] = paso;
+  }
+  const altos = new Float32Array(n * n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    let seco = 1;
+    for (const [a, b] of [[x, y], [x - 1, y], [x, y - 1], [x - 1, y - 1]]) if (a >= 0 && b >= 0 && a < lado && b < lado) seco = Math.min(seco, Math.max(0, (lejos[b * lado + a] - 1) / 3));
+    altos[y * n + x] = seco * RELIEVE * (ruido(x / 7.5, y / 7.5, 301) ** 1.5 * 0.78 + ruido(x / 2.7, y / 2.7, 302) * 0.22);
+  }
+  return altos;
 }
 
 /** Un color por esquina de casilla: el de su región, con manchas, los caminos viejos y la sombra al pie de los montes. */
