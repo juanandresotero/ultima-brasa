@@ -60,9 +60,9 @@ body.en-menu > :not(#menu-inicio, #juego, #version) { visibility: hidden; }
 @keyframes ay-parpadea { 0%, 42%, 58%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.08); } } @keyframes ay-cae { to { stroke-dashoffset: -9; } }
 @keyframes ay-aro { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.5); opacity: 0; } } @keyframes ay-humo { from { transform: translateY(14px); opacity: .5; } to { transform: translateY(-16px); opacity: 0; } }
 /* El cuento: la lámina a la izquierda, el relato a la derecha y, abajo, todos los capítulos. */
-#ayuda-cuerpo.cuento { display: grid; grid-template: minmax(0, 1fr) auto / minmax(260px, 38%) 1fr; gap: 2vh 3vw; min-height: calc(100vh - 235px); }
-.lamina { display: grid; place-items: center; background: radial-gradient(ellipse at 50% 50%, #ff9d3c38, #0a0e1400 70%), linear-gradient(#17110de6, #0a0e14e6); box-shadow: inset 0 3px var(--brasa); animation: ay-entra .6s both; }
-.lamina > * { width: min(74%, 52vh); aspect-ratio: 1; animation: ay-flota 5s ease-in-out infinite; } .lamina .dibujo { display: block; background-position: center; background-size: contain; background-repeat: no-repeat; }
+#ayuda-cuerpo.cuento { display: grid; grid-template: minmax(0, 1fr) auto / minmax(260px, min(44%, calc((100vh - 313px) * .86))) 1fr; gap: 2vh 3vw; min-height: calc(100vh - 235px); }
+.lamina { display: grid; place-items: center; background: radial-gradient(ellipse at 50% 50%, #ff9d3c38, #0a0e1400 70%), linear-gradient(#17110de6, #0a0e14e6); border-top: 3px solid var(--brasa); animation: ay-entra .6s both; }
+.lamina { position: relative; overflow: hidden; } .lamina > .escena { position: absolute; inset: 0; width: 100%; height: 100%; } .lamina .dibujo { display: block; background-position: center; background-size: contain; background-repeat: no-repeat; }
 .relato { align-self: center; max-width: 62ch; animation: subir .5s .1s both; } .relato small { font-size: 15px; letter-spacing: .22em; text-transform: uppercase; color: var(--brasa); }
 #ayuda .relato h3 { margin: 6px 0 14px; font: 700 clamp(44px, 7vh, 76px)/.92 'Grenze Gotisch', serif; color: #ffe9bd; } .relato p { margin: 0 0 18px; font-size: clamp(17px, 2.3vh, 22px); line-height: 1.5; color: #e0d9c8; }
 .relato aside { padding: 12px 16px; font-size: clamp(15px, 1.9vh, 18px); line-height: 1.4; color: #d3ccba; background: #2a160899; box-shadow: inset 3px 0 var(--brasa); } .relato aside b { display: block; margin-bottom: 2px; font: 600 21px/1 'Grenze Gotisch', serif; color: var(--brasa); }
@@ -71,8 +71,8 @@ body.en-menu > :not(#menu-inicio, #juego, #version) { visibility: hidden; }
 .capitulos i { grid-row: 1 / 3; width: 46px; height: 46px; filter: grayscale(.8) brightness(.7); } .capitulos i > * { display: block; width: 100%; height: 100%; background-position: center; background-size: contain; background-repeat: no-repeat; } .capitulos b { font: 600 18px/1 'Grenze Gotisch', serif; } .capitulos span { font-size: 12.5px; line-height: 1.15; }
 .capitulos .activo { color: #ffe9bd; background: linear-gradient(90deg, #4a2710, #1c1410); box-shadow: inset 0 -3px var(--brasa); } .capitulos .activo i, .capitulos .leido i { filter: none; } .capitulos .leido { color: #c9c3b2; } .capitulos svg .late, .capitulos svg .gira, .capitulos svg .parpadea, .capitulos svg .aro, .capitulos svg .humo, .capitulos svg .cae { animation: none; }
 @keyframes ay-entra { from { opacity: 0; transform: scale(.96); } }
-@media (max-width: 1000px) { #ayuda-cuerpo.cuento { grid-template: auto auto auto / 1fr; } .lamina > * { width: min(46%, 240px); } .capitulos { grid-column: 1; grid-template-columns: repeat(3, 1fr); } }
-@media (prefers-reduced-motion: reduce) { #ayuda svg *, .dibujo-ayuda, .lamina > * { animation: none !important; } }
+@media (max-width: 1000px) { #ayuda-cuerpo.cuento { grid-template: auto auto auto / 1fr; } .lamina { height: min(56vh, 118vw); width: min(100%, 47vh); justify-self: center; } .capitulos { grid-column: 1; grid-template-columns: repeat(3, 1fr); } }
+@media (prefers-reduced-motion: reduce) { #ayuda svg *, .dibujo-ayuda { animation: none !important; } }
 #ayuda .explica { max-width: 80ch; color: #c9c3b2; } #ayuda .explica b { color: var(--brasa); }
 #ayuda .grupos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; max-width: 1180px; margin-bottom: 16px; } #ayuda .grupos h3 { margin: 0 0 8px; font: 600 26px/1 'Grenze Gotisch', serif; color: var(--brasa); }
 #ayuda .grupos button, #ayuda .grupos div { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; margin-bottom: 4px; padding: 7px 10px; text-align: left; font-size: 14px; color: #ded7c5; background: #0d1319cc; border: 0; border-radius: 0; }

@@ -2,13 +2,15 @@
 import { HEROE } from '../datos.js';
 import { ACCIONES, cambiada, cambiarTecla, FIJAS, GRUPOS, nombreTecla, restaurarTeclas, teclaDe } from './controles.js';
 import { DIBUJOS } from './ayuda-dibujos.js';
+import { ESCENAS } from './ayuda-escenas.js';
 import { laminaHeroe, laminaPieza } from './laminas.js';
 import { perfil } from './perfil.js';
 
 const $ = (id) => document.getElementById(id);
 const SIN_PIEZAS = Object.fromEntries(Object.keys(HEROE.piezas).map((r) => [r, null]));
 
-// "El mundo" es un cuento, de a un capítulo: su dibujo, el título, lo que pasó y qué quiere decir eso en el juego.
+// "El mundo" es un cuento, de a un capítulo: su dibujo chico (para la lista de abajo), el título, lo que pasó y qué quiere decir eso en el juego.
+// El dibujo grande de cada capítulo es su escena animada, de ayuda-escenas.js.
 const CUENTO = [
   [{ svg: 'sol' }, 'El día que el sol se apagó', 'Fue una tarde cualquiera. El sol no se puso: se apagó, como una brasa que se queda sin aire. Todos esperaron que volviera a la mañana. No volvió. La noche que cayó no terminó nunca más.', 'El mundo entero empieza a oscuras. Lo único que se ve es lo que alumbra tu luz.'],
   [{ obra: 'hoguera' }, 'Las grandes hogueras', 'Sin sol, la gente se juntó alrededor de las grandes hogueras del mundo viejo. Las cuidaron por turnos, mientras hubo quién. Después se fueron apagando, una por una, y con cada una se perdió una región.', 'Tu misión es encontrarlas y volver a encenderlas. Cada una que arde te da un premio y te acerca al final.'],
@@ -82,13 +84,19 @@ export class Ayuda {
     $('ayuda-cuerpo').className = { controles: 'controles', mundo: 'cuento' }[this.tema] ?? 'tarjetas';
     $('ayuda-cuerpo').innerHTML = this.tema === 'controles' ? this.controles() : this.tema === 'mundo' ? this.cuento()
       : TEMAS[this.tema][1].map(([que, titulo, texto], i) => `<article style="--i: ${i}"><div class="dibujo-ayuda">${this.dibujo(que)}</div><h3>${titulo}</h3><p>${texto}</p></article>`).join('');
+    // A quien pidió menos movimiento, la escena del cuento se le muestra quieta, en su mejor momento.
+    const escena = $('ayuda-cuerpo').querySelector('.escena');
+    if (escena && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      escena.pauseAnimations();
+      escena.setCurrentTime(Number(escena.dataset.foto));
+    }
   }
 
   /** Un capítulo del cuento, en grande, y abajo todos, para ir a cualquiera. */
   cuento() {
-    const [que, titulo, relato, enJuego] = CUENTO[this.pagina];
+    const [, titulo, relato, enJuego] = CUENTO[this.pagina];
     const ultimo = this.pagina === CUENTO.length - 1;
-    return `<div class="lamina">${this.dibujo(que)}</div>
+    return `<div class="lamina">${ESCENAS[this.pagina](laminaHeroe({ nivel: 1, piezas: SIN_PIEZAS }))}</div>
       <div class="relato"><small>Capítulo ${ROMANOS[this.pagina]} de ${ROMANOS[CUENTO.length - 1]}</small><h3>${titulo}</h3><p>${relato}</p>
         <aside><b>En el juego</b>${enJuego}</aside>
         <div class="pasar"><button class="volver" data-pagina="${this.pagina - 1}" ${this.pagina ? '' : 'disabled'}>Antes</button><button class="volver seguir" data-pagina="${ultimo ? 0 : this.pagina + 1}">${ultimo ? 'Leer de nuevo' : 'Seguir'}</button></div></div>
