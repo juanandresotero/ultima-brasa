@@ -19,7 +19,7 @@ export class Tiniebla3D {
     if (texturas.exists('tiniebla-piso')) texturas.remove('tiniebla-piso');
     this.lienzo = texturas.createCanvas('tiniebla-piso', this.puntos, this.puntos);
     this.chico = new OffscreenCanvas(lado, lado);
-    this.piso = mundo.addPlane((lado - 1) / 2, 0.045, (lado - 1) / 2, lado, lado, 'tiniebla-piso').setLighting(false).setTransparent();
+    this.piso = mundo.addPlane((lado - 1) / 2, 0.06, (lado - 1) / 2, lado, lado, 'tiniebla-piso').setLighting(false).setTransparent();
     this.nubes = Array.from({ length: NUBES }, () => mundo.addBillboard(0, 0, 0, 'polvo-3d').setLighting(false).setTransparent().setVisible(false));
     this.borde = [];
     this.version = -1;

@@ -1,5 +1,6 @@
 // Todo lo que se construye o se encuentra, visto con los ojos del héroe. Mismos colores que desde arriba: uno por torre.
 // Cada receta: cuerpo(m, d), y si hace falta brillo(m, d), lo que alumbra solo, y giro(m, d), lo que apunta hacia +x.
+import { copa } from './adornos3d.js';
 import { C } from './plano.js';
 import { Malla, tono } from './malla.js';
 import { forma, TORRES } from './torres.js';
@@ -86,23 +87,19 @@ export const RECETAS_3D = {
   farol: farol('#ffb347'), farolVigia: farol('#ffe066', 0.55), farolSanador: farol('#a5ec7c'), farolHelado: farol('#a8e8ff'), farolGuerra: farol('#ff7a55'),
 };
 
-// Copa de pino: un cono con el borde en picos que caen, oscuro por debajo.
-const copa = (m, x, y, z, r, alto, tinte, giro) => {
-  const [n, punta, centro] = [14, [x, y + alto, z], [x, y + alto * 0.4, z]];
-  const borde = Array.from({ length: n }, (_, i) => { const a = giro + (i / n) * Math.PI * 2; const k = i % 2 ? 0.68 : 1; return [x + Math.cos(a) * r * k, y + (i % 2 ? r * 0.2 : -r * 0.12), z + Math.sin(a) * r * k]; });
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
-    m.tri(borde[i], borde[j], punta, [tono(tinte, i % 2 ? 0.75 : 1.2), tono(tinte, i % 2 ? 1.2 : 0.75), tono(tinte, 1.05)], centro);
-    m.tri(borde[i], borde[j], [x, y + r * 0.25, z], tono(tinte, 0.42), [x, y + alto, z]);
-  }
+// Los yacimientos toman el color de su zona: [de abajo a arriba, las cinco copas de un pino] y lo que cubre las piedras.
+const COPAS = {
+  pradera: ['#1f4a35', '#235239', '#2b6042', '#34704b', '#418557'], bosque: ['#5e3a1e', '#7a4a22', '#955c26', '#b0702c', '#c98a38'], montania: ['#23413f', '#2a4d4b', '#7e97a4', '#b4c6d4', '#dbe6f0'],
+  pantano: ['#1c4440', '#21524a', '#2a6458', '#357866', '#468f76'], abismo: ['#33234a', '#412c5c', '#533872', '#69478c', '#8a5cb0'],
 };
-const pino = (m, x, z, alto) => { m.rollo([x, 0, z], [x + 0.02, alto * 0.5, z], 0.075, 0.045, '#5a3f28'); for (let k = 0; k < 3; k++) m.viga([x, 0.1, z], [x + Math.cos(k * 2.1 + x) * 0.17, 0, z + Math.sin(k * 2.1 + x) * 0.17], 0.07, '#4c3521', 0.02); for (let i = 0; i < 5; i++) copa(m, x, alto * (0.2 + i * 0.15), z, alto * (0.27 - i * 0.042), alto * (0.3 - i * 0.02), ['#1f4a35', '#235239', '#2b6042', '#34704b', '#418557'][i], i * 0.7 + x * 9); };
-const rocas = (m, tinte) => { m.bola(0, 0.22, 0, 0.36, tinte, 6, 0.95); m.bola(-0.32, 0.13, 0.2, 0.23, tono(tinte, 0.85), 6); m.bola(0.32, 0.14, 0.16, 0.24, tono(tinte, 1.1), 6); m.bola(0.12, 0.1, -0.34, 0.19, tono(tinte, 0.9), 5); m.bola(-0.24, 0.06, -0.24, 0.1, tono(tinte, 1.05), 5); m.bola(0.44, 0.04, -0.14, 0.07, tono(tinte, 0.95), 5); };
+const CUBRE = { pradera: '#5f8a4c', bosque: '#7d7a48', montania: '#d3dce6', pantano: '#4f8a5c', abismo: '#7a5a96' };
+const pino = (m, x, z, alto, copas) => { m.rollo([x, 0, z], [x + 0.02, alto * 0.5, z], 0.075, 0.045, '#5a3f28'); for (let k = 0; k < 3; k++) m.viga([x, 0.1, z], [x + Math.cos(k * 2.1 + x) * 0.17, 0, z + Math.sin(k * 2.1 + x) * 0.17], 0.07, '#4c3521', 0.02); for (let i = 0; i < 5; i++) copa(m, x, alto * (0.2 + i * 0.15), z, alto * (0.27 - i * 0.042), alto * (0.3 - i * 0.02), copas[i], i * 0.7 + x * 9); };
+const rocas = (m, tinte, { zona }) => { m.bola(-0.02, 0.41, 0, 0.24, CUBRE[zona], 6, 0.5); m.bola(0, 0.22, 0, 0.36, tinte, 6, 0.95); m.bola(-0.32, 0.13, 0.2, 0.23, tono(tinte, 0.85), 6); m.bola(0.32, 0.14, 0.16, 0.24, tono(tinte, 1.1), 6); m.bola(0.12, 0.1, -0.34, 0.19, tono(tinte, 0.9), 5); m.bola(-0.24, 0.06, -0.24, 0.1, tono(tinte, 1.05), 5); m.bola(0.44, 0.04, -0.14, 0.07, tono(tinte, 0.95), 5); };
 /** Lo que se encuentra en el mundo. */
 export const HALLADO_3D = {
-  madera: { cuerpo(m) { pino(m, 0, 0.12, 1.9); pino(m, -0.3, -0.2, 1.4); pino(m, 0.3, -0.18, 1.5); } },
-  piedra: { cuerpo: (m) => rocas(m, '#8d979d') },
-  hierro: { cuerpo(m) { rocas(m, '#5a4b47'); for (const [x, y, z] of [[0.2, 0.42, 0.18], [-0.12, 0.48, 0.2], [-0.32, 0.3, 0.3], [0.38, 0.32, 0.3], [0, 0.5, -0.2]]) m.bola(x, y, z, 0.08, OXIDO, 5); } },
+  madera: { cuerpo(m, { zona }) { const c = COPAS[zona]; pino(m, 0, 0.12, 1.9, c); pino(m, -0.3, -0.2, 1.4, c); pino(m, 0.3, -0.18, 1.5, c); } },
+  piedra: { cuerpo: (m, d) => rocas(m, '#8d979d', d) },
+  hierro: { cuerpo(m, d) { rocas(m, '#5a4b47', d); for (const [x, y, z] of [[0.2, 0.42, 0.18], [-0.12, 0.48, 0.2], [-0.32, 0.3, 0.3], [0.38, 0.32, 0.3], [0, 0.5, -0.2]]) m.bola(x, y, z, 0.08, OXIDO, 5); } },
   cristal: { cuerpo: (m) => m.bola(0, 0, 0, 0.4, '#5a6670', 6, 0.4), brillo(m) { m.cristal(0, 0, 0, 0.17, 1.05, '#6fe3e1'); m.cristal(-0.24, 0, 0.12, 0.11, 0.6, '#6fe3e1', -0.15, 0.05); m.cristal(0.24, 0, 0.08, 0.12, 0.65, '#6fe3e1', 0.15, 0); } },
   ruina: { cuerpo(m) { m.caja(0, 0, 0, 1, 0.12, 0.9, GRIS); for (const [x, z, h] of [[-0.36, -0.3, 1.5], [0.36, -0.3, 0.7], [-0.36, 0.3, 0.45], [0.36, 0.3, 1.1]]) m.tronco(x, 0.12, z, 0.12, 0.1, h, CREMA, 7); m.viga([-0.1, 0.2, 0.2], [0.35, 0.2, 0], 0.2, CREMA); m.caja(-0.36, 1.62, -0.3, 0.32, 0.12, 0.32, GRIS); } },
   altar: { cuerpo(m) { m.tronco(0, 0, 0, 0.5, 0.46, 0.14, GRIS); m.tronco(0, 0.14, 0, 0.2, 0.28, 0.5, CREMA, 7); }, brillo: (m) => m.cristal(0, 0.7, 0, 0.14, 0.5, '#b89cff') },
@@ -119,33 +116,6 @@ export const HALLADO_3D = {
   cofreAbierto: { cuerpo(m) { m.caja(0, 0, 0, 0.5, 0.3, 0.72, tono(MARRON, 0.7), '#140c06'); m.caja(-0.3, 0.28, 0, 0.08, 0.4, 0.72, tono(MARRON, 0.7)); } },
   lagrima: { cuerpo(m) { m.tronco(0, 0, 0, 0.42, 0.34, 0.12, CREMA, 6); enRonda(3, 0.34, (x, z) => m.viga([x, 0.1, z], [x * 0.5, 0.75, z * 0.5], 0.07, ORO, 0.02)); }, brillo: (m) => m.cristal(0, 0.72, 0, 0.17, 0.62, '#ffe27a') },
   puertaSombra: { cuerpo(m) { m.caja(0, 0, 0, 1.06, 2.6, 1.06, '#0d0716'); for (let i = 0; i < 3; i++) m.cristal(-0.3 + i * 0.3, 2.4, (i % 2 ? 0.2 : -0.2), 0.2, 0.7 + i * 0.2, '#1b0f2c'); }, brillo(m) { for (const [x, z] of [[0.54, 0], [-0.54, 0], [0, 0.54], [0, -0.54]]) { m.viga([x, 0.2, z], [x + (z ? 0.2 : 0), 1.2, z + (x ? 0.2 : 0)], 0.03, '#8f1f4a'); m.viga([x + (z ? 0.2 : 0), 1.2, z + (x ? 0.2 : 0)], [x - (z ? 0.15 : 0), 2.3, z - (x ? 0.15 : 0)], 0.03, '#8f1f4a'); } } },
-};
-
-// Adornos sin peso en las reglas: se atraviesan. Van dentro de la geometría de cada trozo de mapa.
-// Árbol seco: el tronco se parte en ramas, y cada rama en dos más.
-const seco = (m, x, z, s) => {
-  const T = '#54443a';
-  const rama = (a, giro, sube, largo, r, queda) => {
-    const b = [a[0] + Math.cos(giro) * Math.cos(sube) * largo, a[1] + Math.sin(sube) * largo, a[2] + Math.sin(giro) * Math.cos(sube) * largo];
-    m.rollo(a, b, r, queda ? r * 0.62 : 0.004, T, null, queda > 1 ? 6 : queda ? 4 : 3);
-    if (queda) for (const l of [-1, 1]) rama(b, giro + l * (0.7 + ((x * 7 + queda) % 1) * 0.5), sube - 0.15 + l * 0.22, largo * 0.68, r * 0.6, queda - 1);
-  };
-  const giro = (x * 5.3 + z * 3.1) % 6.3;
-  rama([x, 0, z], giro, 1.42, 0.8 * s, 0.085 * s, 3);
-  for (let k = 0; k < 4; k++) m.viga([x, 0.1 * s, z], [x + Math.cos(k * 1.6 + giro) * 0.24 * s, 0, z + Math.sin(k * 1.6 + giro) * 0.24 * s], 0.09 * s, T, 0.02);
-};
-const pasto = (m, x, z, s, tinte, hojas = 9) => { for (let i = 0; i < hojas; i++) { const a = i * 2.4 + x * 7; const r = 0.05 + (i % 3) * 0.05; const h = (0.2 + ((i * 7) % 5) * 0.05) * s; m.hoja(x + Math.cos(a) * r, z + Math.sin(a) * r, Math.cos(a) * 0.15 * s, Math.sin(a) * 0.15 * s, h, 0.017, tono(tinte, 0.85 + (i % 4) * 0.1)); } };
-const flores = (m, x, z, s, petalo) => { pasto(m, x, z, s * 0.8, '#5f8a4c', 5); for (let i = 0; i < 3; i++) { const a = i * 2.2 + z * 5; const [fx, fz, h] = [x + Math.cos(a) * 0.12, z + Math.sin(a) * 0.12, (0.24 + i * 0.05) * s]; m.viga([fx, 0, fz], [fx, h, fz], 0.012, '#4c7240'); for (let k = 0; k < 5; k++) { const b = k * 1.257; m.tri([fx, h, fz], [fx + Math.cos(b) * 0.05, h + 0.015, fz + Math.sin(b) * 0.05], [fx + Math.cos(b + 0.9) * 0.05, h + 0.015, fz + Math.sin(b + 0.9) * 0.05], petalo, [fx, -9, fz]); } m.bola(fx, h + 0.012, fz, 0.016, '#f2c65a', 5); } };
-const piedrita = (m, x, z, s, tinte) => { m.bola(x, 0.05 * s, z, 0.15 * s, tinte, 6, 0.75); m.bola(x + 0.17 * s, 0.02, z + 0.07 * s, 0.065 * s, tono(tinte, 0.9), 5, 0.8); };
-const tocon = (m, x, z, s) => { m.rollo([x, 0, z], [x, 0.22 * s, z], 0.17 * s, 0.14 * s, '#5d4a38', '#a98457'); for (let k = 0; k < 4; k++) m.viga([x, 0.06, z], [x + Math.cos(k * 1.6 + x) * 0.28 * s, 0, z + Math.sin(k * 1.6 + x) * 0.28 * s], 0.08 * s, '#4e3d2e', 0.02); };
-const hongo = (m, x, z, s) => { for (const [dx, dz, k] of [[0, 0, 1], [0.16, 0.08, 0.65], [-0.1, 0.14, 0.5]]) { m.rollo([x + dx, 0, z + dz], [x + dx, 0.2 * s * k, z + dz], 0.035 * k, 0.026 * k, CREMA, CREMA, 7); m.tronco(x + dx, 0.18 * s * k, z + dz, 0.14 * s * k, 0.03, 0.1 * s * k, '#7fd8b4', 9); } };
-const huesos = (m, x, z, s) => { for (let k = 0; k < 4; k++) m.rollo([x - 0.15 * s + k * 0.1 * s, 0.02, z - 0.12], [x - 0.13 * s + k * 0.1 * s, 0.2 * s, z + 0.03], 0.02, 0.014, '#d8cfb4', '#d8cfb4', 6); m.bola(x + 0.32 * s, 0.09 * s, z, 0.1 * s, '#e2dac0', 8, 0.9); };
-export const ADORNOS_3D = {
-  pradera: [(m, x, z, s) => pasto(m, x, z, s, '#5f8a4c'), (m, x, z, s) => pasto(m, x, z, s * 1.2, '#79a35c', 12), (m, x, z, s) => pasto(m, x, z, s * 1.1, '#6b9653'), (m, x, z, s) => flores(m, x, z, s, '#d8c4ee'), (m, x, z, s) => flores(m, x, z, s, '#f4e3a4'), (m, x, z, s) => piedrita(m, x, z, s, '#8b9196')],
-  bosque: [seco, (m, x, z, s) => pasto(m, x, z, s * 1.1, '#8a7a4d'), (m, x, z, s) => pasto(m, x, z, s, '#6f7a45'), (m, x, z, s) => pasto(m, x, z, s, '#7b6a45'), tocon, huesos],
-  montania: [(m, x, z, s) => piedrita(m, x, z, s * 1.6, '#7b828c'), (m, x, z, s) => piedrita(m, x, z, s, '#90969e'), (m, x, z, s) => pasto(m, x, z, s * 0.8, '#7d8a72', 6), (m, x, z, s) => pasto(m, x, z, s * 0.9, '#6f7d6c', 6)],
-  abismo: [seco, huesos, (m, x, z, s) => m.cristal(x, 0, z, 0.09 * s, 0.5 * s, '#6b4a8a', 0.08, 0.04), (m, x, z, s) => pasto(m, x, z, s, '#5c4a6e'), (m, x, z, s) => piedrita(m, x, z, s * 1.4, '#5c4c6c')],
-  pantano: [(m, x, z, s) => pasto(m, x, z, s * 1.9, '#4f8d76', 11), (m, x, z, s) => pasto(m, x, z, s * 1.2, '#5b9a78'), hongo, seco],
 };
 
 /** Ella, mirando hacia +x: capa rota, máscara pálida, astas y un eclipse detrás de la cabeza. */

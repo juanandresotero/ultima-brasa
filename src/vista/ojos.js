@@ -8,6 +8,7 @@ import { esMagica } from '../reglas/heroe.js';
 import { iluminada } from '../reglas/luz.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { objetivo } from '../reglas/misiones.js';
+import { biomaEn } from '../reglas/mundo.js';
 import { colorDe, pintarSimbolo, simboloDe } from './simbolos.js';
 import { fijo } from './base.js';
 import { GRADO_COLOR } from './heroe.js';
@@ -177,8 +178,8 @@ export class Ojos extends Phaser.Scene {
         d: { nivel, recurso: c.recurso, mut }, torre: c.id, luz: luz && [LUZ_DE[c.tipo] ?? 0xff9a48, luz * 1.35, 1.5, 1.7],
       });
     }
-    const suelto = (que, lugar, luz, id = que) => poner(`${id}-${lugar.x}-${lugar.y}`, que, HALLADO_3D[que], lugar, { luz, giro: id === 'meteorito' || id === 'cofre' ? 0 : fijo(lugar.x, lugar.y) * 6 });
-    for (const v of estado.yacimientos) if (!construccionEn(estado, v.x, v.y)) suelto(v.tipo, v, v.tipo === 'cristal' && [0x6fe3e1, 3, 0.8, 0.7]);
+    const suelto = (que, lugar, luz, id = que, zona) => poner(`${id}-${lugar.x}-${lugar.y}`, zona ? `${que}-${zona}` : que, HALLADO_3D[que], lugar, { luz, d: { zona }, giro: id === 'meteorito' || id === 'cofre' ? 0 : fijo(lugar.x, lugar.y) * 6 });
+    for (const v of estado.yacimientos) if (!construccionEn(estado, v.x, v.y)) suelto(v.tipo, v, v.tipo === 'cristal' && [0x6fe3e1, 3, 0.8, 0.7], v.tipo, biomaEn(estado, v.x, v.y));
     for (const h of estado.hallazgos) if (h.visto && !construccionEn(estado, h.x, h.y)) suelto(h.que === 'altar' ? 'altar' : 'ruina', h);
     for (const h of estado.hogueras) if (!h.encendida) suelto('apagada', h);
     for (const s of estado.suelo ?? []) suelto(s.que === 'mina' ? 'minaPuesta' : 'charco', s);
@@ -549,7 +550,7 @@ const EFECTOS = {
   eternaDespierta(o, e) { o.onda(e.x, e.y, 16, 0xff4a34, 1.6); o.sacude = 1.6; },
   muerte(o, e, p) { if (e.que === 'ella' || e.que === 'eterna') { p.claro.explode(200, e.x, 2, e.y); p.fuego.explode(200, e.x, 2, e.y); o.onda(e.x, e.y, 25, 0xffe2a1, 3); o.sacude = 2; } else p.sombra.explode(14, e.x, 0.6, e.y); },
   destruida(o, e, p) { p.claro.explode(16, e.x, 0.6, e.y); },
-  espada(o, e, p) { o.golpe = 0; if (e.con === 'arco') { const [a, l] = [e.angulo, e.pega ? Math.hypot(e.ax - e.x, e.ay - e.y) : e.alcance]; const [ux, uy] = [Math.cos(a), Math.sin(a)]; o.linea([e.x + ux * 0.5, 0.75, e.y + uy * 0.5], e.pega ? [e.ax, 0.6, e.ay] : [e.x + ux * l, 0.6, e.y + uy * l], 0.035, 0xfff1cf, 0.15); if (e.pega) p.sangre.explode(9, e.ax, 0.7, e.ay); return; } if (e.pega) { p.sangre.explode(9, e.x + Math.cos(e.angulo) * 1.1, 0.8, e.y + Math.sin(e.angulo) * 1.1); o.sacude = Math.max(o.sacude, 0.35); } },
+  espada(o, e, p) { o.golpe = 0; if (e.con === 'arco') { const [a, l] = [e.angulo, e.pega ? Math.hypot(e.ax - e.x, e.ay - e.y) : e.alcance]; const [ux, uy] = [Math.cos(a), Math.sin(a)]; o.linea([e.x + ux * 0.5, Math.max(0.75, o.aca.alto - 0.35), e.y + uy * 0.5], e.pega ? [e.ax, 0.6, e.ay] : [e.x + ux * l, 0.6, e.y + uy * l], 0.035, 0xfff1cf, 0.15); if (e.pega) p.sangre.explode(9, e.ax, 0.7, e.ay); return; } if (e.pega) { p.sangre.explode(9, e.x + Math.cos(e.angulo) * 1.1, 0.8, e.y + Math.sin(e.angulo) * 1.1); o.sacude = Math.max(o.sacude, 0.35); } },
   poder(o, e, p) {
     if (e.id === 'lanza') {
       const { largo } = PODERES.lanza;

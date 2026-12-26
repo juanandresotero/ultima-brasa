@@ -281,8 +281,11 @@ const alrededor = (estado, h, radio) => estado.enemigos.filter((e) => e.vida > 0
 /** Cuánto se aparta un punto de hacia donde mira, en radianes. */
 const desvio = (h, p) => Math.abs(Math.atan2(Math.sin(Math.atan2(p.y - h.y, p.x - h.x) - h.mirando), Math.cos(Math.atan2(p.y - h.y, p.x - h.x) - h.mirando)));
 
+/** Desde el aire solo llegan las flechas, y solo si quien juega las tira: gastan ki, que es también lo que sostiene el vuelo. */
+const tiraVolando = (h) => h.primera && h.piezas.arma?.clase === 'arco' && h.ki >= H.alas.flecha;
+
 function golpear(estado, h, eventos) {
-  if (h.volando || estado.tiempo < h.golpeEn || (h.primera && (!h.ataca || h.cubre))) return;
+  if ((h.volando && !tiraVolando(h)) || estado.tiempo < h.golpeEn || (h.primera && (!h.ataca || h.cubre))) return;
   const { cadencia, fuerza, golpe, blancos, ...a } = atributosHeroe(h);
   const arma = armaDe(h.piezas.arma);
   const danio = golpe;
@@ -294,6 +297,7 @@ function golpear(estado, h, eventos) {
   if (!cerca.length && !pegaPiedra && !h.primera) return;
   const blanco = cerca[0] ?? p;
   h.golpeEn = estado.tiempo + 1 / cadencia;
+  if (h.volando) h.ki -= H.alas.flecha;
   if (!h.primera) h.mirando = Math.atan2(blanco.y - h.y, blanco.x - h.x);
   for (const e of cerca) {
     pegar(estado, h, e, danio * fuerza, eventos);

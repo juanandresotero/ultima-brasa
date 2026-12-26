@@ -298,7 +298,7 @@ export class Interfaz {
         this.noticia('Alas de ceniza', 'Cayeron en la oscuridad: están marcadas en dorado en el mapa. Se apagan si encendés la tercera hoguera antes de tomarlas.');
         this.hablar('El héroe', 'Algo con alas cayó allá afuera… Con eso podría volar. Llevame antes de encender la próxima hoguera, o se van a apagar.');
       }
-      else if (e.tipo === 'alasTomadas') this.noticia('Ahora tu héroe vuela', `Con la Z despega y baja. Pasa por encima de todo y nadie de a pie lo alcanza, pero gasta ki y arriba no usa la espada. Al bajar, golpea alrededor.`);
+      else if (e.tipo === 'alasTomadas') this.noticia('Ahora tu héroe vuela', `Con la Z despega y baja. Pasa por encima de todo y nadie de a pie lo alcanza, pero gasta ki. Arriba salen los poderes y, con sus ojos, las flechas del arco; la espada no llega. Al bajar, golpea alrededor.`);
       else if (e.tipo === 'alasPerdidas') this.noticia('Las alas se apagaron', 'La tercera hoguera ardió antes de que las tomaras. Puede que vuelvan más adelante.', { mal: true });
       else if (e.tipo === 'agotada') this.noticia('Veta agotada', 'Esa mina dorada ya dio todo.');
       else if (e.tipo === 'meteorito') this.noticia('Cayó un meteorito', e.cerca ? 'Dentro de tu luz: tocalo para recogerlo.' : 'Lejos, en la oscuridad. Va a quedar ahí hasta que llegues con tu luz.');
@@ -622,7 +622,7 @@ export class Interfaz {
       const espera = Math.ceil((h.listo[poder] ?? 0) - estado.tiempo);
       const listo = espera <= 0 && h.ki >= p.ki && !caido;
       return `<button data-poder="${poder}" class="${listo ? 'listo' : 'espera'}" style="--falta: ${Math.max(0, espera / p.espera).toFixed(2)}" data-tip="${p.nombre} (${tecla})|${p.texto}" data-costo="Gasta ${p.ki} de ki"><b>${tecla}</b>${espera > 0 ? `<small>${espera}</small>` : ''}</button>`;
-    }).join('') + (h.alas ? `<button data-volar class="${h.volando ? 'listo volando' : h.ki >= HEROE.alas.kiMinimo && !caido ? 'listo' : 'espera'}" data-tip="${h.volando ? 'Bajar' : 'Volar'} (Z)|Pasa por encima de montes, agua y muros, y nadie de a pie lo alcanza. Arriba no usa la espada; al bajar golpea a los que estén cerca." data-costo="Gasta ${HEROE.alas.ki} de ki por segundo"><b>${TACTIL ? (h.volando ? 'Bajar' : 'Volar') : 'Z'}</b></button>` : ''));
+    }).join('') + (h.alas ? `<button data-volar class="${h.volando ? 'listo volando' : h.ki >= HEROE.alas.kiMinimo && !caido ? 'listo' : 'espera'}" data-tip="${h.volando ? 'Bajar' : 'Volar'} (Z)|Pasa por encima de montes, agua y muros, y nadie de a pie lo alcanza. Arriba salen los poderes y, con sus ojos, las flechas del arco (${HEROE.alas.flecha} de ki cada una); las demás armas no llegan. Al bajar golpea a los que estén cerca." data-costo="Gasta ${HEROE.alas.ki} de ki por segundo"><b>${TACTIL ? (h.volando ? 'Bajar' : 'Volar') : 'Z'}</b></button>` : ''));
     const m = estado.mascota;
     const espera = Math.ceil(m.listaEn - estado.tiempo);
     const dice = !m.anunciada || !m.libre ? `Le falta su guardiana, ${MASCOTA.nombre}.` : h.animo ? `${MASCOTA.nombre} lo anima: +${Math.round(MASCOTA.fuerza * 100)} % de daño` : espera > 0 ? `${MASCOTA.nombre} descansa ${espera} s` : `${MASCOTA.nombre} lo acompaña.`;

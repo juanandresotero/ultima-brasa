@@ -492,8 +492,8 @@ export const HEROE = {
     esencia: 0.3, cura: 0.1, ki: 0.15, // vida y ki que devuelve, como parte del máximo
     cristal: 0.25, cuantoCristal: 4,
   },
-  // Volar gasta ki por segundo. Nadie de a pie lo alcanza, pero arriba no usa la espada; al bajar golpea alrededor.
-  alas: { desde: 2, min: 5, max: 16, toca: 1.2, velocidad: 1.6, ki: 3, kiMinimo: 15, golpe: { radio: 2.6, danio: 70, despuesDe: 1.5 } },
+  // Volar gasta ki por segundo. Nadie de a pie lo alcanza, y arriba solo llegan los poderes y las flechas; al bajar golpea alrededor.
+  alas: { desde: 2, min: 5, max: 16, toca: 1.2, velocidad: 1.6, ki: 3, kiMinimo: 15, flecha: 4, golpe: { radio: 2.6, danio: 70, despuesDe: 1.5 } },
   // Hasta `gradoPleno` cada nivel suma entero; los de más arriba, la mitad.
   grados: ['común', 'de hierro', 'de acero', 'de runas', 'de brasa', 'de luna', 'de sol', 'de estrella'], gradoPleno: 5,
   rara: 0.15, raraDeJefe: 0.4, // probabilidad de que una pieza traiga dos rasgos en vez de uno

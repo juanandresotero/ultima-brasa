@@ -3,21 +3,25 @@ import { dentro } from '../reglas/estado.js';
 import { biomaEn } from '../reglas/mundo.js';
 import { BIOMA_COLOR, fijo } from './base.js';
 import { Malla, tono } from './malla.js';
-import { ADORNOS_3D } from './modelos3d.js';
+import { ADORNOS_3D, ORILLA_3D } from './adornos3d.js';
 import { ruido, trazarCaminos } from './suelo.js';
+import { crearTexturas3D } from './texturas3d.js';
 
 const LLENA = 60000 * 3; // números que entran en una pieza: tres por vértice
 const PLANTAS = 14; // hasta dónde se ven pastos y árboles secos, contando desde el borde de cada parcela
 const TROZO = 16; // casillas por lado de cada parcela
 const BIOMA_ROCA = { pradera: 0x7d867b, bosque: 0x75695a, montania: 0x808793, pantano: 0x5f7a70, abismo: 0x5c4c6c };
+const CIMA = { pradera: 0x6d8f56, bosque: 0x7d7a48, montania: 0xd9e2ee, pantano: 0x4f8468, abismo: 0x8d6ab0 }; // lo que cubre la punta de los montes
 const TIERRA = [104, 86, 62];
+const BARRO = { pradera: 0x6b5f45, bosque: 0x5a4632, montania: 0x767b86, pantano: 0x3f4a38, abismo: 0x3d3048 }; // la orilla del agua
+const GRANO = 0.42; // la textura del piso se estira: menos repetición
 const ARRIBA = [[0, 1, 0], [0, 1, 0], [0, 1, 0]];
 const rgb = ([r, g, b]) => (Math.min(255, Math.round(r)) << 16) | (Math.min(255, Math.round(g)) << 8) | Math.min(255, Math.round(b));
 
 export class Terreno3D {
   constructor(mundo, texturas, estado) {
     this.mundo = mundo;
-    if (!texturas.exists('pasto-3d')) crearTexturas(texturas);
+    crearTexturas3D(texturas);
     const { lado } = estado;
     this.colores = coloresDelPiso(estado);
     const ocupadas = new Set([...estado.yacimientos, ...estado.hallazgos, ...estado.hogueras, estado.nucleo].map((v) => v.y * lado + v.x));
@@ -77,7 +81,8 @@ export class Terreno3D {
   * armar(t) {
     const { estado } = this;
     const { lado, terreno } = estado;
-    const [piso, agua, montes] = [new Malla(), new Malla(), new Malla()];
+    const pisos = new Map(); // uno por zona: cada una tiene su textura
+    const [agua, montes] = [new Malla(), new Malla()];
     const tierras = [new Malla()]; // el motor no acepta piezas muy grandes: si una se llena, sigue en otra
     for (let y = t.j * TROZO; y < Math.min(lado, (t.j + 1) * TROZO); y++) {
       yield;
@@ -87,33 +92,67 @@ export class Terreno3D {
         const tierra = tierras.at(-1);
         if (que === 1) { if (!estado.recorrido || estado.recorrido[y * lado + x] >= 0) monte(montes, estado, x, y); continue; }
         const [a, b, c, d] = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]];
-        const hondo = que === 2 ? -0.05 : 0;
-        const p = ([u, v]) => [u - 0.5, hondo, v - 0.5];
+        const bioma = biomaEn(estado, x, y);
+        if (!pisos.has(bioma)) pisos.set(bioma, new Malla());
+        const piso = pisos.get(bioma);
+        const p = ([u, v]) => [u - 0.5, 0, v - 0.5];
         const k = ([u, v]) => this.colores[v * (lado + 1) + u];
         piso.tri(p(a), p(b), p(c), [k(a), k(b), k(c)], [x, -9, y], ARRIBA);
         piso.tri(p(a), p(c), p(d), [k(a), k(c), k(d)], [x, -9, y], ARRIBA);
-        if (que === 2) {
-          const orilla = [a, b, c, d].map(([u, v]) => (tocaTierra(estado, u, v) ? 0x4d8a8c : 0x1f5262));
-          const q = ([u, v]) => [u - 0.5, 0.035, v - 0.5];
-          agua.tri(q(a), q(b), q(c), [orilla[0], orilla[1], orilla[2]], [x, -9, y], ARRIBA);
-          agua.tri(q(a), q(c), q(d), [orilla[0], orilla[2], orilla[3]], [x, -9, y], ARRIBA);
-        } else if (!this.ocupadas.has(y * lado + x)) {
-          const tupido = ruido(x / 5, y / 5, 77); // las mismas zonas tupidas que se ven desde arriba
-          const lista = ADORNOS_3D[biomaEn(estado, x, y)];
-          for (let n = 0; n < 2; n++) if (fijo(x, y, 2 + n * 7) < 0.1 + tupido * 0.42) lista[Math.floor(fijo(x, y, 3 + n * 7) * lista.length)](tierra, x + (fijo(x, y, 5 + n) - 0.5) * 0.85, y + (fijo(x, y, 6 + n * 5) - 0.5) * 0.85, 0.7 + fijo(x, y, 4 + n * 3) * 0.6);
-        }
+        const orilla = cercaDelAgua(estado, x, y);
+        if (que === 2 || orilla) charco(agua, estado, x, y, BARRO[bioma]);
+        if (que === 2 || this.ocupadas.has(y * lado + x)) continue;
+        const suelta = (lista, n) => lista[Math.floor(fijo(x, y, 3 + n * 7) * lista.length)](tierra, x + (fijo(x, y, 5 + n) - 0.5) * 0.85, y + (fijo(x, y, 6 + n * 5) - 0.5) * 0.85, 0.7 + fijo(x, y, 4 + n * 3) * 0.6);
+        const tupido = ruido(x / 5, y / 5, 77); // las mismas zonas tupidas que se ven desde arriba
+        for (let n = 0; n < 2; n++) if (fijo(x, y, 2 + n * 7) < 0.14 + tupido * 0.4) suelta(ADORNOS_3D[bioma], n);
+        if (orilla && fijo(x, y, 71) < 0.55) suelta(ORILLA_3D[bioma], 3);
       }
     }
     const desde = [t.x, 0, t.y];
     const forma = (malla, que, textura, mas) => { const clave = malla.crear(this.mundo, `${que}-${t.i}-${t.j}`, { desde, ...mas }); return clave ? [[clave, textura]] : []; };
-    const suelo = [...forma(piso, 'piso', 'pasto-3d'), ...forma(montes, 'monte', 'materia-3d', { apoya: true })];
+    const suelo = forma(montes, 'monte', 'roca-3d', { apoya: true });
+    for (const [bioma, piso] of pisos) { piso.uv = piso.uv.map((v) => v * GRANO); suelo.push(...forma(piso, `piso-${bioma}`, `piso-${bioma}`)); }
     const plantas = [];
     for (const [k, tierra] of tierras.entries()) { yield; plantas.push(...forma(tierra, `plantas${k}`, 'materia-3d', { apoya: true })); }
     t.formas = { suelo, plantas, agua: forma(agua, 'agua', 'agua-3d') };
   }
 }
 
-const tocaTierra = ({ terreno, lado }, u, v) => [[u, v], [u - 1, v], [u, v - 1], [u - 1, v - 1]].some(([a, b]) => a >= 0 && b >= 0 && a < lado && b < lado && terreno[b * lado + a] !== 2);
+const tipoEn = ({ terreno, lado }, x, y) => (x >= 0 && y >= 0 && x < lado && y < lado ? terreno[y * lado + x] : 1);
+const VECINAS = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+const cercaDelAgua = (estado, x, y) => VECINAS.some(([i, j]) => tipoEn(estado, x + i, y + j) === 2);
+
+/** Cuánta agua hay en un punto, de 0 a 1: suave entre casilla y casilla, con un poco de ondulación. */
+function mojado(estado, u, v) {
+  const [i, j] = [Math.floor(u), Math.floor(v)];
+  const [a, b] = [u - i, v - j];
+  const hay = (x, y) => (tipoEn(estado, x, y) === 2 ? 1 : 0);
+  return (hay(i, j) * (1 - a) + hay(i + 1, j) * a) * (1 - b) + (hay(i, j + 1) * (1 - a) + hay(i + 1, j + 1) * a) * b + (ruido(u * 1.3, v * 1.3, 95) - 0.5) * 0.3;
+}
+
+/** Se queda con la parte de un triángulo donde hay más agua que `corte`. Cada punta: [x, z, agua]. */
+function recortar(puntas, corte) {
+  const salida = [];
+  puntas.forEach((p, i) => {
+    const q = puntas[(i + 1) % puntas.length];
+    if (p[2] >= corte) salida.push(p);
+    if ((p[2] >= corte) !== (q[2] >= corte)) { const t = (corte - p[2]) / (q[2] - p[2]); salida.push([0, 1, 2].map((k) => p[k] + (q[k] - p[k]) * t)); }
+  });
+  return salida;
+}
+
+/** El agua de una casilla, con la orilla curva y una franja de barro alrededor. Se arma por cuartos de casilla. */
+function charco(m, estado, x, y, barro) {
+  const punto = (i, j) => { const [u, v] = [x - 0.5 + i / 2, y - 0.5 + j / 2]; return [u, v, mojado(estado, u, v)]; };
+  const llano = (puntas, alto, tinte) => { for (let i = 2; i < puntas.length; i++) { const t = [puntas[0], puntas[i - 1], puntas[i]]; m.tri(...t.map(([u, v]) => [u, alto, v]), t.map(tinte), [x, -9, y], ARRIBA); } };
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+    const [a, b, c, d] = [punto(i, j), punto(i + 1, j), punto(i + 1, j + 1), punto(i, j + 1)];
+    for (const tres of [[a, b, c], [a, c, d]]) {
+      if (tres.some((p) => p[2] < 0.6)) llano(recortar(tres, 0.27), 0.02, ([, , f]) => tono(barro, 1.05 - Math.min(0.5, Math.max(0, f - 0.27)) * 1.1));
+      llano(recortar(tres, 0.47), 0.042, ([, , f]) => (f < 0.56 ? 0x7fb4b0 : f < 0.8 ? 0x3f7c84 : 0x1f5262));
+    }
+  }
+}
 
 /** Un color por esquina de casilla: el de su región, con manchas, los caminos viejos y la sombra al pie de los montes. */
 function coloresDelPiso(estado) {
@@ -141,74 +180,65 @@ function coloresDelPiso(estado) {
   return salida;
 }
 
-/** Una casilla de monte: paredes de roca en estratos donde da al aire, para que tapen la vista, y un pico claro en el medio. */
+/**
+ * Una casilla de monte. Los montes son macizos: suben hacia adentro. Todo lo que comparten dos casillas (las esquinas y
+ * las aristas de las paredes) se calcula por punto del mapa, así no quedan rendijas.
+ */
 function monte(m, estado, x, y) {
   const es = (a, b) => !dentro(estado, a, b) || estado.terreno[b * estado.lado + a] === 1;
-  // Las esquinas se calculan por punto del mapa, así las casillas vecinas coinciden.
-  const alto = (a, b) => (es(a - 1, b - 1) && es(a, b - 1) && es(a - 1, b) && es(a, b) ? 1.9 : 1.25) + fijo(a, b, 80) * 0.75;
-  const corre = (a, b, s) => (fijo(a, b, s) - 0.5) * 0.24;
-  const punto = (a, b) => [a - 0.5 + corre(a, b, 81), alto(a, b), b - 0.5 + corre(a, b, 82)];
-  const roca = tono(BIOMA_ROCA[biomaEn(estado, x, y)], 0.85 + fijo(x, y, 83) * 0.3);
-  const e = [punto(x, y), punto(x + 1, y), punto(x + 1, y + 1), punto(x, y + 1)];
-  const pico = [x + corre(x, y, 84) * 2, 1.9 + fijo(x, y, 85) * 1.9, y + corre(x, y, 86) * 2];
+  const bioma = biomaEn(estado, x, y);
+  const [roca, cima] = [tono(BIOMA_ROCA[bioma], 0.92 + fijo(x, y, 83) * 0.16), CIMA[bioma]];
+  const hondo = (a, b) => {
+    for (let j = -2; j < 2; j++) for (let i = -2; i < 2; i++) if (!es(a + i, b + j)) return i >= -1 && i < 1 && j >= -1 && j < 1 ? 0 : 1;
+    return 2;
+  };
+  const alto = (a, b) => [1.2, 1.95, 2.5][hondo(a, b)] + ruido(a / 2.6, b / 2.6, 79) * 0.8 + (fijo(a, b, 80) - 0.5) * 0.5;
+  /** La arista de una esquina a la altura `t` (0 el piso, 1 el borde de arriba): abajo se abre hacia donde no hay monte. */
+  const arista = (a, b, t) => {
+    let [ax, az] = [0, 0];
+    for (const [i, j] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) if (!es(a + i, b + j)) { ax += i + 0.5; az += j + 0.5; }
+    const n = Math.hypot(ax, az) || 1;
+    const k = Math.round(t * 3);
+    const sale = (1 - t) * 0.2 + (fijo(a, b, 180 + k) - 0.4) * 0.12;
+    return [a - 0.5 + (ax / n) * sale + (fijo(a, b, 81) - 0.5) * 0.2, alto(a, b) * t, b - 0.5 + (az / n) * sale + (fijo(a, b, 82) - 0.5) * 0.2];
+  };
+  const linea = bioma === 'montania' ? 1.75 : 2; // desde qué altura se cubre
+  /** Más clara cuanto más alta, y arriba de todo cubierta de nieve, musgo o lo que toque. */
+  const pintar = (p, f = 1) => (p[1] > linea + (fijo(Math.round(p[0] * 3), Math.round(p[2] * 3), 92) - 0.5) * 0.9 ? tono(cima, 0.82 + f * 0.14) : tono(roca, (0.72 + Math.min(1, p[1] / 3) * 0.5) * f));
+  const e = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]];
+  const borde = e.map(([a, b]) => arista(a, b, 1));
+  const media = borde.reduce((s, p) => s + p[1], 0) / 4;
+  const pico = [x + (fijo(x, y, 84) - 0.5) * 0.5, media + 0.12 + fijo(x, y, 85) ** 2 * 0.95, y + (fijo(x, y, 86) - 0.5) * 0.5];
   const centro = [x, 0, y];
   const lados = [[0, -1], [1, 0], [0, 1], [-1, 0]];
   for (let i = 0; i < 4; i++) {
-    const [a, b] = [e[i], e[(i + 1) % 4]];
-    // La ladera se quiebra a mitad de camino y se aclara hacia la punta.
-    const q = [(a[0] + b[0]) / 2 * 0.55 + pico[0] * 0.45, (a[1] + b[1]) / 2 * 0.45 + pico[1] * 0.55 - 0.12, (a[2] + b[2]) / 2 * 0.55 + pico[2] * 0.45];
-    const [bajo, medio, claro] = [tono(roca, 0.78), tono(roca, 0.95 + i * 0.07), tono(roca, 1.5)];
-    m.tri(a, b, q, [bajo, bajo, medio], centro); m.tri(b, pico, q, [bajo, claro, medio], centro); m.tri(pico, a, q, [claro, bajo, medio], centro);
-    if (es(x + lados[i][0], y + lados[i][1])) continue;
-    // La pared, en tres estratos que entran y salen.
+    const [a, b] = [borde[i], borde[(i + 1) % 4]];
+    // La ladera se quiebra a mitad de camino.
+    const q = [0, 1, 2].map((k) => (a[k] + b[k]) * 0.27 + pico[k] * 0.46);
+    q[1] += (fijo(x * 2 + i, y * 3, 93) - 0.6) * 0.22;
+    const f = 0.88 + ((i * 3) % 4) * 0.08;
+    m.tri(a, b, q, [pintar(a, f), pintar(b, f), pintar(q, f)], centro); m.tri(b, pico, q, [pintar(b, f), pintar(pico, f * 1.1), pintar(q, f)], centro); m.tri(pico, a, q, [pintar(pico, f * 1.1), pintar(a, f), pintar(q, f)], centro);
     const [dx, dz] = lados[i];
-    let previo = [[a[0] + dx * 0.05, 0, a[2] + dz * 0.05], [b[0] + dx * 0.05, 0, b[2] + dz * 0.05]];
+    if (es(x + dx, y + dz)) continue;
+    // La pared: tres estratos, cada uno partido al medio con una panza distinta.
+    const [ea, eb] = [e[i], e[(i + 1) % 4]];
+    const fila = (k) => {
+      const [p, r] = [arista(...ea, k / 3), arista(...eb, k / 3)];
+      const panza = k === 3 ? 0 : 0.04 + fijo(x * 4 + i, y * 4 + k, 87) * 0.2;
+      return [p, [(p[0] + r[0]) / 2 + dx * panza, (p[1] + r[1]) / 2 + (k && k < 3 ? (fijo(x * 4 + i, y * 4 + k, 94) - 0.5) * 0.25 : 0), (p[2] + r[2]) / 2 + dz * panza], r];
+    };
+    let previa = fila(0);
     for (let k = 1; k <= 3; k++) {
-      const sale = k === 3 ? 0 : (fijo(x * 4 + i, y * 4 + k, 87) - 0.6) * 0.16;
-      const fila = [a, b].map((p) => [p[0] + dx * sale, p[1] * (k / 3), p[2] + dz * sale]);
-      const t = tono(roca, 0.66 + fijo(x + k, y + i, 88) * 0.24);
-      m.cara([previo[0], previo[1], fila[1], fila[0]], t, centro);
-      previo = fila;
+      const esta = fila(k);
+      for (let n = 0; n < 2; n++) {
+        const g = 0.82 + fijo(x * 3 + k, y * 3 + i * 2 + n, 88) * 0.3;
+        const [p1, p2, p3, p4] = [previa[n], previa[n + 1], esta[n + 1], esta[n]];
+        const c = [p1, p2, p3, p4].map((p) => (k === 3 ? pintar(p, g) : tono(roca, (0.66 + Math.min(1, p[1] / 3) * 0.5) * g)));
+        m.tri(p1, p2, p3, [c[0], c[1], c[2]], centro); m.tri(p1, p3, p4, [c[0], c[2], c[3]], centro);
+      }
+      previa = esta;
     }
-    for (let k = 0; k < 2; k++) if (fijo(x * 2 + k, y * 2 + i, 89) < 0.5) { const u = fijo(x + k, y + i, 90) - 0.5; m.bola(x + dx * 0.62 + dz * u, 0.05, y + dz * 0.62 + dx * u, 0.08 + fijo(x, y + k, 91) * 0.11, tono(roca, 0.85), 5, 0.8); }
+    // Lo que se fue desprendiendo.
+    for (let k = 0; k < 3; k++) if (fijo(x * 3 + k, y * 3 + i, 89) < 0.42) { const u = fijo(x + k, y + i, 90) - 0.5; const r = 0.08 + fijo(x + i, y + k, 91) ** 2 * 0.26; m.bola(x + dx * 0.7 + dz * u, r * 0.35, y + dz * 0.7 + dx * u, r, tono(roca, 0.8 + k * 0.12), 5, 0.8); }
   }
-}
-
-/** Texturas que se repiten sin que se note la unión: pasto para el piso, materia para todo lo demás, agua y sombra. */
-function crearTexturas(texturas) {
-  const hacer = (clave, L, pintar) => {
-    const lienzo = texturas.createCanvas(clave, L, L);
-    const c = lienzo.getContext();
-    pintar(c, L, (x, y, f) => { for (const dx of [-L, 0, L]) for (const dy of [-L, 0, L]) f(x + dx, y + dy); });
-    lienzo.refresh();
-  };
-  const manchas = (c, L, repetido, cuantas, r0, r1, clara, oscura, sal) => {
-    for (let i = 0; i < cuantas; i++) {
-      const [color, r] = [fijo(i, sal) < 0.5 ? clara : oscura, r0 + fijo(i, sal + 1) * r1];
-      repetido(fijo(i, sal + 2) * L, fijo(i, sal + 3) * L, (x, y) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${color})`); g.addColorStop(1, `rgba(${color.replace(/[\d.]+$/, '0')})`); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); });
-    }
-  };
-  hacer('pasto-3d', 512, (c, L, repetido) => {
-    c.fillStyle = '#c4c4bc'; c.fillRect(0, 0, L, L);
-    manchas(c, L, repetido, 90, 25, 70, '255,255,235,0.22', '60,70,60,0.25', 10);
-    c.lineCap = 'round';
-    for (let i = 0; i < 3000; i++) {
-      const [a, l] = [-1.57 + (fijo(i, 20) - 0.5) * 1.6, 5 + fijo(i, 21) * 12];
-      c.strokeStyle = fijo(i, 22) < 0.5 ? `rgba(70,82,66,${0.2 + fijo(i, 23) * 0.3})` : `rgba(255,255,226,${0.15 + fijo(i, 23) * 0.35})`; c.lineWidth = 1 + fijo(i, 24) * 1.4;
-      repetido(fijo(i, 25) * L, fijo(i, 26) * L, (x, y) => { if (x < -20 || y < -20 || x > L + 20 || y > L + 20) return; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); });
-    }
-    for (let i = 0; i < 160; i++) { const r = 1 + fijo(i, 27) * 3; repetido(fijo(i, 28) * L, fijo(i, 29) * L, (x, y) => { c.fillStyle = 'rgba(40,44,42,.4)'; c.beginPath(); c.arc(x + 1, y + 1.5, r, 0, 7); c.fill(); c.fillStyle = 'rgba(225,225,215,.7)'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }); }
-  });
-  hacer('materia-3d', 512, (c, L, repetido) => {
-    c.fillStyle = '#dcdad6'; c.fillRect(0, 0, L, L);
-    manchas(c, L, repetido, 120, 18, 60, '255,255,250,0.35', '84,80,92,0.24', 40);
-    for (let i = 0; i < 520; i++) { c.strokeStyle = fijo(i, 50) < 0.6 ? `rgba(70,66,76,${0.06 + fijo(i, 51) * 0.16})` : 'rgba(255,255,250,.22)'; c.lineWidth = 1 + fijo(i, 52) * 2.4; const [a, l] = [fijo(i, 53) * 0.7 - 0.35, 14 + fijo(i, 54) * 46]; repetido(fijo(i, 55) * L, fijo(i, 56) * L, (x, y) => { c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); }); }
-    for (let i = 0; i < 26; i++) { c.strokeStyle = 'rgba(46,42,54,.34)'; c.lineWidth = 1.5; repetido(fijo(i, 60) * L, fijo(i, 61) * L, (x, y) => { c.beginPath(); c.moveTo(x, y); let [u, v] = [x, y]; for (let k = 0; k < 4; k++) { u += (fijo(i, 62 + k) - 0.4) * 34; v += (fijo(i, 66 + k) - 0.5) * 40; c.lineTo(u, v); } c.stroke(); }); }
-  });
-  hacer('agua-3d', 256, (c, L, repetido) => {
-    c.fillStyle = '#c2cdd0'; c.fillRect(0, 0, L, L);
-    manchas(c, L, repetido, 40, 18, 44, '255,255,255,0.3', '50,80,96,0.3', 70);
-    for (let i = 0; i < 46; i++) { c.strokeStyle = `rgba(255,255,255,${0.2 + fijo(i, 80) * 0.45})`; c.lineWidth = 1 + fijo(i, 81) * 1.8; const l = 16 + fijo(i, 82) * 40; repetido(fijo(i, 83) * L, fijo(i, 84) * L, (x, y) => { c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + l / 2, y - 6, x + l, y); c.stroke(); }); }
-  });
-  hacer('sombra-3d', 64, (c, L) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(2,4,8,.72)'); g.addColorStop(0.55, 'rgba(2,4,8,.45)'); g.addColorStop(1, 'rgba(2,4,8,0)'); c.fillStyle = g; c.fillRect(0, 0, L, L); });
 }
