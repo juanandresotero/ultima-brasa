@@ -44,6 +44,9 @@ body.en-menu > :not(#menu-inicio, #juego, #version) { visibility: hidden; }
 #presentacion dt { font: 600 26px/1.1 'Grenze Gotisch', serif; color: var(--brasa); }
 #presentacion dd { margin: 2px 0 13px; color: #d9d3c2; }
 #presentacion kbd { padding: 0 6px; border: 1px solid #ffffff33; border-radius: 3px; color: var(--texto); }
+#musicas span { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 5px; margin-top: 8px; }
+#musicas button { padding: 6px 10px; text-align: left; color: var(--texto); background: #ffffff0d; border: 0; border-radius: 3px; cursor: pointer; } #musicas button:hover { background: #ffffff20; }
+#musicas b, #musicas small { display: block; } #musicas b { font-weight: 600; } #musicas small { font-size: 12px; color: #aaa595; }
 
 @media (max-height: 640px) { #lema { margin: 3vh 0 1vh; font-size: 16px; } .modo { padding-block: 6px; } .modo b { font-size: 31px; } }
 @media (prefers-reduced-motion: reduce) { #presentacion * { animation: none !important; } }

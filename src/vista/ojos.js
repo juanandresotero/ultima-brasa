@@ -15,7 +15,7 @@ import { GRADO_COLOR } from './heroe.js';
 import { Malla, tono } from './malla.js';
 import { crearMonstruo, MONSTRUOS_3D, posar, zorro3D } from './monstruos3d.js';
 import { ELLA_3D, HALLADO_3D, RECETAS_3D, registrar } from './modelos3d.js';
-import { ARMAS_3D, BRAZO_3D, ESCUDO_3D, FLECHA_3D, MANO_3D, MUNECA } from './manos3d.js';
+import { ARMAS_3D, BRAZO_3D, ESCUDO_3D, FLECHA_3D, LARGO_FLECHA, MANO_3D, MUNECA, PUNTAS_ARCO } from './manos3d.js';
 import { C } from './plano.js';
 import { Portal3D } from './portal3d.js';
 import { Terreno3D } from './terreno3d.js';
@@ -24,10 +24,12 @@ import { forma } from './torres.js';
 
 const MANOS = 0.31; // tamaño de lo que lleva en las manos
 const CODO = [0.36, -0.46, 0.04]; // el derecho, visto desde los ojos
+// El arco, visto desde los ojos: dónde se agarra, tamaño, inclinación, dónde queda la cuerda floja y tensa, y cuánto tarda en volver a tensarse.
+const ARCO = { en: [0.1, -0.17, -0.62], tam: 0.36, inclina: -0.45, floja: -0.545, tensa: -0.33, espera: 0.12, tarda: 0.5, vuela: 46 };
 const ALTURA = 0.95; // de los ojos
 const DELANTE = 1.6; // a qué distancia de los ojos se dibujan los símbolos de los lugares
-const ZORRO = 0.62; // tamaño de Ascua al lado de los monstruos
-const ZORRO_LEJOS = 1.9; // lo más cerca de los ojos que se dibuja
+const ZORRO = 0.5; // tamaño de Ascua al lado de los monstruos
+const ZORRO_LEJOS = 2.7; // lo más cerca de los ojos que se dibuja
 const LEJOS = 40; // donde la niebla ya tapa todo
 const LUCES = 26; // cuántas se prenden a la vez: las más cercanas
 const LUZ_LEJOS = 30;
@@ -187,7 +189,11 @@ export class Ojos extends Phaser.Scene {
     }
     const suelto = (que, lugar, luz, id = que, zona) => poner(`${id}-${lugar.x}-${lugar.y}`, zona ? `${que}-${zona}` : que, HALLADO_3D[que], lugar, { luz, d: { zona }, giro: id === 'meteorito' || id === 'cofre' ? 0 : fijo(lugar.x, lugar.y) * 6 });
     for (const v of estado.yacimientos) if (!construccionEn(estado, v.x, v.y)) suelto(v.tipo, v, v.tipo === 'cristal' && [0x6fe3e1, 3, 0.8, 0.7], v.tipo, biomaEn(estado, v.x, v.y));
-    for (const h of estado.hallazgos) if (h.visto && !construccionEn(estado, h.x, h.y)) suelto(h.que === 'altar' ? 'altar' : 'ruina', h);
+    for (const h of estado.hallazgos) if (h.visto && !construccionEn(estado, h.x, h.y)) {
+      if (h.que === 'altar') { suelto('altar', h); continue; }
+      const [zona, forma3d] = [biomaEn(estado, h.x, h.y), (h.x + h.y * 2) % 3];
+      poner(`ruina-${h.x}-${h.y}`, `ruina-${zona}-${forma3d}`, HALLADO_3D.ruina, h, { d: { zona, forma: forma3d }, giro: fijo(h.x, h.y) * 6 });
+    }
     for (const h of estado.hogueras) if (!h.encendida) suelto('apagada', h);
     for (const s of estado.suelo ?? []) suelto(s.que === 'mina' ? 'minaPuesta' : 'charco', s);
     for (const m of estado.meteoritos) suelto('meteorito', m, [0xc58bff, 4, 1.2, 0.6]);
@@ -230,7 +236,8 @@ export class Ojos extends Phaser.Scene {
     this.hojaEspada = w.addContainer(0.2, -0.2, -0.36);
     this.brazo = w.addContainer(-0.2, -0.25, -0.38);
     this.antebrazos = w.addContainer(0, 0, 0);
-    this.manos.add([this.hojaEspada, this.brazo, this.antebrazos]);
+    this.manoCuerda = w.addContainer(0, 0, 0);
+    this.manos.add([this.hojaEspada, this.brazo, this.antebrazos, this.manoCuerda]);
   }
 
   /** El arma, el escudo y los guantes toman el color del grado de lo que lleva puesto; la manga, el de su ropa. */
@@ -242,7 +249,7 @@ export class Ojos extends Phaser.Scene {
     if (puesto === this.puesto) return;
     this.puesto = puesto;
     this.clase = clase;
-    for (const caja of [this.hojaEspada, this.brazo, this.antebrazos]) for (const m of [...caja.children]) m.destroy();
+    for (const caja of [this.hojaEspada, this.brazo, this.antebrazos, this.manoCuerda]) for (const m of [...caja.children]) m.destroy();
     const tinte = (g, base) => (g ? GRADO_COLOR[g - 1] : base);
     const pieza = (caja, clave, armar) => {
       if (!this.modelos.has(clave)) { const m = new Malla(); armar(m); this.modelos.set(clave, m.crear(this.mundo, clave)); }
@@ -252,12 +259,22 @@ export class Ojos extends Phaser.Scene {
     };
     const guante = { placa: tinte(guantes, 0x8d8478), manga: tono(C[ropa][1], 0.45) };
     pieza(this.hojaEspada, `${clase}-${arma}`, (m) => ARMAS_3D[clase](m, tinte(arma, 0xc4ccd2)));
-    const derecha = pieza(this.hojaEspada, `mano-d-${guantes}`, (m) => MANO_3D(m, 1, guante));
-    this.flecha = clase === 'arco' ? pieza(this.hojaEspada, `flecha-${arma}`, (m) => FLECHA_3D(m, tinte(arma, 0xc4ccd2))) : null;
+    const conArco = clase === 'arco';
+    const derecha = pieza(conArco ? this.manoCuerda : this.hojaEspada, `mano-d-${guantes}`, (m) => MANO_3D(m, 1, guante));
+    // El arco va a dos manos: la izquierda lo sostiene y la derecha tensa. El escudo aparece solo al cubrirse.
+    this.arco = conArco ? {
+      desde: 9,
+      sosten: pieza(this.hojaEspada, `mano-i-${guantes}`, (m) => MANO_3D(m, -1, guante)),
+      flecha: pieza(this.antebrazos, `flecha-${arma}`, (m) => FLECHA_3D(m, tinte(arma, 0xc4ccd2))).setScale(ARCO.tam, ARCO.tam, ARCO.tam),
+      cuerdas: PUNTAS_ARCO.map(() => pieza(this.antebrazos, 'cuerda', (m) => m.rollo([0, 0, 0], [0, 0, -1], 1, 1, '#efe6cf', null, 5)).setLighting(false).setTint(0xb8ad98)),
+    } : null;
+    this.brazo.setVisible(!conArco);
     pieza(this.brazo, `escudo-${escudo}`, (m) => ESCUDO_3D(m, tinte(escudo, 0x8a5a30)));
     const izquierda = pieza(this.brazo, `mano-i-${guantes}`, (m) => MANO_3D(m, -1, guante)).setPosition(0, -0.1, 0.09);
     this.brazos = [[derecha, 1], [izquierda, -1]].map(([mano, lado]) => ({ mano, lado, malla: pieza(this.antebrazos, `brazo-${guantes}-${ropa}`, (m) => BRAZO_3D(m, guante)).setScale(MANOS, MANOS, MANOS) }));
-    this.hojaEspada.setScale(MANOS, MANOS, MANOS);
+    const tam = conArco ? ARCO.tam : MANOS;
+    this.hojaEspada.setScale(tam, tam, tam);
+    this.manoCuerda.setScale(MANOS, MANOS, MANOS);
     this.brazo.setScale(MANOS, MANOS, MANOS);
   }
 
@@ -294,6 +311,7 @@ export class Ojos extends Phaser.Scene {
     w.camera.setPosition(x + Math.sin(reloj * 91) * s, y + Math.sin(reloj * 77) * s, z + Math.cos(reloj * 83) * s).setRotation(mira.alto, -mira.giro - Math.PI / 2, caido ? 0.5 : 0);
     this.aca = { x, y: z, alto: y };
     this.giro = mira.giro;
+    this.mira = mira;
     this.linterna.setPosition(x, 1.5, z).setRadius(caido ? 2 : 4 + h.luz * 1.5);
 
     if (this.terreno.preparar(x, z, LEJOS, this.entrando ? 400 : 2)) this.falta = 0;
@@ -342,19 +360,69 @@ export class Ojos extends Phaser.Scene {
     this.golpe = Math.min(1, this.golpe + segundos * 4);
     this.cubre = (this.cubre ?? 0) + ((h.cubre ? 1 : 0) - (this.cubre ?? 0)) * Math.min(1, segundos * 14);
     const [g, k, paso] = [Math.sin(this.golpe * Math.PI), this.cubre, Math.sin(this.pasos / 2) * 0.012];
-    if (this.clase === 'arco') {
-      // Apoyado de costado para que no tape la mira; al tirar se va un poco para atrás y la flecha sale.
-      this.hojaEspada.setPosition(0.2 + k * 0.06, -0.17 + paso - k * 0.06, -0.42 + g * 0.06).setRotation(0.1 + g * 0.12, 0.12, -0.42 + g * 0.1);
-      this.flecha.setVisible(this.golpe > 0.75);
-    } else this.hojaEspada.setPosition(0.21 - g * 0.24 + k * 0.05, -0.21 + paso + g * 0.09 - k * 0.05, -0.38 - g * 0.1).setRotation(-0.55 - g * 0.95, 0.15 + g * 0.5, 0.3 + g * 0.6);
+    if (this.arco) this.moverArco(segundos, k, paso);
+    else this.hojaEspada.setPosition(0.21 - g * 0.24 + k * 0.05, -0.21 + paso + g * 0.09 - k * 0.05, -0.38 - g * 0.1).setRotation(-0.55 - g * 0.95, 0.15 + g * 0.5, 0.3 + g * 0.6);
     this.brazo.setPosition(-0.25 + k * 0.15, -0.22 - paso + k * 0.12 - g * 0.12, -0.42 + k * 0.02).setRotation(0, 0.5 - k * 0.45, 0);
     // El antebrazo une siempre la muñeca con el codo, haga lo que haga la mano.
     const [x, y, z] = CODO;
     for (const { mano, lado, malla } of this.brazos) {
-      const m = this.manos.getLocalPoint(...Object.values(mano.getWorldPoint(MUNECA[0], MUNECA[1], MUNECA[2] * lado)));
+      const agarra = this.arco && lado < 0 && k < 0.5 ? this.arco.sosten : mano;
+      const m = this.manos.getLocalPoint(...Object.values(agarra.getWorldPoint(MUNECA[0], MUNECA[1], MUNECA[2] * lado)));
       const codo = this.manos.getWorldPoint(x * lado, y, z);
       malla.setPosition(m.x, m.y, m.z).lookAt(codo.x, codo.y, codo.z);
     }
+  }
+
+  /** Tensado y apuntando a la mira. Al tirar la cuerda salta, la mano busca otra flecha y vuelve a tensar. */
+  moverArco(segundos, k, paso) {
+    const { arco, manos } = this;
+    arco.desde += segundos;
+    this.brazo.setVisible(k > 0.5);
+    const tira = Math.max(0, Math.min(1, (arco.desde - ARCO.espera) / ARCO.tarda));
+    const tenso = tira * tira * (3 - 2 * tira);
+    const salto = arco.desde < ARCO.espera ? Math.sin((arco.desde / ARCO.espera) * Math.PI) : 0;
+    const [x, y, z] = ARCO.en;
+    this.hojaEspada.setPosition(x + k * 0.14, y + paso - k * 0.75, z - salto * 0.03).setRotation(0, 0, ARCO.inclina - salto * 0.06);
+    const enOjos = ([x, y, z]) => { const m = manos.getLocalPoint(...Object.values(this.hojaEspada.getWorldPoint(z, y, -x))); return [m.x, m.y, m.z]; };
+    const apoyo = enOjos([0.045, 0.29, -0.075]);
+    // La flecha va paralela a la mirada: apunta a la mira, y sale de donde se la ve.
+    const nudo = [apoyo[0], apoyo[1], ARCO.floja + (ARCO.tensa - ARCO.floja) * tenso + salto * 0.02];
+    const hacia = Object.values(manos.getWorldPoint(...nudo));
+    arco.cuerdas.forEach((c, i) => {
+      const punta = enOjos(PUNTAS_ARCO[i]);
+      c.setPosition(...punta).setScale(0.0017, 0.0017, Math.hypot(...punta.map((v, n) => v - nudo[n]))).lookAt(...hacia);
+    });
+    arco.flecha.setVisible(tenso > 0.04).setPosition(nudo[0], nudo[1], nudo[2] - LARGO_FLECHA * ARCO.tam);
+    const lejos = 1 - Math.min(1, tenso * 4);
+    this.manoCuerda.setPosition(nudo[0] + 0.004, nudo[1] - 0.034 - lejos * 0.14 - k * 0.1, nudo[2] + 0.012 + lejos * 0.06).setRotation(0, 0, ARCO.inclina * 0.5);
+  }
+
+  /** La flecha que estaba en la cuerda vuela hasta el blanco, o hasta donde apunta la mira. En el piso queda clavada un rato. */
+  tirarFlecha(e, polvos) {
+    const { arco, mundo: w, aca, mira } = this;
+    if (!arco) return;
+    const de = Object.values(arco.flecha.getWorldPoint(0, 0, 0));
+    arco.desde = 0;
+    const plano = Math.cos(mira.alto);
+    const sube = Math.sin(mira.alto);
+    const largo = sube < 0 ? Math.min(e.alcance / plano, -aca.alto / sube) : e.alcance / plano;
+    const a = e.pega ? [e.ax, 0.65, e.ay] : [aca.x + Math.cos(mira.giro) * plano * largo, Math.max(0.05, aca.alto + sube * largo), aca.y + Math.sin(mira.giro) * plano * largo];
+    // Dentro de una caja que mira al blanco: la flecha está dibujada hacia +x, y `lookAt` apunta con -z.
+    const caja = w.addContainer(...de);
+    caja.add(w.addMesh(0, 0, 0, arco.flecha.geometry, 'materia-3d').setRotation(0, Math.PI / 2, 0).setTint(0xb4aca4));
+    caja.lookAt(...a);
+    const lugar = (t) => { const s = ARCO.tam + (0.75 - ARCO.tam) * t; caja.setPosition(...de.map((v, i) => v + (a[i] - v) * t)).setScale(s, s, s); };
+    const clavada = !e.pega && a[1] < 0.1;
+    const vuela = Math.max(0.07, Math.hypot(...a.map((v, i) => v - de[i])) / ARCO.vuela);
+    const estela = w.addBox(...de, 1, 1, 1).setTint(0xfff1cf).setLighting(false).setTransparent().setAlpha(0.4);
+    let llego = false;
+    this.efecto(clavada ? vuela + 4 : vuela, [caja, estela], (t) => {
+      const v = Math.min(1, clavada ? (t * (vuela + 4)) / vuela : t);
+      lugar(v);
+      const cola = Math.min(v, 0.45); // la estela sigue a la flecha y se apaga al llegar
+      estela.setVisible(v < 1 && cola > 0.02).setPosition(...de.map((d, i) => d + (a[i] - d) * (v - cola / 2))).setScale(0.012, 0.012, Math.hypot(...a.map((d, i) => d - de[i])) * cola).lookAt(...a);
+      if (v > 0.8 && !llego && e.pega) { llego = true; polvos.sangre.explode(9, ...a); }
+    });
   }
 
   moverBichos(estado, pos, reloj, aca, segundos) {
@@ -396,7 +464,7 @@ export class Ojos extends Phaser.Scene {
       const k = 1 - b.dolor * 0.12;
       b.caja.setPosition(x + cx * (ataca * 0.25 - b.dolor * 0.1), (b.nace - 1) * 1.1, z + cz * (ataca * 0.25 - b.dolor * 0.1)).setRotation(0, -b.giro, 0).setScale(1 + b.dolor * 0.1, k, 1 + b.dolor * 0.1);
       b.sombra.setPosition(x, 0.014, z);
-      if (d < 26 || this.turno % 3 === e.id % 3) posar(b, b.fase + (b.anda < 0.1 ? reloj * 1.5 : 0), Math.max(b.anda, ataca * 0.6));
+      if (d < 9 || this.turno % (d < 20 ? 2 : 4) === e.id % (d < 20 ? 2 : 4)) posar(b, b.fase + (b.anda < 0.1 ? reloj * 1.5 : 0), Math.max(b.anda, ataca * 0.6));
       const tinte = b.dolor > 0.4 ? 0xff9a88 : e.frenadoHasta > estado.tiempo ? 0x9fdcff : e.veneno ? 0xc0ffb0 : 0xffffff;
       if (tinte !== b.tinte) { b.tinte = tinte; for (const m of b.pieles) m.setTint(tinte); }
       const herido = e.vida < e.vidaMax && d < 16;
@@ -589,7 +657,7 @@ const EFECTOS = {
   eternaDespierta(o, e) { o.onda(e.x, e.y, 16, 0xff4a34, 1.6); o.sacude = 1.6; },
   muerte(o, e, p) { if (e.que === 'ella' || e.que === 'eterna') { p.claro.explode(200, e.x, 2, e.y); p.fuego.explode(200, e.x, 2, e.y); o.onda(e.x, e.y, 25, 0xffe2a1, 3); o.sacude = 2; } else p.sombra.explode(14, e.x, 0.6, e.y); },
   destruida(o, e, p) { p.claro.explode(16, e.x, 0.6, e.y); },
-  espada(o, e, p) { o.golpe = 0; if (e.con === 'arco') { const [a, l] = [e.angulo, e.pega ? Math.hypot(e.ax - e.x, e.ay - e.y) : e.alcance]; const [ux, uy] = [Math.cos(a), Math.sin(a)]; o.linea([e.x + ux * 0.5, Math.max(0.75, o.aca.alto - 0.35), e.y + uy * 0.5], e.pega ? [e.ax, 0.6, e.ay] : [e.x + ux * l, 0.6, e.y + uy * l], 0.035, 0xfff1cf, 0.15); if (e.pega) p.sangre.explode(9, e.ax, 0.7, e.ay); return; } if (e.pega) { p.sangre.explode(9, e.x + Math.cos(e.angulo) * 1.1, 0.8, e.y + Math.sin(e.angulo) * 1.1); o.sacude = Math.max(o.sacude, 0.35); } },
+  espada(o, e, p) { o.golpe = 0; if (e.con === 'arco') { o.tirarFlecha(e, p); return; } if (e.pega) { p.sangre.explode(9, e.x + Math.cos(e.angulo) * 1.1, 0.8, e.y + Math.sin(e.angulo) * 1.1); o.sacude = Math.max(o.sacude, 0.35); } },
   poder(o, e, p) {
     if (e.id === 'lanza') {
       const { largo } = PODERES.lanza;

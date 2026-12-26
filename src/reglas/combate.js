@@ -197,12 +197,16 @@ function alcanzar(estado, c, a, x, danio, eventos) {
   }
   if (c.tipo === 'alambique') x.acidoHasta = estado.tiempo + COMBINACIONES.arde.moja;
   if (c.tipo === 'brasero' && x.acidoHasta > estado.tiempo) prender(estado, c, x, eventos);
-  if (a.marca) {
-    x.marca = Math.max(x.marcaHasta > estado.tiempo ? x.marca : 0, a.marca);
-    x.marcaHasta = estado.tiempo + (a.marcaDura || 2);
-  }
+  if (a.marca) marcar(estado, x, a.marca, a.marcaDura || 2);
   if (a.empuje) desplazar(estado, x, c, a.empuje);
   if (a.atrae) desplazar(estado, x, c, -Math.min(a.atrae, distancia(x, c) - 1));
+}
+
+/** Marcado: todos le hacen más daño. Queda la marca más fuerte y la que más dura. */
+function marcar(estado, e, cuanto, dura) {
+  const vigente = e.marcaHasta > estado.tiempo;
+  e.marca = Math.max(vigente ? e.marca : 0, cuanto);
+  e.marcaHasta = Math.max(vigente ? e.marcaHasta : 0, estado.tiempo + dura);
 }
 
 /** Corre a un enemigo en línea recta desde `c` (negativo: lo acerca) hasta donde haya lugar. Los jefes no se mueven. */
@@ -250,7 +254,7 @@ const DISPAROS = {
     const otros = a.perfora ? estado.enemigos.filter((o) => o !== e && o.vida > 0 && cerca(o, e, RADIO_PERFORAR)).slice(0, a.perfora) : [];
     for (const x of [e, ...otros]) alcanzar(estado, c, a, x, a.danio, eventos);
   },
-  bala: enUno, cuervo: enUno, arpon: enUno, filo: enUno, haz: enUno, drena: enUno, marca: enUno,
+  bala: enUno, cuervo: enUno, arpon: enUno, haz: enUno, drena: enUno,
   esporas: enGrupo,
 
   canon(estado, c, a, e, eventos) {
@@ -265,7 +269,7 @@ const DISPAROS = {
       eventos.push({ tipo: 'explosion', x: p.x, y: p.y, radio: a.radio * 0.7 });
     }
   },
-  hielo: enUnoOGrupo, pocion: enUnoOGrupo,
+  hielo: enUnoOGrupo, pocion: enUnoOGrupo, filo: enUnoOGrupo, marca: enUnoOGrupo,
   fuego: enRonda, tajo: enRonda, viento: enRonda, campana: enRonda,
 
   // El rayo salta al enemigo más a mano, perdiendo fuerza en cada salto.
@@ -320,7 +324,7 @@ const DISPAROS = {
   },
 
   brea(estado, c, a, e) {
-    estado.suelo.push({ que: 'brea', x: e.x, y: e.y, de: c.id, radio: a.radio, danio: a.danio, freno: a.freno, hasta: estado.tiempo + a.dura });
+    estado.suelo.push({ que: 'brea', x: e.x, y: e.y, de: c.id, radio: a.radio, danio: a.danio, freno: a.freno, marca: a.marca, hasta: estado.tiempo + a.dura });
   },
 };
 
@@ -351,6 +355,7 @@ export function pasoSuelo(estado, dt, eventos) {
         if (!cerca(e, s, s.radio)) continue;
         e.frenado = Math.min(FRENO_MAX, Math.max(e.frenadoHasta > estado.tiempo ? e.frenado : 0, s.freno));
         e.frenadoHasta = Math.max(e.frenadoHasta, estado.tiempo + 0.3);
+        if (s.marca) marcar(estado, e, s.marca, 0.3);
         daniarEnemigo(estado, e, s.danio * dt, eventos, { fuente: c });
       }
     } else if (estado.enemigos.some((e) => e.vida > 0 && cerca(e, s, PISA_MINA))) {

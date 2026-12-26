@@ -2,7 +2,8 @@ import { DIFICULTADES, MUNDOS, RITMO } from '../datos.js';
 import { bajarCopia, leerCopia, ponerCopia } from './copia.js';
 import { ganoExpansion, textoDiario } from './diario.js';
 import { LUGARES, MODOS_GUARDADOS } from './guardado.js';
-import { alternarMusica, musicaActiva } from './musica.js';
+import { alternarMusica, musicaActiva, probarTema } from './musica.js';
+import { TEMAS as MUSICAS } from './temas.js';
 import { guardarPerfil, perfil } from './perfil.js';
 import { Portada } from './portada.js';
 import { alternarSonido, sonar, sonidoActivo } from './sonido.js';
@@ -54,9 +55,11 @@ export class Menu {
       else if (b.id === 'ajuste-sonido') { alternarSonido(); this.rotulos(); sonar('farol'); }
       else if (b.id === 'ajuste-musica') { alternarMusica(); this.rotulos(); }
       else if (b.id === 'ajuste-pantalla') this.pantalla();
+      else if (d.musica) { probarTema(d.musica); this.rotulos(); }
     });
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.abierto) this.ver('principal'); });
     document.addEventListener('fullscreenchange', () => this.rotulos());
+    $('musicas').innerHTML = `Cambian solas según lo que pasa. Tocá una para escucharla.<span>${Object.entries(MUSICAS).map(([id, { nombre, cuando }]) => `<button data-musica="${id}"><b>${nombre}</b><small>${cuando}</small></button>`).join('')}</span>`;
     $('archivo-copia').onchange = (e) => { const [archivo] = e.target.files; e.target.value = ''; if (archivo) this.revisarCopia(archivo); };
   }
 

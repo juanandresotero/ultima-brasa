@@ -120,13 +120,44 @@ const COPAS = {
 const CUBRE = { pradera: '#5f8a4c', bosque: '#7d7a48', montania: '#d3dce6', pantano: '#4f8a5c', abismo: '#7a5a96' };
 const pino = (m, x, z, alto, copas) => { m.rollo([x, 0, z], [x + 0.02, alto * 0.5, z], 0.075, 0.045, '#5a3f28'); for (let k = 0; k < 3; k++) m.viga([x, 0.1, z], [x + Math.cos(k * 2.1 + x) * 0.17, 0, z + Math.sin(k * 2.1 + x) * 0.17], 0.07, '#4c3521', 0.02); for (let i = 0; i < 5; i++) copa(m, x, alto * (0.2 + i * 0.15), z, alto * (0.27 - i * 0.042), alto * (0.3 - i * 0.02), copas[i], i * 0.7 + x * 9); };
 const rocas = (m, tinte, { zona }) => { m.bola(-0.02, 0.41, 0, 0.24, CUBRE[zona], 6, 0.5); m.bola(0, 0.22, 0, 0.36, tinte, 6, 0.95); m.bola(-0.32, 0.13, 0.2, 0.23, tono(tinte, 0.85), 6); m.bola(0.32, 0.14, 0.16, 0.24, tono(tinte, 1.1), 6); m.bola(0.12, 0.1, -0.34, 0.19, tono(tinte, 0.9), 5); m.bola(-0.24, 0.06, -0.24, 0.1, tono(tinte, 1.05), 5); m.bola(0.44, 0.04, -0.14, 0.07, tono(tinte, 0.95), 5); };
+const PIEDRA = '#c9bda2';
+// Columna acanalada con su base. `rota`: termina en un borde quebrado en vez de capitel.
+const columna = (m, x, z, alto, rota, musgo) => {
+  m.caja(x, 0.16, z, 0.32, 0.08, 0.32, tono(PIEDRA, 0.8)); m.tronco(x, 0.24, z, 0.14, 0.13, 0.06, PIEDRA, 8);
+  m.tronco(x, 0.3, z, 0.105, 0.09, alto, tono(PIEDRA, 0.84), 8);
+  enRonda(9, 0.1, (dx, dz) => m.viga([x + dx, 0.3, z + dz], [x + dx * 0.87, 0.28 + alto, z + dz * 0.87], 0.034, tono(PIEDRA, 1.06)));
+  if (rota) { m.cristal(x + 0.02, 0.26 + alto, z, 0.085, 0.17, tono(PIEDRA, 0.95), 0.05, 0.03); m.bola(x - 0.03, 0.3 + alto, z - 0.03, 0.08, musgo, 5, 0.5); return; }
+  m.tronco(x, 0.3 + alto, z, 0.1, 0.17, 0.09, PIEDRA, 8); m.caja(x, 0.39 + alto, z, 0.36, 0.07, 0.36, tono(PIEDRA, 1.05));
+};
+const gradas = (m, musgo) => {
+  m.caja(0, 0, 0, 1.2, 0.08, 1.12, tono(PIEDRA, 0.6)); m.caja(0, 0.08, 0, 1.04, 0.08, 0.96, tono(PIEDRA, 0.72));
+  for (const [x, z, k] of [[-0.26, -0.22, 1.02], [0.24, -0.25, 0.9], [-0.23, 0.24, 0.94], [0.27, 0.22, 1.06]]) m.caja(x, 0.155, z, 0.45, 0.02, 0.42, tono(PIEDRA, 0.8 * k));
+  for (const [x, z, r] of [[-0.55, 0.42, 0.16], [0.5, -0.5, 0.13], [0.12, 0.54, 0.11]]) m.bola(x, 0.06, z, r, musgo, 6, 0.5);
+};
+const escombro = (m, puntos) => puntos.forEach(([x, z, r], i) => m.bola(x, r * 0.5, z, r, tono(PIEDRA, 0.75 + (i % 3) * 0.12), 5, 0.8));
+const RUINAS = [
+  // Templo: dos columnas que todavía cargan su dintel, y dos quebradas.
+  (m, musgo) => { gradas(m, musgo); columna(m, -0.36, -0.32, 1.25, false, musgo); columna(m, 0.36, -0.32, 1.25, false, musgo); columna(m, -0.36, 0.32, 0.5, true, musgo); columna(m, 0.36, 0.32, 0.82, true, musgo);
+    m.caja(0, 1.71, -0.32, 1.16, 0.17, 0.3, PIEDRA); m.caja(0, 1.88, -0.32, 1.26, 0.06, 0.38, tono(PIEDRA, 0.86)); m.prisma([[-0.58, 1.94, -0.46], [0.2, 1.94, -0.46], [0.2, 1.94, -0.18], [-0.58, 1.94, -0.18]], [[-0.05, 2.18, -0.46], [0.12, 2.2, -0.46], [0.12, 2.2, -0.18], [-0.05, 2.18, -0.18]], tono(PIEDRA, 0.94));
+    m.rollo([-0.05, 0.26, 0.42], [0.2, 0.26, -0.02], 0.1, 0.09, tono(PIEDRA, 0.9)); m.bola(-0.4, 1.95, -0.3, 0.11, musgo, 6, 0.45); escombro(m, [[0.62, 0.3, 0.1], [-0.66, -0.1, 0.12]]); },
+  // Arco partido: un lado sube hasta la clave y el otro se vino abajo.
+  (m, musgo) => { gradas(m, musgo); for (let i = 0; i < 4; i++) m.caja(-0.4 + (i % 2) * 0.012, 0.16 + i * 0.27, 0, 0.3, 0.26, 0.42, tono(PIEDRA, 0.86 + (i % 3) * 0.09)); for (let i = 0; i < 2; i++) m.caja(0.4, 0.16 + i * 0.27, 0, 0.3, 0.26, 0.42, tono(PIEDRA, 0.98 - i * 0.12));
+    for (let i = 0; i < 5; i++) { const [a, b] = [i, i + 0.93].map((k) => Math.PI - k * 0.36); const p = (r, t, z) => [Math.cos(t) * r, 1.24 + Math.sin(t) * r, z]; m.prisma([p(0.27, a, -0.2), p(0.54, a, -0.2), p(0.54, a, 0.2), p(0.27, a, 0.2)], [p(0.27, b, -0.2), p(0.54, b, -0.2), p(0.54, b, 0.2), p(0.27, b, 0.2)], tono(PIEDRA, 0.88 + (i % 2) * 0.14)); }
+    m.bola(0.4, 0.72, 0, 0.17, musgo, 6, 0.4); m.bola(-0.3, 1.68, 0.02, 0.13, musgo, 6, 0.5); m.viga([0.1, 0.26, 0.36], [0.42, 0.3, 0.5], 0.2, tono(PIEDRA, 0.9)); escombro(m, [[0.05, -0.36, 0.13], [0.66, 0.16, 0.13], [0.3, -0.56, 0.1]]); },
+  // Guardián: una estatua encapuchada sin rostro sobre su pedestal, con una columna caída a los pies.
+  (m, musgo) => { gradas(m, musgo); m.caja(0, 0.16, -0.12, 0.56, 0.4, 0.5, tono(PIEDRA, 0.78)); m.caja(0, 0.56, -0.12, 0.64, 0.07, 0.58, PIEDRA);
+    m.tronco(0, 0.63, -0.12, 0.24, 0.15, 0.72, tono(PIEDRA, 0.92), 8); enRonda(8, 0.215, (x, z) => m.viga([x, 0.63, z - 0.12], [x * 0.62, 1.32, z * 0.62 - 0.12], 0.05, tono(PIEDRA, 1.04)));
+    m.tronco(0, 1.33, -0.12, 0.2, 0.1, 0.13, PIEDRA, 8); m.bola(0, 1.55, -0.12, 0.14, PIEDRA, 8, 1.15); m.bola(0, 1.54, -0.04, 0.095, '#2a2a30', 8, 1.2);
+    for (const l of [-1, 1]) m.viga([l * 0.19, 1.33, -0.12], [l * 0.06, 1.02, 0.1], 0.1, PIEDRA, 0.07); m.viga([0, 0.63, 0.13], [0, 1.2, 0.13], 0.05, tono(PIEDRA, 0.75)); m.bola(0.15, 1.42, -0.16, 0.08, musgo, 6, 0.5);
+    m.rollo([-0.55, 0.26, 0.42], [0.3, 0.26, 0.36], 0.11, 0.1, tono(PIEDRA, 0.95)); escombro(m, [[0.48, 0.42, 0.12], [-0.58, -0.3, 0.1]]); },
+];
 /** Lo que se encuentra en el mundo. */
 export const HALLADO_3D = {
   madera: { cuerpo(m, { zona }) { const c = COPAS[zona]; pino(m, 0, 0.12, 1.9, c); pino(m, -0.3, -0.2, 1.4, c); pino(m, 0.3, -0.18, 1.5, c); } },
   piedra: { cuerpo: (m, d) => rocas(m, '#8d979d', d) },
   hierro: { cuerpo(m, d) { rocas(m, '#5a4b47', d); for (const [x, y, z] of [[0.2, 0.42, 0.18], [-0.12, 0.48, 0.2], [-0.32, 0.3, 0.3], [0.38, 0.32, 0.3], [0, 0.5, -0.2]]) m.bola(x, y, z, 0.08, OXIDO, 5); } },
   cristal: { cuerpo: (m) => m.bola(0, 0, 0, 0.4, '#5a6670', 6, 0.4), brillo(m) { m.cristal(0, 0, 0, 0.17, 1.05, '#6fe3e1'); m.cristal(-0.24, 0, 0.12, 0.11, 0.6, '#6fe3e1', -0.15, 0.05); m.cristal(0.24, 0, 0.08, 0.12, 0.65, '#6fe3e1', 0.15, 0); } },
-  ruina: { cuerpo(m) { m.caja(0, 0, 0, 1, 0.12, 0.9, GRIS); for (const [x, z, h] of [[-0.36, -0.3, 1.5], [0.36, -0.3, 0.7], [-0.36, 0.3, 0.45], [0.36, 0.3, 1.1]]) m.tronco(x, 0.12, z, 0.12, 0.1, h, CREMA, 7); m.viga([-0.1, 0.2, 0.2], [0.35, 0.2, 0], 0.2, CREMA); m.caja(-0.36, 1.62, -0.3, 0.32, 0.12, 0.32, GRIS); } },
+  ruina: { cuerpo(m, { zona, forma: cual }) { RUINAS[cual](m, CUBRE[zona]); } },
   altar: { cuerpo(m) { m.tronco(0, 0, 0, 0.5, 0.46, 0.14, GRIS); m.tronco(0, 0.14, 0, 0.2, 0.28, 0.5, CREMA, 7); }, brillo: (m) => m.cristal(0, 0.7, 0, 0.14, 0.5, '#b89cff') },
   apagada: { cuerpo(m) { enRonda(9, 0.5, (x, z) => m.bola(x, 0.1, z, 0.17, '#59636a', 5)); enRonda(4, 0.36, (x, z) => m.viga([x, 0.05, z], [-x * 0.2, 0.7, -z * 0.2], 0.12, '#2b272a')); } },
   piedraOscura: { cuerpo(m) { m.cristal(0, 0, 0, 0.42, 2.3, '#17121d'); m.cristal(0.3, 0, 0.2, 0.2, 1.1, '#221a2a', 0.2, 0.1); m.cristal(-0.3, 0, -0.1, 0.2, 1.3, '#221a2a', -0.2, 0); }, brillo(m) { for (const [y, a] of [[0.5, 0], [0.95, 2], [1.4, 4]]) m.viga([Math.cos(a) * 0.4, y, Math.sin(a) * 0.4], [Math.cos(a + 0.6) * 0.42, y + 0.4, Math.sin(a + 0.6) * 0.42], 0.05, '#ff6b57'); } },

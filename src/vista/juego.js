@@ -2,7 +2,7 @@ import { CATEGORIAS, CONSTRUCCIONES, ENEMIGOS, EXPANSION, PASO, PODERES } from '
 import { migrarArbol } from '../reglas/arbol.js';
 import { actualizarCaminos, actualizarMejoras } from '../reglas/mejoras.js';
 import { atributos } from '../reglas/atributos.js';
-import { peligro } from '../reglas/peligro.js';
+import { situacion } from '../reglas/peligro.js';
 import { activo } from '../reglas/cueva.js';
 import { abrirTorres, cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
 import { construccionEn, crearEstado, dentro, meteoritoEn, porId, ritmoExpansion, tope, yacimientoEn } from '../reglas/estado.js';
@@ -79,6 +79,7 @@ const SOBRANTE_POR_BRASA = 1000;
 const BRASAS_POR_FRAGMENTO = 20;
 const SUENA = { arbol: 'mejorar', elegir: 'mejorar', mejorar: 'mejorar', demoler: 'vender', reparar: 'reparar', repararTodo: 'reparar', equipar: 'equipar', fijar: 'equipar', desarmar: 'vender' }; // qué se oye con cada orden
 const AUTOGUARDADO = 20; // segundos
+const CADA_CUANTO_INTERFAZ = 0.1; // segundos, en primera persona
 const CADA_CUANTO_MINAN = 3; // segundos entre los "+N" que flotan sobre las minas
 const VELOCIDAD_CAMARA = 700;
 const TINTA = { madera: '#e0a468', piedra: '#d5dde0', cristal: '#8ff0ee', hierro: '#f09a68', brasas: '#ffb658', hallazgo: '#ffe2a1', meteorito: '#dcb8ff', magia: '#a6f5ff' };
@@ -707,7 +708,10 @@ class Partida extends Phaser.Scene {
     const perdido = !this.menu.abierto && Boolean(vivo(this.estado)?.enSombra);
     document.body.classList.toggle('en-sombra', perdido);
     tensar(this.menu.abierto ? 0 : Math.max(perdido ? 0.6 : 0, venganza(this.estado) ? 0.8 : 0, Math.min(1, this.enCueva ? this.siguen(this.estado) / 6 : this.estado.enemigos.length / 12)));
-    ponerTema(this.menu.abierto || terminada(this.estado) ? 0 : peligro(this.estado));
+    if (tiempo > (this.otraMusica ?? 0)) {
+      this.otraMusica = tiempo + 250;
+      ponerTema(this.menu.abierto ? 'portada' : gano(this.estado) ? 'amanecer' : situacion(this.estado));
+    }
     if (this.menu.abierto) return; // la portada tapa todo: no hace falta dibujar
     const segundos = Math.min(delta / 1000, 0.1);
     if (this.enPrimera) return this.verConSusOjos(segundos, tiempo / 1000);
@@ -765,7 +769,11 @@ class Partida extends Phaser.Scene {
     this.alarmas.avanzar(segundos, null);
     this.minimapa.avanzar(segundos, { x: 0, y: 0, width: 0, height: 0 }, this.alarmas.focos);
     if (!porId(estado, this.elegida)) this.elegida = null;
-    this.interfaz.actualizar();
+    // Rehacer los carteles en cada cuadro se llevaba la mitad del tiempo: con diez veces por segundo se ve igual.
+    if ((this.faltaInterfaz = (this.faltaInterfaz ?? 0) - segundos) <= 0) {
+      this.faltaInterfaz = CADA_CUANTO_INTERFAZ;
+      this.interfaz.actualizar();
+    }
     mando.mostrar(estado);
   }
 

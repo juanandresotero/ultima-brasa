@@ -317,29 +317,12 @@ export const DISTANCIA_ENEMIGO = 2; // no se construye más cerca que esto de un
 
 export const RUTAS = { costoMuro: 15, costoOtra: 10 };
 
-// Habilidades de las torres que no tienen lista propia.
-export const HABILIDADES_TORRE = {
-  3: [
-    { id: 't-carga', nombre: 'Carga pesada', texto: '+30 % de daño.', mult: { danio: 0.3 } },
-    { id: 't-aceite', nombre: 'Mecanismo aceitado', texto: '+25 % de cadencia.', mult: { cadencia: 0.25 } },
-  ],
-  6: [
-    { id: 't-mira', nombre: 'Mira larga', texto: '+1,5 de alcance.', suma: { alcance: 1.5 } },
-    { id: 't-coraza', nombre: 'Coraza', texto: '+60 % de vida y +30 de escudo.', mult: { vida: 0.6 }, suma: { escudo: 30 } },
-  ],
-  9: [
-    { id: 't-maestria', nombre: 'Maestría', texto: '+50 % de daño.', mult: { danio: 0.5 } },
-    { id: 't-frenesi', nombre: 'Frenesí', texto: '+40 % de cadencia.', mult: { cadencia: 0.4 } },
-  ],
-};
-
-// Las torres con camino propio eligen una sola vez, en el nivel 3.
+// Las torres eligen un camino, una sola vez, en el nivel 3.
 for (const [tipo, caminos] of Object.entries(CAMINOS)) HABILIDADES[tipo] = { 3: caminos };
 
-/** Entre qué se elige en cada nivel: { nivel: [opciones] }. La lista propia del tipo, la de su familia (minas, muros) o la común de torres. */
+/** Entre qué se elige en cada nivel: { nivel: [opciones] }. La del tipo, o la de su familia (minas, muros). */
 export function habilidadesTipo(tipo) {
-  const { familia, torre } = CONSTRUCCIONES[tipo];
-  return HABILIDADES[tipo] ?? HABILIDADES[familia] ?? (torre ? HABILIDADES_TORRE : undefined);
+  return HABILIDADES[tipo] ?? HABILIDADES[CONSTRUCCIONES[tipo].familia];
 }
 
 // Árbol de mejoras: se paga con cristal y vale para toda la base. Tres ramas, una por tema; cada fila es un camino.

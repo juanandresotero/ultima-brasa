@@ -76,27 +76,44 @@ export const ARMAS_3D = {
     }
     m.cristal(0, 0.89, 0, 0.045, 0.13, t);
   },
+  // Arco de guerra: palas anchas de madera y metal, con la empuñadura gruesa. La cuerda y la flecha van aparte, porque se mueven.
   arco(m, t) {
-    const lado = (l) => [[0, 0.1 + l * 0.08, 0], [0.012, 0.1 + l * 0.2, 0], [-0.03, 0.1 + l * 0.36, 0], [-0.12, 0.1 + l * 0.52, 0], [-0.21, 0.1 + l * 0.63, 0], [-0.225, 0.1 + l * 0.7, 0], [-0.17, 0.1 + l * 0.77, 0]];
+    const [oscura, clara] = [mezcla('#2b211c', t, 0.12), mezcla('#6b4a30', t, 0.3)];
+    // Cada corte de la pala: dónde está, ancho y espesor.
+    const cortes = [[0.03, 0.12, 0.08, 0.06], [0.045, 0.24, 0.135, 0.044], [0.005, 0.4, 0.14, 0.038], [-0.085, 0.55, 0.12, 0.034], [-0.18, 0.67, 0.092, 0.03], [-0.2, 0.76, 0.07, 0.03], [-0.13, 0.86, 0.03, 0.022]];
     for (const l of [-1, 1]) {
-      const p = lado(l);
-      tubo(m, p, [0.03, 0.027, 0.023, 0.019, 0.015, 0.014, 0.018], mezcla(MADERA, t, 0.55));
-      for (const i of [1, 4]) m.rollo(p[i], p[i].map((k, q) => k + (p[i + 1][q] - k) * 0.22), 0.031 - i * 0.002, 0.031 - i * 0.002, ORO, undefined, 12);
+      const marco = ([x, y, ancho, grueso], de = 0, a = 1, f = 1) => [[de, -1], [de, 1], [a, 1], [a, -1]].map(([k, z]) => [x + (k - 0.5) * grueso * 2, 0.1 + y * l, (z * ancho * f) / 2]);
+      for (let i = 1; i < cortes.length; i++) {
+        const [a, b] = [cortes[i - 1], cortes[i]];
+        m.prisma(marco(a, 0, 0.55), marco(b, 0, 0.55), clara); // la madera, del lado de la cuerda
+        m.prisma(marco(a, 0.55, 1), marco(b, 0.55, 1), oscura);
+        m.prisma(marco(a, -0.14, 0, 0.36), marco(b, -0.14, 0, 0.36), t); // la veta de metal
+      }
+      for (const i of [1, 4]) { const [x, y, ancho, grueso] = cortes[i]; m.caja(x, 0.1 + y * l - 0.02, 0, grueso * 2.7, 0.04, ancho * 1.25, ORO); }
+      if (l > 0) m.cristal(-0.13, 0.94, 0, 0.034, 0.12, t);
     }
-    mango(m, 0, 0.2, 0.029);
-    m.rollo([-0.222, -0.59, 0], [-0.222, 0.79, 0], 0.0035, 0.0035, '#efe6cf', null, 5);
+    m.rollo([0.03, -0.04, 0], [0.03, 0.24, 0], 0.036, 0.036, CUERO, undefined, 12);
+    for (let y = -0.03; y < 0.23; y += 0.036) m.rollo([0.03, y, 0], [0.03, y + 0.024, 0], 0.041, 0.041, '#4d3a2e', undefined, 12);
+    m.caja(0.045, 0.235, 0, 0.1, 0.035, 0.1, mezcla(FIERRO, t, 0.4)); // donde apoya la flecha
   },
 };
 
-/** La flecha puesta en la cuerda: va aparte, porque al tirar desaparece un momento. */
+/** La flecha: la punta en el origen, y el resto hacia atrás. Es la misma puesta en la cuerda y volando. */
 export function FLECHA_3D(m, t) {
-  m.rollo([-0.22, 0.225, 0], [0.4, 0.225, 0], 0.0075, 0.0075, '#c9a878', null, 7);
-  m.rollo([0.39, 0.225, 0], [0.5, 0.225, 0], 0.024, 0.001, t, undefined, 4);
-  for (const a of [0.5, 2.6, 4.7]) {
-    const [y, z] = [Math.sin(a) * 0.036, Math.cos(a) * 0.036];
-    for (const l of [-1, 1]) m.cara([[-0.2, 0.225, 0], [-0.21, 0.225 + y, z], [-0.12, 0.225 + y, z], [-0.08, 0.225, 0]], C.rojo[1], [0, 0.225 + z * l * 9, -y * l * 9]);
+  m.rollo([-LARGO_FLECHA, 0, 0], [-0.08, 0, 0], 0.013, 0.013, '#d8b98a', undefined, 8);
+  for (const giro of [0, 1]) { // punta de cuatro filos
+    const p = (x, r) => (giro ? [x, 0, r] : [x, r, 0]);
+    for (const l of [-1, 1]) m.cara([[0, 0, 0], p(-0.12, 0.05), p(-0.085, 0), p(-0.12, -0.05)], tono(t, l > 0 ? 1.15 : 0.85), giro ? [-0.05, l, 0] : [-0.05, 0, l]);
+  }
+  m.rollo([-0.1, 0, 0], [-0.07, 0, 0], 0.017, 0.014, ORO, undefined, 8);
+  for (const a of [Math.PI / 2, Math.PI * 1.17, Math.PI * 1.83]) {
+    const [y, z] = [Math.sin(a), Math.cos(a)];
+    for (const l of [-1, 1]) m.cara([[-LARGO_FLECHA + 0.23, 0, 0], [-LARGO_FLECHA + 0.17, y * 0.05, z * 0.05], [-LARGO_FLECHA + 0.02, y * 0.055, z * 0.055], [-LARGO_FLECHA + 0.05, 0, 0]], C.rojo[1], [-LARGO_FLECHA, z * l * 9, -y * l * 9]);
   }
 }
+export const LARGO_FLECHA = 1.14;
+/** Dónde se ata la cuerda en cada punta del arco. */
+export const PUNTAS_ARCO = [[-0.2, 0.86, 0], [-0.2, -0.66, 0]];
 
 /**
  * Guante cerrado sobre el mango. `l`: 1 la mano derecha, -1 la izquierda.
