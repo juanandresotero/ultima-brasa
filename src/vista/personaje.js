@@ -2,6 +2,7 @@ import { ARMAS, EVOLUCIONES, HEROE, MASCOTA, PODERES, TECLAS_PODER } from '../da
 import { nombreTecla, teclaDe } from './controles.js';
 import { armaDe, atributosHeroe, cristalDe, esMagica, esRara, evolucion, evolucionTrabada, lugaresMochila, magiaDe, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, valorGrado, vivo } from '../reglas/heroe.js';
 import { laminaHeroe, laminaPieza } from './laminas.js';
+import { CANDADO as CANDADO_PODER, emblema, tinte } from './poderes-dibujos.js';
 
 const $ = (id) => document.getElementById(id);
 const RANURAS = Object.keys(HEROE.piezas);
@@ -115,8 +116,9 @@ export class Personaje {
     const filas = TECLAS_PODER.map((_, i) => {
       const p = PODERES[mios[i]];
       const letra = nombreTecla(teclaDe(`poder${i + 1}`));
-      if (p) return `<li class="sabe"><kbd>${letra}</kbd><span><b>${p.nombre}</b><small>${p.texto}</small></span></li>`;
-      return `<li class="${i < mios.length + quedan ? 'elegir' : ''}"><kbd>${letra}</kbd><span><b>${i < mios.length + quedan ? 'Para elegir' : 'Lugar libre'}</b><small>${i < mios.length + quedan ? 'Tenés una brasa sin usar.' : 'Se abre con otra brasa.'}</small></span></li>`;
+      if (p) return `<li class="sabe" style="${tinte(p.rama)}">${emblema(mios[i], 'chico', `<kbd>${letra}</kbd>`)}<span><b>${p.nombre}</b><small>${p.texto}</small></span></li>`;
+      const toca = i < mios.length + quedan;
+      return `<li class="${toca ? 'elegir' : ''}"><i class="emblema chico vacio">${toca ? '+' : CANDADO_PODER}<kbd>${letra}</kbd></i><span><b>${toca ? 'Para elegir' : 'Lugar libre'}</b><small>${toca ? 'Tenés una brasa sin usar.' : 'Se abre con otra brasa.'}</small></span></li>`;
     }).join('');
     return `<ol class="mis-poderes">${filas}</ol><button class="principal${quedan ? ' llama' : ''}" data-arbol-poderes>${quedan ? `Elegir ${quedan === 1 ? 'un poder' : `${quedan} poderes`}` : 'Ver el árbol de poderes'}</button>`;
   }
