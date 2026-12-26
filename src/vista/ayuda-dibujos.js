@@ -13,6 +13,8 @@ export const DIBUJOS = {
     `<g class="parpadea" style="animation-delay: ${espera}s"><ellipse cx="${x - r * 1.6}" cy="${y}" rx="${r}" ry="${r * 0.7}" fill="${color}"/><ellipse cx="${x + r * 1.6}" cy="${y}" rx="${r}" ry="${r * 0.7}" fill="${color}"/></g>`).join('')}`),
   /** El ki: una llama celeste. */
   ki: () => svg(`${halo('ki', '#5ac8ff')}<path class="late" d="M60 16c16 22 26 36 26 52a26 26 0 0 1-52 0c0-16 10-30 26-52z" fill="#3aa0e6"/><path d="M60 44c9 12 14 20 14 28a14 14 0 0 1-28 0c0-8 5-16 14-28z" fill="#bfeaff"/><circle cx="60" cy="76" r="6" fill="#fff"/>`),
+  /** Un poder: un destello que gira. No muestra al héroe crecido, para no adelantar cómo termina. */
+  poder: () => svg(`${halo('poder', '#ffd27a')}<g class="gira">${Array.from({ length: 8 }, (_, i) => `<path d="M60 ${i % 2 ? 26 : 12}l5 34h-10z" fill="${i % 2 ? '#ff9d3c' : '#ffd27a'}" transform="rotate(${i * 45} 60 60)"/>`).join('')}</g><circle cx="60" cy="60" r="19" fill="#e0691f"/><circle class="late" cx="60" cy="60" r="12" fill="#fff3d0"/>`),
   /** La brasa: hexágonos que giran uno contra otro, como el Núcleo. */
   brasa: () => svg(`${halo('brasa', '#ff9d3c')}<polygon class="gira" points="${hexagono(40)}" fill="#8a2f14"/><polygon class="gira reves" points="${hexagono(31)}" fill="#e0691f"/><polygon class="gira" points="${hexagono(21)}" fill="#ff9d3c"/><polygon class="gira reves" points="${hexagono(11)}" fill="#ffe9bd"/>`),
   /** Cristales: lo que paga el árbol de mejoras. */

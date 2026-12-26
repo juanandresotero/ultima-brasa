@@ -21,7 +21,8 @@ const CUENTO = [
 ];
 const ROMANOS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 
-// Las otras pestañas: tarjetas grandes. El dibujo es una construcción (tipo y nivel), una pieza de equipo, el héroe, el zorro o uno de los de ayuda-dibujos.js.
+// Las otras pestañas: tarjetas grandes. Ningún dibujo muestra al héroe ni a su equipo ya crecidos: eso se descubre jugando.
+// El dibujo es una construcción (tipo y nivel), una pieza de equipo, el héroe, el zorro o uno de los de ayuda-dibujos.js.
 const TEMAS = {
   mundo: ['El mundo', []],
   base: ['Tu base', [
@@ -35,8 +36,8 @@ const TEMAS = {
   heroe: ['El héroe', [
     [{ heroe: 1 }, 'Está atado', 'Empieza preso en la oscuridad, lejos. Llevá tu luz hasta él y vencé a sus guardias. Desde ahí lo manejás vos.'],
     [{ svg: 'ki' }, 'El ki', 'Es su fuerza y su luz. En la oscuridad lo pierde y camina más lento; en la luz de tu base lo recupera.'],
-    [{ pieza: { ranura: 'arma', grado: 8 } }, 'Equipo', 'Lo sueltan los enemigos que él lastima. Va del palo de madera a la espada celestial, y tiene cuatro grados de magia: normal, mágico, especial y reliquia.'],
-    [{ heroe: 22 }, 'Poderes', 'Con cada hoguera elige un poder de su árbol: son 25, en cinco ramas, y llega a tener cinco. Para aprender uno hay que saber el anterior.'],
+    [{ pieza: { ranura: 'arma', grado: 2 } }, 'Equipo', 'Lo sueltan los enemigos que él lastima. Empieza con un palo de madera y cada pieza puede ser mejor que la anterior. Tiene cuatro grados de magia: normal, mágico, especial y reliquia.'],
+    [{ svg: 'poder' }, 'Poderes', 'Con cada hoguera elige un poder de su árbol: son 25, en cinco ramas, y llega a tener cinco. Para aprender uno hay que saber el anterior.'],
     [{ zorro: true }, 'Ascua y las alas', 'Su guardiana lo sigue sola y le da fuerza cuando va perdiendo. Con la segunda hoguera caen unas alas: con ellas puede volar.'],
     [{ svg: 'portal' }, 'El portal', 'Al encender todo se abre un portal. Al cruzarlo podés ver con sus ojos y viajar entre tus luces. Del otro lado está la que apagó el sol.'],
   ]],
