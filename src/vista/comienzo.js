@@ -1,7 +1,7 @@
 // Las láminas del cuento: una al empezar cada acto, pintada en el momento, y una en cada vuelta de la historia, con las artes de src/arte.
 // Título, una frase, y un toque para seguir. Entra y sale quemándose (quema.js); encima se mueven las brasas, los fuegos, los rayos de luz y el humo.
 // Comparte decorado con la apertura; las medidas son las mismas: 1600 x 900, con el cero en el medio. No cuenta nada que no se sepa al llegar.
-import { BRASA, entre, pintarCielo, pintarDisco, pintarFuerte, pintarHeroe, pintarLejos, pintarRayos, seco, sorteo } from './apertura-pinturas.js';
+import { BRASA, entre, pintarCielo, pintarFuerte, pintarHeroe, pintarLejos, sorteo } from './apertura-pinturas.js';
 import { Quema, bocanada } from './quema.js';
 import { sonar } from './sonido.js';
 
@@ -36,20 +36,6 @@ function tierra(c, a, b, alto, color, n) {
 }
 
 const PINTURAS = {
-  /** Una sola persona, una sola luz, y todo lo que mira desde lo oscuro. */
-  1(c, a, b) {
-    const n = sorteo(41);
-    cielo(c, a, b);
-    c.save(); c.translate(330, -165); c.scale(0.78, 0.78); pintarRayos(c, 11, true); c.globalCompositeOperation = 'source-over'; pintarDisco(c); c.restore();
-    pintarLejos(c, a);
-    c.fillStyle = c.strokeStyle = '#05070d'; c.lineCap = 'round';
-    for (let x = -a; x < a; x += 52 + n() * 50) if (Math.abs(x + 330) > 210) seco(c, n, x, 330, 150 + n() * 190);
-    tierra(c, a, b, (x) => 318 + 14 * sin(x * 0.006), '#04060b', n);
-    for (let i = 0; i < 26; i++) { const x = -40 + n() * (a + 40); ojos(c, x, 170 + n() * 160, 1.6 + n() * 3, i % 5 ? '#ffc45c' : '#ff543a'); }
-    resplandor(c, -270, 300, 420, '255,150,60', 0.5);
-    pintarHeroe(c, { x: -330, y: 330, tam: 2.1 });
-    llama(c, -205, 288, 17);
-  },
   /** Portones adentro de portones, y al fondo algo que ya se dio cuenta. */
   2(c, a, b) {
     const n = sorteo(77);
@@ -153,7 +139,7 @@ const [FUEGO, SOMBRA, CELESTE] = ['255,140,50', '140,90,255', '143,180,255'];
 // Lo que dice cada una y sus luces, que laten: [x, y, radio, color]. `arte`: el nombre de su pintura; sin él, la pinta PINTURAS.
 // `ojos`: dónde se abren y se cierran en lo oscuro. `rayo`: cada cuántos segundos hay un refucilo.
 const LAMINAS = {
-  1: { dice: ['Acto uno', 'La última brasa', 'El sol se apagó. Quedó una sola luz.'], luces: [[-205, 175, 300, FUEGO]] },
+  1: { arte: 'nucleo', dice: ['Acto uno', 'La última brasa', 'El sol se apagó. Quedó una sola luz.'], luces: [[0, -10, 320, FUEGO]] },
   2: { dice: ['Acto dos', 'El final de la oscuridad', 'Un solo camino. Y todos los portones, cerrados.'], luces: [[-232, 190, 300, FUEGO], [150, -135, 110, '255,60,40']] },
   3: { dice: ['Acto tres', 'El Faro', 'Una luz así se ve desde cualquier parte.'], luces: [[250, -265, 380, '255,214,140']] },
   4: { dice: ['Acto cuatro', 'El Dueño de la Noche', 'Del otro lado del mundo, algo se levantó.'], luces: [[BRASA.x, BRASA.y - SUBE, 320, FUEGO], [0, -390, 200, CELESTE]] },

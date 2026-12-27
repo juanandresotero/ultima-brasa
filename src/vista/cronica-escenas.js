@@ -52,26 +52,6 @@ const gota = (c, x, y, k) => { luz(c, x, y, 58 * k, '255,216,110', 0.8); c.fillS
 const zorro = (c, x, y, t, pose, como) => poner(c, x, y, (k) => pintarZorro(k, cuadro(t, 12), pose), { tam: 1.7, ...como });
 
 const PROPIAS = {
-  juntos(c, t, s) {
-    const corre = tramo(t, 0.3, 1.9);
-    suelo(c, s);
-    heroe(c, -34, 24, t, { tam: 2.6, camina: false });
-    const x = s.ancho + 40 - corre * (s.ancho - 14);
-    zorro(c, x, 44 - sin(corre * PI) * 26, t, corre < 1 ? 'paso' : 'sentado', { tam: 2.2, lado: -1 });
-    oscuridad(c, s, [[0, 10, 118 + corre * 34], [x, 34, 90]]);
-    if (corre === 1) { luz(c, 14, 10, 130, '255,160,70', 0.25 + sin(t * 2.4) * 0.07); chispear(c, 40, 14, t, 90); chispear(c, -34, -10, t + 2, 90); }
-    ronda(c, s, t);
-  },
-  guardian(c, t, s, { quien }) {
-    const n = tramo(t, 1.8, 3.6);
-    suelo(c, s);
-    construccion(c, s, 'hoguera', 104, 26, { tam: 1.9 });
-    criatura(c, quien, -76, 44, t * 0.35, { tam: 2.1 });
-    oscuridad(c, s, [[104, 14, 34 + 235 * n], [-76, 10, 52 + 60 * n]]);
-    if (n) { fuego(c, 104, 20, 74 * n * (1 + sin(t * 9) * 0.05)); chispear(c, 104, -10, t, 120); }
-    for (let i = 0; i < 16; i++) { const k = (t * 0.22 + i / 16) % 1; c.fillStyle = `rgba(28,14,44,${sin(k * PI) * 0.75 * tramo(t, 1.8, 2.8)})`; c.beginPath(); c.arc(-76 + sin(i * 2.3 + k * 3) * (24 + k * 34), 20 - k * 130, 13 * (1 - k * 0.4), 0, TAU); c.fill(); } // lo oscuro se le va
-    ronda(c, s, t, 1 - n);
-  },
   cajon(c, t, s) {
     noche(c, s, '#1b1420', '#07060b'); piso(c, s, 74, '#120e16');
     criatura(c, 'primero', -150, 62, t * 0.3, { tam: 2.1 });
@@ -258,10 +238,10 @@ function lamina(clave) {
   laminas.set(clave, escena);
   return escena;
 }
-/** La escena de una clave. `mas`: lo que alguna necesita saber de la partida. */
-export function escenaDe(clave, mas = {}) {
+/** La escena de una clave. */
+export function escenaDe(clave) {
   if (clave.includes(':')) return lamina(clave);
-  return PROPIAS[clave] ? { pintar: (c, t, s) => PROPIAS[clave](c, t, s, mas) } : TUTORIAL[clave];
+  return PROPIAS[clave] ? { pintar: PROPIAS[clave] } : TUTORIAL[clave];
 }
 
 // Lo que alguien dibujó al lado de cada carta, a tinta. Van sobre 100 x 100.

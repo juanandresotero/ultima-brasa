@@ -126,8 +126,7 @@ export class Cronica {
   }
 
   contarMomento({ acto, parte, titulo, texto, duda, dibujo }) {
-    const quien = this.estado.hogueras?.find((h) => h.vencida)?.guardianes?.[0] ?? 'lenador'; // al primero que se liberó en esta partida
-    this.escena = escenaDe(dibujo, { quien });
+    this.escena = escenaDe(dibujo);
     return `<small>${NUMEROS[acto]}: ${parte}</small><h3>${titulo}</h3><p>${texto}</p>${duda ? `<p class="duda">${duda}</p>` : ''}`;
   }
 
