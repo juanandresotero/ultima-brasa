@@ -1,20 +1,19 @@
-// Los materiales viejos con los que están hechas la pantalla del héroe y el libro de la historia: roble rajado, hierro con óxido, piedra con
-// musgo, pergamino quemado, cuero y bronce con verdín. Se pintan acá, la primera vez que hacen falta: no son imágenes que haya que bajar.
+// Los materiales viejos con los que está hecho el libro de la historia: roble rajado, pergamino quemado, cuero y bronce con verdín. Se pintan acá, la primera vez que hacen falta: no son imágenes que haya que bajar.
 const TAU = Math.PI * 2;
 
 /** Azar propio con semilla: cada mancha cae siempre en el mismo lugar. */
-function dado(semilla) {
+export function dado(semilla) {
   let s = semilla;
   const r = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
   return { r, entre: (a, b) => a + r() * (b - a), uno: (v) => v[Math.floor(r() * v.length)] };
 }
-function lienzo(ancho, alto) {
+export function lienzo(ancho, alto) {
   const l = Object.assign(document.createElement('canvas'), { width: ancho, height: alto });
   return [l, l.getContext('2d')];
 }
 const sellos = new Map();
 /** Una mancha difusa. Cada color se pinta una vez y después se estampa: hay miles. */
-function mancha(c, x, y, r, color, aplaste = 1) {
+export function mancha(c, x, y, r, color, aplaste = 1) {
   if (!sellos.has(color)) {
     const [l, k] = lienzo(64, 64);
     const g = k.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -98,22 +97,6 @@ function roble(w, h) {
   return l;
 }
 
-/** Hierro martillado con óxido. Se repite sin que se note la unión. */
-function hierro(n = 256) {
-  const [l, c] = lienzo(n, n);
-  const d = dado(19);
-  c.fillStyle = '#38322d'; c.fillRect(0, 0, n, n);
-  // Lo que cruza un borde se repite del otro lado.
-  const enTodos = (x, y, r, f) => { for (const dx of [-n, 0, n]) for (const dy of [-n, 0, n]) if (x + dx > -r && x + dx < n + r && y + dy > -r && y + dy < n + r) f(x + dx, y + dy); };
-  for (let i = 0; i < 190; i++) {
-    const [x, y, r] = [d.r() * n, d.r() * n, d.entre(6, 15)];
-    enTodos(x, y, r + 2, (a, b) => { mancha(c, a + 2, b + 2, r, '#00000038'); mancha(c, a - 2, b - 2, r * 0.75, '#c9b69a1c'); });
-  }
-  for (let i = 0; i < 22; i++) { const [x, y, r, color] = [d.r() * n, d.r() * n, d.entre(12, 46), d.uno(['#7a3b1640', '#8f481a33', '#4d240f55'])]; enTodos(x, y, r, (a, b) => mancha(c, a, b, r, color)); }
-  for (let i = 0; i < 260; i++) { c.fillStyle = d.uno(['#0000004d', '#a85a2540', '#e2cfb01f']); const s = d.entre(0.6, 2.2); c.fillRect(d.r() * n, d.r() * n, s, s); }
-  return l;
-}
-
 /** Una chapa recortada, con el canto de arriba iluminado y el de abajo en sombra. */
 function chapa(c, forma, trama, grueso = 3) {
   c.save(); c.shadowColor = '#000'; c.shadowBlur = 12; c.shadowOffsetY = 5; c.fillStyle = '#1a1512'; c.fill(forma); c.restore();
@@ -122,84 +105,6 @@ function chapa(c, forma, trama, grueso = 3) {
   for (const [corrido, color] of [[grueso * 0.6, '#f3d9ae70'], [-grueso * 0.6, '#000000b8']]) { c.save(); c.translate(corrido, corrido); c.lineWidth = grueso; c.strokeStyle = color; c.stroke(forma); c.restore(); }
   c.restore();
   c.lineWidth = 1.5; c.strokeStyle = '#080504'; c.stroke(forma);
-}
-
-/** El marco de herrajes: cuatro esquineros con punta de lanza y barrotes remachados. Va como `border-image`, así las esquinas nunca se deforman. */
-function herrajes(tela) {
-  const E = 240; // esquina
-  const M = 200; // tramo que se repite
-  const n = E * 2 + M;
-  const [l, c] = lienzo(n, n);
-  const trama = c.createPattern(tela, 'repeat');
-  const B = 34; // grueso del barrote
-  const barrote = new Path2D();
-  barrote.rect(0, 0, n, n); barrote.rect(B, B, n - B * 2, n - B * 2);
-  c.fillStyle = trama; c.fill(barrote, 'evenodd');
-  for (const [a, b, color, g] of [[1, 1, '#f3d9ae59', 3], [B - 3, B - 3, '#000000cc', 6], [6, 6, '#00000066', 2]]) { c.strokeStyle = color; c.lineWidth = g; c.strokeRect(a, b, n - a * 2, n - b * 2); }
-  for (const x of [E + M * 0.25, E + M * 0.75]) for (const [px, py] of [[x, B / 2], [x, n - B / 2], [B / 2, x], [n - B / 2, x]]) remache(c, px, py, 7);
-  const esquina = new Path2D('M0 0H206L232 17 206 34C190 34 186 42 176 50 164 60 150 50 138 56 124 62 128 78 112 84 98 88 88 88 84 98 78 112 62 124 56 138 50 150 60 164 50 176 42 186 34 190 34 206L17 232 0 206Z');
-  for (let k = 0; k < 4; k++) {
-    c.save(); c.translate(n / 2, n / 2); c.rotate((k * Math.PI) / 2); c.translate(-n / 2, -n / 2);
-    chapa(c, esquina, trama, 4);
-    c.lineWidth = 3;
-    for (const [corrido, color] of [[1.5, '#f3d9ae40'], [0, '#0a0605']]) { c.strokeStyle = color; c.save(); c.translate(corrido, corrido); c.stroke(new Path2D('M196 17H92C60 17 17 60 17 92V196M92 17c14 20 2 40-20 40M17 92c20 14 40 2 40-20')); c.restore(); }
-    for (const [x, y, r] of [[36, 36, 15], [152, 28, 7], [28, 152, 7], [98, 62, 6], [62, 98, 6]]) remache(c, x, y, r);
-    c.restore();
-  }
-  return l;
-}
-
-/** El nicho donde está el héroe: sillares desparejos, un arco y, adentro, la oscuridad apenas tibia. */
-function nicho(w, h) {
-  const [l, c] = lienzo(w, h);
-  const d = dado(43);
-  c.fillStyle = '#0b0908'; c.fillRect(0, 0, w, h);
-  const sillar = (x, y, a, b, tono) => {
-    const g = c.createLinearGradient(x, y, x + a * 0.4, y + b);
-    g.addColorStop(0, `hsl(${d.entre(26, 42)} ${d.entre(6, 13)}% ${tono + 7}%)`); g.addColorStop(1, `hsl(28 9% ${tono - 5}%)`);
-    const p = new Path2D(); p.roundRect(x + 2, y + 2, a - 4, b - 4, d.entre(3, 9));
-    c.fillStyle = g; c.fill(p);
-    c.save(); c.clip(p);
-    for (let i = 0; i < 14; i++) mancha(c, x + d.r() * a, y + d.r() * b, d.entre(5, 24), d.uno(['#00000047', '#0000003d', '#d8c8a814']));
-    if (d.r() < 0.3) rajadura(c, d, x + d.r() * a, y, d.entre(30, 80), d.entre(0.8, 2.2), 2.4, '#e6d5b52e');
-    c.lineWidth = 3; c.strokeStyle = '#e9d8b52b'; c.translate(1.5, 1.5); c.stroke(p); c.translate(-3, -3); c.strokeStyle = '#000000a6'; c.stroke(p);
-    c.restore();
-  };
-  let fila = 0;
-  for (let y = 0; y < h; fila++) {
-    const alto = d.entre(46, 66);
-    for (let x = fila % 2 ? -50 : 0; x < w;) { const a = d.entre(74, 128); sillar(x, y, a, alto, d.entre(14, 21)); x += a; }
-    y += alto;
-  }
-  const [cx, r] = [w / 2, w * 0.31];
-  const arriba = r + 40;
-  const hueco = new Path2D(`M${cx - r} ${h}V${arriba}A${r} ${r} 0 0 1 ${cx + r} ${arriba}V${h}Z`);
-  c.fillStyle = '#060404'; c.fill(hueco);
-  c.save(); c.clip(hueco);
-  c.globalAlpha = 0.34;
-  for (let y = 0, k = 0; y < h; y += 38, k++) for (let x = cx - r - (k % 2) * 34; x < cx + r; x += 68) sillar(x, y, 68, 38, 15);
-  c.globalAlpha = 1;
-  mancha(c, cx, h * 0.5, r * 1.5, '#a8571d6b', 1.35);
-  const s = c.createLinearGradient(0, 0, 0, h);
-  s.addColorStop(0, '#000000d0'); s.addColorStop(0.35, '#00000033'); s.addColorStop(0.82, 'transparent'); s.addColorStop(1, '#000000b0');
-  c.fillStyle = s; c.fillRect(0, 0, w, h);
-  c.lineWidth = 40; c.strokeStyle = '#00000073'; c.stroke(hueco); c.lineWidth = 18; c.stroke(hueco);
-  c.restore();
-  for (let i = 0; i < 11; i++) { // las dovelas del arco; la del medio, más grande
-    const a = Math.PI + ((i + 0.5) / 11) * Math.PI;
-    c.save(); c.translate(cx + Math.cos(a) * (r + 17), arriba + Math.sin(a) * (r + 17)); c.rotate(a + Math.PI / 2);
-    const clave = i === 5;
-    sillar(-(clave ? 36 : 31), -(clave ? 28 : 20), clave ? 72 : 62, clave ? 52 : 40, clave ? 27 : 23);
-    c.restore();
-  }
-  for (let i = 0; i < 95; i++) { // musgo: junta en lo bajo y en las uniones
-    const lado = d.r() < 0.5 ? d.entre(0, cx - r) : d.entre(cx + r, w);
-    mancha(c, lado, h - d.r() ** 2.2 * h * 0.75, d.entre(4, 17), d.uno(['#4c5f2a4d', '#38491f66', '#6f7f3a2e']), 0.6);
-  }
-  const v = c.createLinearGradient(0, 0, 0, h);
-  v.addColorStop(0, '#00000066'); v.addColorStop(0.3, 'transparent'); v.addColorStop(0.8, 'transparent'); v.addColorStop(1, '#000000a6');
-  c.fillStyle = v; c.fillRect(0, 0, w, h);
-  return l;
 }
 
 /** El borde de una hoja vieja: comido, con mordiscos. */
@@ -231,24 +136,6 @@ function pergamino(w, h) {
   for (const x of [34, w - 34]) remache(c, x, 34, 9);
   return l;
 }
-/** Cuero oscuro con costura: donde se leen las piezas, la Forja y la Fusión. */
-function cuero(w, h) {
-  const [l, c] = lienzo(w, h);
-  const d = dado(57);
-  const p = new Path2D(); p.roundRect(4, 4, w - 8, h - 8, 26);
-  c.fillStyle = '#23150d'; c.fill(p);
-  c.save(); c.clip(p);
-  for (let i = 0; i < 1500; i++) { const [x, y, r] = [d.r() * w, d.r() * h, d.entre(3, 9)]; c.strokeStyle = d.uno(['#0000003d', '#c98f5414']); c.lineWidth = 1.2; c.beginPath(); c.arc(x, y, r, d.r() * 6, d.r() * 6 + 2.4); c.stroke(); }
-  for (let i = 0; i < 24; i++) mancha(c, d.r() * w, d.r() * h, d.entre(40, 150), d.uno(['#00000066', '#7a43201f']));
-  c.lineWidth = 34; c.strokeStyle = '#00000059'; c.stroke(p);
-  c.restore();
-  c.setLineDash([15, 9]); c.lineCap = 'round';
-  const costura = new Path2D(); costura.roundRect(18, 18, w - 36, h - 36, 16);
-  c.lineWidth = 5; c.strokeStyle = '#000000b3'; c.save(); c.translate(0, 2); c.stroke(costura); c.restore();
-  c.lineWidth = 3; c.strokeStyle = '#a97f4d'; c.stroke(costura);
-  return l;
-}
-
 /** Una telaraña de esquina, con hilos cortados y polvo pegado. */
 export function telarania(n, { rayos = 8, vueltas = 8, semilla = 5, trazo = 0.8 } = {}) {
   const d = dado(semilla * 977);
@@ -269,8 +156,6 @@ export function telarania(n, { rayos = 8, vueltas = 8, semilla = 5, trazo = 0.8 
 }
 export const comoFondo = (svg) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 
-const ESLABON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 30"><g fill="none"><rect x="3" y="1.500" width="8" height="16" rx="4" stroke="#0a0706" stroke-width="4.500"/><rect x="3" y="1.500" width="8" height="16" rx="4" stroke="#75655a" stroke-width="2.200"/><path d="M7 14v16" stroke="#0a0706" stroke-width="5"/><path d="M7 15v14" stroke="#9a8570" stroke-width="2.400"/></g></svg>';
-const ESTANDARTE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 310 56" preserveAspectRatio="none"><path d="M4 16h52v34l-9-5-8 6-9-7-9 5-8-6-9 3 9-15z" fill="#3b0f0c"/><path d="M306 16h-52v34l9-5 8 6 9-7 9 5 8-6 9 3-9-15z" fill="#3b0f0c"/><path d="M36 5c70 6 168 6 238 0v40l-13 3-8-4-11 5c-60-4-114-4-174 0l-9-6-10 5-13-3z" fill="#6d1e17"/><path d="M36 5c70 6 168 6 238 0v7c-70 6-168 6-238 0z" fill="#a03a26"/><path d="M42 40c70 5 156 5 226 0" fill="none" stroke="#d9a44e" stroke-opacity=".55" stroke-width="1.500" stroke-dasharray="7 4"/><path d="M42 15c70 5 156 5 226 0" fill="none" stroke="#d9a44e" stroke-opacity=".55" stroke-width="1.500"/><path d="M78 13c4 10-3 18 2 31M226 14c-5 9 4 16-1 30M150 17c3 8-2 14 1 27" stroke="#32090755" stroke-width="5" fill="none"/></svg>';
 const SELLO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><path d="M30 3c7-1 9 5 15 5s9 7 8 13 5 9 3 15-7 8-9 13-10 5-15 7-11-2-17-3-7-8-10-13 1-10-1-16 5-9 8-14 11-6 18-7z" fill="#7c1a12"/><path d="M30 7c6-1 8 4 13 5s7 6 7 11 4 8 2 13-6 6-8 10-8 4-13 6-9-2-14-3-6-7-8-11 1-9 0-13 4-8 7-12 8-5 14-6z" fill="#a52a1c"/><circle cx="30" cy="30" r="16" fill="#8a2016"/><path d="M14 30a16 16 0 0 1 32 0" fill="none" stroke="#5c100a" stroke-width="2.500"/><path d="M14 30a16 16 0 0 0 32 0" fill="none" stroke="#dc6a52" stroke-width="1.500"/><path d="M31 18c1 7 8 9 8 16a9 9 0 0 1-18 0c0-5 4-6 5-10 2 1 3 2 3 4 2-3 2-6 2-10z" fill="#d85c42"/><path d="M31 18c1 7 8 9 8 16a9 9 0 0 1-9 9c5-6 5-16 1-25z" fill="#5c100a" fill-opacity=".45"/><path d="M14 16c4-5 9-7 14-7" stroke="#e98d74" stroke-width="2.500" stroke-linecap="round" fill="none"/></svg>';
 const FIRULETE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 90"><g fill="none" stroke="#7a4a1e" stroke-opacity=".62" stroke-width="1.800" stroke-linecap="round"><path d="M4 86V22C4 10 10 4 22 4H86"/><path d="M9 74V30C9 16 16 9 30 9H74"/><path d="M12 12c16 2 26 12 24 24-1 8-12 9-13 1-1-5 5-7 7-3M12 12c2 16 12 26 24 24"/><path d="M38 14c10 0 14 8 24 5 6-2 6-9 1-9M14 38c0 10 8 14 5 24-2 6-9 6-9 1"/></g><g fill="#8f3a18" fill-opacity=".7"><circle cx="12" cy="12" r="3"/><path d="m44 25 4 3-4 3-4-3zM25 44l3 4-3 4-3-4z"/></g></svg>';
 
@@ -335,13 +220,11 @@ function cantoneras() {
   return l;
 }
 
-let chapaHecha;
-const tela = () => (chapaHecha ??= hierro());
 const PINTAR = {
-  roble: () => roble(1240, 820), chapa: tela, marco: () => herrajes(tela()), nicho: () => nicho(620, 660), pergamino: () => pergamino(1100, 520), cuero: () => cuero(1100, 520),
+  roble: () => roble(1240, 820), pergamino: () => pergamino(1100, 520),
   hoja: () => hoja(640, 760), papelito: () => papelito(170, 198), tapa: () => tapa(1220, 780), cantoneras,
 };
-const DIBUJOS = { 'tela-1': () => telarania(60, { rayos: 5, vueltas: 5, semilla: 3 }), 'tela-2': () => telarania(60, { rayos: 6, vueltas: 4, semilla: 8 }), cadena: () => ESLABON, estandarte: () => ESTANDARTE, sello: () => SELLO, firulete: () => FIRULETE };
+const DIBUJOS = { 'tela-1': () => telarania(60, { rayos: 5, vueltas: 5, semilla: 3 }), sello: () => SELLO, firulete: () => FIRULETE };
 const pedidos = new Set();
 const cola = [];
 /** Deja listos esos materiales como variables de estilo (--a-…). Se pintan de a uno, con un respiro entre medio, y una sola vez. */
