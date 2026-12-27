@@ -44,6 +44,10 @@ const NUMEROS = [
   ['daño', (a) => a.golpe * a.fuerza, 0], ['golpes por s', (a) => a.cadencia, 1], ['alcance', (a) => a.alcance, 1], ['a la vez', (a) => a.blancos, 0],
   ['vida', (a) => a.vidaMax, 0], ['ki', (a) => a.kiMax, 0], ['velocidad', (a) => a.velocidad, 1], ['luz', (a) => a.luzMax, 1], ['% de bloqueo', (a) => a.bloqueo * 100, 0],
   ['% de daño en los poderes', (a) => a.poder * 100, 0], ['% que frena sin cubrirse', (a) => a.freno * 100, 0], ['% de parar un golpe entero', (a) => a.para * 100, 0],
+  // Lo que dan las habilidades y no se ve en los números de arriba. En los que llevan `true`, menos es mejor.
+  ['% de cura al pegar', (a) => a.robo * 100, 0], ['% que devuelve de cada golpe', (a) => a.espinas * 100, 0], ['% de espera de los poderes', (a) => a.espera * 100, 0, true],
+  ['% de ki que le gasta lo oscuro', (a) => (a.kiEnSombra / HEROE.kiEnSombra) * 100, 0, true], ['% de recarga de ki', (a) => (a.kiEnLuz / HEROE.kiEnLuz) * 100, 0], ['% de cura en la luz', (a) => (a.curaEnLuz / HEROE.curaEnLuz) * 100, 0],
+  ['casillas desde donde lo ven', (a) => a.vista, 1, true],
 ];
 export const CANDADO = '<svg class="candado" viewBox="0 0 16 16" aria-label="Bloqueada"><path d="M4.500 8V5.200a3.500 3.500 0 0 1 7 0V8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.500 7.500h11V15h-11z" fill="currentColor"/></svg>';
 const TIPOS = Object.keys(ARMAS);
@@ -328,9 +332,9 @@ export class Personaje {
     const con = { ...h, piezas: { ...h.piezas, [p.ranura]: p } };
     con.ki = h.ki * (atributosHeroe(con).kiMax / antes.kiMax); // al ponérsela conserva la proporción de ki
     const despues = atributosHeroe(con);
-    return NUMEROS.map(([nombre, medir, decimales]) => {
+    return NUMEROS.map(([nombre, medir, decimales, menosEsMejor]) => {
       const [a, b] = [antes, despues].map((x) => Number(medir(x).toFixed(decimales)));
-      return a === b ? '' : `<span class="${b > a ? 'sube' : 'baja'}"><b>${b}</b> ${nombre} <u>${b > a ? '+' : '−'}${Math.abs(b - a).toFixed(decimales)}</u></span>`;
+      return a === b ? '' : `<span class="${(b > a) !== Boolean(menosEsMejor) ? 'sube' : 'baja'}"><b>${b}</b> ${nombre} <u>${b > a ? '+' : '−'}${Math.abs(b - a).toFixed(decimales)}</u></span>`;
     }).join('') || 'Los números quedan igual: cambian los rasgos.';
   }
 }
