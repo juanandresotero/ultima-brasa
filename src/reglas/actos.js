@@ -86,9 +86,9 @@ export function desempacar(estado, { heroe, pelaje, arbol, progresos }) {
   Object.assign(estado.heroe, { vida: a.vidaMax, ki: a.kiMax });
 }
 
-export function crearActo(numero, bagaje, semilla, { dificultad, equipo }) {
+export function crearActo(numero, bagaje, semilla, { dificultad, laberintos, equipo }) {
   const { modo, recursos, primerDia } = ACTOS[numero];
-  const estado = crearEstado(semilla, modo, { dificultad, equipo, episodio: numero });
+  const estado = crearEstado(semilla, modo, { dificultad, laberintos, equipo, episodio: numero });
   estado.recursos = { ...recursos };
   estado.restante = primerDia;
   desempacar(estado, bagaje);

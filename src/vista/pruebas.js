@@ -50,7 +50,7 @@ export class MapaDePruebas {
     if (dura) { perfil.dificultad = dura; guardarPerfil(); }
     if (heroe) this.mio = heroe === 'mio';
     if (!parada) return null;
-    const { dificultad, tamanio } = perfil;
-    return saltarA(parada, { semilla: Date.now() % 1e9, dificultad, tamanio, equipo: equipoOrdenado(), bagaje: this.mio ? equipaje(this.partida) : undefined });
+    const { dificultad, tamanio, laberintos } = perfil;
+    return saltarA(parada, { semilla: Date.now() % 1e9, dificultad, tamanio, laberintos, equipo: equipoOrdenado(), bagaje: this.mio ? equipaje(this.partida) : undefined });
   }
 }

@@ -1,4 +1,4 @@
-import { CONSTRUCCIONES, EXPANSION as X, HEROE, RELATOS, RELATOS_CARCEL } from '../datos.js';
+import { AVIVAR, CONSTRUCCIONES, EXPANSION as X, HEROE, RELATOS, RELATOS_CARCEL } from '../datos.js';
 import { bono } from './arbol.js';
 import { azar, entero } from './azar.js';
 import { agregarConstruccion, bloqueada, construccionEn, distancia, meteoritoEn, yacimientoEn } from './estado.js';
@@ -16,7 +16,26 @@ const F = X.filtraciones;
 const M = X.meteoritos;
 const REVISION = 5; // segundos entre revisiones de qué zonas volvieron a la oscuridad
 
+/** Hasta que se pone el primer farol la oscuridad no sabe que hay alguien: nadie ataca, nada se despierta y no cae nada del cielo. Devuelve si sigue la calma. */
+function enCalma(estado, eventos) {
+  if (!estado.calma) return false;
+  const farol = estado.construcciones.find((c) => CONSTRUCCIONES[c.tipo].familia === 'farol');
+  if (estado.heroe?.cautivo && !farol) return true;
+  estado.calma = false;
+  if (!farol) return false;
+  estado.luzRevisada = null;
+  estado.proximoSuelto = Math.max(estado.proximoSuelto, estado.tiempo + F.primero);
+  estado.proximoMeteorito = Math.max(estado.proximoMeteorito, estado.tiempo + M.min);
+  estado.aviva?.hordas?.forEach((h, i) => { h.en = estado.tiempo + AVIVAR.horda.demora * (i + 1); }); // las que quedaron esperando salen de a una
+  eventos.push({ tipo: 'provocada', x: farol.x, y: farol.y });
+  return false;
+}
+
 export function pasoExpansion(estado, eventos) {
+  if (enCalma(estado, eventos)) {
+    if (estado.luzRevisada !== estado.versionLuz) { estado.luzRevisada = estado.versionLuz; descubrir(estado, eventos); }
+    return;
+  }
   // Encender algo (un hallazgo, una hoguera) puede iluminar más: se revisa recién en el paso siguiente.
   if (estado.luzRevisada !== estado.versionLuz) {
     estado.luzRevisada = estado.versionLuz;

@@ -17,6 +17,8 @@ const CARTAS = [['En las ruinas del mundo', RELATOS], ['En las paredes de la cá
 /** Lo último que se supo: para recordarlo al volver a una partida. */
 export const loUltimo = (estado) => hastaAca(estado).at(-1).texto;
 /** ¿Pasó algo en el cuento desde la última vez que se abrió el libro? */
+/** El libro abierto del botón Historia, con una llama en la página. */
+export const LIBRO = '<svg viewBox="0 0 40 36" aria-hidden="true"><path d="M20 9C15 4 8 3 2 4.500v25C8 28 15 29 20 33c5-4 12-5 18-3.500v-25C32 3 25 4 20 9z" fill="#8f3226"/><path d="M20 9.500C16 5.500 10 4.500 4.500 5.500v21.500C10 26 16 27 20 30.500z" fill="#fffaf0"/><path d="M20 9.500c4-4 10-5 15.500-4v21.500C30 26 24 27 20 30.500z" fill="#f3e2b8"/><path d="M7 11q5-.5 10 2M7 15.500q5-.5 10 2M7 20q5-.5 10 2" fill="none" stroke="#a88350" stroke-width="1.500"/><path d="M28 9c4 4 4.500 6.500 3.500 9.500-1 3-6 3-7 0-.7-2 0-3.500 1.200-4.700.2 1.500 1 2 1.600 1.700.8-1.500-.3-3.700.7-6.500z" fill="#e8641b"/><path d="M28 15c1.500 1.700 1.600 3 1 4.200-.5.900-2 .900-2.500 0-.4-1.200.6-2 1.500-4.200z" fill="#ffd27a"/></svg>';
 export const hayNovedad = (estado) => hastaAca(estado).length > (estado.historiaLeida ?? 3); // los tres primeros los cuenta el tutorial
 
 export class Cronica {

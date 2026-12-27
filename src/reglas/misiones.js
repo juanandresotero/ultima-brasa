@@ -10,7 +10,7 @@ import { fuentesDeLuz, iluminada, radioLuz } from './luz.js';
 import { nivelEn, sortearEnemigo } from './mundo.js';
 import { juntarMarea } from './marea.js';
 import { crearEnemigo } from './oleadas.js';
-import { rutas } from './rutas.js';
+import { respetan, rutas } from './rutas.js';
 import { pasoAlas } from './vuelo.js';
 
 const RUMBOS = 8;
@@ -152,7 +152,8 @@ function vengarse(estado, eventos) {
   if (p.tanda < V.tandas.length) {
     if (estado.tiempo < p.oleadaEn) return;
     const nuevos = rodearBase(estado, V.tandas[p.tanda], V.guardianes[p.tanda]);
-    for (const e of nuevos) Object.assign(e, { venganza: true, vida: e.vida * V.fuerza, vidaMax: e.vidaMax * V.fuerza, fuerza: e.fuerza * V.fuerza });
+    const f = respetan(estado) ? V.fuerza : V.fuerzaSinRespeto;
+    for (const e of nuevos) Object.assign(e, { venganza: true, vida: e.vida * f, vidaMax: e.vidaMax * f, fuerza: e.fuerza * f });
     const cantidad = nuevos.length;
     p.tanda++;
     p.oleadaEn += V.cada;

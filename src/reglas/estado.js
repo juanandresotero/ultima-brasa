@@ -59,7 +59,7 @@ export const crearMapaVacio = (lado) => ({
 });
 
 /** modo: 'oleadas', 'asedio' (oleadas sin fin) o 'expansion'. */
-export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'facil', tamanio = 'chico', equipo = EQUIPO_BASE, episodio } = {}) {
+export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'facil', tamanio = 'chico', laberintos = 'si', equipo = EQUIPO_BASE, episodio } = {}) {
   const expansion = modo === 'expansion';
   const lado = episodio === 2 ? EPISODIO2.lado : expansion ? MUNDOS[tamanio].lado : MAPA.lado;
   const frente = modo === 'oleadas' && !episodio; // el castillo a la espalda y los monstruos, todos de enfrente
@@ -71,6 +71,7 @@ export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'facil
     modo,
     dificultad,
     tamanio,
+    laberintos,
     equipo: [...equipo],
     rng: semilla | 0,
     fase: expansion ? 'expansion' : 'dia',
@@ -99,6 +100,7 @@ export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'facil
     agregarMisiones(estado);
     estado.abiertas = []; // lo que ya se puede construir de lo que tiene candado
     estado.aviva = crearAviva();
+    if (!episodio) estado.calma = true; // nadie ataca hasta el primer farol (expansion.js)
     abrirTorres(estado);
   }
   else {

@@ -10,7 +10,7 @@ import { iluminada } from './luz.js';
 import { sortearEnemigo } from './mundo.js';
 import { crearEnemigo } from './oleadas.js';
 import { blancoDeMarea } from './marea.js';
-import { rutasAlAndar, rutasHacia } from './rutas.js';
+import { respetan, rutasAlAndar, rutasHacia } from './rutas.js';
 import { daniarSoldado, guerreroJunto } from './soldados.js';
 import { preparar } from './combate.js';
 
@@ -54,7 +54,8 @@ export function pasoEnemigos(estado, dt, eventos) {
     const sig = (meta ? rutasHacia(estado, meta) : rutasAlAndar(estado))[indice(estado, cx, cy)];
     if (sig < 0) continue;
     const destino = { x: sig % estado.lado, y: Math.floor(sig / estado.lado) };
-    const blanco = construccionEn(estado, destino.x, destino.y); // lo que vino a romper, o lo que le corta el único paso
+    const blanco = construccionEn(estado, destino.x, destino.y) // lo que vino a romper, o lo que le corta el paso
+      ?? (!respetan(estado) && (tipo.agresivo || tipo.explota) ? vecina(estado, cx, cy) : null);
     if (!blanco) mover(estado, e, e.marea ? { x: destino.x + e.marea.dx, y: destino.y + e.marea.dy } : destino, avance); // la marea ocupa todo el ancho
     else if (tipo.explota) {
       // Se acerca al centro de su casilla para alcanzar también a las construcciones vecinas.
@@ -116,6 +117,16 @@ function rodear(estado, e, h, avance) {
     const paso = { x: e.x + Math.sign(p.x - e.x) * avance, y: e.y + Math.sign(p.y - e.y) * avance };
     if (distancia(p, e) > 0.1 && !bloqueada(estado, Math.round(paso.x), Math.round(paso.y))) return mover(estado, e, p, avance);
   }
+}
+
+function vecina(estado, cx, cy) {
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const c = construccionEn(estado, cx + dx, cy + dy);
+      if (c) return c;
+    }
+  }
+  return null;
 }
 
 function mover(estado, e, destino, paso) {

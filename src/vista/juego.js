@@ -88,7 +88,7 @@ function cambiarFragmentos(estado) {
 
 const SOBRANTE_POR_BRASA = 1000;
 const BRASAS_POR_FRAGMENTO = 20;
-const SUENA = { forjar: 'equipar', cambiarPoder: 'mejorar', arbol: 'mejorar', elegir: 'mejorar', mejorar: 'mejorar', mejorarTanda: 'mejorar', demoler: 'vender', reparar: 'reparar', repararTodo: 'reparar', equipar: 'equipar', fijar: 'equipar', desarmar: 'vender' }; // qué se oye con cada orden
+const SUENA = { forjar: 'equipar', fusionar: 'comprar', cambiarPoder: 'mejorar', arbol: 'mejorar', elegir: 'mejorar', mejorar: 'mejorar', mejorarTanda: 'mejorar', demoler: 'vender', reparar: 'reparar', repararTodo: 'reparar', equipar: 'equipar', fijar: 'equipar', desarmar: 'vender' }; // qué se oye con cada orden
 const AUTOGUARDADO = 20; // segundos
 /** ¿Con esto da una vuelta la historia? Devuelve la lámina que le toca (comienzo.js). La cuarta, la de Ella, sale al ganar. */
 const vueltaDe = (e) => ({ piedraRota: 'venganza', eternaEspera: 'eterna', cueva: !['raices', 'foso'].includes(e.cual) && 'dragon' })[e.tipo];
@@ -228,7 +228,7 @@ class Partida extends Phaser.Scene {
 
   /** `repite`: es un acto que se vuelve a intentar, no hace falta presentarlo de nuevo. `guardada` es una partida a continuar; si falta, arranca una nueva en ese modo con lo elegido en el menú. */
   empezar({ modo, guardada, semilla, lugar = this.mundo.lugar, nombre, episodio, guia, repite }) {
-    const opciones = { dificultad: perfil.dificultad, tamanio: perfil.tamanio, equipo: equipoOrdenado() };
+    const opciones = { dificultad: perfil.dificultad, tamanio: perfil.tamanio, laberintos: perfil.laberintos, equipo: equipoOrdenado() };
     // Al continuar vale el equipo de ahora: lo comprado en la tienda ya se puede construir.
     const nuevas = guardada ? opciones.equipo.filter((t) => !guardada.equipo.includes(t) && (CONSTRUCCIONES[t].soloEn ?? guardada.modo) === guardada.modo) : [];
     if (guardada) guardada.equipo = opciones.equipo;

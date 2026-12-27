@@ -67,9 +67,9 @@
       <div id="partida">
         <button id="guardar" data-tip="Guardar la partida|También se guarda sola cada 20 segundos.">Guardar</button>
         <button id="ocultar" data-tip="Ocultar o mostrar la interfaz ({ocultar})">Ocultar</button>
-        <button id="ver-historia" data-tip="La historia hasta acá ({historia})|Lo que ya se sabe, y las cartas que encontraste.">Historia</button>
         <button id="ir-menu">Menú</button>
       </div>
+      <button id="ver-historia" data-tip="La historia hasta acá ({historia})|Lo que ya se sabe, y las cartas que encontraste."></button>
     </div>
   </header>
 
@@ -268,6 +268,7 @@
         <h3>Cómo la querés</h3>
         <div class="opciones"><span>Dificultad</span><div class="grupo" id="op-dificultad"></div></div>
         <div class="opciones" id="fila-tamanio"><span>Tamaño del mundo</span><div class="grupo" id="op-tamanio"></div></div>
+        <div class="opciones"><span>Los monstruos respetan los laberintos</span><div class="grupo" id="op-laberintos"></div></div>
         <div class="opciones"><span>Nombre de la partida</span><input id="nombre-nueva" maxlength="28" autocomplete="off" placeholder="opcional" title="Para reconocerla en Mis partidas. Ahí se puede cambiar cuando quieras."></div>
         <div class="opciones"><span>Semilla del mundo</span><input id="semilla" inputmode="numeric" maxlength="9" placeholder="vacía: mundo al azar" title="Cada número arma siempre el mismo mundo. Sirve para repetirlo o pasárselo a alguien."></div>
         <p id="op-nota"></p>

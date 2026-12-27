@@ -30,6 +30,7 @@ import { alcanza, mejorasDe, rangoMejora, costoConstruir, costoMejora, costoEn, 
 import { guardarCarta, guardarPerfil, perfil, recordar } from './perfil.js';
 import { CANDADO, Personaje } from './personaje.js';
 import { PantallaArbol } from './arbol.js';
+import { LIBRO } from './cronica.js';
 import { nombreDe, sumado, verMejora } from './mejoras.js';
 import { Premios } from './premios.js';
 
@@ -371,6 +372,7 @@ export class Interfaz {
       else if (e.tipo === 'ellaEspera') this.hablar('El héroe', `Ella ya sabe que vamos. ${estado.hogueras.some((h) => h.vencida && h.guardianes.includes('primero')) ? 'Le voy a decir que vine a relevarla, pero ya no creo que me escuche. ' : ''}Los disparos se frenan con el escudo o con un muro. Pero cuando su ojo se ponga rojo, el escudo no alcanza: hay que estar detrás de algo. Y llevemos faroles, que su lugar es pura oscuridad.`);
       else if (e.tipo === 'ellaDespierta') this.noticia('Ella abrió los ojos', 'Si te alejás mucho, se cura.', { mal: true });
       else if (e.tipo === 'ellaLlama') this.noticia('Ella llamó a los suyos', 'Vienen a defenderla.', { mal: true });
+      else if (e.tipo === 'provocada') this.noticia('Te vieron', 'Era el primer farol. Desde ahora van a venir por tu luz.', { mal: true });
       else if (e.tipo === 'hordaNucleo') this.noticia('¡Atacan por todos lados!', `Son ${e.cantidad}${e.jefe ? ', y traen un guardián' : ''}. Vienen a apagar el Núcleo.`, { mal: true });
       else if (e.tipo === 'oleadaPiedra') this.hablar('El héroe', '¡Ahí vienen! Por todos lados. Y esto recién empieza: cada tanda va a ser peor. ¡Aguantemos!');
       else if (e.tipo === 'mareaAviso') { this.hablar('El héroe', `Algo enorme se está juntando en lo oscuro. Son ${e.cantidad}, todos juntos, y miran a tu luz mejor defendida: vienen de ${this.rumboDesde(e.blanco, e)}. Tenés ${PIEDRA.venganza.cada} segundos. ¡Repará y reforzá ese lado!`); this.noticia('Se junta la marea', 'Va a romper. Los explosivos abren el paso: que tus torres no estén todas pegadas.', { mal: true }); }
@@ -564,7 +566,9 @@ export class Interfaz {
   actualizar() {
     const { estado, velocidad } = this.partida;
     const expansion = estado.modo === 'expansion';
-    $('ver-historia').classList.toggle('nuevo', !$('ver-historia').hidden && hayNovedad(estado));
+    const novedad = !$('ver-historia').hidden && hayNovedad(estado);
+    $('ver-historia').classList.toggle('nuevo', novedad);
+    this.html('ver-historia', `${LIBRO}<span><b>Historia</b><small>${novedad ? 'Hay algo nuevo' : 'Lo que ya se sabe'}</small></span><kbd>${nombreTecla(teclaDe('historia'))}</kbd>`);
     document.body.classList.toggle('noche', estado.fase === 'noche' || (expansion && estado.enemigos.some((e) => (estado.huella ? e.sigue : !e.dormida))));
     if (!this.explicoPuertas && estado.tiempo - (estado.heroe?.topoMuro ?? -9) < 1) { // chocó con una muralla: se le cuenta de las puertas, una vez
       this.explicoPuertas = true;
@@ -630,7 +634,7 @@ export class Interfaz {
       document.body.classList.toggle('venganza', Boolean(v && (v.tanda || v.faltan <= 30))); // mientras hay tiempo no hace falta alarmar
       this.html('fase', estado.puertas ? `Tramo ${Math.min(tramoAbierto(estado), EPISODIO2.tramos)} de ${EPISODIO2.tramos}` : !v ? `Hogueras ${arden} de ${hogueras.length}` : v.tanda ? `Tanda ${v.tanda} de ${v.de}` : 'Preparate');
       this.html('llamas', hogueras.map((_, i) => `<i class="${i < arden ? 'arde' : ''}"></i>`).join(''));
-      this.html('detalle', v && !v.tanda ? 'Prepará la base: atacan por todos lados' : enemigos.length ? `${enemigos.length} ${enemigos.length === 1 ? 'enemigo' : 'enemigos'} afuera` : estado.acechan ? `Acechan ${estado.acechan} cerca de tu luz` : estado.amanecio ? 'Volvió el sol' : 'La oscuridad espera');
+      this.html('detalle', v && !v.tanda ? 'Prepará la base: atacan por todos lados' : enemigos.length ? `${enemigos.length} ${enemigos.length === 1 ? 'enemigo' : 'enemigos'} afuera` : estado.calma ? 'Nadie te vio todavía' : estado.acechan ? `Acechan ${estado.acechan} cerca de tu luz` : estado.amanecio ? 'Volvió el sol' : 'La oscuridad espera');
     } else {
       const acto = actoDe(estado);
       this.html('llamas', acto ? acto.noches.map((_, n) => `<i class="${n < estado.noche - 1 ? 'arde' : ''}"></i>`).join('') : '');
@@ -751,12 +755,12 @@ export class Interfaz {
     const info = this.bajoElCursor(estado);
     if (info) return info;
     const cuantas = (condicion) => estado.construcciones.filter((c) => condicion(CONSTRUCCIONES[c.tipo], c)).length;
-    if (estado.huella || estado.noche > 2 || estado.tiempo > 600) return '';
+    if (estado.huella || estado.noche > 2 || (estado.tiempo > 600 && !estado.calma)) return '';
     if (!cuantas((t) => t.familia === 'mina')) return `Empezá con una mina (${this.tecla('mina')}) sobre los árboles más cercanos.`;
     if (!cuantas((t, c) => c.recurso === 'piedra')) return 'Ahora, una mina sobre las rocas.';
     if (estado.modo === 'expansion') {
       if (cuantas((t) => t.torre) < 3) return 'Elegí un borde de la luz y poné unas 3 torres ahí.';
-      if (!cuantas((t) => t.familia === 'farol')) return `Cuando te sientas listo, poné un farol (${this.tecla('farol')}) en ese borde. Pasá el mouse sobre lo que veas para saber qué es.`;
+      if (!cuantas((t) => t.familia === 'farol')) return `Nadie ataca hasta que pongas el primer farol (${this.tecla('farol')}). Tomate el tiempo que quieras.`;
       return '';
     }
     if (!cuantas((t) => t.torre)) return 'Las flechas rojas muestran por dónde atacan. Poné torres de ese lado.';

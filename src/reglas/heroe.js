@@ -1,4 +1,4 @@
-import { ARMAS, AUTOMATICO as A, CIELO, CONSTRUCCIONES, CUEVA, ENEMIGOS, EVOLUCIONES, HEROE as H, PODERES, PODERES_CLASICOS, RASGOS, RESETEAR_PODER, TECLAS_PODER } from '../datos.js';
+import { ARMAS, AUTOMATICO as A, CIELO, CONSTRUCCIONES, CUEVA, ENEMIGOS, EVOLUCIONES, FUSION, HEROE as H, PODERES, PODERES_CLASICOS, RASGOS, RESETEAR_PODER, TECLAS_PODER } from '../datos.js';
 import { atributos } from './atributos.js';
 import { azar, entero } from './azar.js';
 import { daniarEnemigo } from './combate.js';
@@ -121,7 +121,8 @@ export function actualizarPoderes(estado) {
 }
 export const esMagica = (pieza) => Boolean(rasgoDe(pieza)?.magica);
 /** Las piezas del dragón tienen nombre propio. Las demás se llaman según su nivel: del palo de madera a la espada celestial. */
-export const nombrePieza = (pieza) => (esMagica(pieza) ? rasgoDe(pieza).nombre
+export const nombrePieza = (pieza) => nombreBase(pieza) + (pieza.fusion ? ` +${pieza.fusion}` : '');
+const nombreBase = (pieza) => (esMagica(pieza) ? rasgoDe(pieza).nombre
   : pieza.ranura === 'arma' && (pieza.clase ?? 'espada') !== 'espada' ? `${armaDe(pieza).nombre} ${H.grados[pieza.grado - 1]}` : H.nombres[pieza.ranura][pieza.grado - 1]);
 export const rasgoDe = ({ ranura, rasgo }) => RASGOS[ranura][rasgo];
 /** Las habilidades de una pieza: ninguna si es normal, y hasta tres si es una reliquia. */
@@ -129,6 +130,8 @@ export const rasgoDe = ({ ranura, rasgo }) => RASGOS[ranura][rasgo];
 export const rasgosDe = (pieza) => [pieza.rasgo, pieza.rasgo2, pieza.rasgo3].map((r) => r && RASGOS[pieza.ranura]?.[r]).filter(Boolean);
 /** Su grado de magia, de 0 (normal) a 3 (reliquia ancestral). Las piezas del dragón son reliquias. */
 export const magiaDe = (pieza) => (esMagica(pieza) ? H.magias.length - 1 : rasgosDe(pieza).length);
+/** Lo que suma por estar fusionada (fusion.js): un regalo por nivel. */
+export const fusionesDe = (pieza) => (pieza.fusion ? FUSION.da[pieza.ranura].slice(0, pieza.fusion) : []);
 export const esRara = (pieza) => magiaDe(pieza) >= 2;
 /** Qué arma es. Las de partidas viejas, y pelear sin nada, cuentan como espada. */
 export const armaDe = (pieza) => ARMAS[pieza?.clase ?? 'espada'];
@@ -140,7 +143,7 @@ export function atributosHeroe(h) {
   const n = h.nivel - 1;
   const con = (ranura) => 1 + H.piezas[ranura][1] * valorGrado(h.piezas[ranura]?.grado ?? 0);
   const arma = armaDe(h.piezas.arma);
-  const rasgo = (k) => RANURAS.reduce((t, r) => t + (h.piezas[r] ? rasgosDe(h.piezas[r]).reduce((s, x) => s + (x[k] ?? 0), 0) : 0), 0);
+  const rasgo = (k) => RANURAS.reduce((t, r) => t + (h.piezas[r] ? [...rasgosDe(h.piezas[r]), ...fusionesDe(h.piezas[r])].reduce((s, x) => s + (x[k] ?? 0), 0) : 0), 0);
   // Lo que le suma de velocidad el equipo. Con sus ojos vale una parte: entero, de cerca, se ve como si patinara.
   const deEquipo = con('rodilleras') * con('botas') * (1 + rasgo('velocidad'));
   const ligereza = h.primera ? 1 + (deEquipo - 1) * H.primera.equipo : deEquipo;
@@ -672,8 +675,8 @@ export function entraPieza(estado, pieza) {
 export const lugaresMochila = (h) => H.mochila + H.hilera * Math.min(H.hilerasMas, h.brasas ?? 0);
 
 /** Para decidir qué se rompe cuando no entra más: cada habilidad vale más o menos lo que un nivel. */
-const valorPieza = (pieza) => pieza.grado + magiaDe(pieza);
-export const cristalDe = (pieza) => pieza.grado * H.cristalPorGrado;
+export const valorPieza = (pieza) => pieza.grado + magiaDe(pieza) + (pieza.fusion ?? 0) * 3;
+export const cristalDe = (pieza) => pieza.grado * H.cristalPorGrado * (1 + (pieza.fusion ?? 0));
 
 function desarmada(estado, pieza) {
   estado.recursos.cristal += cristalDe(pieza);
@@ -681,7 +684,7 @@ function desarmada(estado, pieza) {
 }
 
 // Al cambiarse mantiene la misma proporción de vida y ki: ponerse y sacarse cosas no cura.
-function cambiarEquipo(h, cambio) {
+export function cambiarEquipo(h, cambio) {
   const antes = atributosHeroe(h);
   cambio();
   const ahora = atributosHeroe(h);
@@ -702,14 +705,14 @@ export function equipar(estado, indice) {
   return { ok: true };
 }
 
-/** Rompe de una vez lo que no mejora lo que lleva puesto. Respeta lo bloqueado, lo mágico, lo raro y las armas de otro tipo del mismo nivel. Con `ranura`, mira solo esa clase de pieza. */
+/** Rompe de una vez lo que no mejora lo que lleva puesto. Respeta lo bloqueado, lo fusionado, lo mágico, lo raro y las armas de otro tipo del mismo nivel. Con `ranura`, mira solo esa clase de pieza. */
 export function desarmarPeores(estado, { ranura } = {}) {
   const h = estado.heroe;
   const sobra = (p) => {
     if (ranura && p.ranura !== ranura) return false;
     const puesta = h.piezas[p.ranura];
     const otroTipo = (p.clase ?? 'espada') !== (puesta?.clase ?? 'espada') && p.grado >= (puesta?.grado ?? 0);
-    return !p.fija && !esMagica(p) && !esRara(p) && !otroTipo && !esMejor(h, p);
+    return !p.fija && !p.fusion && !esMagica(p) && !esRara(p) && !otroTipo && !esMejor(h, p);
   };
   const peores = h?.mochila.filter(sobra) ?? [];
   if (!peores.length) return { ok: false, motivo: ranura ? 'De eso no sobra nada en la mochila' : 'No hay nada que sobre en la mochila' };

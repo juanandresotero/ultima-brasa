@@ -193,11 +193,11 @@ export const HABILIDADES = {};
 export const ENEMIGOS = {
   comun: { nombre: 'Común', vida: 40, danio: 8, velocidad: 1.2, desde: 1, peso: 5 },
   rapido: { nombre: 'Rápido', vida: 25, danio: 5, velocidad: 2.4, desde: 2, peso: 3 },
-  blindado: { nombre: 'Blindado', vida: 120, danio: 12, velocidad: 0.8, blindaje: 5, desde: 4, peso: 2 },
+  blindado: { nombre: 'Blindado', vida: 120, danio: 12, velocidad: 0.8, blindaje: 5, desde: 4, peso: 2, agresivo: true },
   explosivo: { nombre: 'Explosivo', vida: 50, danio: 80, velocidad: 1.4, radio: 1.5, desde: 5, peso: 1.5, explota: true },
   // Solo en la cueva del dragón (reglas/crias.js). `ve`: descubre al héroe de más lejos. `tiro.aviso`: cuánto tiene la boca encendida antes de escupir.
   cria: { nombre: 'Cría del dragón', vida: 45, danio: 7, velocidad: 1.7, ve: 7, distancia: 5.5, tiro: { danio: 15, desde: 7.5, velocidad: 6.5, dura: 1.6, aviso: 0.6, cada: 2.6 } },
-  jefe: { nombre: 'Jefe', vida: 2500, danio: 50, velocidad: 0.6, llama: 3, cadaCuanto: 10, jefe: true },
+  jefe: { nombre: 'Jefe', vida: 2500, danio: 50, velocidad: 0.6, agresivo: true, llama: 3, cadaCuanto: 10, jefe: true },
   ...GUARDIANES, // los que cuidan cada hoguera
   dueno: DUENO,
   // Los del cielo: solo salen cuando el héroe vuela (reglas/cielo.js). grupo: de cuántos a cuántos vienen. cada: segundos entre golpes.
@@ -330,7 +330,13 @@ export const GUERREROS = { velocidad: 2.7, toque: 0.9, zona: 0.6, desparramo: [0
 export const DISTANCIA_ENEMIGO = 2; // no se construye más cerca que esto de un enemigo
 
 // Cuánto "cuesta" abrirse paso por una construcción: más que el camino más largo que entre en el mapa. Así solo rompen si no hay otra salida.
-export const RUTAS = { romper: 1e5 };
+// `muro` y `otra`: lo que cuesta si se eligió que no respeten los laberintos. Ahí rompen antes que dar una vuelta larga.
+export const RUTAS = { romper: 1e5, muro: 15, otra: 10 };
+// Si los monstruos respetan los laberintos: se elige al crear la partida.
+export const LABERINTOS = {
+  si: { nombre: 'Sí', texto: 'Los monstruos caminan hasta la luz sin romper nada, si les queda un paso.' },
+  no: { nombre: 'No', texto: 'Los monstruos rompen lo que les estorba, y los más pesados todo lo que tengan al lado.' },
+};
 
 // Torres, minas y muros eligen un camino, una sola vez, en el nivel 3.
 for (const [tipo, caminos] of Object.entries(CAMINOS)) HABILIDADES[tipo] = { 3: caminos };
@@ -444,7 +450,7 @@ export const DIFICULTADES = {
   facil: { nombre: 'Tranquilo', texto: 'Se puede ganar con lo que viene de entrada.', enemigos: 1.6, brasas: 1.5, cantidad: 1.8, crece: 1.5, cueva: 1.6, enCueva: 6 },
   normal: { nombre: 'Normal', texto: 'Conviene traer algunas compras de la tienda.', enemigos: 2.1, brasas: 2, cantidad: 1.8, crece: 1.4, cueva: 1.5, enCueva: 6 },
   dificil: { nombre: 'Difícil', texto: 'Hace falta buena parte de la tienda.', enemigos: 2.7, brasas: 2.75, cantidad: 1.8, crece: 1.3, cueva: 1.45, enCueva: 6 },
-  brutal: { nombre: 'Brutal', texto: 'Parece imposible. Vení con todo al máximo.', enemigos: 3.5, brasas: 4, cantidad: 1.8, crece: 1.25, cueva: 1.3, enCueva: 6 },
+  brutal: { nombre: 'Brutal', texto: 'Parece imposible. Vení con todo al máximo. Solo acá se fusionan las piezas del héroe.', enemigos: 3.5, brasas: 4, cantidad: 1.8, crece: 1.25, cueva: 1.3, enCueva: 6 },
 };
 
 // Cuando el héroe anda por la oscuridad: a los `primera` segundos salen los primeros y después cada `cada`. Son `base`, más
@@ -468,6 +474,21 @@ export const MUNDOS = {
 // La Forja: cambia lo que sobra en el depósito por piezas para el héroe. El nivel de la pieza crece con cada hoguera encendida, hasta `tope`: lo celestial solo sale peleando.
 // costo: por cada nivel de la pieza. suerte: la probabilidad de cada grado de magia.
 export const FORJA = { base: 3, tope: 7, costo: { madera: 400, piedra: 400, hierro: 400 }, suerte: [0.35, 0.42, 0.18, 0.05] };
+// Fusionar (reglas/fusion.js): dos piezas iguales hacen una más fuerte. en: la dificultad donde se puede. costo: por cada nivel al que sube, de lo que más sobra.
+// da: lo que suma cada nivel, con los mismos nombres que RASGOS. Lo que ya se fusionó vale siempre.
+export const FUSION = {
+  en: 'brutal', costo: { madera: 1000, piedra: 1000 },
+  da: {
+    arma: [{ texto: '+12 % de daño', danio: 0.12 }, { texto: '+12 % de golpes por segundo', cadencia: 0.12 }, { texto: 'Cura el 4 % del daño que hace', robo: 0.04 }, { texto: 'Golpea a 1 enemigo más', blancos: 1 }, { texto: '+25 % de daño', danio: 0.25 }],
+    armadura: [{ texto: '+12 % de vida', vida: 0.12 }, { texto: 'Devuelve el 25 % de cada golpe', espinas: 0.25 }, { texto: 'En la luz se cura 50 % más', cura: 0.5 }, { texto: 'Camina 8 % más rápido', velocidad: 0.08 }, { texto: '+25 % de vida', vida: 0.25 }],
+    amuleto: [{ texto: '+12 % de ki', ki: 0.12 }, { texto: 'Recupera ki 30 % más rápido', recargaKi: 0.3 }, { texto: 'Los poderes se recargan 8 % antes', espera: -0.08 }, { texto: 'Ilumina 1 casilla más', luz: 1 }, { texto: '+25 % de ki', ki: 0.25 }],
+    casco: [{ texto: '+8 % de vida', vida: 0.08 }, { texto: '+8 % de ki', ki: 0.08 }, { texto: 'Ilumina media casilla más', luz: 0.5 }, { texto: 'Los poderes se recargan 6 % antes', espera: -0.06 }, { texto: '+15 % de vida', vida: 0.15 }],
+    guantes: [{ texto: '+8 % de daño', danio: 0.08 }, { texto: '+8 % de golpes por segundo', cadencia: 0.08 }, { texto: 'Llega un cuarto de casilla más lejos', largo: 0.25 }, { texto: 'Curan el 3 % del daño que hace', robo: 0.03 }, { texto: '+15 % de daño', danio: 0.15 }],
+    rodilleras: [{ texto: 'Camina 5 % más rápido', velocidad: 0.05 }, { texto: '+6 % de vida', vida: 0.06 }, { texto: 'La oscuridad le gasta 10 % menos de ki', gastoKi: -0.1 }, { texto: 'Recupera ki 20 % más rápido', recargaKi: 0.2 }, { texto: '+12 % de vida', vida: 0.12 }],
+    botas: [{ texto: 'Camina 5 % más rápido', velocidad: 0.05 }, { texto: '+6 % de ki', ki: 0.06 }, { texto: 'Lo descubren desde 15 % más cerca', sigilo: 0.15 }, { texto: '+8 % de golpes por segundo', cadencia: 0.08 }, { texto: '+12 % de daño', danio: 0.12 }],
+    escudo: [{ texto: '+6 % de ki', ki: 0.06 }, { texto: 'Devuelve el 15 % de cada golpe', espinas: 0.15 }, { texto: '+6 % de vida', vida: 0.06 }, { texto: 'Recupera ki 20 % más rápido', recargaKi: 0.2 }, { texto: '+12 % de vida', vida: 0.12 }],
+  },
+};
 // Avivar el Núcleo (reglas/nucleo.js). espera: segundos desde que empieza la partida, y entre una vez y otra. brasas y piedras: lo que cuesta
 // cada vez, de lo que queda entre partidas. brotes: yacimientos que nacen al hacer florecer un recurso, a `dondeBrota` casillas del Núcleo.
 // crece: cuánto más fuerte pega un poder de dios por cada vez que se avivó.
@@ -750,8 +771,8 @@ export const PIEDRA = {
   aviso: 1, radioAviso: 10,
   // Al romperse hay `demora` segundos para prepararse y después llega la venganza: una tanda cada `cada` segundos,
   // siempre por los 8 rumbos de la base. `tandas`: cuántos por rumbo. `guardianes`: jefes que suma cada tanda.
-  // `fuerza`: cuánto más duros que los de siempre. Desde que los monstruos no rompen torres al pasar (la 99), sin esto se aguantaba en Brutal sin nada de la tienda.
-  venganza: { demora: 180, cada: 17, fuerza: 1.7, tandas: [1, 1, 2, 2, 2, 2, 3, 2, 3, 3], guardianes: [0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
+  // `fuerza`: cuánto más duros que los de siempre. Desde que los monstruos no rompen torres al pasar (la 99), sin esto se aguantaba en Brutal sin nada de la tienda. `fuerzaSinRespeto`: lo mismo si se eligió que no respeten los laberintos.
+  venganza: { demora: 180, cada: 17, fuerza: 1.7, fuerzaSinRespeto: 1.35, tandas: [1, 1, 2, 2, 2, 2, 3, 2, 3, 3], guardianes: [0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
   // La marea: una sola masa que se junta en lo oscuro con la tanda `seJunta` y arranca con la siguiente, toda al mismo
   // paso, derecho a la luz mejor defendida. `cuantos`: cuántos vienen. `partes`: de qué está hecha.
   // Es siempre igual para cada dificultad (cambia solo la fuerza de los enemigos): NO mira qué tan buena es tu defensa, así mejorarla siempre rinde. Viene a apagar luces:

@@ -1,4 +1,4 @@
-import { DIFICULTADES, MUNDOS, RITMO } from '../datos.js';
+import { DIFICULTADES, LABERINTOS, MUNDOS, RITMO } from '../datos.js';
 import { bajarCopia, leerCopia, ponerCopia } from './copia.js';
 import { ganoExpansion, textoDiario } from './diario.js';
 import { actoDe } from '../reglas/actos.js';
@@ -24,7 +24,7 @@ const LARGO_NOMBRE = 28;
 const nombreDe = (texto) => texto.replace(/\s+/g, ' ').trim().slice(0, LARGO_NOMBRE) || undefined;
 /** Para mostrar lo que escribió la persona sin que se lea como código de la página. */
 const limpio = (texto) => texto.replace(/[&<>"]/g, (l) => `&#${l.charCodeAt(0)};`);
-const OPCIONES = { dificultad: DIFICULTADES, tamanio: MUNDOS };
+const OPCIONES = { dificultad: DIFICULTADES, tamanio: MUNDOS, laberintos: LABERINTOS };
 
 /**
  * Menú de inicio: la apertura (solo al entrar al juego), partidas guardadas, partida nueva con sus opciones, tienda y ayuda.
@@ -355,7 +355,7 @@ export class Menu {
     const m = MUNDOS[perfil.tamanio];
     for (const b of document.querySelectorAll('[data-seccion="nueva"] [data-jugar]')) b.classList.toggle('elegido', b.dataset.jugar === this.modo);
     $('fila-tamanio').hidden = this.modo !== 'expansion';
-    $('op-nota').textContent = `${d.texto} Paga las brasas ×${String(d.brasas).replace('.', ',')}.${this.modo === 'expansion' ? ` Mundo ${m.nombre.toLowerCase()}, con ${m.hogueras} hogueras.` : ''}`;
+    $('op-nota').textContent = `${d.texto} Paga las brasas ×${String(d.brasas).replace('.', ',')}.${this.modo === 'expansion' ? ` Mundo ${m.nombre.toLowerCase()}, con ${m.hogueras} hogueras.` : ''} ${LABERINTOS[perfil.laberintos].texto}`;
   }
 
   rotulos() {

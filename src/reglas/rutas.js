@@ -1,12 +1,15 @@
-import { RUTAS } from '../datos.js';
+import { CONSTRUCCIONES, RUTAS } from '../datos.js';
 import { atributos } from './atributos.js';
 import { daLuz } from './luz.js';
+
+/** Si los monstruos rompen solo lo que no pueden rodear. Se elige al crear la partida; las de antes de que se pudiera elegir, sí. */
+export const respetan = (estado) => estado.laberintos !== 'no';
 
 /**
  * Lo que los monstruos vienen a romper: en Expansión, lo que da luz y lo que quedó a oscuras; en los otros modos, el Núcleo.
  * Lo demás no lo tocan, salvo que les corte el único paso: un laberinto, por largo que sea, lo caminan entero.
  */
-export const esBlanco = (estado, c) => (estado.modo === 'expansion' ? daLuz(c) || !estado.luzBase[c.y * estado.lado + c.x] : c === estado.nucleo);
+export const esBlanco = (estado, c) => (estado.modo === 'expansion' ? daLuz(c) || (respetan(estado) && !estado.luzBase[c.y * estado.lado + c.x]) : c === estado.nucleo);
 
 const DX = [1, -1, 0, 0, 1, 1, -1, -1]; // los cuatro últimos son diagonales
 const DY = [0, 0, 1, -1, 1, -1, 1, -1];
@@ -51,6 +54,7 @@ function calcular(estado, punto) {
   const siguiente = new Int32Array(total).fill(-1);
   const ocupada = new Uint8Array(total);
   const romper = new Float32Array(total); // lo que cuesta abrirse paso por cada construcción
+  const paciencia = respetan(estado);
   let n = 0;
   const meter = (clave, id) => {
     let i = n++;
@@ -94,7 +98,7 @@ function calcular(estado, punto) {
     if (!punto && esBlanco(estado, c)) {
       costo[i] = 0;
       meter(0, i);
-    } else romper[i] = RUTAS.romper;
+    } else romper[i] = paciencia ? RUTAS.romper : CONSTRUCCIONES[c.tipo].familia === 'muro' ? RUTAS.muro : RUTAS.otra;
   }
   while (n) {
     const d = cola[0];

@@ -2,7 +2,7 @@
 // manias: sus golpes, en el orden en que los usa. cada: segundos entre uno y otro. distancia: no se arrima más que eso al héroe.
 // amparo: qué parte del daño no le entra mientras sus socios sigan de pie; hasta que caen, espera y no pelea. furia: cuánto se apura al quedar solo o malherido.
 // aparece, truco y cae: lo que se lee al despertarlo, cómo se lo enfrenta y lo que recuerda al quedar libre.
-const base = { danio: 50, velocidad: 0.65, jefe: true, guardian: true, furia: 0.7 };
+const base = { danio: 50, velocidad: 0.65, agresivo: true, jefe: true, guardian: true, furia: 0.7 };
 
 export const GUARDIANES = {
   lenador: { ...base, nombre: 'El Leñador', vida: 2500, cada: 6.5, manias: ['tala'],
