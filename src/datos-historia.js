@@ -15,6 +15,8 @@ export const RELATOS = [
   'Una campana rota. Adentro alguien escribió: "La toqué para que volvieran. Vino otra cosa".',
   'El mismo pedido, siete veces. El último dice: "Si no viene nadie, voy a cerrar los ojos un rato".',
   'Un sobre con el sello del Primer Cuidador: "Siempre supimos que estaba sola".',
+  'Una cuna de barro con cenizas. Alrededor, grabado: "No es fuego nada más. Se acuerda de nosotros".',
+  'Un plano roto en tres: una torre muy alta, sin nombre, y al pie "para que ninguno cuide solo". Falta la parte que dice dónde estaba.',
   'Una losa: "Quien vuelva a encenderlas, que sepa que lo van a ver desde lejos". Alguien agregó: "Ojalá".',
 ];
 
@@ -26,6 +28,9 @@ export const RECUERDOS = [
   { de: 'yunque', titulo: 'Los que cerraron la puerta', relato: 'Eran dos hermanos y una sola puerta. Hubo quienes quisieron salir a encender de nuevo las hogueras, y ellos la trabaron desde afuera. "Es por su bien", les habían dicho. Adentro golpearon mucho tiempo. Después no golpearon más.', queda: 'Alguien tenía más miedo de la luz que de la oscuridad. Faltaba saber por qué.' },
   { de: 'primero', titulo: 'El que escondió las cartas', relato: 'El Primer Cuidador recibía las cartas de Ella. Pedía una sola cosa: que alguien fuera a reemplazarla. Las guardó en un cajón, porque decirlo era tener que elegir a quién mandar. Cuando el sol se apagó, entendió. Y mandó apagar todo, para que Ella no encontrara a quienes la habían dejado sola.', queda: 'La oscuridad entera empezó con unas cartas sin contestar.' },
   { de: 'ella', titulo: 'La que cuidaba el sol', relato: 'El sol era la más grande de las hogueras, y como todas necesitaba que alguien la cuidara. La cuidó Ella, sin relevo, más años de los que se pueden contar. Una tarde cerró los ojos un momento. Cuando los abrió estaba a oscuras, enojada, y no recordaba más que una cosa: que nadie había ido.', queda: 'El sol volvió. Esta vez hay una lista de turnos, y el primer nombre es el tuyo.' },
+  { de: 'faro', titulo: 'La torre rota en tres', relato: 'Antes hubo una torre que juntaba la luz de todas las hogueras en una sola. La veían desde cualquier parte, y todo el que la miraba ayudaba, sin saberlo, a sostener el sol. Una noche alguien la partió en tres y escondió los pedazos debajo de los monstruos más grandes que tenía. Desde esa noche, el sol dependió de una sola persona.', queda: 'Lo que te guardaste por las dudas era el Faro. Con él encendido, Ella nunca hubiera estado sola.' },
+  { de: 'magia', titulo: 'De dónde salió la magia', relato: 'Al principio había una sola noche, y tenía dueño. No tenía nada más que una brasa, para no pasar frío. La gente, que también tenía frío, se la llevó mientras dormía. De esa brasa salieron todas las hogueras, y de la más grande, el sol. Ese fuego estaba vivo: se acordaba de quienes lo cuidaban y les devolvía una parte.', queda: 'Eso es la magia: lo que el fuego recuerda. El ki es el calor que te dejaron otros, el cristal es luz que se enfrió, y los meteoritos, pedazos de sol.' },
+  { de: 'dueno', titulo: 'El que tenía frío', relato: 'El Dueño de la Noche rompió el Faro y esperó. No tuvo que hacer nada más: la que cuidaba el sol se cansó sola. Cuando la luz volvió a dar la vuelta al mundo se levantó, y fue a buscar lo suyo. Cayó delante de la brasa, con las manos juntas. Alguien la partió y le dejó un pedazo. Alcanzaba para todos.', queda: 'Desde entonces hay día y hay noche. Las estrellas son chispas de la brasa que le dejaron.' },
 ];
-/** A quién hay que vencer para que se sume cada capítulo. */
+/** Qué tiene que pasar para que se sume cada capítulo: vencer a alguien, o llegar al Faro. */
 export const QUIENES_RECUERDAN = new Set(RECUERDOS.map((r) => r.de));

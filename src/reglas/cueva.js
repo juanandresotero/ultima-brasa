@@ -1,6 +1,7 @@
 // La cueva: un mapa aparte y corto al que entra solo el héroe. Tiene su propio estado, con el mismo héroe adentro;
 // mientras tanto el mundo de afuera espera. Sin las chispas del dragón, la última hoguera no enciende.
 import { CUEVA as C, CUEVAS, ENEMIGOS, EXPANSION } from '../datos.js';
+import { juntarPartes, tomarArmador } from './actos.js';
 import { atributos } from './atributos.js';
 import { azar, entero } from './azar.js';
 import { bloqueada, crearMapaVacio, distancia, indice } from './estado.js';
@@ -117,6 +118,11 @@ export function pasoCueva(mundo, dt, eventos) {
     Object.assign(h, { vida: a.vidaMax, ki: a.kiMax });
     eventos.push({ tipo: 'fogon', x: f.x, y: f.y });
   }
+  for (const p of mapa.partes ?? []) {
+    if (p.tomada || distancia(p, h) > C.toca) continue;
+    p.tomada = true;
+    juntarPartes(mapa, p, eventos);
+  }
   const jefe = amoDe(mapa);
   if (jefe?.vida > 0) pasoAmo(mapa, jefe, h, dt, eventos);
   else if (!chispas) {
@@ -128,6 +134,9 @@ export function pasoCueva(mundo, dt, eventos) {
     chispas.tomadas = true;
     mapa.saleEn = mapa.tiempo + C.despedida;
     eventos.push({ tipo: 'chispas', x: chispas.x, y: chispas.y, cual: mapa.cual ?? 'dragon' });
+    // Lo del Faro no se puede perder: lo que no vio en el camino estaba acá, abajo del jefe.
+    if ((mapa.cual ?? 'dragon') === 'dragon') juntarPartes(mapa, chispas, eventos, true);
+    if (mapa.cual === 'foso') tomarArmador(mapa, chispas, eventos);
     if (mapa.cual === 'raices' && !h.alas) { // quien llegó sin alas las encuentra acá
       h.alas = true;
       eventos.push({ tipo: 'alasTomadas', x: h.x, y: h.y });
@@ -289,6 +298,7 @@ function crearCueva(mundo) {
     mapa.cofres.push({ ...cofre, abierto: false });
   }
   for (const i of Q.fogones) mapa.fogones.push({ ...camino[i], prendido: false });
+  mapa.partes = (Q.partes ?? []).map((i) => ({ ...camino[i], tomada: false }));
   // Árboles sueltos en el camino, sin tapar el paso: nunca dos juntos ni cerca de lo importante.
   const importante = [mapa.entrada, mapa.guarida, ...mapa.cofres, ...mapa.fogones];
   for (let i = 0; i < Q.arboles; i++) {

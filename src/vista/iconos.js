@@ -1,4 +1,5 @@
 import { CRIATURAS, pintarHeroe, pintarZorro } from './criaturas.js';
+import { pintarFaro } from './faro.js';
 import { comoSeVe } from './heroe.js';
 
 const ALTAS = ['farolVigia', 'estandarte']; // necesitan más cielo
@@ -68,6 +69,11 @@ export class Iconos {
     if (this.listos.has(clase)) return clase;
     const { pintar, mirada: [x, y] } = CRIATURAS[tipo];
     return this.publicar(clase, foto(240, 240, 4.6, 25 - x, 26 - y, (c) => pintar(c, 0)));
+  }
+
+  /** La lámpara del Faro, para cuando es él quien cuenta. */
+  faro() {
+    return this.listos.has('dib-faro') ? 'dib-faro' : this.publicar('dib-faro', foto(240, 240, 3.6, 33, 84, pintarFaro));
   }
 
   /** De cuerpo entero, como imagen suelta para meter en otro dibujo. `pose`: 'paso' o 'carga'. */

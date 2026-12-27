@@ -261,6 +261,22 @@ Object.assign(CRIATURAS, {
   }, { tam: 1.25 }),
 });
 
+// El Dueño de la Noche: una capa hecha de cielo con estrellas, la luna rota de corona, y en el pecho el hueco donde tenía la brasa.
+// Camina con las manos juntas delante de ese hueco, como quien todavía quiere calentárselas.
+const CIELO = ['#7f9be0', '#26346e', '#141c44', '#04060f'];
+CRIATURAS.dueno = guardian(38, 0x26346e, 0xcfe2ff, [4, -51], (c, f, carga, p) => {
+  const q = Math.cos(fase(f)); piso(c, 40, 13, 14); if (!carga) c.translate(0, rebote(f) * 0.5);
+  for (const l of [-1, 1]) punta(c, CIELO, l * 22, 4, l * 22 + p * 3, 9, 9, l * -0.3);
+  pol(c, CIELO, [[-36 - p, 15], [-25, -14], [-21, -40], [-8, -52], [11, -52], [23, -40], [27, -14], [38 + p, 15], [24, 11 + q], [12, 17], [0, 12 - q], [-12, 17], [-24, 11 + q]]);
+  for (let i = 0; i < 26; i++) { const [y, k] = [-42 + ((i * 37) % 54), (i * 0.618) % 1]; const x = (k * 2 - 1) * (17 + (y + 42) * 0.3) + 1; ojo(c, x, y, 0.6 + ((i * 7 + f) % 8) / 8, i % 4 ? '#dfe9ff' : '#ffe2a1'); }
+  for (const l of [-1, 1]) pol(c, C.perla, [[l * 9, -45], [l * 24, -42], [l * 32, -49], [l * 28, -33], [l * 13, -36]]); // hombreras de luna
+  c.beginPath(); c.ellipse(2, -24, 9.5, 11, 0, 0, 7); c.fillStyle = '#020309'; c.fill(); borde(c, '#8fb4ff', 1.8); luz(c, 2, -24, 21, '110,160,255', carga ? 1 : 0.45 + late(f) * 0.2);
+  for (const l of [-1, 1]) { const [mx, my] = carga ? [l * 38, -62] : [2 + l * 7, -13 + p * l]; barra(c, CIELO, [l * 21, -37], carga ? [l * 32, -44] : [l * 23, -18], 8); barra(c, CIELO, carga ? [l * 32, -44] : [l * 23, -18], [mx, my], 7); orbe(c, C.perla, mx, my, 4.6, 1.6); if (carga) luz(c, mx, my, 15, '150,190,255', 1); }
+  orbe(c, CIELO, 2, -52, 12.5); c.beginPath(); c.ellipse(4, -51, 8.5, 9.5, 0, 0, 7); c.fillStyle = '#03050e'; c.fill();
+  c.beginPath(); c.arc(2, -66, 13, Math.PI * 0.02, Math.PI * 0.98); c.quadraticCurveTo(2, -57, 15, -66); c.closePath(); c.fillStyle = C.perla[1]; c.fill(); borde(c, C.perla[3], 1.6); // la luna, partida y dada vuelta
+  c.beginPath(); c.moveTo(1, -53); c.lineTo(4, -57); c.lineTo(2, -60); borde(c, C.perla[3], 1.4);
+}, { tam: 1.75, zancada: 1.5 });
+
 const GRADO = [C.marron, C.gris, C.acero, C.violeta, C.oro, C.azul, C.limon, C.rosa];
 // Cada arma en la mano: el puño en (0, 0) y la punta hacia arriba. `s`: cuánto la alarga la evolución.
 const ARMA = {

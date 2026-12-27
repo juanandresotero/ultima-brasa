@@ -656,3 +656,6 @@ body.con-ojos #mando { display: contents; } :root:not(.tactil) body.con-ojos #po
 .tandas b { font-size: 16px; } .tandas span { display: inline-flex; align-items: center; gap: 5px; font-size: 13.5px; } .tandas .punto { filter: brightness(.3); } #arbol .tandas button:disabled { color: #8b929b; background: #161b22; opacity: 1; }
 .mejoras-obra .lleva { min-height: 0; color: var(--cristal); } .mejoras-obra .completo .lleva { color: var(--brasa); }
 @media (max-width: 900px) { .tandas { grid-template-columns: 1fr 1fr; } .tandas h3 { display: none; } }
+#per-guardado:empty { display: none; }
+#per-guardado { margin: 8px 0 0; padding: 9px 12px; border-radius: 10px; background: linear-gradient(90deg, #ffd27a1f, #0d1319 75%); box-shadow: inset 3px 0 #ffd27a; font-size: 13px; line-height: 1.3; color: #d8cdb4; }
+#per-guardado b { display: block; margin-bottom: 2px; font: 600 19px/1.1 var(--gotica); color: #ffe2a1; }

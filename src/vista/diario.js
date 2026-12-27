@@ -23,6 +23,9 @@ const QUE_PASO = {
   saleCueva: (e) => (e.vencida ? 'Salió de la cueva con las chispas' : e.cayo ? 'Cayó en la cueva' : 'Salió de la cueva sin terminarla'),
   dragonVencido: () => 'Venció al dragón',
   portalCruzado: () => 'Cruzó el portal',
+  parteFaro: (e) => `Se guardó una pieza rara (${e.numero} de 3)`,
+  armador: () => 'Se guardó el aparato que las une',
+  duenoCae: () => 'Venció al Dueño de la Noche',
   guardianLibre: (e) => `Liberó a ${quienCuida(e.quienes).nombre}`,
   lagrima: (e) => `Juntó una lágrima (faltan ${e.faltan})`,
   heroeCae: (e, m) => (m.cueva?.adentro ? null : `Cayó el héroe ${lejos(m, e)}`),
@@ -63,7 +66,7 @@ export function anotar(mundo, eventos) {
   let p = lista.find((o) => o.id === mundo.diario);
   if (!p) {
     const donde = mundo.modo === 'expansion' ? `mundo ${MUNDOS[mundo.tamanio].nombre.toLowerCase()}, ` : '';
-    p = { id: mundo.diario, titulo: `${mundo.modo}, ${donde}${DIFICULTADES[mundo.dificultad].nombre.toLowerCase()}, semilla ${mundo.semilla}`, renglones: [] };
+    p = { id: mundo.diario, titulo: `${mundo.episodio > 2 ? `acto ${mundo.episodio}` : mundo.modo}, ${donde}${DIFICULTADES[mundo.dificultad].nombre.toLowerCase()}, semilla ${mundo.semilla}`, renglones: [] };
     lista.push(p);
   }
   p.renglones.push(...nuevos.map((t) => `${Math.floor(mundo.tiempo / 60)} min: ${t}`));

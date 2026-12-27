@@ -24,6 +24,7 @@ import { C } from './plano.js';
 import { caeMeteorito, PODER_3D } from './poderes3d.js';
 import { PODER_3D_RAMAS } from './poderes3d-ramas.js';
 import { Portal3D } from './portal3d.js';
+import { Faro3D } from './faro3d.js';
 import { Terreno3D } from './terreno3d.js';
 import { bombita3D, tiro3D } from './tiros3d.js';
 import { Tiniebla3D } from './tiniebla3d.js';
@@ -130,7 +131,7 @@ export class Ojos extends Phaser.Scene {
     this.crearManos();
     this.crearElla();
     this.portal = new Portal3D(w, this.textures, 'portal');
-    this.salida = new Portal3D(w, this.textures, 'salida');
+    this.salida = estado.episodio === 2 ? new Faro3D(w) : new Portal3D(w, this.textures, 'salida');
     this.tiniebla = new Tiniebla3D(w, this.textures, estado, this.terreno);
     this.fogonazo = w.addLight(0, 0, 0, 10, 0xffffff, 0);
     this.humos = Array.from({ length: 3 }, () => w.addParticles(0, 0, 0, 'luz', { emitting: false, frequency: 150, lifespan: { min: 2600, max: 4400 }, direction: { x: 0.12, y: 1, z: 0.05 }, speed: { min: 0.55, max: 1.15 }, spread: 13, zone: { x: 0.35, y: 0.1, z: 0.35 }, size: { start: 0.55, end: 2.4 }, alpha: { start: 0.5, end: 0 }, tint: { start: 0x4c4444, end: 0x1c1a1e }, maxParticles: 36 }));

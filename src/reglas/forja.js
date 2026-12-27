@@ -3,7 +3,7 @@ import { FORJA as F, HEROE } from '../datos.js';
 import { crearPieza, entregarPieza, lugaresMochila, vivo } from './heroe.js';
 
 /** De qué nivel sale una pieza ahora: uno más por cada hoguera encendida. */
-export const nivelForja = (estado) => Math.min(F.tope, F.base + (estado.hogueras ?? []).filter((h) => h.encendida).length);
+export const nivelForja = (estado) => Math.min(F.tope, F.base + (estado.modo === 'expansion' ? estado.hogueras.filter((h) => h.encendida).length : estado.heroe?.brasas ?? 0));
 export const costoForja = (estado) => Object.fromEntries(Object.entries(F.costo).map(([r, n]) => [r, n * nivelForja(estado)]));
 
 /** Por qué no se puede forjar esa pieza, o null si se puede. */

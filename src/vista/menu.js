@@ -1,7 +1,8 @@
 import { DIFICULTADES, MUNDOS, RITMO } from '../datos.js';
 import { bajarCopia, leerCopia, ponerCopia } from './copia.js';
 import { ganoExpansion, textoDiario } from './diario.js';
-import { LUGARES, MODOS_GUARDADOS, reponer } from './guardado.js';
+import { actoDe } from '../reglas/actos.js';
+import { clave, LUGARES, modoGuardado, MODOS_GUARDADOS, reponer } from './guardado.js';
 import { Apertura } from './apertura.js';
 import { Ayuda } from './ayuda.js';
 import { alternarMusica, musicaActiva } from './musica.js';
@@ -14,8 +15,8 @@ import { Tutorial } from './tutorial.js';
 const $ = (id) => document.getElementById(id);
 const MODOS = {
   expansion: ['Expansión', 'Encendé un mundo a oscuras, a tu ritmo. Lo que vive ahí va a venir por tu luz.'],
-  oleadas: ['Oleadas', `${RITMO.noches} noches, un jefe y un fuerte que tiene que aguantar. Unos 20 minutos.`],
-  asedio: ['Asedio', 'Oleadas sin final: cada noche es peor. ¿Cuántas aguantás?'],
+  oleadas: ['Oleadas', `${RITMO.noches} noches, un jefe, tu héroe y un fuerte que tiene que aguantar. Unos 20 minutos.`],
+  asedio: ['Asedio', 'Oleadas sin final, con tu héroe: cada noche es peor. ¿Cuántas aguantás?'],
 };
 const LARGO_NOMBRE = 28;
 /** Lo que se escribió, sin espacios de más; undefined si no quedó nada. */
@@ -87,7 +88,7 @@ export class Menu {
 
   /** `id`: modo y lugar, por ejemplo "oleadas-2". */
   guardada(id) {
-    return this.guardadas.find(({ estado: e }) => `${e.modo}-${e.lugar}` === id);
+    return this.guardadas.find(({ estado }) => clave(estado) === id);
   }
 
   lugarLibre(modo) {
@@ -108,6 +109,8 @@ export class Menu {
 
   resumen(e) {
     const dificultad = DIFICULTADES[e.dificultad].nombre.toLowerCase();
+    const acto = actoDe(e);
+    if (acto) return `Acto ${e.episodio}: ${acto.nombre}. Noche ${e.noche} de ${acto.noches.length}, ${dificultad}.`;
     if (e.modo !== 'expansion') return `Noche ${e.noche}${e.modo === 'oleadas' ? ` de ${RITMO.noches}` : ''}, ${dificultad}.`;
     const minutos = Math.max(1, Math.round(e.tiempo / 60));
     return `${e.episodio === 2 ? 'Episodio 2. ' : ''}${e.amanecio || e.fase === 'victoria' ? 'Ganada, con sol. ' : ''}${minutos} min, ${e.hogueras.filter((h) => h.encendida).length} de ${e.hogueras.length} hogueras, mundo ${MUNDOS[e.tamanio].nombre.toLowerCase()}, ${dificultad}, semilla ${e.semilla}.`;
@@ -116,7 +119,7 @@ export class Menu {
   /** En la entrada va la última que jugaste; el resto está en "Mis partidas". */
   resumirGuardadas() {
     const e = this.guardadas[0]?.estado;
-    $('guardadas').innerHTML = !e ? '' : `<button class="modo" data-continuar="${e.modo}-${e.lugar}"><b>Continuar ${e.nombre ? limpio(e.nombre) : MODOS[e.modo][0]}</b><small>${e.nombre ? `${MODOS[e.modo][0]}. ` : ''}${this.resumen(e)}</small></button>
+    $('guardadas').innerHTML = !e ? '' : `<button class="modo" data-continuar="${clave(e)}"><b>Continuar ${e.nombre ? limpio(e.nombre) : MODOS[modoGuardado(e)][0]}</b><small>${e.nombre ? `${MODOS[modoGuardado(e)][0]}. ` : ''}${this.resumen(e)}</small></button>
       <button class="modo" data-ver="partidas"><b>Mis partidas</b><small>Tenés ${this.guardadas.length} de ${MODOS_GUARDADOS.length * LUGARES} guardadas.</small></button>`;
   }
 

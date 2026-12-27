@@ -1,23 +1,34 @@
 import { DIFICULTADES, ENEMIGOS, EPISODIO2, EXPANSION, MAPA, OLEADAS, RESISTENCIA, RITMO } from '../datos.js';
+import { actoDe, nocheDe, repartoDe } from './actos.js';
 import { azar, entero } from './azar.js';
 
 export function sortearBordes(estado) {
   const libres = [0, 1, 2, 3]; // arriba, derecha, abajo, izquierda
   estado.bordes = [];
-  for (let i = 0; i < OLEADAS.bordes(estado.noche); i++) {
+  for (let i = 0; i < (nocheDe(estado)?.bordes ?? OLEADAS.bordes(estado.noche)); i++) {
     estado.bordes.push(...libres.splice(entero(estado, 0, libres.length - 1), 1));
   }
 }
 
 export function prepararOleada(estado) {
   const { noche } = estado;
-  const posibles = Object.entries(ENEMIGOS).filter(([, e]) => e.peso && e.desde <= noche);
-  const cantidad = OLEADAS.base + OLEADAS.porNoche * noche;
+  const plan = nocheDe(estado);
+  // Las noches de la aventura están escritas de a una; las otras se sortean.
+  const { posibles, cantidad, jefes } = plan ? repartoDe(plan, noche) : {
+    posibles: Object.entries(ENEMIGOS).filter(([, e]) => e.peso && e.desde <= noche),
+    cantidad: Math.round((OLEADAS.base + OLEADAS.porNoche * noche) * (estado.heroe ? OLEADAS.conHeroe : 1)),
+    jefes: (estado.modo === 'asedio' ? noche % RITMO.noches === 0 : noche === RITMO.noches) ? ['jefe'] : [],
+  };
   estado.porAparecer = [];
   for (let i = 0; i < cantidad; i++) {
     estado.porAparecer.push(aparicion(estado, sortearTipo(estado, posibles), (i / cantidad) * RITMO.duracionAparicion));
   }
-  if (estado.modo === 'asedio' ? noche % RITMO.noches === 0 : noche === RITMO.noches) estado.porAparecer.push(aparicion(estado, 'jefe', RITMO.duracionAparicion));
+  for (const tipo of jefes) estado.porAparecer.push(aparicion(estado, tipo, RITMO.duracionAparicion));
+}
+
+/** Refuerzos en medio de la noche, repartidos entre los cuatro lados. */
+export function sumarOleada(estado, cantidad) {
+  for (let i = 0; i < cantidad; i++) estado.porAparecer.push({ tipo: i % 2 ? 'rapido' : 'comun', borde: i % 4, en: estado.tiempo + i * 0.4 });
 }
 
 function aparicion(estado, tipo, espera) {
@@ -46,6 +57,7 @@ export function aparecer(estado) {
 export function dureza(estado, tipo) {
   const { enemigos, crece, cueva } = DIFICULTADES[estado.dificultad];
   if (estado.huella) return enemigos * cueva;
+  if (actoDe(estado)) return enemigos * actoDe(estado).fuerza;
   return enemigos * (estado.episodio === 2 ? EPISODIO2.dureza : 1) * (tipo === 'ella' || tipo === 'eterna' ? 1 : 1 + crece * avance(estado)); // las del final ya están medidas
 }
 
@@ -58,6 +70,7 @@ export const multitud = (estado) => (estado.modo === 'expansion' ? DIFICULTADES[
 export function crearEnemigo(estado, tipo, x, y, nivel = estado.noche) {
   const expansion = estado.modo === 'expansion';
   const duro = dureza(estado, tipo);
+  if (!expansion) nivel += actoDe(estado)?.nivel ?? 0;
   const vida = duro * RESISTENCIA * ENEMIGOS[tipo].vida * (1 + (expansion ? EXPANSION.peligro.vidaPorNivel : OLEADAS.vidaPorNoche) * (nivel - 1));
   const e = {
     id: estado.proximoId++, tipo, x, y, antesX: x, antesY: y, vida, vidaMax: vida, nivel,

@@ -139,6 +139,7 @@ export function brasasDe(eventos, estado) {
     else if (e.tipo === 'piedraRota') n += BRASAS.piedra;
     else if (e.tipo === 'oleadaVencida') n += BRASAS.venganza;
     else if (e.tipo === 'hallazgo') n += BRASAS.hallazgo;
+    else if (e.tipo === 'duenoCae') n += BRASAS.dueno;
     else if (e.tipo === 'muerte' && (e.que === 'jefe' || ENEMIGOS[e.que].guardian)) n += BRASAS.jefe;
     else if (e.tipo === 'muerte' && e.que === 'ella') n += BRASAS.ella;
     else if (e.tipo === 'muerte' && ['dragon', 'tejedora', 'coloso', 'eterna'].includes(e.que)) n += BRASAS[e.que];

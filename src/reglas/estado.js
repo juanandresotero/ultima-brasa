@@ -9,6 +9,7 @@ import { crearHeroe } from './heroe.js';
 import { iluminar } from './luz.js';
 import { agregarMascota } from './mascota.js';
 import { agregarMisiones } from './misiones.js';
+import { aprendenJuntas, sumarHeroe } from './actos.js';
 import { crearMundo } from './mundo.js';
 import { sortearBordes } from './oleadas.js';
 
@@ -96,6 +97,8 @@ export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'norma
   else {
     crearYacimientos(estado);
     sortearBordes(estado);
+    sumarHeroe(estado);
+    iluminar(estado);
   }
   return estado;
 }
@@ -132,10 +135,10 @@ export const ritmoExpansion = (tipo) => ({
   costoMejora: EXPANSION.costoMejora,
 });
 
-// En Expansión todo lo de un mismo tipo aprende junto. En Oleadas, solo los muros.
+// En la aventura todo lo de un mismo tipo aprende junto. En Oleadas y Asedio, solo los muros.
 function progresoPara(estado, tipo) {
   const { bonos, progresos } = estado;
-  if (estado.modo === 'expansion' && tipo !== 'nucleo') {
+  if (aprendenJuntas(estado) && tipo !== 'nucleo') {
     return (progresos[tipo] ??= crearProgreso(bonos, { compartido: true, ...ritmoExpansion(tipo) }));
   }
   if (CONSTRUCCIONES[tipo].familia === 'muro') return (progresos[tipo] ??= crearProgreso(bonos, { compartido: true, costoMejora: MEJORAS.costoMuro }));

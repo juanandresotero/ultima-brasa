@@ -11,7 +11,7 @@ const DURACION = {
   pideMascota: 2.5, mascotaLibre: 1.8, animo: 1, oleadaPiedra: 2, hordaNucleo: 2, tandaPiedra: 1.4, comboHielo: 0.5, comboArde: 0.45, mareaAviso: 2.5, mareaSale: 2, oleadaVencida: 2.5, piedraAviso: 1.2, piedraRota: 2,
   puerta: 2.2, fogon: 1.4, raices: 2, eternaDespierta: 2.5, eternaLlama: 1.4, eternaCarga: 1, lluviaCae: 0.55,
   cueva: 2.5, entraCueva: 1.2, saleCueva: 1.2, faltanChispas: 1.6, cofreMagico: 1.4, dragonDespierta: 1.8, dragonAliento: 0.7, dragonCae: 0.6, dragonLlama: 1, dragonVencido: 2.5, chispas: 2.2,
-  guardianLibre: 2.6,
+  guardianLibre: 2.6, parteFaro: 1.6, armador: 2.2, duenoPierde: 2, duenoCae: 5, eclipseCae: 1.4,
   avisa: 0.5, esfuma: 0.45, volar: 0.6, aterrizar: 0.5, alas: 2.5, alasTomadas: 1.8,
 };
 const MAXIMO = 130;

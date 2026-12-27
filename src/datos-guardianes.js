@@ -20,6 +20,9 @@ export const GUARDIANES = {
     aparece: '«Apáguenla… que nos va a ver.»', truco: 'Manda a los Mellizos y espera. Mientras sigan de pie casi no le entra el daño: vencelos primero y repará todo, porque después viene él, con las mañas de todos los que mandó.',
     cae: 'Ella cuidaba el sol. Sola, desde siempre. Mandaba cartas pidiendo que alguien la relevara, y yo las escondí, porque nadie quería ir. Cuando el sol se apagó tuve miedo de que viniera a buscarnos, y mandé apagar todo. No me perdones. Andá vos… y decile que las leí.' },
 };
+// El que rompió el Faro. Viene una sola vez, en la última noche de la aventura (reglas/actos.js).
+// partes: a qué parte de su vida habla y trae refuerzos. refuerzos: cuántos.
+export const DUENO = { ...base, nombre: 'El Dueño de la Noche', vida: 4800, danio: 60, velocidad: 0.5, cada: 6.5, furia: 0.75, partes: [0.66, 0.33], refuerzos: 16, manias: ['piedras', 'eclipse', 'tala', 'salto', 'eclipse', 'campana'] };
 // Los Mellizos vienen juntos: hablan de a dos.
 export const MELLIZOS = { nombre: 'Los Mellizos', aparece: '«Nadie sale. Nadie entra.»', truco: 'Yunque salta y aplasta; Honda tira piedras desde lejos. Cuando cae uno, el otro se enfurece.',
   cae: 'Cerrábamos la puerta, para que nadie saliera a avivar el fuego. ¿Querés saber por qué se apagó todo? Preguntale a él. Nos está llamando otra vez… y todavía no sabemos decirle que no.' };
@@ -35,6 +38,7 @@ export const MANIAS = {
   apagon: { aviso: 2.4, radio: 1.6, danio: 45, parte: 0.4, alcance: 10 }, // parte: cuánto de su vida pierde lo que toca
   salto: { aviso: 1.3, radio: 2.1, danio: 70, obra: 32, alcance: 8 },
   piedras: { aviso: 1.5, radio: 1.1, cuantos: 4, danio: 40, obra: 15, alcance: 9 },
+  eclipse: { aviso: 4.5, radio: 4.5, danio: 150, obra: 14, alcance: Infinity, afuera: true }, // afuera: pega en todos lados menos adentro del círculo
 };
 
 /** Quién da la cara por los que cuidan una hoguera. `id`: su capítulo en el cuento. */

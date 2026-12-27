@@ -1,6 +1,7 @@
 // Todo lo que se puede mejorar durante la partida, junto: el árbol, cada tipo de construcción y las habilidades por elegir.
 import { ARBOL, caminosDe, CONSTRUCCIONES, GRUPOS_MEJORAS, MEJORAS, RAMAS } from '../datos.js';
 import { alcanzables, costoNodo, estadoNodo } from './arbol.js';
+import { aprendenJuntas } from './actos.js';
 import { atributos } from './atributos.js';
 import { alcanza, costoMejora, mejorasDe, rangoMejora } from './ordenes.js';
 
@@ -11,7 +12,7 @@ const lugar = ({ tipo }) => { const i = ORDEN.indexOf(CONSTRUCCIONES[tipo].famil
 
 /** Una construcción de cada tipo: en Expansión lo que se le mejora a una vale para todas. En Oleadas cada una va por su lado y la lista queda vacía. */
 export function tiposConstruidos(estado) {
-  if (estado.modo !== 'expansion') return [];
+  if (!aprendenJuntas(estado)) return [];
   const unaPorTipo = new Map();
   for (const c of estado.construcciones) if (!unaPorTipo.has(c.progreso)) unaPorTipo.set(c.progreso, c);
   return [...unaPorTipo.values()].sort((a, b) => sinLlevar(estado, a.tipo) - sinLlevar(estado, b.tipo) || lugar(a) - lugar(b));

@@ -1,6 +1,7 @@
 import { ARMAS, EVOLUCIONES, FORJA, HEROE, MASCOTA, PODERES, TECLAS_PODER } from '../datos.js';
 import { nombreTecla, teclaDe } from './controles.js';
-import { armaDe, atributosHeroe, cristalDe, esMagica, esRara, evolucion, evolucionTrabada, lugaresMochila, magiaDe, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, valorGrado, vivo } from '../reglas/heroe.js';
+import { loGuardado } from './actos.js';
+import { armaDe, atributosHeroe, comoSeGana, cristalDe, esMagica, esRara, evolucion, evolucionTrabada, lugaresMochila, magiaDe, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, valorGrado, vivo } from '../reglas/heroe.js';
 import { esMejor, ventaja } from '../reglas/equipo.js';
 import { costoForja, nivelForja, trabaForja } from '../reglas/forja.js';
 import { laminaHeroe, laminaPieza } from './laminas.js';
@@ -117,7 +118,7 @@ export class Personaje {
   alternar(abrir = !this.abierto) {
     const { heroe } = this.partida.estado;
     if (abrir && (!heroe || heroe.cautivo)) {
-      this.partida.interfaz.avisar(heroe ? 'Todavía no encontraste al héroe' : 'En este modo no hay héroe');
+      this.partida.interfaz.avisar(heroe ? 'Todavía no encontraste al héroe' : 'En esta partida no hay héroe');
       return;
     }
     $('personaje').hidden = !abrir;
@@ -142,7 +143,7 @@ export class Personaje {
     this.html('per-orden', `<button id="per-forja" class="${this.forjando ? 'activo' : ''}" data-tip="La Forja|Hacé piezas para el héroe con la madera, la piedra y el hierro que te sobran.">${this.forjando ? 'Cerrar la Forja' : 'Forja'}</button>` + Object.keys(ORDENES).map((o) => `<button data-orden="${o}" class="${o === this.orden ? 'activo' : ''}">Por ${o}</button>`).join(''));
     const lugares = h.mochila.map((p, i) => i).filter((i) => !this.filtro || h.mochila[i].ranura === this.filtro).sort((a, b) => ORDENES[this.orden](h.mochila[a], h.mochila[b]) || a - b);
     // Después de los lugares que tiene, la hilera que le va a abrir la próxima brasa.
-    const cerrados = (h.brasas ?? 0) < HEROE.hilerasMas ? `<span class="casillero cerrado" data-tip="Hilera cerrada|Se abre con la próxima hoguera.">${CANDADO}</span>`.repeat(HEROE.hilera) : '';
+    const cerrados = (h.brasas ?? 0) < HEROE.hilerasMas ? `<span class="casillero cerrado" data-tip="Hilera cerrada|Se abre con el próximo poder que gane.">${CANDADO}</span>`.repeat(HEROE.hilera) : '';
     this.html('per-mochila', Array.from({ length: lugaresMochila(h) }, (_, k) => this.casillero(h.mochila[lugares[k]], lugares[k], h)).join('') + cerrados);
     this.html('per-detalle', this.detalle(h));
     this.html('per-arbol', this.arbol(estado, h));
@@ -157,7 +158,7 @@ export class Personaje {
       const letra = nombreTecla(teclaDe(`poder${i + 1}`));
       if (p) return `<li class="sabe" style="${tinte(p.rama)}">${emblema(mios[i], 'chico', `<kbd>${letra}</kbd>`)}<span><b>${p.nombre}</b><small>${p.texto}</small></span></li>`;
       const toca = i < mios.length + quedan;
-      return `<li class="${toca ? 'elegir' : ''}"><i class="emblema chico vacio">${toca ? '+' : CANDADO_PODER}<kbd>${letra}</kbd></i><span><b>${toca ? 'Para elegir' : 'Lugar libre'}</b><small>${toca ? 'Elegí uno de los cinco.' : 'Se gana con otra hoguera.'}</small></span></li>`;
+      return `<li class="${toca ? 'elegir' : ''}"><i class="emblema chico vacio">${toca ? '+' : CANDADO_PODER}<kbd>${letra}</kbd></i><span><b>${toca ? 'Para elegir' : 'Lugar libre'}</b><small>${toca ? 'Elegí uno de los cinco.' : `Se gana ${comoSeGana(estado)}.`}</small></span></li>`;
     }).join('');
     return `<ol class="mis-poderes">${filas}</ol><button class="principal${quedan ? ' llama' : ''}" data-arbol-poderes>${quedan ? `Elegir ${quedan === 1 ? 'un poder' : `${quedan} poderes`}` : 'Ver el árbol de poderes'}</button>`;
   }
@@ -178,6 +179,8 @@ export class Personaje {
     this.html('per-datos', datos.map(([n, que]) => `<span><b>${n}</b>${que}</span>`).join(''));
     const { libre } = estado.mascota;
     this.html('per-mascota', libre ? `${MASCOTA.nombre} lo acompaña. Si va perdiendo, le da +${Math.round(MASCOTA.fuerza * 100)} % de daño.` : `Le falta encontrar a ${MASCOTA.nombre}, su guardiana.`);
+    const guardado = estado.modo === 'expansion' && loGuardado(h);
+    this.html('per-guardado', guardado ? `<b>Guardado por las dudas</b>${guardado}` : '');
   }
 
   /** Qué piezas de la mochila superan a la puesta. Se vuelve a medir solo si cambió el equipo. */
@@ -209,7 +212,7 @@ export class Personaje {
   forja(estado) {
     const nivel = nivelForja(estado);
     const costo = Object.entries(costoForja(estado)).map(([r, n]) => `<span class="${estado.recursos[r] < n ? 'falta' : ''}"><i class="punto ${r}"></i>${n}</span>`).join('');
-    const sube = nivel < FORJA.tope ? ' Con cada hoguera que enciendas, sale un nivel mejor.' : ' Es lo mejor que da la Forja: lo de nivel 8 sale peleando.';
+    const sube = nivel < FORJA.tope ? ` Con cada ${estado.modo === 'expansion' ? 'hoguera que enciendas' : 'poder que gane'}, sale un nivel mejor.` : ' Es lo mejor que da la Forja: lo de nivel 8 sale peleando.';
     const botones = RANURAS.map((r) => `<button data-forjar="${r}" class="${trabaForja(estado, r) ? 'no' : ''}">${laminaPieza({ ranura: r, grado: nivel })}<small>${r === 'arma' ? 'Arma' : HEROE.piezas[r][0]}</small></button>`).join('');
     const { pieza, mejora } = this.forjada ?? {};
     const como = mejora === null ? 'Ya se la puso.' : mejora ? `Es ${Math.abs(mejora)} % ${mejora > 0 ? 'mejor' : 'peor'} que la que lleva. Está en la mochila.` : 'Vale lo mismo que la que lleva. Está en la mochila.';

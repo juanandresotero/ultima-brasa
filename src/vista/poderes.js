@@ -2,7 +2,7 @@
 // Cada brasa ofrece cinco, uno de cada rama: se elige uno solo. Después, cada uno se puede resetear por separado.
 // Cada poder se muestra con su emblema (su dibujo, en el color de su rama): los dibujos están en poderes-dibujos.js.
 import { PODERES, RAMAS_PODER, TECLAS_PODER } from '../datos.js';
-import { comoSeAprende, costoResetear, deBrasa, poderesDe, porElegir } from '../reglas/heroe.js';
+import { comoSeAprende, comoSeGana, costoResetear, deBrasa, poderesDe, porElegir } from '../reglas/heroe.js';
 import { nombreTecla, teclaDe } from './controles.js';
 import { comoSeVe } from './heroe.js';
 import { lienzoMuestra, pintarMuestra } from './poderes-muestra.js';
@@ -72,18 +72,18 @@ export class Poderes {
     if (!h || h.cautivo) return this.alternar(false);
     const mios = poderesDe(h);
     const quedan = porElegir(h);
-    this.html('pod-estado', quedan ? `Tenés <b>${quedan}</b> ${quedan === 1 ? 'poder' : 'poderes'} para elegir.` : mios.length < TECLAS_PODER.length ? `Sabe ${mios.length} de ${TECLAS_PODER.length}. El próximo se gana con otra hoguera.` : 'Ya eligió sus cinco poderes. Cada uno se puede resetear por separado.');
+    this.html('pod-estado', quedan ? `Tenés <b>${quedan}</b> ${quedan === 1 ? 'poder' : 'poderes'} para elegir.` : mios.length < TECLAS_PODER.length ? `Sabe ${mios.length} de ${TECLAS_PODER.length}. El próximo se gana ${comoSeGana(estado)}.` : 'Ya eligió sus cinco poderes. Cada uno se puede resetear por separado.');
     this.html('pod-mios', TECLAS_PODER.map((_, i) => {
       const p = PODERES[mios[i]];
       if (p) return `<button data-ir="${mios[i]}" class="sabe" style="${tinte(p.rama)}">${emblema(mios[i], 'chico', `<kbd>${tecla(i)}</kbd>`)}<span><b>${p.nombre}</b>${fichas(p)}</span></button>`;
       const toca = i < mios.length + quedan;
-      return `<div class="${toca ? 'elegir' : ''}"><i class="emblema chico vacio">${toca ? '+' : CANDADO}<kbd>${tecla(i)}</kbd></i><span><b>${toca ? 'Para elegir' : 'Lugar libre'}</b><small>${toca ? 'Elegí uno de los cinco.' : 'Se gana con otra hoguera.'}</small></span></div>`;
+      return `<div class="${toca ? 'elegir' : ''}"><i class="emblema chico vacio">${toca ? '+' : CANDADO}<kbd>${tecla(i)}</kbd></i><span><b>${toca ? 'Para elegir' : 'Lugar libre'}</b><small>${toca ? 'Elegí uno de los cinco.' : `Se gana ${comoSeGana(estado)}.`}</small></span></div>`;
     }).join(''));
     // Una pestaña por brasa: el poder que se eligió con ella, o si toca elegir, o que todavía falta.
     this.html('pod-ramas', BRASAS.map((nombre, i) => {
       const suyo = deBrasa(i + 1).find((id) => mios.includes(id)) ?? null;
       const puede = quedan > 0 && i === mios.length;
-      const dice = suyo ? PODERES[suyo].nombre : puede ? 'Elegí uno' : i < mios.length ? 'Ya elegido' : 'Otra hoguera';
+      const dice = suyo ? PODERES[suyo].nombre : puede ? 'Elegí uno' : i < mios.length ? 'Ya elegido' : estado.modo === 'expansion' ? 'Otra hoguera' : 'Más noches';
       return `<button data-brasa="${i + 1}" style="${tinte(suyo ? PODERES[suyo].rama : 'brasa')}" class="${i + 1 === this.brasa ? 'activo' : ''}${puede ? ' puede' : ''}${!suyo && !puede ? ' falta' : ''}">${suyo ? glifo(suyo) : `<i class="numero">${i + 1}</i>`}<b>${nombre}</b><small>${dice}</small></button>`;
     }).join(''));
     this.html('pod-cuerpo', `<p class="lema" style="${tinte('brasa')}"><b>${['Primer', 'Segundo', 'Tercer', 'Cuarto', 'Quinto'][this.brasa - 1]} poder</b><span>${this.resetea ? `Elegí el que va en lugar de ${PODERES[this.resetea].nombre}. Cuesta ${costoResetear(this.resetea)} de cristal y tenés ${Math.floor(estado.recursos.cristal)}. Tus otros poderes no se tocan.` : 'Elegís uno solo de estos cinco. Después lo podés resetear, pagando cristal.'}</span></p><ol class="camino-poder">${deBrasa(this.brasa).map((id) => this.carta(estado, id, mios)).join('')}</ol>`);

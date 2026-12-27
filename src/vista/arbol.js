@@ -1,5 +1,6 @@
 import { ARBOL, CONSTRUCCIONES, RAMAS, RANGOS_PARA_FINAL } from '../datos.js';
 import { alcanzables, costoNodo, estadoNodo, finalDe, previoDe, rangoDe, rangosEn } from '../reglas/arbol.js';
+import { aprendenJuntas } from '../reglas/actos.js';
 import { cuantasEntran, disponibles, sugerida } from '../reglas/mejoras.js';
 import { htmlCaminos, porElegir, tiposConCamino } from './caminos.js';
 import { htmlConstrucciones, textoTienda } from './mejoras.js';
@@ -85,7 +86,7 @@ export class PantallaArbol {
   abrirEn(estado, donde) {
     const cuantas = this.cuantas(estado, disponibles(estado));
     this.rama = donde ?? (cuantas[this.rama] ? this.rama : sugerida(estado)?.en ?? this.rama);
-    if (DE_EXPANSION.includes(this.rama) && estado.modo !== 'expansion') this.rama = 'luz';
+    if (DE_EXPANSION.includes(this.rama) && !aprendenJuntas(estado)) this.rama = 'luz';
     this.camino = { tipo: porElegir(estado) ?? (estado.equipo.includes(this.camino.tipo) ? this.camino.tipo : tiposConCamino(estado)[0]), confirma: null };
   }
 
@@ -103,7 +104,7 @@ export class PantallaArbol {
     $('arbol-detalle').hidden = DE_EXPANSION.includes(rama);
     $('arbol-final').hidden = !DE_EXPANSION.includes(rama); // en las ramas, lo del final va en la bandeja
     this.html('arbol-cristal', `<i class="punto cristal"></i><b>${Math.floor(estado.recursos.cristal)}</b> de cristal`);
-    const pestanias = [...(estado.modo === 'expansion' ? [['caminos', 'Caminos'], ['construcciones', 'Cristal']] : []), ...Object.entries(RAMAS).map(([id, { nombre }]) => [id, nombre])];
+    const pestanias = [...(aprendenJuntas(estado) ? [['caminos', 'Caminos'], ['construcciones', 'Cristal']] : []), ...Object.entries(RAMAS).map(([id, { nombre }]) => [id, nombre])];
     this.html('arbol-pestanias', pestanias.map(([id, nombre]) =>
       `<button data-rama="${id}" class="${id === rama ? 'activo' : ''}" aria-pressed="${id === rama}">${simbolo(DE_PESTANIA[id])}<b>${nombre}</b>${cuantas[id] ? `<em>${cuantas[id]} ${id === 'caminos' ? 'para elegir' : 'para subir'}</em>` : `<small>${DE_EXPANSION.includes(id) ? 'Nada por ahora' : this.avance(estado, id)}</small>`}</button>`).join(''));
     if (rama === 'caminos') {

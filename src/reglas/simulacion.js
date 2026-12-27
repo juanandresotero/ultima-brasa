@@ -1,4 +1,4 @@
-import { ESCUDO, EXPANSION, EXPERIENCIA, PASO, RITMO } from '../datos.js';
+import { ESCUDO, EXPANSION, EXPERIENCIA, HEROE, PASO, RITMO } from '../datos.js';
 import { bono } from './arbol.js';
 import { atributos } from './atributos.js';
 import { pasoCielo } from './cielo.js';
@@ -12,7 +12,7 @@ import { pasoEmboscada } from './emboscada.js';
 import { pasoExpansion } from './expansion.js';
 import { ganarExperiencia } from './experiencia.js';
 import { pasoFinal } from './final.js';
-import { dejarBotin, pasoHeroe } from './heroe.js';
+import { aprenderPoder, dejarBotin, pasoHeroe } from './heroe.js';
 import { pasoGuardianes } from './guardianes.js';
 import { iluminada } from './luz.js';
 import { pasoMascota } from './mascota.js';
@@ -21,7 +21,8 @@ import { pasoMarea } from './marea.js';
 import { pasoMisiones } from './misiones.js';
 import { pasoSalida } from './episodio2.js';
 import { pasoEterna } from './eterna.js';
-import { aparecer, prepararOleada, sortearBordes } from './oleadas.js';
+import { aparecer, prepararOleada, sortearBordes, sumarOleada } from './oleadas.js';
+import { nochesDe, pasoDueno } from './actos.js';
 import { pasoDioses } from './nucleo.js';
 import { pasoSoldados } from './soldados.js';
 
@@ -60,6 +61,8 @@ function pasoAdentro(mundo, dt, eventos) {
 function paso(estado, dt, eventos) {
   estado.tiempo += dt;
   pasoConstrucciones(estado, dt, eventos);
+  pasoHeroe(estado, dt, eventos);
+  pasoMascota(estado, dt, eventos);
   if (estado.fase === 'dia') {
     pasoSoldados(estado, dt, eventos); // de día se forman y esperan en sus puestos
     estado.restante -= dt;
@@ -67,8 +70,6 @@ function paso(estado, dt, eventos) {
     return;
   }
   if (estado.modo === 'expansion') {
-    pasoHeroe(estado, dt, eventos);
-    pasoMascota(estado, dt, eventos);
     pasoMisiones(estado, eventos);
     pasoMarea(estado, dt);
     pasoExpansion(estado, eventos);
@@ -78,7 +79,11 @@ function paso(estado, dt, eventos) {
     pasoFinal(estado, dt, eventos);
     pasoSalida(estado, eventos);
     pasoEterna(estado, dt, eventos);
-  } else aparecer(estado);
+  } else {
+    aparecer(estado);
+    pasoGuardianes(estado, eventos);
+    pasoDueno(estado, eventos, (cuantos) => sumarOleada(estado, cuantos));
+  }
   pasoEnemigos(estado, dt, eventos);
   if (estado.fase === 'derrota') {
     eventos.push({ tipo: 'fin', fase: 'derrota' });
@@ -102,13 +107,15 @@ function empezarNoche(estado, eventos) {
   eventos.push({ tipo: 'noche', noche: estado.noche });
 }
 
-// El modo 'asedio' no tiene última noche: se juega hasta caer.
+// El modo 'asedio' no tiene última noche: se juega hasta caer. En la aventura, los dos terminan.
 function terminarNoche(estado, eventos) {
-  if (estado.modo === 'oleadas' && estado.noche >= RITMO.noches) {
+  if (estado.noche >= nochesDe(estado)) {
     estado.fase = 'victoria';
     eventos.push({ tipo: 'fin', fase: 'victoria' });
     return;
   }
+  // Sin hogueras que encender, los poderes llegan con las noches: uno después de la primera y otro cada dos.
+  if (estado.heroe && estado.noche % HEROE.nochesPorPoder === 1) aprenderPoder(estado, estado.heroe, eventos);
   estado.noche++;
   estado.fase = 'dia';
   estado.restante = RITMO.dia;

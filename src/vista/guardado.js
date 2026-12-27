@@ -2,7 +2,9 @@
 const VERSION = 3; // subir cuando cambie la forma del estado: las partidas viejas se descartan
 export const LUGARES = 6;
 export const MODOS_GUARDADOS = ['expansion', 'oleadas', 'asedio'];
-const clave = ({ modo, lugar }) => `${modo}-${lugar}`;
+/** En qué lista va: los actos finales se juegan como Oleadas y Asedio, pero son de la aventura. */
+export const modoGuardado = ({ modo, episodio }) => (episodio ? 'expansion' : modo);
+export const clave = (estado) => `${modoGuardado(estado)}-${estado.lugar}`;
 
 function abrir() {
   return new Promise((bien, mal) => {

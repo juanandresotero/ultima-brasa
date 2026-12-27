@@ -1,6 +1,6 @@
 // Todos los números ajustables del juego viven acá; los de las torres, en datos-torres.js.
 import { CAMINOS } from './datos-caminos.js';
-import { GUARDIANES } from './datos-guardianes.js';
+import { DUENO, GUARDIANES } from './datos-guardianes.js';
 import { TORRES } from './datos-torres.js';
 
 export { CAMINOS, COMBINACIONES, parejasDe } from './datos-caminos.js';
@@ -187,6 +187,7 @@ export const ENEMIGOS = {
   explosivo: { nombre: 'Explosivo', vida: 50, danio: 80, velocidad: 1.4, radio: 1.5, desde: 5, peso: 1.5, explota: true },
   jefe: { nombre: 'Jefe', vida: 2500, danio: 50, velocidad: 0.6, agresivo: true, llama: 3, cadaCuanto: 10, jefe: true },
   ...GUARDIANES, // los que cuidan cada hoguera
+  dueno: DUENO,
   // Los del cielo: solo salen cuando el héroe vuela (reglas/cielo.js). grupo: de cuántos a cuántos vienen. cada: segundos entre golpes.
   murcielago: { nombre: 'Murciélago de ceniza', vuela: true, vida: 22, danio: 6, velocidad: 4.6, grupo: [3, 5], cada: 1, aparta: 1.1 },
   avispon: { nombre: 'Avispón del pantano', vuela: true, vida: 36, danio: 9, velocidad: 3.4, grupo: [2, 3], cada: 2.4, lejos: 4.6, tiro: { desde: 9, velocidad: 7, dura: 2 } },
@@ -240,6 +241,7 @@ export const OLEADAS = {
   base: 6,
   porNoche: 6,
   vidaPorNoche: 0.9,
+  conHeroe: 2, // cuántos más vienen porque ahora está el héroe; las partidas de antes, sin él, siguen igual
   bordes: (noche) => (noche <= 3 ? 1 : noche <= 7 ? 2 : 4),
 };
 
@@ -470,7 +472,7 @@ export const DIOSES = {
 };
 
 // Brasas: lo que ganás jugando y gastás en la tienda. Quedan entre partidas.
-export const BRASAS = { inicial: 200, hoguera: 50, piedra: 30, venganza: 60, hallazgo: 3, jefe: 15, ella: 150, dragon: 80, tejedora: 100, coloso: 140, eterna: 300, lagrima: 15, noche: 5, victoria: 100 };
+export const BRASAS = { inicial: 200, hoguera: 50, piedra: 30, venganza: 60, hallazgo: 3, jefe: 15, ella: 150, dragon: 80, tejedora: 100, coloso: 140, eterna: 300, dueno: 400, lagrima: 15, noche: 5, victoria: 100 };
 
 // El héroe (solo en Expansión). Su ki es su maná, su fuerza y su luz: gastarlo o perderlo en la
 // oscuridad lo deja más débil y más a ciegas.
@@ -493,10 +495,11 @@ export const HEROE = {
   bloqueo: 0.55, // parte del golpe que frena si se cubre; cada grado del escudo suma
   viaje: 8, // segundos entre un viaje y otro
   nivelMax: 25, revive: 20,
+  nochesPorPoder: 2, // en Oleadas y Asedio
   costoNivel: 30, curvaNivel: 1.5, // para subir desde el nivel n hacen falta costoNivel * n^curvaNivel puntos
   // Experiencia por vencer a cada uno, repartida según el daño que hizo él. No depende de cuánta vida
   // tengan: si no, lejos de la base subiría cada vez más rápido.
-  experiencia: { comun: 10, rapido: 8, blindado: 22, explosivo: 14, murcielago: 8, avispon: 14, gargola: 24, espectro: 20, guiverno: 70, jefe: 250, lenador: 250, campanera: 250, farolero: 250, yunque: 150, honda: 150, primero: 400, ella: 0, dragon: 400, tejedora: 700, coloso: 1100, raiz: 250, eterna: 0 },
+  experiencia: { comun: 10, rapido: 8, blindado: 22, explosivo: 14, murcielago: 8, avispon: 14, gargola: 24, espectro: 20, guiverno: 70, jefe: 250, lenador: 250, campanera: 250, farolero: 250, yunque: 150, honda: 150, primero: 400, dueno: 0, ella: 0, dragon: 400, tejedora: 700, coloso: 1100, raiz: 250, eterna: 0 },
   experienciaPorNivel: 0.2, // cuánto más vale cada nivel del enemigo
   // Equipo: nombre y cuánto suma cada grado (al daño, a la vida y al ki).
   piezas: { arma: ['Espada', 0.25], armadura: ['Armadura', 0.3], amuleto: ['Amuleto', 0.3], casco: ['Casco', 0.12], guantes: ['Guantes', 0.1], rodilleras: ['Rodilleras', 0.05], botas: ['Botas', 0.05], escudo: ['Escudo', 0.07] },
@@ -504,7 +507,7 @@ export const HEROE = {
   // Lo que deja cada enemigo al que él lastimó, lo remate quien lo remate. pieza: probabilidad de equipo, que se multiplica
   // por `ayudo` si apenas lo tocó y sube hasta `solo` si le sacó toda la vida. mejor: de que salga un grado más alto.
   botin: {
-    pieza: { comun: 0.09, rapido: 0.08, blindado: 0.24, explosivo: 0.16, murcielago: 0.07, avispon: 0.12, gargola: 0.24, espectro: 0.18, guiverno: 0.8, jefe: 1, lenador: 1, campanera: 1, farolero: 1, yunque: 1, honda: 1, primero: 1, ella: 0, dragon: 0, tejedora: 0, coloso: 0, raiz: 1, eterna: 0 }, mejor: 0.2, piezasDeJefe: 3,
+    pieza: { comun: 0.09, rapido: 0.08, blindado: 0.24, explosivo: 0.16, murcielago: 0.07, avispon: 0.12, gargola: 0.24, espectro: 0.18, guiverno: 0.8, jefe: 1, lenador: 1, campanera: 1, farolero: 1, yunque: 1, honda: 1, primero: 1, dueno: 0, ella: 0, dragon: 0, tejedora: 0, coloso: 0, raiz: 1, eterna: 0 }, mejor: 0.2, piezasDeJefe: 3, nochesPorGrado: 3, // en Oleadas y Asedio, cada tantas noches sale un grado mejor
     ayudo: 1.35, solo: 2, alcanza: 2.2, enPiso: 40, // desde cuántas casillas lo agarra, y cuántas piezas quedan tiradas a la vez
     esencia: 0.3, cura: 0.1, ki: 0.15, // vida y ki que devuelve, como parte del máximo
     cristal: 0.25, cuantoCristal: 4,
@@ -649,6 +652,7 @@ export const CUEVAS = {
     nombre: 'El bosque del dragón', jefe: 'dragon', nivel: 2.5, lado: 80, manada: 5, arboles: 520, radioGuarida: 8,
     camino: [[40, 74], [15, 62], [58, 56], [22, 43], [64, 34], [26, 23], [54, 10]],
     cofres: [[1, [7, 48]], [2, [72, 62]], [4, [73, 21]], [5, [9, 13]]], fogones: [3, 5],
+    partes: [2, 4], // en qué recodos del camino hay algo raro tirado (reglas/actos.js); la tercera la tapaba el dragón
   },
   raices: {
     nombre: 'La cueva de las raíces', jefe: 'tejedora', nivel: 3.4, lado: 88, manada: 6, arboles: 640, radioGuarida: 9,

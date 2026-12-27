@@ -65,6 +65,9 @@ export function aprenderPoder(estado, { x, y }, eventos) {
   eventos.push({ tipo: 'poderNuevo', x, y });
 }
 
+/** De dónde sale el próximo poder: "Se gana…". */
+export const comoSeGana = (estado) => (estado.modo === 'expansion' ? 'con otra hoguera' : 'aguantando más noches');
+
 /** Por qué no puede aprender ese poder ahora, o null si puede. */
 export function comoSeAprende(estado, id) {
   const h = estado.heroe;
@@ -74,6 +77,7 @@ export function comoSeAprende(estado, id) {
   if (fila <= mios.length) return 'Descartado: en su lugar eligió otro';
   if (fila > mios.length + 1) return `Se ofrece como ${ORDINAL[fila - 1]} poder`;
   if (porElegir(h)) return null;
+  if (estado.modo !== 'expansion') return 'Se elige aguantando más noches';
   const apagadas = estado.apagadasAfuera ?? estado.hogueras.filter((o) => o.encendidaEn === undefined).length;
   return apagadas ? 'Se elige con la próxima hoguera que enciendas' : 'Se elige con las lágrimas de sol, después del portal';
 }
@@ -302,7 +306,7 @@ function soltar(estado, h, { tipo, x, y, delHeroe, vidaMax: vida, remato }, even
     dejarCaer(estado, crearMagica(estado), lugar, eventos);
   } else if (azar(estado) < (B.pieza[tipo] * suerte * (estado.huella ? CUEVA.botin : 1)) / (jefe ? 1 : multitud(estado))) {
     for (let i = 0; i < (jefe ? B.piezasDeJefe : 1); i++) {
-      const minimo = 1 + (jefe ? 1 : 0) + (azar(estado) < B.mejor ? 1 : 0);
+      const minimo = 1 + (jefe ? 1 : 0) + (estado.modo === 'expansion' ? 0 : Math.floor(estado.noche / B.nochesPorGrado)) + (azar(estado) < B.mejor ? 1 : 0);
       const ranura = RANURAS[entero(estado, 0, RANURAS.length - 1)];
       dejarCaer(estado, crearPieza(estado, lugar, { ranura, minimo, suerte: H.suerteMagia[jefe ? 'jefe' : estado.huella ? 'cueva' : 'comun'] }), lugar, eventos);
     }
@@ -325,7 +329,8 @@ export function evolucionTrabada(estado, h) {
   const { hogueras = 0, piedra } = sigue.pide;
   // `logros` recuerda el máximo: si después apagan una hoguera, no se pierde.
   // En el episodio 2 no hay piedra oscura: quedó rota en el mundo de antes. Sin esto, allá el héroe no pasaba del nivel 19.
-  const listo = (h.logros ?? 0) >= hogueras && (!piedra || estado.piedra?.rota || estado.episodio === 2);
+  // En Oleadas y Asedio no hay hogueras que encender ni piedra que romper.
+  const listo = estado.modo !== 'expansion' || (h.logros ?? 0) >= hogueras && (!piedra || estado.piedra?.rota || estado.episodio === 2);
   return listo ? null : sigue;
 }
 

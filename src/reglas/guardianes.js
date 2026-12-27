@@ -30,7 +30,7 @@ export function repartirGuardianes(estado, h) {
 
 export function pasoGuardianes(estado, eventos) {
   for (const e of [...estado.enemigos]) if (ENEMIGOS[e.tipo].manias && e.vida > 0) pelear(estado, e, eventos);
-  for (const h of estado.hogueras) {
+  for (const h of estado.hogueras ?? []) {
     if (!h.guardianes || h.vencida || !estado.nidos[h.nido - 1].despierto) continue;
     if (estado.enemigos.some((e) => e.vida > 0 && e.nido === h.nido && ENEMIGOS[e.tipo].guardian)) continue;
     h.vencida = true;
@@ -106,18 +106,21 @@ const APUNTAR = {
     const b = blanco(estado, e, alcance);
     return b ? { puntos: lluviaSobre(estado, b, cuantos) } : null;
   },
+  // Se cierra el cielo: el único lugar a salvo es la luz del Faro.
+  eclipse: ({ nucleo: { x, y } }) => ({ puntos: [{ x, y }] }),
 };
 
 function caer(estado, e, eventos) {
   const { que, puntos, radio, x, y } = e.carga;
   const M = MANIAS[que];
   e.carga = null;
-  const toca = (o) => puntos.some((p) => distancia(p, o) <= radio);
-  eventos.push({ tipo: 'lluviaCae', x: puntos[0].x, y: puntos[0].y, puntos, radio, apagon: que === 'apagon' || que === 'campana', que });
+  const toca = (o) => puntos.some((p) => distancia(p, o) <= radio) !== Boolean(M.afuera);
+  if (M.afuera) eventos.push({ tipo: 'eclipseCae', x: puntos[0].x, y: puntos[0].y, radio });
+  else eventos.push({ tipo: 'lluviaCae', x: puntos[0].x, y: puntos[0].y, puntos, radio, apagon: que === 'apagon' || que === 'campana', que });
   if (que === 'salto' && libre(estado, { x: Math.round(x), y: Math.round(y) })) // pudieron construir ahí mientras saltaba
     Object.assign(e, { x, y, antesX: x, antesY: y });
   const h = vivo(estado);
-  if (h && !h.volando && toca(h)) daniarHeroe(estado, M.danio * e.fuerza, eventos, null, e);
+  if (h && (!h.volando || M.afuera) && toca(h)) daniarHeroe(estado, M.danio * e.fuerza, eventos, null, e);
   for (const c of [...estado.construcciones]) if (toca(c)) daniarConstruccion(estado, c, M.parte ? atributos(c).vidaMax * M.parte : M.obra * e.fuerza, eventos);
   for (const s of estado.soldados ?? []) if (toca(s)) daniarSoldado(estado, s, (M.obra ?? M.danio) * e.fuerza, eventos);
   if (M.llama) llamar(estado, e, M);

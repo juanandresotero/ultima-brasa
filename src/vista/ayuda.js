@@ -2,6 +2,7 @@
 import { HEROE } from '../datos.js';
 import { RECUERDOS } from '../datos-historia.js';
 import { ACCIONES, cambiada, cambiarTecla, FIJAS, GRUPOS, nombreTecla, restaurarTeclas, teclaDe } from './controles.js';
+import { CRIATURAS } from './criaturas.js';
 import { DIBUJOS } from './ayuda-dibujos.js';
 import { ESCENAS, escenaRecuerdo } from './ayuda-escenas.js';
 import { laminaHeroe, laminaPieza } from './laminas.js';
@@ -20,9 +21,9 @@ const CUENTO = [
   [{ heroe: 1 }, 'El que quedó atado', 'Cuentan que alguien salió a buscar a quien apagó el sol. No volvió. Lo atraparon y lo dejaron atado lejos, donde no llega ninguna hoguera, con guardias que no duermen. Dicen que sigue vivo.', 'Llevá tu luz hasta él y vencé a sus guardias. Desde ese momento lo manejás vos, y con cada hoguera aprende un poder.'],
   [{ svg: 'portal' }, 'Volver a encender', 'Si todas las hogueras vuelven a arder, la oscuridad ya no tiene dónde sostenerse y se abre un camino hacia la que apagó el sol. Nadie volvió de ahí para contar cómo es. Todavía.', 'Las misiones te llevan de a una, cada una con su símbolo de luz, que se ve en lo oscuro, en el mapa y en el borde de la pantalla.'],
 ];
-const ROMANOS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+const ROMANOS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
 /** Lo que todos cuentan y, después, lo que recordó cada uno de los que ya venciste. */
-const capitulos = () => [...CUENTO, ...RECUERDOS.filter((r) => perfil.recuerdos.includes(r.de)).map((r) => [{ criatura: r.de }, r.titulo, r.relato, r.queda])];
+const capitulos = () => [...CUENTO, ...RECUERDOS.filter((r) => perfil.recuerdos.includes(r.de)).map((r) => [{ recuerdo: r.de, ...(CRIATURAS[r.de] ? { criatura: r.de } : { svg: r.de }) }, r.titulo, r.relato, r.queda])];
 
 // Las otras pestañas: tarjetas grandes. Ningún dibujo muestra al héroe, a su equipo ni a las torres ya crecidos: eso se descubre jugando.
 // El dibujo es una construcción (tipo y nivel), una pieza de equipo, el héroe, el zorro o uno de los de ayuda-dibujos.js.
@@ -100,12 +101,12 @@ export class Ayuda {
   /** Un capítulo del cuento, en grande, y abajo todos, para ir a cualquiera. */
   cuento() {
     const todos = capitulos();
-    const [{ criatura }, titulo, relato, enJuego] = todos[this.pagina];
+    const [{ criatura, recuerdo }, titulo, relato, enJuego] = todos[this.pagina];
     const ultimo = this.pagina === todos.length - 1;
-    const lamina = criatura ? escenaRecuerdo(criatura, { anda: this.iconos.figura(criatura, 'paso'), golpe: this.iconos.figura(criatura, 'carga') }) : ESCENAS[this.pagina](laminaHeroe({ nivel: 1, piezas: SIN_PIEZAS }));
+    const lamina = recuerdo ? escenaRecuerdo(recuerdo, criatura && { anda: this.iconos.figura(criatura, 'paso'), golpe: this.iconos.figura(criatura, 'carga') }) : ESCENAS[this.pagina](laminaHeroe({ nivel: 1, piezas: SIN_PIEZAS }));
     return `<div class="lamina">${lamina}</div>
       <div class="relato"><small>Capítulo ${ROMANOS[this.pagina]} de ${ROMANOS[todos.length - 1]}</small><h3>${titulo}</h3><p>${relato}</p>
-        <aside><b>${criatura ? 'Lo que se supo' : 'En el juego'}</b>${enJuego}</aside>${ultimo && todos.length < CUENTO.length + RECUERDOS.length ? '<p class="sigue">El cuento sigue: quienes cuidaban las hogueras recuerdan su parte cuando los vencés.</p>' : ''}
+        <aside><b>${recuerdo ? 'Lo que se supo' : 'En el juego'}</b>${enJuego}</aside>${ultimo && !perfil.recuerdos.includes('ella') ? '<p class="sigue">El cuento sigue: quienes cuidaban las hogueras recuerdan su parte cuando los vencés.</p>' : ''}
         <div class="pasar"><button class="volver" data-pagina="${this.pagina - 1}" ${this.pagina ? '' : 'disabled'}>Antes</button><button class="volver seguir" data-pagina="${ultimo ? 0 : this.pagina + 1}">${ultimo ? 'Leer de nuevo' : 'Seguir'}</button></div></div>
       <nav class="capitulos${todos.length > CUENTO.length ? ' muchos' : ''}">${todos.map(([dibujo, nombre], i) => `<button data-pagina="${i}" title="${nombre}" class="${i === this.pagina ? 'activo' : ''}${i < this.pagina ? ' leido' : ''}"><i>${this.dibujo(dibujo)}</i><b>${ROMANOS[i]}</b><span>${nombre}</span></button>`).join('')}</nav>`;
   }

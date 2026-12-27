@@ -15,6 +15,8 @@ import { animarConstruccion, animarYacimiento } from './dibujos.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { dibujarAlas, dibujarBolsa, dibujarHeroe, dibujarMascota, lugar } from './heroe.js';
 import { PODER_MAPA } from './poderes-mapa.js';
+import { dueno, nocheDe } from '../reglas/actos.js';
+import { caeEclipse, dibujarFaro, dibujarPartes, marcarEclipse } from './faro.js';
 import { dibujarOjos } from './oscuridad.js';
 import { dibujarAire, dibujarVida } from './vida-mapa.js';
 import { dibujarSimbolos } from './simbolos.js';
@@ -75,6 +77,10 @@ export function dibujar(capas, estado, v) {
   }
   dibujarCaidos(frente, estado, v);
   criaturas.empezar();
+  dibujarFaro(capas, estado, v);
+  if (estado.partes) dibujarPartes(capas, estado, v);
+  const cierra = dueno(estado)?.carga;
+  if (cierra?.que === 'eclipse') marcarEclipse(frente, cierra, estado.tiempo); // se ve aunque él esté lejos
   const guerreros = estado.soldados ?? [];
   v.efectos.censar(guerreros.length ? [...estado.enemigos, ...guerreros] : estado.enemigos);
   for (const s of guerreros) if (ver(s.x, s.y)) dibujarGuerrero(criaturas, frente, estado, s, v);
@@ -83,7 +89,7 @@ export function dibujar(capas, estado, v) {
   for (const e of v.efectos.lista) if (e.clase === 'muerte' && ver(e.datos.x, e.datos.y)) dibujarCaida(criaturas, frente, e);
   if (estado.piedra && !estado.piedra.rota) dibujarPiedra(frente, estado.piedra, reloj);
   if (estado.portal) dibujarPortal(frente, estado.portal, reloj);
-  if (estado.salida) dibujarPortal(frente, estado.salida, reloj, true);
+  if (estado.salida && estado.episodio !== 2) dibujarPortal(frente, estado.salida, reloj, true);
   for (const l of estado.lagrimas ?? []) if (!l.tomada && ver(l.x, l.y)) dibujarLagrima(frente, l, reloj);
   for (const d of estado.dardos ?? []) if (ver(d.x, d.y)) dibujarDardo(frente, d);
   for (const b of estado.balas ?? []) frente.fillStyle(COLOR.mal, 0.35).fillCircle(medio(b.x), medio(b.y), 13).fillStyle(COLOR.claro).fillCircle(medio(b.x), medio(b.y), 6);
@@ -95,7 +101,7 @@ export function dibujar(capas, estado, v) {
   for (const b of estado.bolsas) if (ver(b.x, b.y)) dibujarBolsa(frente, b, reloj);
   for (const c of visibles) { dibujarMedidores(frente, c); if (c.progreso.pendientes.length) dibujarEspera(frente, c, reloj); }
   for (const e of v.efectos.lista) if (e.edad >= 0) e.clase === 'poder' ? dibujarPoder(capas, estado, e, v) : EFECTOS[e.clase](e.clase === 'quemadura' ? bajo : frente, e.datos, e.edad / e.dura, destellos);
-  if (estado.fase === 'dia') dibujarAmenaza(frente, estado, reloj);
+  if (estado.fase === 'dia' && !nocheDe(estado)?.aCiegas) dibujarAmenaza(frente, estado, reloj);
   if (estado.heroe) dibujarSimbolos(frente, estado, v);
   if (v.elegida) dibujarSeleccion(frente, estado, v.elegida);
   if (v.venta && CONSTRUCCIONES[v.venta.tipo].costo) {
@@ -142,7 +148,7 @@ function dibujarLuces(grupo, estado, visibles, { oscuridad, reloj }) {
 const VUELO = 24; // a qué altura se dibujan los que vuelan, como el héroe
 const TAM_ENEMIGO = 1.1;
 const MULTITUD = 60; // con más que estos a la vista, lo chiquito se dibuja más simple
-const ENEMIGO_GRANDE = new Set(['jefe', 'ella', 'raiz', 'eterna', ...Object.keys(GUARDIANES)]);
+const ENEMIGO_GRANDE = new Set(['jefe', 'ella', 'raiz', 'eterna', 'dueno', ...Object.keys(GUARDIANES)]);
 const SEGUNDOS_GOLPE = 1; // cada cuánto pega un enemigo: al pegar, se abalanza
 const TAJO = 0.28; // segundos que dura, a la vista, el golpe de un guerrero
 const POSES_TAJO = 3; // en cuántos dibujos se reparte
@@ -197,7 +203,7 @@ function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos, 
     alfa: nace, blanco: yo.golpe < 0.07, tinte: helado ? 0xa9dcff : e.embiste?.sale > estado.tiempo ? 0xff9a88 : cuidado ? 0xcfb0ff : estado.episodio === 2 ? 0xd9a8c8 : null, vuelco: lado * ataque * 0.16,
   };
   const aire = carga && enElAire(e, estado.tiempo);
-  if (carga) marcarLugares(frente, carga, estado.tiempo);
+  if (carga && carga.que !== 'eclipse') marcarLugares(frente, carga, estado.tiempo);
   if (aire) frente.fillStyle(0x000000, 0.4).fillEllipse(aire.x, aire.y + 14, r * 2, r * 0.8);
   const x = aire ? aire.x : medio(cx) + lado * ataque * 8;
   const y = aire ? aire.y - aire.alto : medio(cy) - (aleteo ? VUELO + Math.sin(reloj * 3 + e.id) * 4 : 0);
@@ -235,7 +241,7 @@ function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos, 
     if (e.carga) marcarLugares(frente, e.carga, estado.tiempo);
     if (!e.dormida && !alDescubierto(estado, e)) for (let i = 0; i < 3; i++) frente.lineStyle(3, 0x7a3cd0, 0.5 - i * 0.13).strokeEllipse(x, y - 60, 150 + i * 26 + Math.sin(reloj * 3 + i) * 8, 190 + i * 24); // el manto que la protege a oscuras
   }
-  if (e.vida < e.vidaMax) barra(frente, x, alto - 4 - (e.tipo === 'eterna' ? 60 : 0), e.tipo === 'eterna' ? 170 : r * 1.6 + 6, e.vida / e.vidaMax, COLOR.mal);
+  if (e.vida < e.vidaMax) barra(frente, x, alto - 4 - (e.tipo === 'eterna' ? 60 : 0), e.tipo === 'eterna' ? 170 : e.tipo === 'dueno' ? 130 : r * 1.6 + 6, e.vida / e.vidaMax, COLOR.mal);
 }
 
 /** Lo que tiran los del cielo: aguijones y bolas de fuego, a la altura del que vuela. */
@@ -653,6 +659,21 @@ const EFECTOS = {
       const k = (t * 1.5 + i / 22) % 1;
       const [px, py] = [x + Math.sin(i * 2.4 + t * 5) * (14 + (i % 5) * 9), y + 14 - k * 130];
       g.fillStyle(i % 3 ? 0xffc46b : 0x2a1740, (1 - k) * (1 - t)).fillCircle(px, py, i % 3 ? 3 : 7 * (1 - k * 0.5));
+    }
+  },
+  parteFaro: anillo(COLOR.oro, 4),
+  armador: anillo(COLOR.oro, 7),
+  duenoPierde: anillo(0x8fb4ff, 12),
+  eclipseCae: caeEclipse,
+  // Se deshace en estrellas que suben.
+  duenoCae(g, d, t, luz) {
+    const [x, y] = [medio(d.x), medio(d.y)];
+    halo(luz, x, y - 40, T * 7 * Math.sqrt(t), 0x8fb4ff, 0.8 * (1 - t));
+    anillo(0xdfe9ff, 16)(g, d, Math.min(1, t * 1.6));
+    for (let i = 0; i < 70; i++) {
+      const k = Math.max(0, Math.min(1, t * 1.5 - (i % 10) * 0.04));
+      const [px, py] = [x + Math.cos(i * 2.399) * (20 + k * (60 + (i * 53) % 260)), y - 30 + Math.sin(i * 2.399) * 40 - k * (120 + (i * 37) % 330)];
+      poligono(g, i % 3 ? 0xdfe9ff : 0xffe2a1, px, py, (3 + (i % 3)) * (1 - t * 0.6), 4, i + t * 3, k ? 1 - t * t : 0);
     }
   },
   animo: anillo(COLOR.brasa, 2.2),

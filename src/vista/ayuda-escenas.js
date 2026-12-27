@@ -265,6 +265,7 @@ const HISTORIAS = {
   campanera: ({ pinta, op }) => [4.1, 4.9, 9.7, 10.5].map((t) => `<circle cx="232" cy="230" r="10" fill="none" stroke="#ffd27a" stroke-width="3">${pinta('r', [[t, 10], [t + 2.2, 230]])}${op([[0, 0], [t - 0.01, 0], [t, 0.8], [t + 2.2, 0]])}</circle>`).join(''),
   farolero: ({ op }) => [[60, 340, 0.8, 3], [122, 352, 0.95, 4.6], [292, 352, 0.95, 7], [350, 338, 0.8, 10]].map(([x, y, k, t]) => `<g><circle cx="${x}" cy="${y - 45}" r="60" fill="url(#es-calor)">${op([[t, 0.9], [t + 0.4, 0], [15, 0], [16, 0.9]])}</circle>${farol(x, y, k)}<rect x="${x - 8}" y="${n(y - 66 * k)}" width="16" height="${n(20 * k)}" fill="#0b0f16">${op([[0, 0], [t, 0], [t + 0.4, 0.9], [15, 0.9], [16, 0]])}</rect></g>`).join(''),
   yunque: ({ va, op }) => `<g transform="translate(200 400)"><path d="M-98 0v-230h196V0z" fill="#1c222c"/><path d="M-80 0v-212H80V0z" fill="#ffb35c">${op([[0, 0], [13.4, 0], [14.6, 0.75]])}</path>${[-1, 1].map((l) => `<g>${va([[13, '0 0'], [15, `${l * 66} 0`]])}<path d="M0 0v-212h${l * 80}V0z" fill="#33261b"/><path d="M${l * 14}-206V-6M${l * 40}-206V-6M${l * 66}-206V-6" stroke="#231910" stroke-width="3"/></g>`).join('')}<path d="M-86-120H86v16H-86z" fill="#59616b">${op([[12.6, 1], [13, 0]])}</path></g>`,
+  dueno: ({ op }) => Array.from({ length: 46 }, (_, i) => `<circle cx="${(i * 97) % 396 + 2}" cy="${(i * 53) % 330 + 6}" r="${n(0.8 + (i % 4) * 0.5)}" fill="${i % 5 ? '#dfe9ff' : '#ffe2a1'}">${op([[0, 0.15], [13 + (i % 8) * 0.3, 0.15], [14 + (i % 8) * 0.3, 1]])}</circle>`).join(''),
   primero: ({ va, op }) => Array.from({ length: 11 }, (_, i) => { const t = 0.8 + i * 1.05; return `<g transform="translate(${38 + (i * 83) % 330} 60)"><g>${op([[0, 0], [t, 0], [t + 0.4, 1], [t + 5, 1], [t + 6, 0]])}${va([[t, '0 -40'], [t + 5, `${i % 2 ? 26 : -26} 330`]])}<g>${vaiven('rotate', '-24;24;-24', 1.6, i * 0.3)}<path d="M-15-10h30v20h-30z" fill="#e9dcc0"/><path d="M-15-10 0 3 15-10" fill="none" stroke="#8a7550" stroke-width="1.6"/><circle cy="3" r="3.6" fill="#b3214a"/></g></g></g>`; }).join(''),
 };
 
@@ -285,7 +286,41 @@ function laQueCuidabaElSol() {
     ${fila.map(([x, t], i) => `<g>${op([[0, 0], [t, 0], [t + 0.5, 1]])}${va([[t, `${x < 200 ? -120 : 120} 26`], [t + 3, '0 0']])}<circle cx="${x + 12}" cy="${n(386 - Math.abs(200 - x) * -0.12 - 44)}" r="34" fill="url(#es-calor)"/>${persona(x, n(390 + Math.abs(200 - x) * 0.12), 1.8, ['#7a5436', '#5e3f27', '#6b4a36'][i % 3], paso)}${llama(x + 14, n(352 + Math.abs(200 - x) * 0.12), 0.34)}</g>`).join('')}`);
 }
 
+// --- Los que se ganan al final: la torre rota en tres, y la brasa que se llevaron ---
+/** Una torre a rayas. `y`: donde apoya. */
+const torre = (x, y, k, luces = '') => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-22 0-14-120h28L22 0z" fill="#d9ccb0"/><path d="M-20.500-22h41l-1.500-22h-38zM-17.500-66h35l-1.500-22h-32z" fill="#b33527"/><path d="M4-120h10L22 0H6z" fill="#1a1420" opacity=".4"/><path d="M-20-120h40v8h-40z" fill="#2d333c"/>${luces}</g>`;
+const copa = '<path d="M-12-120v-22h24v22z" fill="#59616b"/><path d="M-18-142 0-162l18 20z" fill="#8a6430"/>';
+function laTorreRota() {
+  const T = 22, { op, va, es, gi } = reloj(T);
+  const [ROMPE, VUELVE] = [7, 15.5];
+  const haces = (cuando) => `<g transform="translate(200 212)"><g>${op(cuando)}<g><animateTransform attributeName="transform" type="scale" values="1 1;-1 1;1 1" dur="9s" repeatCount="indefinite"/><path d="M0 0-330-70v110zM0 0l330-70v110z" fill="#ffd27a" opacity=".34"/></g><circle r="120" fill="url(#es-calor)"/><circle r="13" fill="#fff6d8"/></g></g>`;
+  const prende = [[0, 1], [ROMPE - 0.2, 1], [ROMPE, 0], [VUELVE + 1.6, 0], [VUELVE + 2, 1]];
+  const pedazo = (dibujo, dx, giro, t) => `<g>${va([[ROMPE, '0 0'], [ROMPE + 2.2, `${dx} 150`], [VUELVE - 1 + t, `${dx} 150`], [VUELVE + 0.8 + t * 0.5, '0 0']])}<g transform="translate(200 212)"><g>${gi([[ROMPE, 0], [ROMPE + 2.2, giro], [VUELVE - 1 + t, giro], [VUELVE + 0.8 + t * 0.5, 0]])}${dibujo}</g></g></g>`;
+  const gente = [[60, 420], [104, 436], [296, 436], [342, 420]];
+  return escena(T, 19, `<rect width="400" height="480" fill="url(#es-noche)"/>${haces(prende)}<path d="M0 404Q200 372 400 404V480H0z" fill="#0c1119"/>
+    <circle cx="200" cy="380" r="190" fill="url(#es-calor)">${op(prende)}</circle>${torre(200, 398, 1.35)}
+    ${pedazo('<path d="M-17 13V-6A17 17 0 0 1 17-6V13" fill="none" stroke="#b98a45" stroke-width="6"/>', -120, -200, 0)}${pedazo('<path d="M-11 10-13-6-2-14 12-8 9 6 0 13z" fill="#9fe6fc" stroke="#123f5e" stroke-width="2"/>', 8, 150, 0.4)}${pedazo('<path d="M-24-13 0-40 24-13z" fill="#a8741c" stroke="#402a06" stroke-width="2"/>', 130, 240, 0.8)}
+    <g>${op([[0, 0], [ROMPE - 1.6, 0], [ROMPE - 0.4, 0.95], [ROMPE + 1.2, 0.95], [ROMPE + 2.6, 0]])}<path d="M0 0h400v150Q300 250 236 206 200 190 164 206 100 250 0 150z" fill="#05060f"/>${Array.from({ length: 24 }, (_, i) => `<circle cx="${(i * 89) % 390 + 5}" cy="${(i * 47) % 150 + 8}" r="${1 + (i % 3) * 0.5}" fill="#dfe9ff"/>`).join('')}</g>
+    ${gente.map(([x, y], i) => `<g>${op([[0, 1], [ROMPE + 1, 1], [ROMPE + 2.4, 0.25], [VUELVE + 2, 0.25], [VUELVE + 3, 1]])}${persona(x, y, 1.9, ['#7a5436', '#5e3f27', '#6b4a36'][i % 3])}</g>`).join('')}
+    <g transform="translate(200 212)"><circle r="20" fill="none" stroke="#fff3d0" stroke-width="5">${es([[0, 0], [VUELVE + 1.7, 0], [VUELVE + 4, 16]])}${op([[0, 0], [VUELVE + 1.7, 0], [VUELVE + 1.8, 1], [VUELVE + 4, 0]])}</circle></g>`);
+}
+function laBrasaRobada() {
+  const T = 22, { op, va, es } = reloj(T);
+  const [LLEGAN, SALEN, SOL] = [3.5, 7, 15.5];
+  const fuegos = [[56, 402, 9.6], [126, 428, 10.6], [274, 428, 11.6], [346, 402, 12.6]];
+  const estrellas = Array.from({ length: 40 }, (_, i) => `<circle cx="${(i * 97) % 396 + 2}" cy="${(i * 61) % 300 + 4}" r="${n(0.8 + (i % 4) * 0.4)}" fill="#dfe9ff" opacity="${n(0.4 + (i % 5) * 0.12)}"/>`).join('');
+  return escena(T, 14, `<rect width="400" height="480" fill="#070a1c"/>${estrellas}<rect width="400" height="480" fill="url(#es-tarde)">${op([[0, 0], [SOL, 0], [SOL + 2.4, 0.95], [21.4, 0.95], [22, 0]])}</rect>
+    <g transform="translate(200 120)"><g>${es([[0, 0], [SOL, 0], [SOL + 2.4, 1], [21.4, 1], [22, 0]])}<circle r="140" fill="url(#es-dia)"/><circle r="46" fill="#fff3c4"/></g></g>
+    <g>${op([[0, 1], [SOL, 1], [SOL + 2, 0.25], [21.4, 0.25], [22, 1]])}<path d="M44 372Q70 250 150 196 200 150 250 196 330 250 356 372z" fill="#141c44" stroke="#26346e" stroke-width="3"/><circle cx="200" cy="196" r="34" fill="#0a0f2a" stroke="#26346e" stroke-width="3"/>
+      <path d="M168 170a34 34 0 0 0 64 0q-32 22-64 0z" fill="#ddd8f2"/><path d="M182 202q8 5 14 0M206 202q8 5 14 0" stroke="#cfe2ff" stroke-width="3" stroke-linecap="round" fill="none"/>${Array.from({ length: 22 }, (_, i) => `<circle cx="${n(200 + Math.cos(i * 2.4) * (30 + (i * 31) % 90))}" cy="${n(300 + Math.sin(i * 2.4) * 52)}" r="1.500" fill="#dfe9ff"/>`).join('')}</g>
+    <path d="M0 392Q200 366 400 392V480H0z" fill="#0a0e16"/><path d="M0 392Q200 366 400 392V480H0z" fill="#5d6d3c">${op([[0, 0], [SOL, 0], [SOL + 2.4, 0.9], [21.4, 0.9], [22, 0]])}</path>
+    <g>${op([[0, 1], [SALEN + 2.2, 1], [SALEN + 2.7, 0], [21.6, 0], [22, 1]])}${va([[SALEN, '0 0'], [SALEN + 2.4, '0 58']])}<g transform="translate(200 330)"><circle r="90" fill="url(#es-calor)">${late('1;.75;1', 2)}</circle>${brasa(15)}</g></g>
+    ${[[-1, 0], [1, 0.4]].map(([l, t]) => `<g>${op([[0, 0], [LLEGAN + t, 0], [LLEGAN + 0.5 + t, 1], [21, 1], [21.6, 0]])}${va([[LLEGAN + t, `${l * 150} 20`], [SALEN - 0.4, `${l * 20} 0`], [SALEN + 0.4, `${l * 20} 0`], [SALEN + 2.6, `${l * 44} 26`]])}${persona(200 + l * 20, 396, 2, l < 0 ? '#7a5436' : '#5e3f27')}</g>`).join('')}
+    ${fuegos.map(([x, y, t]) => hoguera(x, y, 0.85, es([[0, 0], [t, 0], [t + 0.5, 1.3], [t + 0.9, 1], [21.4, 1], [22, 0]]))).join('')}`);
+}
+
 /** Una por capítulo, en el orden del cuento. Reciben el dibujo del héroe, para las que lo muestran. */
 export const ESCENAS = [elSolSeApaga, lasHogueras, loOscuro, laUltimaBrasa, elAtado, volverAEncender];
 /** La de cada capítulo que se gana. `dibujos`: el guardián en sus dos poses. */
-export const escenaRecuerdo = (de, dibujos) => (de === 'ella' ? laQueCuidabaElSol() : elGuardian(dibujos, HISTORIAS[de]));
+const PROPIAS = { ella: laQueCuidabaElSol, faro: laTorreRota, magia: laBrasaRobada };
+export const escenaRecuerdo = (de, dibujos) => PROPIAS[de]?.() ?? elGuardian(dibujos, HISTORIAS[de]);
