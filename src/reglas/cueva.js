@@ -8,7 +8,7 @@ import { lluviaSobre } from './eterna.js';
 import { alLado } from './final.js';
 import { atributosHeroe, crearMagica, daniarHeroe, darMagica, dejarCaer, vivo } from './heroe.js';
 import { iluminar } from './luz.js';
-import { crearEnemigo } from './oleadas.js';
+import { crearEnemigo, multitud } from './oleadas.js';
 
 const TIPOS = ['comun', 'comun', 'rapido', 'rapido', 'comun', 'blindado', 'rapido', 'explosivo'];
 
@@ -41,6 +41,7 @@ export function pasoEntrada(mundo, eventos) {
   if (d > C.alejarse) cueva.lista = true;
   if (!cueva.lista || d > C.toca) return;
   cueva.mapa ??= crearCueva(mundo);
+  poblar(cueva.mapa);
   cueva.adentro = true;
   cueva.conOjos = Boolean(h.primera); // adentro se juega desde arriba; al salir vuelve a como estaba
   h.primera = false;
@@ -190,7 +191,7 @@ function pasoAmo(mapa, e, h, dt, eventos) {
   }
   if (e.llamadas < 2 && e.vida < e.vidaMax * (0.7 - e.llamadas * 0.35)) {
     e.llamadas++;
-    for (let i = 0; i < D.llama; i++) {
+    for (let i = 0; i < D.llama * Math.max(1, multitud(mapa) / 2); i++) {
       const lugar = lugarCerca(mapa, e, 4);
       crearEnemigo(mapa, i % 2 ? 'rapido' : 'comun', lugar.x, lugar.y, mapa.nivel).sigue = true;
     }
@@ -228,6 +229,20 @@ function lugarCerca(mapa, { x, y }, radio) {
     if (!bloqueada(mapa, p.x, p.y) && distancia(p, { x, y }) <= radio) return p;
   }
   return { x: Math.round(x), y: Math.round(y) };
+}
+
+/** Llena la cueva según la dificultad: alrededor de cada monstruo aparecen más. Una sola vez, también en las cuevas a medio recorrer de antes. */
+function poblar(mapa) {
+  if (mapa.poblada) return;
+  mapa.poblada = true;
+  const amo = amoDe(mapa);
+  const libre = (p) => distancia(p, mapa.entrada) > 7 && (!amo || distancia(p, amo) > ENEMIGOS[amo.tipo].despierta + 1) && !mapa.fogones.some((f) => distancia(p, f) < C.respiro);
+  for (const e of mapa.enemigos.filter((o) => o !== amo)) {
+    for (let i = 1; i < multitud(mapa); i++) {
+      const p = lugarCerca(mapa, e, C.manada);
+      if (libre(p)) crearEnemigo(mapa, e.tipo, p.x, p.y, mapa.nivel);
+    }
+  }
 }
 
 function crearCueva(mundo) {

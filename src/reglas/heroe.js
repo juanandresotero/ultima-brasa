@@ -306,7 +306,7 @@ function soltar(estado, h, { tipo, x, y, delHeroe, vidaMax: vida, remato }, even
       const ranura = RANURAS[entero(estado, 0, RANURAS.length - 1)];
       dejarCaer(estado, crearPieza(estado, lugar, { ranura, minimo, suerte: jefe ? H.suerteMagia.jefe : H.suerteMagia.comun }), lugar, eventos);
     }
-  } else if (!remato) return;
+  } else if (!remato || (estado.huella && azar(estado) > 1 / multitud(estado))) return; // en la cueva son muchos más: si cada uno curara, más bichos serían más vida
   else if (azar(estado) < B.esencia) {
     const { vidaMax, kiMax } = atributosHeroe(h);
     h.vida = Math.min(vidaMax, h.vida + vidaMax * B.cura);

@@ -419,11 +419,11 @@ export const ARBOL = {
 };
 
 // enemigos: cuánto se multiplican su vida y su daño. En Expansión, además: `cantidad`, cuántos más salen de cada nido y se
-// cuelan; `cueva`, cuánto más duro es el dragón y su bosque; `crece`, cuánto más fuertes se hacen entre la primera hoguera y la última, porque el héroe y la base también crecen.
+// cuelan; `cueva`, cuánto más duro es el dragón y su bosque; `enCueva`, cuántas veces más monstruos hay adentro; `crece`, cuánto más fuertes se hacen entre la primera hoguera y la última, porque el héroe y la base también crecen.
 export const DIFICULTADES = {
-  facil: { nombre: 'Tranquilo', enemigos: 0.8, brasas: 0.7, cantidad: 1, crece: 0.3, cueva: 1 },
-  normal: { nombre: 'Normal', enemigos: 1.15, brasas: 1, cantidad: 1.5, crece: 1, cueva: 1 },
-  dificil: { nombre: 'Brutal', enemigos: 1.6, brasas: 1.5, cantidad: 1.8, crece: 1.5, cueva: 1.4 },
+  facil: { nombre: 'Tranquilo', enemigos: 0.8, brasas: 0.7, cantidad: 1, crece: 0.3, cueva: 1, enCueva: 2 },
+  normal: { nombre: 'Normal', enemigos: 1.15, brasas: 1, cantidad: 1.5, crece: 1, cueva: 1, enCueva: 4 },
+  dificil: { nombre: 'Brutal', enemigos: 1.6, brasas: 1.5, cantidad: 1.8, crece: 1.5, cueva: 1.6, enCueva: 6 },
 };
 
 // Cuando el héroe anda por la oscuridad: a los `primera` segundos salen los primeros y después cada `cada`. Son `base`, más
@@ -638,6 +638,7 @@ export const CUEVA = {
   min: 5, max: 16, toca: 1.3, alejarse: 4, pierde: 9, // a `pierde` casillas dejan de seguirlo
   luz: 3.5, dura: 420,
   botin: 2, magica: 0.02, magicasDelDragon: 2, // cuántas veces más sueltan equipo, y la suerte de que sea mágico
+  manada: 6, respiro: 6, // a cuántas casillas de cada monstruo aparecen los que suma la dificultad (`enCueva`), y cuánto se despejan los fogones
   verCaer: 2.5, revive: 10, despedida: 2.5,
 };
 // Cada cueva: su jefe, su camino de la entrada a la guarida, y qué cofres y fogones hay (desde qué punto del camino).

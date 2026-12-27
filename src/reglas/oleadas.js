@@ -53,7 +53,7 @@ export function dureza(estado, tipo) {
 const avance = ({ hogueras }) => (hogueras?.length ? hogueras.filter((h) => h.encendidaEn !== undefined).length / hogueras.length : 0);
 
 /** Cuántos enemigos más hay por la dificultad. Lo que el héroe aprende y encuentra se reparte entre todos: más enemigos son más riesgo, no más premio. */
-export const multitud = (estado) => (estado.modo === 'expansion' && !estado.huella ? DIFICULTADES[estado.dificultad].cantidad : 1);
+export const multitud = (estado) => (estado.modo === 'expansion' ? DIFICULTADES[estado.dificultad][estado.huella ? 'enCueva' : 'cantidad'] : 1);
 
 export function crearEnemigo(estado, tipo, x, y, nivel = estado.noche) {
   const expansion = estado.modo === 'expansion';
