@@ -1,7 +1,8 @@
 // El mapa del episodio 2: un laberinto de una sola senda, del borde al centro, cerrado por puertas de sombra.
 // `recorrido` dice, para cada casilla, a cuántas casillas de camino está del principio (-1: afuera).
-import { EPISODIO2 as E, EXPANSION as X, BIOMAS } from '../datos.js';
+import { EPISODIO2 as E, EXPANSION as X, BIOMAS, LLAVERA } from '../datos.js';
 import { azar, entero } from './azar.js';
+import { ponerLlavera } from './llavera.js';
 import { ruido, sortear, sortearEnemigo } from './mundo.js';
 
 const [LIBRE, MONTE, AGUA] = [0, 1, 2];
@@ -95,7 +96,7 @@ export function crearCamino(estado) {
   };
 
   Object.assign(estado, { hogueras: [], nidos: [], hallazgos: [], relatos: 0, luzRevisada: -1, proximoSuelto: X.filtraciones.primero, proximoMeteorito: X.meteoritos.primero, proximaRevision: 0 });
-  const PIDE = [null, 'cueva', 'raices', 'cueva'];
+  const PIDE = ['llave', 'cueva', 'raices', 'cueva'];
   for (let k = 1; k < E.tramos; k++) {
     const lugar = lugarEn(k * L - 10);
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) usar(lugar.x + dx, lugar.y + dy);
@@ -107,6 +108,9 @@ export function crearCamino(estado) {
   const { x: ex, y: ey } = estado.lugares.eterna;
   for (let y = Math.max(3, ey - 7); y <= Math.min(lado - 4, ey + 7); y++) for (let x = Math.max(3, ex - 7); x <= Math.min(lado - 4, ex + 7); x++) if (Math.hypot(x - ex, y - ey) <= 7 && recorrido[clave(x, y)] >= 0 && terreno[clave(x, y)] !== PUERTA) terreno[clave(x, y)] = LIBRE;
   for (const l of [estado.lugares.raices, estado.lugares.foso, estado.lugares.eterna, estado.lugares.portal]) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) usar(l.x + dx, l.y + dy);
+  const espera = lugarEn(LLAVERA.dondeEspera * L);
+  usar(espera.x, espera.y);
+  ponerLlavera(estado, espera);
   ponerYacimientos(estado, libre, usar);
   for (let k = 0; k < E.tramos * E.hallazgos; k++) {
     const l = lugarEn((k + 0.5 + azar(estado) * 0.4) * (L / E.hallazgos), entero(estado, -8, 8));

@@ -477,7 +477,7 @@ export const DIOSES = {
 };
 
 // Brasas: lo que ganás jugando y gastás en la tienda. Quedan entre partidas.
-export const BRASAS = { inicial: 200, hoguera: 50, piedra: 30, venganza: 60, hallazgo: 3, jefe: 15, ella: 150, dragon: 80, tejedora: 100, coloso: 140, eterna: 300, salvado: 15, dueno: 400, lagrima: 15, noche: 5, victoria: 100 };
+export const BRASAS = { inicial: 200, hoguera: 50, piedra: 30, venganza: 60, hallazgo: 3, jefe: 15, ella: 150, dragon: 80, tejedora: 100, coloso: 140, eterna: 300, salvado: 15, llavera: 30, mano: 40, dueno: 400, lagrima: 15, noche: 5, victoria: 100 };
 
 // El héroe (solo en Expansión). Su ki es su maná, su fuerza y su luz: gastarlo o perderlo en la
 // oscuridad lo deja más débil y más a ciegas.
@@ -681,6 +681,14 @@ export const ATRAPADOS = { ve: 9, aguanta: 28, toca: 1.7, corta: 1.8, velocidad:
 // a `gira` por segundo; alumbra: la luz del rayo donde termina; uno roto, solo `roto` de eso. atacan: cuántos salen al moverlo por primera vez, y a qué distancias.
 export const ESPEJOS = { largo: 36, corto: 6, cerca: 1.8, vuelta: 2.6, gira: 0.29, roto: 0.6, atacan: 5, salen: [8, 15], alumbra: 7 };
 
+// La Llavera (reglas/llavera.js). dondeEspera: a qué altura del primer tramo. ve: desde dónde habla; sigue: camina solo si el héroe está a esa distancia; teme: a qué distancia se agacha,
+// y aguanta: cuántos segundos como mucho. sustos: a qué altura de su camino la emboscan. salen: cuántos y a qué distancias, solo desde lo oscuro.
+export const LLAVERA = { dondeEspera: 0.5, ve: 6, sigue: 8, teme: 3, aguanta: 12, velocidad: 1.75, seDetiene: 3, sustos: [0.22, 0.55, 0.85], salen: { cuantos: 5, entre: [7, 13] } };
+
+// La mano (reglas/mano.js). sale: a qué altura del camino, en tramos. lejos: dónde aparece. dura: segundos hasta que se cansa. huele: desde dónde la atrae una luz nueva.
+// agarra, aviso y radio: cuándo se cierra, cuánto avisa y qué alcanza. danio: parte de la vida que saca; ki: parte del ki que se lleva.
+export const MANO = { sale: 3.62, lejos: 8, dura: 32, huele: 16, velocidad: 2.4, agarra: 1.2, aviso: 1.4, radio: 2.1, descansa: 2.2, danio: 0.3, ki: 0.6 };
+
 // La historia de Expansión, en orden. Romper la piedra es necesario para ganar.
 export const MISIONES = [
   { nombre: 'Encontrá al héroe', texto: 'Está atado lejos, donde no hay hogueras. Armá la base, llevá tu luz hasta él y vencé a sus guardias.' },
@@ -711,7 +719,7 @@ export const EPISODIO2 = {
   veterano: { nivel: 19, grado: 5, brasas: 5, obras: 6, cristal: 1500 },
 };
 export const MISIONES2 = [
-  { nombre: 'Encendé la primera hoguera', texto: 'El pasillo va en un solo sentido y lo cierran portones que solo se abren con fuego: cada hoguera que arde abre el que sigue.' },
+  { nombre: 'Encendé la primera hoguera', texto: 'Está bajo llave, y la llave la tiene alguien que sigue en su puesto: encontrala y acompañala, que sin luz no ve. El pasillo va en un solo sentido y lo cierran portones que solo se abren con fuego: cada hoguera que arde abre el que sigue.' },
   { nombre: 'Salvá a los atrapados', texto: 'La Tejedora los colgó en capullos. Desde que los ves, se van apagando: quedate un momento al lado de cada uno para soltarlo. Los que salves pelean con vos contra ella.' },
   { nombre: 'Encendé la segunda hoguera', texto: 'Sin la Tejedora, ya puede arder. Vencé a su guardián.' },
   { nombre: 'Llevá la luz con los espejos', texto: 'El portón que sigue solo se abre con luz. Quedate al lado de cada espejo hasta que su rayo pegue en el próximo, y defendelos: si rompen uno, se corta.' },
@@ -746,6 +754,7 @@ export const MASCOTA = {
   nombre: 'Ascua',
   camino: 0.5, // a qué fracción del camino hacia una hoguera espera
   tardaEnContar: 5, encuentro: 1.6, // segundos y casillas
+  teme: 18, // a esta distancia de la Oscuridad Eterna, del Dueño o de su mano se le empieza a achicar el fuego
   velocidad: 5, lejos: 9, pisada: 0.3, atras: 4, pasea: 3.5, // sigue las huellas del héroe, unos pasos atrás
   vidaBaja: 0.5, fuerza: 0.6, dura: 7, espera: 25, // con menos de media vida: +60 % de daño por 7 s, cada 25 s
 };

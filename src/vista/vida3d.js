@@ -96,6 +96,7 @@ const FORMAS = {
   mata(m) { for (let i = 0; i < 26; i++) { const [a, b, c] = [fijo(i, 1) * 6.28, fijo(i, 2) * 6.28, fijo(i, 3) * 6.28]; const p = (g) => [cos(g) * cos(a) * 0.3, sin(g) * 0.3 * cos(c * 0.2), cos(g) * sin(a) * 0.3]; for (let k = 0; k < 3; k++) m.viga(p(b + k * 0.55), p(b + (k + 1) * 0.55), 0.02, i % 2 ? '#a88050' : '#7d5c36'); } },
   arbusto(m) { for (const [x, y, z, r, c] of [[0, 0.24, 0, 0.27, '#35502b'], [-0.2, 0.17, 0.12, 0.2, '#2c4224'], [0.19, 0.18, -0.1, 0.21, '#3d5a30'], [0.02, 0.15, 0.22, 0.17, '#2c4224']]) m.bola(x, y, z, r, c, 6, 0.95); },
   llama(m) { m.cristal(0, 0, 0, 0.17, 1, '#ffffff'); },
+  silueta(m) { m.tronco(0, 0, 0, 0.3, 0.2, 1.5, '#ffffff', 10); m.bola(0, 1.55, 0, 0.27, '#ffffff', 10, 0.55); m.bola(0, 1.95, 0, 0.17, '#ffffff', 10, 1.3); for (const l of [-1, 1]) m.viga([0, 1.55, l * 0.24], [0.06, 0.45, l * 0.36], 0.09, '#ffffff', 0.05); },
 };
 
 const pieza = (o, que, textura = 'materia-3d') => {
@@ -250,6 +251,18 @@ const PASA = {
     const v = Array.from({ length: 5 }, (_, i) => o.mundo.addBillboard(s.x + (fijo(s.semilla, i) - 0.5) * 2.6, 0.4 + fijo(i, 2, s.semilla) * 1.5, s.y + (fijo(i, s.semilla) - 0.5) * 2.6, 'mirada-3d').setLighting(false).setTransparent().setTint(0xd48cff));
     return [v, (t) => v.forEach((m, i) => { const abre = min(1, max(0, asoma(t, 0.2) * 2 - i * 0.2)) * ((t * s.dura + i * 0.7) % 1.9 < 0.12 ? 0.1 : 1); m.setVisible(abre > 0.02).setSize(0.4, 0.2 * abre); })];
   },
+};
+
+PASA.silueta = (o, s) => {
+  const piso = o.terreno.piso(s.x, s.y);
+  const m = pieza(o, 'silueta').setPosition(s.x, piso, s.y).setTint(0x05070f).setLighting(false).setTransparent();
+  const ojos = o.mundo.addBillboard(s.x, 0, s.y, 'mirada-3d').setSize(0.34, 0.15).setLighting(false).setTransparent().setTint(0xffffff);
+  return [[m, ojos], () => {
+    const alfa = max(0, asoma(s.edad / s.dura, 0.09)); // la edad la lleva vida.js: si el héroe se acerca, se va antes
+    const [dx, dy] = [o.aca.x - s.x, o.aca.y - s.y]; const d = Math.hypot(dx, dy) || 1;
+    m.setAlpha(alfa).setVisible(alfa > 0.02).setRotation(0, -Math.atan2(dy, dx), 0);
+    ojos.setAlpha(alfa).setVisible(alfa > 0.3 && s.edad % 3.7 > 0.14).setPosition(s.x + (dx / d) * 0.24, piso + 1.93, s.y + (dy / d) * 0.24);
+  }];
 };
 
 export function vivir3D(o, s) {

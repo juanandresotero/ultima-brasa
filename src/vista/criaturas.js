@@ -285,6 +285,24 @@ CRIATURAS.dueno = guardian(38, 0x26346e, 0xcfe2ff, [4, -51], (c, f, carga, p) =>
   c.beginPath(); c.moveTo(1, -53); c.lineTo(4, -57); c.lineTo(2, -60); borde(c, C.perla[3], 1.4);
 }, { tam: 1.75, zancada: 1.5 });
 
+// La Llavera: vieja y encorvada, con el manto gris de quienes cuidaban la cárcel, un manojo enorme de llaves y un farol que hace años no prende.
+CRIATURAS.llavera = { r: 15, color: 0xc9b48a, ojos: 0x20120a, mirada: [6, -17], zancada: 0.7, pintar(c, f, pose = 'paso') {
+  const p = pose === 'paso' ? paso(f) : 0; const baja = pose === 'agachada' ? 8 : 0; const prendida = pose === 'prendida';
+  piso(c, 14, 5.5, 13); if (!baja) { pierna(c, C.marron, -3, 5, f, 0, 2.6, 7, 4.5); pierna(c, C.marron, 4, 5, f, Math.PI, 2.6, 7, 4.5); }
+  c.translate(0, baja + rebote(f) * 0.4); inclinar(c, 0.1 + p * 0.03);
+  if (!baja) { barra(c, C.marron, [15, -14 + p], [16, 13], 2.8); } // el bastón
+  pol(c, C.gris, [[-12 - p, 10 - baja * 0.4], [-10, -7], [-5, -16], [5, -16], [9, -6], [11 + p, 10 - baja * 0.4], [3, 12 - baja * 0.4], [-5, 11 - baja * 0.4]]); pol(c, C.vino, [[-6, -14], [7, -13], [9, -9], [0, -7], [-8, -9]], { grosor: 1.2 });
+  c.save(); c.translate(-6, -1); c.rotate(p * 0.12); c.beginPath(); c.arc(0, 4, 5.5, 0, 7); borde(c, C.bronce[3], 4); borde(c, C.oro[1], 2); // el manojo
+  for (const [a, l] of [[0.5, 10], [1.1, 13], [1.7, 11], [2.4, 12]]) { const [x, y] = [Math.cos(a) * 5.5, 4 + Math.sin(a) * 5.5]; barra(c, C.oro, [x, y], [x + Math.cos(a) * l * 0.35, y + l], 2); barra(c, C.oro, [x + Math.cos(a) * l * 0.35, y + l - 1], [x + Math.cos(a) * l * 0.35 + 3, y + l - 1], 1.6); }
+  c.restore();
+  orbe(c, C.piel, 4, -18, 6.6, 1.6); pol(c, C.gris, [[-7, -13], [-7, -24], [0, -29], [8, -27], [10, -22], [3, -23], [-1, -17], [0, -12]]); pol(c, C.crema, [[6, -25], [10, -22], [8, -19], [5, -22]], { grosor: 0.8, luz: 0 }); // la capucha y un mechón blanco
+  for (const x of [4.5, 8]) { c.beginPath(); if (baja) { c.moveTo(x - 1.4, -18); c.lineTo(x + 1.4, -18); } else c.arc(x, -18, 1.3, Math.PI, 0); borde(c, C.piel[3], 1.4); } // casi no ve
+  if (baja) { for (const l of [-1, 1]) barra(c, C.gris, [l * 8, -9], [l * 5 + 3, -21], 4.6); return; } // se tapa la cabeza
+  barra(c, C.gris, [6, -10], [14, -7 + p], 4.6); orbe(c, C.piel, 14.5, -7 + p, 2.6, 1.3);
+  if (prendida) luz(c, 18, -3, 24, '255,160,60', 0.9);
+  cap(c, C.carbon, 18, 5, 9, 2.5, 1); cap(c, prendida ? C.fuego : C.carbon, 18, 3, 6.5, 8, 1.5); pol(c, C.carbon, [[13, -5], [18, -10], [23, -5]]);
+} };
+
 const GRADO = [C.marron, C.gris, C.acero, C.violeta, C.oro, C.azul, C.limon, C.rosa];
 // Cada arma en la mano: el puño en (0, 0) y la punta hacia arriba. `s`: cuánto la alarga la evolución.
 const ARMA = {

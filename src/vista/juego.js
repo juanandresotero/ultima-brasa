@@ -16,6 +16,7 @@ import { amanecer, gano, loDeDespues } from '../reglas/amanecer.js';
 import { actoDe, crearActo, despuesDe, equipaje, ponerPartes } from '../reglas/actos.js';
 import { cruzarAlFinal, empezarAlFinal } from '../reglas/episodio2.js';
 import { recibirActo } from './actos.js';
+import { Comienzo } from './comienzo.js';
 import { avanzar, terminada } from '../reglas/simulacion.js';
 import { CASILLA, medio } from './base.js';
 import { Alarmas } from './alarmas.js';
@@ -128,6 +129,7 @@ class Partida extends Phaser.Scene {
     this.tactil = new Tactil((que, apretado) => this.accionTactil(que, apretado));
     this.guia = new Guia((titulo, texto) => this.interfaz.noticia(titulo, texto));
     // La partida que quedó abierta detrás del menú se vuelve a guardar al cerrar: si se borra o se le cambia el nombre, tiene que enterarse.
+    this.comienzo = new Comienzo();
     this.menu = new Menu({
       alElegir: (eleccion) => this.empezar(eleccion),
       alBorrar: async (estado) => { await borrar(estado); if (this.esLaAbierta(estado)) this.usar(crearEstado(1)); },
@@ -149,7 +151,7 @@ class Partida extends Phaser.Scene {
   }
 
   get ocupada() {
-    return this.menu.abierto || this.interfaz.cartelAbierto || this.interfaz.premios.abierta;
+    return this.menu.abierto || this.comienzo.abierto || this.interfaz.cartelAbierto || this.interfaz.premios.abierta;
   }
 
   /** ¿Se está jugando adentro de la cueva? */
@@ -196,8 +198,8 @@ class Partida extends Phaser.Scene {
     if (this.enPrimera) this.mando.agarrar();
   }
 
-  /** `guardada` es una partida a continuar; si falta, arranca una nueva en ese modo con lo elegido en el menú. */
-  empezar({ modo, guardada, semilla, lugar = this.mundo.lugar, nombre, episodio, guia }) {
+  /** `repite`: es un acto que se vuelve a intentar, no hace falta presentarlo de nuevo. `guardada` es una partida a continuar; si falta, arranca una nueva en ese modo con lo elegido en el menú. */
+  empezar({ modo, guardada, semilla, lugar = this.mundo.lugar, nombre, episodio, guia, repite }) {
     const opciones = { dificultad: perfil.dificultad, tamanio: perfil.tamanio, equipo: equipoOrdenado() };
     // Al continuar vale el equipo de ahora: lo comprado en la tienda ya se puede construir.
     const nuevas = guardada ? opciones.equipo.filter((t) => !guardada.equipo.includes(t) && (CONSTRUCCIONES[t].soloEn ?? guardada.modo) === guardada.modo) : [];
@@ -216,15 +218,20 @@ class Partida extends Phaser.Scene {
     sonar('farol');
     const listas = nuevas.filter((t) => !trabada(estado, t));
     if (listas.length) this.interfaz.noticia('Nuevo en tu equipo', `Ya podés construir: ${listas.map((t) => CONSTRUCCIONES[t].nombre).join(', ')}.`);
-    if (guia && !guardada && modo === 'expansion' && episodio !== 2) this.guia.empezar(estado);
-    if (episodio === 2) this.recibirAlFinal();
-    else if (actoDe(estado)) { if (!estado.tiempo) recibirActo(this.interfaz, estado); }
-    else if (!guardada && modo !== 'expansion') this.interfaz.noticia('Tu héroe pelea con vos', 'Movelo con {arriba}, {izquierda}, {abajo} y {derecha}. Se queda con el equipo que sueltan los que vence, y aprende un poder al pasar la primera noche y otro cada dos.');
-    else if (!guardada && modo === 'expansion') {
-      const faltan = estado.equipo.filter((t) => trabada(estado, t)).length;
-      if (faltan) this.interfaz.noticia('Torres por desbloquear', `Empezás con ${estado.abiertas.map((t) => CONSTRUCCIONES[t].nombre).join(' y ')}. ${faltan === 1 ? 'Lo otro' : `Lo demás (${faltan})`} tiene candado: se abre avivando el Núcleo cuando junta fuerza (la primera vez, a los 5 minutos), con el botón Avivar el Núcleo, abajo a la derecha.`);
-      this.interfaz.noticia('Última Brasa', `Las ${this.estado.hogueras.length} hogueras mantenían vivo al mundo. Encontralas y volvé a encenderlas. Dicen que alguien sigue vivo, atado en la oscuridad, lejos de todas ellas. Semilla de este mundo: ${this.estado.semilla}.`);
-    }
+    const contar = () => {
+      if (guia && !guardada && modo === 'expansion' && episodio !== 2) this.guia.empezar(estado);
+      if (episodio === 2) this.recibirAlFinal();
+      else if (actoDe(estado)) { if (!estado.tiempo) recibirActo(this.interfaz, estado); }
+      else if (!guardada && modo !== 'expansion') this.interfaz.noticia('Tu héroe pelea con vos', 'Movelo con {arriba}, {izquierda}, {abajo} y {derecha}. Se queda con el equipo que sueltan los que vence, y aprende un poder al pasar la primera noche y otro cada dos.');
+      else if (!guardada && modo === 'expansion') {
+        const faltan = estado.equipo.filter((t) => trabada(estado, t)).length;
+        if (faltan) this.interfaz.noticia('Torres por desbloquear', `Empezás con ${estado.abiertas.map((t) => CONSTRUCCIONES[t].nombre).join(' y ')}. ${faltan === 1 ? 'Lo otro' : `Lo demás (${faltan})`} tiene candado: se abre avivando el Núcleo cuando junta fuerza (la primera vez, a los 5 minutos), con el botón Avivar el Núcleo, abajo a la derecha.`);
+        this.interfaz.noticia('Última Brasa', `Las ${this.estado.hogueras.length} hogueras mantenían vivo al mundo. Encontralas y volvé a encenderlas. Dicen que alguien sigue vivo, atado en la oscuridad, lejos de todas ellas. Semilla de este mundo: ${this.estado.semilla}.`);
+      }
+    };
+    const acto = guardada ? !repite && !estado.tiempo && actoDe(estado) && estado.episodio : modo === 'expansion' && (episodio ?? 1);
+    if (acto) this.comienzo.mostrar(acto, contar);
+    else contar();
   }
 
   async irAlMenu() {
@@ -295,7 +302,7 @@ class Partida extends Phaser.Scene {
 
   /** Después de un acto: el que sigue, o el mismo otra vez. */
   seguirActos() {
-    this.empezar({ guardada: this.proximoActo() });
+    this.empezar({ guardada: this.proximoActo(), repite: !gano(this.mundo) });
     this.cameras.main.fadeIn(1800, 20, 6, 34);
   }
 
@@ -309,7 +316,7 @@ class Partida extends Phaser.Scene {
     ponerMutaciones(this.mundo, perfil.mutaciones);
     this.mundo.mascota.pelaje = llevados('pelaje')[0];
     this.cameras.main.fadeIn(2200, 20, 6, 34);
-    this.recibirAlFinal();
+    this.comienzo.mostrar(2, () => this.recibirAlFinal());
     this.guardarAhora();
   }
 
@@ -717,7 +724,7 @@ class Partida extends Phaser.Scene {
     const subidas = eventos.filter((e) => e.tipo === 'nivelHeroe');
     const subida = subidas.findLast((e) => e.evolucion) ?? subidas.at(-1);
     if (subida) this.rotulos.decir(medio(subida.x), medio(subida.y) - 34, subida.evolucion ?? `Nivel ${subida.nivel}`, { color: TINTA.brasas, dura: subida.evolucion ? 3 : 1.5, tam: subida.evolucion ? 20 : 15 });
-    if (eventos.some((e) => e.tipo === 'despertar' || e.tipo === 'meteorito' || e.tipo === 'heroeCae' || e.tipo === 'oleadaPiedra' || e.tipo === 'hordaNucleo' || e.tipo === 'tandaPiedra' || e.tipo === 'piedraRota' || ['puerta', 'rayoLlega', 'eternaRinde', 'eternaSeSuelta', 'eternaEncerrada', 'eternaDespierta', 'lluviaCae', 'eclipseCae', 'duenoPierde', 'duenoCae'].includes(e.tipo) || e.tipo === 'dragonDespierta' || e.tipo === 'dragonCae' || e.tipo === 'dragonVencido')) this.cameras.main.shake(500, 0.004);
+    if (eventos.some((e) => e.tipo === 'despertar' || e.tipo === 'meteorito' || e.tipo === 'heroeCae' || e.tipo === 'oleadaPiedra' || e.tipo === 'hordaNucleo' || e.tipo === 'tandaPiedra' || e.tipo === 'piedraRota' || ['puerta', 'rayoLlega', 'eternaRinde', 'eternaSeSuelta', 'eternaEncerrada', 'eternaDespierta', 'mano', 'manoGolpe', 'lluviaCae', 'eclipseCae', 'duenoPierde', 'duenoCae'].includes(e.tipo) || e.tipo === 'dragonDespierta' || e.tipo === 'dragonCae' || e.tipo === 'dragonVencido')) this.cameras.main.shake(500, 0.004);
     if (eventos.some((e) => ['heroeCae', 'heroeVuelve', 'heroeLibre'].includes(e.tipo))) {
       if (!this.enPrimera) this.cameras.main.shake(520, 0.009);
       this.rumbo = ''; // se vuelve a leer el teclado
@@ -819,7 +826,7 @@ class Partida extends Phaser.Scene {
     const callado = this.menu.abierto || document.hidden;
     this.paisaje.avanzar(delta / 1000, callado ? null : this.estado, callado ? null : this.oido());
     this.sys.setVisible(!this.menu.tapa); // la portada tapa todo: el motor tampoco tiene que dibujar el mapa detrás
-    if (this.menu.abierto) return;
+    if (this.menu.abierto || this.comienzo.abierto) return;
     const segundos = Math.min(delta / 1000, 0.1);
     this.guia.avanzar(this.mundo, this.interfaz.charlando ? 0 : segundos * (this.enPrimera ? 1 : this.velocidad));
     if (this.enPrimera) return this.verConSusOjos(segundos, tiempo / 1000);

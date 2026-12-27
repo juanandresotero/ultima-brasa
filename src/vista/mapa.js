@@ -13,6 +13,7 @@ import { amparado } from '../reglas/combate.js';
 import { dibujarCelda, dibujarEspejos, dibujarPorton } from './carcel.js';
 import { dibujarBoca, dibujarCueva, dibujarSalida, efectoAliento, enElAire, marcarLugares } from './cueva.js';
 import { animarConstruccion, animarYacimiento } from './dibujos.js';
+import { dibujarLlavera, dibujarMano } from './encuentros.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { dibujarAlas, dibujarBolsa, dibujarHeroe, dibujarMascota, lugar } from './heroe.js';
 import { PODER_MAPA } from './poderes-mapa.js';
@@ -85,7 +86,8 @@ export function dibujar(capas, estado, v) {
   const cierra = dueno(estado)?.carga;
   if (cierra?.que === 'eclipse') marcarEclipse(frente, cierra, estado.tiempo); // se ve aunque él esté lejos
   const guerreros = [...(estado.soldados ?? []), ...(estado.salvados ?? [])];
-  v.efectos.censar(guerreros.length ? [...estado.enemigos, ...guerreros] : estado.enemigos);
+  const otros = [...guerreros, ...[estado.llavera, estado.mano].filter(Boolean)];
+  v.efectos.censar(otros.length ? [...estado.enemigos, ...otros] : estado.enemigos);
   for (const s of guerreros) if (ver(s.x, s.y)) dibujarGuerrero(criaturas, frente, estado, s, v);
   v.multitud = estado.enemigos.length > MULTITUD && estado.enemigos.filter((e) => ver(e.x, e.y)).length > MULTITUD;
   for (const e of estado.enemigos) if (ver(e.x, e.y)) dibujarEnemigo(criaturas, frente, estado, e, v);
@@ -98,8 +100,10 @@ export function dibujar(capas, estado, v) {
   for (const b of estado.balas ?? []) frente.fillStyle(COLOR.mal, 0.35).fillCircle(medio(b.x), medio(b.y), 13).fillStyle(COLOR.claro).fillCircle(medio(b.x), medio(b.y), 6);
   const alas = alasSueltas(estado);
   if (alas && ver(alas.x, alas.y)) dibujarAlas(capas, alas, reloj);
+  dibujarLlavera(capas, estado, v);
   dibujarMascota(capas, estado, v);
   dibujarHeroe(capas, estado, v);
+  dibujarMano(capas, estado, v);
   criaturas.terminar();
   for (const b of estado.bolsas) if (ver(b.x, b.y)) dibujarBolsa(frente, b, reloj);
   for (const c of visibles) { dibujarMedidores(frente, c); if (c.progreso.pendientes.length) dibujarEspera(frente, c, reloj); }
@@ -652,6 +656,14 @@ const EFECTOS = {
   espejoRoto(g, d, t, luz) { esquirlas(g, medio(d.x), medio(d.y) - 16, t, 0xcfe9f0, 12, 60, d.x); anillo(COLOR.mal, 2)(g, d, t, luz); },
   rayoLlega: anillo(COLOR.brasa, 14),
   atrapado: anillo(0xff9d3c, 2.5),
+  llavera: anillo(0xffe2a1, 4),
+  llaveraLlega(g, d, t, luz) { halo(luz, medio(d.x), medio(d.y) - 10, T * 4, COLOR.brasa, Math.sin(Math.min(1, t * 1.4) * Math.PI)); anillo(COLOR.claro, 5)(g, d, t); },
+  llaveraSusto: anillo(COLOR.mal, 8),
+  mano: anillo(0x8fb4ff, 14),
+  manoCierra: anillo(0x8fb4ff, 2.5),
+  manoGolpe(g, d, t, luz) { g.fillStyle(0x070a18, 0.7 * (1 - t)).fillCircle(medio(d.x), medio(d.y), 2.4 * T * Math.sqrt(t)); anillo(0x8fb4ff, 3.4)(g, d, t, luz); },
+  manoTieneLuz(g, d, t, luz) { halo(luz, medio(d.x), medio(d.y), T * 3 * (1 - t), COLOR.brasa, 1 - t); anillo(0x8fb4ff, 6)(g, d, t); },
+  manoSeVa(g, d, t) { for (let i = 0; i < 9; i++) g.fillStyle(0x070a18, 0.6 * (1 - t)).fillCircle(medio(d.x) + Math.sin(i * 2.1) * (20 + t * 70), medio(d.y) + Math.cos(i * 2.1) * (14 + t * 50), 22 * (1 - t * 0.5)); },
   salvado(g, d, t, luz) { halo(luz, medio(d.x), medio(d.y) - 14, T * 3, COLOR.brasa, Math.sin(Math.min(1, t * 1.5) * Math.PI)); esquirlas(g, medio(d.x), medio(d.y) - 14, t, 0xe6e0ee, 10, 44, d.x); anillo(COLOR.claro, 3)(g, d, t); },
   seApago(g, d, t) { for (let i = 0; i < 7; i++) g.fillStyle(0x1a1622, 0.6 * (1 - t)).fillCircle(medio(d.x) + Math.sin(i * 2 + t * 3) * 13, medio(d.y) - 16 - t * (30 + i * 9), 7 + t * 9); },
   eternaRinde: anillo(0xffe2a1, 11),

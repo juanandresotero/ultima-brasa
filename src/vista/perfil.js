@@ -160,6 +160,8 @@ export function brasasDe(eventos, estado) {
     else if (e.tipo === 'muerte' && ['dragon', 'tejedora', 'coloso'].includes(e.que)) n += BRASAS[e.que];
     else if (e.tipo === 'eternaEncerrada') n += BRASAS.eterna;
     else if (e.tipo === 'salvado') n += BRASAS.salvado;
+    else if (e.tipo === 'llaveraLlega') n += BRASAS.llavera;
+    else if (e.tipo === 'manoTieneLuz' || (e.tipo === 'manoSeVa' && e.cansada)) n += BRASAS.mano;
     else if (e.tipo === 'lagrima') n += BRASAS.lagrima;
     else if (e.tipo === 'dia') n += BRASAS.noche;
     else if (e.tipo === 'fin' && e.fase === 'victoria') n += BRASAS.victoria * (estado.tamanio === 'grande' ? 2 : 1);

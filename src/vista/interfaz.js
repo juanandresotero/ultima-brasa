@@ -317,6 +317,19 @@ export class Interfaz {
       else if (e.tipo === 'cueva' && e.cual === 'raices') this.hablar('El héroe', 'La luz no prende. Y escuchá… hay gente ahí abajo. Son calabozos, y algo los llenó de tela. Voy a entrar solo. A los que estén colgados se les va a ir apagando la brasa: tengo que llegar rápido y quedarme un momento al lado de cada uno. Los que salve vienen conmigo.');
       else if (e.tipo === 'cueva' && e.cual === 'foso') this.hablar('El héroe', 'El piso tiembla. Abajo hay un foso, y algo del tamaño de una montaña que sigue haciendo la ronda. Es el carcelero: nadie le avisó que todos se fueron. Mientras camine, esta hoguera no va a arder.');
       else if (e.tipo === 'puerta') this.contarPorton(e, estado);
+      else if (e.tipo === 'llavera') {
+        const ella = this.partida.iconos.criatura('llavera');
+        this.hablar('La Llavera', '¿Quién anda? ¿Es el relevo?… Perdoname, no veo: mi farol se apagó hace años, y nadie vino a cambiarme el turno. La primera hoguera está bajo llave. La llave la tengo yo.', ella);
+        this.hablar('El héroe', 'Otra persona que se quedó cuidando sola. Vamos, yo te alumbro. Camina despacio, y si algo se le acerca se agacha y no se mueve: tengo que ir al lado y sacarle los monstruos de encima. Si antes ilumino el pasillo con faroles, van a salir menos.');
+      } else if (e.tipo === 'llaveraSusto') this.noticia('¡Emboscada!', 'Oyeron las llaves. La Llavera no camina mientras los tenga cerca.', { mal: true });
+      else if (e.tipo === 'llaveraLlega') {
+        this.hablar('La Llavera', 'Es acá. Conozco el ruido de esta cerradura… Listo. Ya puede arder. Yo me quedo: alguien tiene que cuidar que no se apague. Pero ahora sé que alguien viene atrás.', this.partida.iconos.criatura('llavera'));
+        this.noticia('La hoguera ya no está bajo llave', 'Llevá tu luz hasta ella y vencé a su guardián.');
+      } else if (e.tipo === 'mano') {
+        this.hablar('El héroe', `¿Qué es eso?… Una mano. Mirá a ${MASCOTA.nombre}: casi no le queda fuego. No nos está atacando: busca a tientas, como quien duerme y tiene frío. A eso no le puedo pegar. ¡Corré! O poné un farol lejos de nosotros: creo que lo que quiere es una luz.`);
+        this.noticia('No se puede pelear con ella', 'Escapá hasta que se canse, o distraela con un farol recién puesto. Cuando se marque el piso, salí de ahí: aplasta todo, también a los monstruos.', { mal: true });
+      } else if (e.tipo === 'manoTieneLuz') this.hablar('El héroe', 'Cerró los dedos despacio, sobre una luz tan chica… y se fue. No quería lastimarnos. ¿De quién es una mano así?');
+      else if (e.tipo === 'manoSeVa' && e.cansada) this.hablar('El héroe', 'Se cansó de buscar. Se la llevó la oscuridad, vacía. ¿De quién es una mano así?');
       else if (e.tipo === 'espejos') this.hablar('El héroe', `Esta hoguera está muerta: solo la prende la luz de otra. Por eso hay ${e.cuantos} espejos de bronce hasta allá. Tengo que quedarme al lado de cada uno mientras gira, hasta que su rayo pegue en el que sigue. Chirrían, y eso los va a traer: poné faroles y torres antes de tocarlos.`);
       else if (e.tipo === 'espejoPuesto' && e.faltan) this.noticia('El rayo llegó al espejo que sigue', `${e.faltan === 1 ? 'Falta uno' : `Faltan ${e.faltan}`}. Que no rompan este mientras vas al otro.`);
       else if (e.tipo === 'espejoRoto') this.noticia('Rompieron un espejo', 'El rayo se cortó ahí. Volvé a girarlo: esta vez cuesta menos y ya no lo van a poder romper.', { mal: true });
@@ -482,6 +495,7 @@ export class Interfaz {
   /** Qué hay que hacer antes de que esa hoguera encienda. */
   porQueNo(estado, { x, y }) {
     const falta = estado.episodio === 2 && leFalta(estado, estado.hogueras.find((h) => h.x === x && h.y === y));
+    if (falta === 'llave') return 'Está bajo llave. La tiene alguien que espera en este mismo pasillo: buscá el símbolo de la llave y acompañala hasta acá.';
     if (!falta) return 'Le faltan las chispas del dragón de las tinieblas. Primero hay que vencerlo en su cueva.';
     return falta === 'raices' ? 'Solo la prende la luz de otra hoguera: hay que girar los espejos de este tramo.' : 'Primero hay que entrar a la cueva de este tramo y vencer a lo que vive ahí.';
   }
@@ -536,7 +550,7 @@ export class Interfaz {
     const minutos = Math.round(estado.tiempo / 60);
     if (estado.modo === 'asedio') return `Aguantaste ${estado.noche - 1} noches. Tu récord: ${perfil.record}.`;
     if (estado.modo === 'oleadas') return gano ? `Aguantaste las ${RITMO.noches} noches.` : `El Núcleo cayó en la noche ${estado.noche}.`;
-    if (gano && estado.episodio === 2) return `La Oscuridad Eterna volvió a su celda, a los ${minutos} minutos. No se la puede matar: hay que cuidar que siga cerrada, y esta vez también va a ser por turnos. El sol ya no parpadea. ${quedan(salvadosDe(estado))}`;
+    if (gano && estado.episodio === 2) return `La Oscuridad Eterna volvió a su celda, a los ${minutos} minutos. No se la puede matar: hay que cuidar que siga cerrada, y esta vez también va a ser por turnos. El sol ya no parpadea. ${estado.llavera ? 'La última vuelta de llave la dio la Llavera. ' : ''}${quedan(salvadosDe(estado))}`;
     if (gano) return `Después de ${minutos} minutos, Ella por fin puede descansar. El sol se vuelve a prender, despacio, como una brasa que alguien sopla. Esta vez lo van a cuidar por turnos, y el primero es tuyo.`;
     return `Encendiste ${estado.hogueras.filter((h) => h.encendida).length} de ${estado.hogueras.length} hogueras en ${minutos} minutos.`;
   }

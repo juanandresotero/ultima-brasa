@@ -23,9 +23,10 @@ export const sinEncender = (estado) => estado.hogueras.filter((h) => !h.encendid
 /** ¿A esa hoguera le faltan las chispas del dragón? Solo a la última, y solo si hay héroe para ir a buscarlas. */
 export const faltanChispas = (estado, h) =>
   (estado.episodio === 2 ? Boolean(leFalta(estado, h)) : Boolean(estado.heroe) && !estado.cueva?.vencida && h.encendidaEn === undefined && sinEncender(estado).length === 1);
-/** En el episodio 2, por qué no enciende: 'cueva', 'raices' o null. */
+/** En el episodio 2, por qué no enciende: 'llave', 'cueva', 'raices' o null. */
 export const leFalta = (estado, h) => {
   if (h.encendidaEn !== undefined || !h.pide) return null;
+  if (h.pide === 'llave') return estado.llavera?.llego ? null : h.pide;
   const k = estado.hogueras.indexOf(h);
   return estado.mision >= 2 * k + 1 ? null : h.pide;
 };

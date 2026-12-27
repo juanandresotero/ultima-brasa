@@ -234,7 +234,7 @@ function pino(c, x, y, alto) {
 }
 
 /** Un árbol seco: tronco y ramas que se abren. */
-function seco(c, n, x, y, alto) {
+export function seco(c, n, x, y, alto) {
   const rama = (x, y, rumbo, largo, ancho, nivel) => {
     const [hastaX, hastaY] = [x + Math.cos(rumbo) * largo, y + Math.sin(rumbo) * largo];
     c.lineWidth = ancho;
@@ -247,11 +247,13 @@ function seco(c, n, x, y, alto) {
 }
 
 /** El héroe y su mascota, de espaldas, mirando la única luz que queda. */
-function heroe(c) {
+export function pintarHeroe(c, { x, y, tam, solo } = HEROE) {
   c.save();
-  c.translate(HEROE.x, HEROE.y);
-  c.scale(HEROE.tam, HEROE.tam);
-  c.beginPath(); c.moveTo(-100, 46); c.lineTo(-60, 9); c.lineTo(-30, 0); c.lineTo(54, 0); c.lineTo(72, 11); c.lineTo(118, 46); c.fill(); // la roca
+  c.translate(x, y);
+  c.scale(tam, tam);
+  c.fillStyle = c.strokeStyle = SOMBRA;
+  c.lineCap = 'round';
+  if (!solo) { c.beginPath(); c.moveTo(-100, 46); c.lineTo(-60, 9); c.lineTo(-30, 0); c.lineTo(54, 0); c.lineTo(72, 11); c.lineTo(118, 46); c.fill(); } // la roca
   c.beginPath(); // el cuerpo, envuelto en la capa, y la capucha
   c.moveTo(-12, 1); c.quadraticCurveTo(-17, -40, -10, -66); c.lineTo(-5, -73);
   c.quadraticCurveTo(-9, -88, 1, -93); c.quadraticCurveTo(10, -89, 7, -73);
@@ -296,7 +298,7 @@ export function pintarBosque(c, a) {
     if (cual < 0.58) pino(c, x, suelo(x) + 6, alto);
     else seco(c, n, x, suelo(x) + 6, alto);
   }
-  heroe(c);
+  pintarHeroe(c);
 }
 
 /** Niebla que se puede repetir de costado: manchas blandas, más juntas en el medio. */

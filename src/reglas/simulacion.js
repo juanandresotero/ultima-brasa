@@ -23,6 +23,8 @@ import { pasoSalida } from './episodio2.js';
 import { pasoSalvados } from './atrapados.js';
 import { pasoEspejos } from './espejos.js';
 import { pasoEterna } from './eterna.js';
+import { pasoLlavera } from './llavera.js';
+import { pasoMano } from './mano.js';
 import { aparecer, prepararOleada, sortearBordes, sumarOleada } from './oleadas.js';
 import { nochesDe, pasoDueno } from './actos.js';
 import { pasoDioses } from './nucleo.js';
@@ -82,7 +84,9 @@ function paso(estado, dt, eventos) {
     pasoCielo(estado, dt, eventos);
     pasoFinal(estado, dt, eventos);
     pasoSalida(estado, eventos);
+    pasoLlavera(estado, dt, eventos);
     pasoEspejos(estado, dt, eventos);
+    pasoMano(estado, dt, eventos);
     pasoEterna(estado, dt, eventos);
   } else {
     aparecer(estado);

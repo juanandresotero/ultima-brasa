@@ -204,6 +204,27 @@ Object.assign(MONSTRUOS_3D, {
     piezas: persona({ hombro: 1.78, cadera: 0.4, tela: T.noche, w: 0.12, piernas: false, arma(m) { m.rollo([0.41, -1.7, 0], [0.41, 0.62, 0], 0.036, 0.036, T.marron); m.bola(0.41, 0.72, 0, 0.12, '#b678ff', 10); for (const l of [-1, 1]) curva(m, [[0.41, 0.56, l * 0.03], [0.41, 0.68, l * 0.22], [0.41, 0.92, l * 0.18]], 0.05, T.oro); } }) },
 });
 
+// La Llavera, y la mano del Dueño: una palma del tamaño de una casa, con cuatro dedos que se cierran juntos.
+MONSTRUOS_3D.llavera = { sombra: 1, ojos: [0.33, 1.13, 0.05, 0.016, 0x20120a], anda: (f) => [abs(cos(f)) * 0.02, sin(f) * 0.05, -0.16],
+  cuerpo(m) {
+    m.tronco(0, 0.1, 0, 0.36, 0.2, 0.82, T.gris, 12); m.bola(0.03, 0.94, 0, 0.23, T.gris, 10, 0.7); m.tronco(0.03, 0.9, 0, 0.27, 0.2, 0.12, T.vino, 12);
+    m.bola(0.2, 1.12, 0, 0.15, T.piel, 10); m.bola(0.12, 1.16, 0, 0.18, tono(T.gris, 0.85), 10, 1.05); m.bola(0.35, 1.08, 0, 0.03, tono(T.piel, 0.9), 6); m.viga([0.24, 1.26, 0.05], [0.32, 1.14, 0.12], 0.05, T.crema, 0.01);
+    m.aro(0.1, 0.52, 0.34, 0.11, 0.025, T.oro, 10); for (const [x, l] of [[0, 0.26], [0.06, 0.32], [0.13, 0.28], [0.19, 0.24]]) { m.viga([x, 0.5, 0.36], [x, 0.5 - l, 0.38], 0.03, T.oro); m.caja(x + 0.03, 0.5 - l, 0.38, 0.06, 0.03, 0.02, T.oro); }
+  },
+  piezas: [
+    [[0.08, 0.88, -0.2], (m) => { m.rollo([0, 0, 0], [0.32, -0.16, 0], 0.07, 0.05, T.gris); m.bola(0.34, -0.17, 0, 0.045, T.piel, 7); m.rollo([0.34, 0.12, 0], [0.34, -0.86, 0], 0.022, 0.022, T.marron); }, vaiven(0.1)],
+    [[0.08, 0.88, 0.2], (m) => { m.rollo([0, 0, 0], [0.3, -0.2, 0], 0.07, 0.05, T.gris); m.tronco(0.33, -0.5, 0, 0.07, 0.07, 0.2, T.carbon, 6); m.tronco(0.33, -0.3, 0, 0.1, 0.01, 0.1, T.carbon, 6); }, vaiven(0.14, PI)],
+    ...[-1, 1].map((l) => [[0, 0.2, l * 0.1], pierna(0.2, 0.05, T.marron), vaiven(0.4, l > 0 ? 0 : PI)]),
+  ] };
+const [PALMA, UNIAS] = ['#141c3c', '#8fb4ff'];
+MONSTRUOS_3D.mano = { sombra: 5, alza: -1.15, ojos: [0, -9, 0, 0.01, 0x101010], anda: () => [0, 0, 0],
+  cuerpo(m) { m.bola(0, 1.5, 0, 0.95, PALMA, 14, 0.5); m.rollo([-0.6, 1.6, 0], [-5, 3.4, 0], 0.62, 1.1, tono(PALMA, 0.7), PALMA, 12); for (let i = 0; i < 4; i++) m.bola(0.62, 1.66, -0.66 + i * 0.44, 0.2, tono(PALMA, 1.25), 8); },
+  brillo(m) { for (let i = 0; i < 16; i++) { const a = i * 2.4; m.bola(cos(a) * 0.8 * ((i % 5) / 5 + 0.15), 1.94 - ((i % 5) / 5) ** 2 * 0.22, sin(a) * 0.8 * ((i % 5) / 5 + 0.15), 0.025, '#dfe9ff', 5); } },
+  piezas: [
+    [[0.7, 1.55, 0], (m) => { for (let i = 0; i < 4; i++) { const [z, l] = [-0.66 + i * 0.44, [1.0, 1.25, 1.2, 0.9][i]]; m.rollo([0, 0, z], [l, 0.12, z * 1.25], 0.2, 0.17, PALMA); m.rollo([l, 0.12, z * 1.25], [l * 1.85, -0.35, z * 1.35], 0.17, 0.09, PALMA); m.viga([l * 1.8, -0.32, z * 1.35], [l * 2.05, -0.55, z * 1.38], 0.12, UNIAS, 0.01); } }, vaiven(0.13)],
+    [[0.1, 1.45, 0.8], (m) => { m.rollo([0, 0, 0], [0.6, -0.05, 0.55], 0.23, 0.18, PALMA); m.rollo([0.6, -0.05, 0.55], [1.25, -0.4, 0.5], 0.18, 0.09, PALMA); m.viga([1.2, -0.38, 0.5], [1.45, -0.55, 0.48], 0.12, UNIAS, 0.01); }, vaiven(0.18, 1)],
+  ] };
+
 /** El zorro de fuego, con su pelaje. */
 export const zorro3D = (pelaje) => {
   const { pelo, llama } = PELAJES[pelaje] ?? { pelo: 'naranja', llama: 'fuego' };

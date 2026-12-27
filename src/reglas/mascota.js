@@ -96,3 +96,11 @@ function animar(estado, m, h, eventos) {
   }
   estado.heroe.animo = h && estado.tiempo < m.animaHasta ? M.fuerza : 0;
 }
+
+/** Cuánto miedo tiene, de 0 a 1: se le achica el fuego cerca de lo que sale de la noche misma. Solo se ve; no cambia nada más. */
+export function miedo(estado) {
+  const m = estado.mascota;
+  if (!m?.libre) return 0;
+  const cerca = [estado.mano, estado.enemigos.find((e) => e.tipo === 'eterna' && !e.rendida), estado.enemigos.find((e) => e.tipo === 'dueno')].filter(Boolean).map((o) => distancia(o, m));
+  return Math.max(0, Math.min(1, (M.teme - Math.min(...cerca, M.teme)) / (M.teme - 4)));
+}

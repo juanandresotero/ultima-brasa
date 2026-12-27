@@ -1,0 +1,197 @@
+// La lámina con la que empieza cada acto: una pintura hecha en el momento, el número y el nombre. Un toque y se juega.
+// Comparte decorado con la apertura; las medidas son las mismas: 1600 x 900, con el cero en el medio. No cuenta nada que no se sepa al llegar.
+import { BRASA, entre, pintarCielo, pintarDisco, pintarFuerte, pintarHeroe, pintarLejos, pintarRayos, seco, sorteo } from './apertura-pinturas.js';
+
+const TAU = Math.PI * 2;
+const SIN_QUERER = 700; // milisegundos: el mismo toque que la abrió no la cierra
+const { sin, cos } = Math;
+const SUBE = 105; // la pintura va corrida hacia arriba: abajo queda lugar para el nombre
+
+const cielo = (c, a, b) => { pintarCielo(c, a, b); c.globalCompositeOperation = 'source-over'; };
+function resplandor(c, x, y, r, rgb, fuerza) {
+  const g = c.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(${rgb},${fuerza})`); g.addColorStop(0.3, `rgba(${rgb},${fuerza * 0.4})`); g.addColorStop(1, `rgba(${rgb},0)`);
+  c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); c.restore();
+}
+function llama(c, x, y, tam) {
+  resplandor(c, x, y, tam * 9, '255,140,50', 0.7);
+  for (const [k, color] of [[1, '#e0561c'], [0.72, '#ffab3d'], [0.4, '#fff0b5']]) {
+    c.fillStyle = color; c.beginPath(); c.moveTo(x, y - tam * 1.9 * k); c.quadraticCurveTo(x + tam * 1.1 * k, y - tam * 0.3, x + tam * 0.55 * k, y + tam * 0.5); c.quadraticCurveTo(x, y + tam * 0.8, x - tam * 0.55 * k, y + tam * 0.5); c.quadraticCurveTo(x - tam * 1.1 * k, y - tam * 0.3, x, y - tam * 1.9 * k); c.fill();
+  }
+}
+function ojos(c, x, y, tam, color) {
+  c.fillStyle = color; c.shadowColor = color; c.shadowBlur = tam * 3;
+  for (const l of [-1, 1]) { c.beginPath(); c.ellipse(x + l * tam * 1.7, y, tam, tam * 0.7, l * 0.25, 0, TAU); c.fill(); }
+  c.shadowBlur = 0;
+}
+/** El piso de adelante, de lado a lado. */
+function tierra(c, a, b, alto, color, n) {
+  c.fillStyle = color; c.beginPath(); c.moveTo(-a, b + 9);
+  for (let x = -a; x <= a + 14; x += 14) c.lineTo(x, alto(x) - n() * 5);
+  c.lineTo(a + 14, b + 9); c.fill();
+}
+
+const PINTURAS = {
+  /** Una sola persona, una sola luz, y todo lo que mira desde lo oscuro. */
+  1(c, a, b) {
+    const n = sorteo(41);
+    cielo(c, a, b);
+    c.save(); c.translate(330, -165); c.scale(0.78, 0.78); pintarRayos(c, 11, true); c.globalCompositeOperation = 'source-over'; pintarDisco(c); c.restore();
+    pintarLejos(c, a);
+    c.fillStyle = c.strokeStyle = '#05070d'; c.lineCap = 'round';
+    for (let x = -a; x < a; x += 52 + n() * 50) if (Math.abs(x + 330) > 210) seco(c, n, x, 330, 150 + n() * 190);
+    tierra(c, a, b, (x) => 318 + 14 * sin(x * 0.006), '#04060b', n);
+    for (let i = 0; i < 26; i++) { const x = -40 + n() * (a + 40); ojos(c, x, 170 + n() * 160, 1.6 + n() * 3, i % 5 ? '#ffc45c' : '#ff543a'); }
+    resplandor(c, -270, 300, 420, '255,150,60', 0.5);
+    pintarHeroe(c, { x: -330, y: 330, tam: 2.1 });
+    llama(c, -205, 288, 17);
+  },
+  /** Portones adentro de portones, y al fondo algo que ya se dio cuenta. */
+  2(c, a, b) {
+    const n = sorteo(77);
+    c.fillStyle = '#05040a'; c.fillRect(-a, -b, a * 2, b * 2);
+    const [fx, fy] = [150, -40]; // hacia dónde va el pasillo
+    resplandor(c, fx, fy, 520, '120,60,190', 0.3);
+    for (let k = 0; k < 6; k++) { // del fondo hacia adelante
+      const s = 0.13 * 1.62 ** k;
+      const [w, h] = [430 * s, 520 * s];
+      const [x, y] = [fx * (1 - k / 6), fy + 120 * s];
+      const luz = 14 + k * 4;
+      const muro = c.createLinearGradient(x, y - h, x, y + h * 0.6);
+      muro.addColorStop(0, `rgb(${luz * 0.7},${luz * 0.7},${luz * 1.15})`); muro.addColorStop(1, `rgb(${luz * 1.7},${luz * 1.25},${luz * 1.3})`);
+      c.fillStyle = muro;
+      c.beginPath(); c.rect(-a - 9, -b - 9, a * 2 + 18, b * 2 + 18); // la pared, con el arco calado
+      c.moveTo(x - w / 2, y + h * 0.55); c.lineTo(x - w / 2, y - h * 0.3); c.arc(x, y - h * 0.3, w / 2, Math.PI, 0); c.lineTo(x + w / 2, y + h * 0.55); c.closePath(); c.fill('evenodd');
+      c.strokeStyle = `rgba(150,140,170,${0.1 + k * 0.03})`; c.lineWidth = 5 * s;
+      c.beginPath(); c.moveTo(x - w / 2, y + h * 0.55); c.lineTo(x - w / 2, y - h * 0.3); c.arc(x, y - h * 0.3, w / 2, Math.PI, 0); c.lineTo(x + w / 2, y + h * 0.55); c.stroke();
+      const sube = k > 3 ? 0.62 : 0; // los de adelante ya se levantaron
+      c.save(); c.beginPath(); c.moveTo(x - w / 2, y + h * 0.55); c.lineTo(x - w / 2, y - h * 0.3); c.arc(x, y - h * 0.3, w / 2, Math.PI, 0); c.lineTo(x + w / 2, y + h * 0.55); c.closePath(); c.clip();
+      const hasta = y + h * (0.55 - sube * 1.15);
+      for (const [ancho, color] of [[15, '#020207'], [8, `rgb(${40 + k * 12},${42 + k * 12},${52 + k * 13})`]]) {
+        c.strokeStyle = color; c.lineWidth = ancho * s; c.lineCap = 'round';
+        c.beginPath();
+        for (let i = -3; i <= 3; i++) { c.moveTo(x + (i * w) / 7, y - h); c.lineTo(x + (i * w) / 7, hasta); }
+        for (const d of [0.12, 0.45, 0.78]) { c.moveTo(x - w / 2, hasta - h * d); c.lineTo(x + w / 2, hasta - h * d); }
+        c.stroke();
+      }
+      c.restore();
+    }
+    resplandor(c, fx, fy + 10, 90, '255,60,40', 0.5);
+    ojos(c, fx, fy + 10, 5, '#ff4a34');
+    const piso = c.createLinearGradient(0, 260, 0, b);
+    piso.addColorStop(0, '#1c1420'); piso.addColorStop(1, '#040308');
+    tierra(c, a, b, () => 322, piso, n);
+    c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 2;
+    for (let i = -14; i <= 14; i++) { c.beginPath(); c.moveTo(i * 60, 322); c.lineTo(i * 190, b + 9); c.stroke(); }
+    resplandor(c, -270, 290, 430, '255,140,55', 0.55);
+    pintarHeroe(c, { x: -345, y: 340, tam: 1.9, solo: true });
+    llama(c, -232, 300, 15);
+  },
+  /** El Faro prendido en el medio de la noche, y todos los que lo vieron. */
+  3(c, a, b) {
+    const n = sorteo(59);
+    cielo(c, a, b);
+    const [x, y] = [250, -160];
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (const [giro, abre, fuerza] of [[Math.PI + 0.13, 0.1, 0.5], [-0.2, 0.12, 0.42]]) {
+      const g = c.createRadialGradient(x, y, 20, x, y, 1500);
+      g.addColorStop(0, `rgba(255,226,160,${fuerza})`); g.addColorStop(1, 'rgba(255,190,110,0)');
+      c.fillStyle = g; c.beginPath(); c.moveTo(x, y); c.lineTo(x + cos(giro - abre) * 1900, y + sin(giro - abre) * 1900); c.lineTo(x + cos(giro + abre) * 1900, y + sin(giro + abre) * 1900); c.fill();
+    }
+    c.restore();
+    pintarLejos(c, a);
+    tierra(c, a, b, (px) => 335 - 90 * entre(1 - Math.abs(px - 250) / 430) ** 1.4, '#070910', n);
+    // La torre.
+    c.fillStyle = '#0b0e16'; c.beginPath(); c.moveTo(188, 262); c.lineTo(216, -118); c.lineTo(284, -118); c.lineTo(312, 262); c.fill();
+    c.fillStyle = 'rgba(255,170,80,.28)'; c.beginPath(); c.moveTo(216, -118); c.lineTo(222, -118); c.lineTo(198, 262); c.lineTo(188, 262); c.fill();
+    for (const h of [180, 90, 0]) { c.fillStyle = '#04060a'; c.fillRect(200, h, 100, 5); c.fillStyle = '#ffb45c'; c.beginPath(); c.arc(250, h + 34, 7, Math.PI, 0); c.fillRect(243, h + 34, 14, 14); c.fill(); }
+    c.fillStyle = '#0b0e16'; c.fillRect(202, -126, 96, 12); c.fillRect(214, -206, 6, 84); c.fillRect(280, -206, 6, 84);
+    c.beginPath(); c.moveTo(206, -204); c.lineTo(250, -250); c.lineTo(294, -204); c.fill(); c.fillRect(248, -278, 4, 32);
+    resplandor(c, x, y, 330, '255,214,140', 1);
+    c.fillStyle = '#fff6dd'; c.beginPath(); c.ellipse(x, y, 19, 27, 0, 0, TAU); c.fill();
+    pintarHeroe(c, { x: 60, y: 306, tam: 1.05, solo: true });
+    // Los que vienen: una marea negra, con todos los ojos puestos en la luz.
+    for (const [alto, color, cuantos, tam] of [[352, '#05060c', 34, 2], [402, '#020306', 26, 3.4]]) {
+      tierra(c, a, b, (px) => alto - 24 * Math.abs(sin(px * 0.021 + alto)) - 16 * Math.abs(sin(px * 0.057)), color, n);
+      for (let i = 0; i < cuantos; i++) ojos(c, -a + (i + n()) * ((a * 2) / cuantos), alto + 6 + n() * 14, tam * (0.6 + n() * 0.5), i % 4 ? '#ffb84a' : '#ff543a');
+    }
+  },
+  /** Lo que se levantó, agachado sobre la única luz. */
+  4(c, a, b) {
+    const n = sorteo(23);
+    cielo(c, a, b);
+    const noche = c.createLinearGradient(0, -430, 0, 300);
+    noche.addColorStop(0, '#03040b'); noche.addColorStop(1, '#0c1230');
+    const cuerpo = () => { c.beginPath(); c.moveTo(-760, 420); c.bezierCurveTo(-700, 40, -520, -120, -250, -170); c.bezierCurveTo(-190, -190, -150, -240, -138, -300); c.bezierCurveTo(-120, -420, 120, -420, 138, -300); c.bezierCurveTo(150, -240, 190, -190, 250, -170); c.bezierCurveTo(520, -120, 700, 40, 760, 420); c.closePath(); };
+    resplandor(c, 0, -120, 760, '90,130,255', 0.3);
+    c.fillStyle = noche; cuerpo(); c.fill();
+    c.strokeStyle = 'rgba(143,180,255,.4)'; c.lineWidth = 2.5; cuerpo(); c.stroke();
+    c.save(); cuerpo(); c.clip();
+    for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(214,226,255,${0.15 + n() * 0.6})`; c.beginPath(); c.arc((n() - 0.5) * 1500, -400 + n() * 720, 0.6 + n() * 1.5, 0, TAU); c.fill(); } // está hecho de noche
+    resplandor(c, 0, 190, 430, '255,140,60', 0.4);
+    c.restore();
+    c.strokeStyle = '#ddd8f2'; c.lineWidth = 15; c.lineCap = 'round'; c.beginPath(); c.arc(0, -455, 92, 0.42, Math.PI - 0.42); c.stroke(); // la luna, dada vuelta
+    ojos(c, 0, -285, 13, '#e6f0ff');
+    pintarLejos(c, a);
+    pintarFuerte(c, a);
+    resplandor(c, BRASA.x, BRASA.y, 330, '255,150,60', 0.9);
+    llama(c, BRASA.x, BRASA.y, 24);
+    // Las manos, una de cada lado: no aprietan, se calientan.
+    for (const l of [-1, 1]) {
+      const dedo = (x0, y0, x1, y1, x2, y2, w) => { for (const [mas, color] of [[5, 'rgba(143,180,255,.55)'], [0, '#090e24']]) { c.strokeStyle = color; c.lineWidth = w + mas; c.lineJoin = 'round'; c.beginPath(); c.moveTo(l * x0, y0); c.lineTo(l * x1, y1); c.lineTo(l * x2, y2); c.stroke(); } };
+      dedo(640, 330, 560, 250, 470, 250, 92);
+      dedo(470, 222, 385, 150, 318, 178, 34); dedo(462, 246, 360, 190, 296, 220, 36); dedo(462, 270, 362, 232, 306, 262, 34); dedo(480, 292, 392, 280, 346, 306, 30); dedo(510, 212, 455, 122, 398, 104, 32);
+    }
+  },
+};
+
+const ACTOS = {
+  1: ['Acto uno', 'La última brasa', 'El sol se apagó. Quedó una sola luz.'],
+  2: ['Acto dos', 'El final de la oscuridad', 'Un solo camino. Y todos los portones, cerrados.'],
+  3: ['Acto tres', 'El Faro', 'Una luz así se ve desde cualquier parte.'],
+  4: ['Acto cuatro', 'El Dueño de la Noche', 'Del otro lado del mundo, algo se levantó.'],
+};
+
+export class Comienzo {
+  abierto = false;
+
+  constructor() {
+    this.caja = document.getElementById('acto');
+    const pasar = (e) => {
+      if (!this.abierto) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!e.repeat && performance.now() - this.desde > SIN_QUERER) this.cerrar();
+    };
+    addEventListener('keydown', pasar, true);
+    this.caja.addEventListener('pointerdown', pasar);
+    addEventListener('resize', () => this.abierto && this.pintar());
+  }
+
+  /** `alSeguir()`: lo que se cuenta recién cuando se va. */
+  mostrar(acto, alSeguir) {
+    Object.assign(this, { acto, alSeguir, abierto: true, desde: performance.now() });
+    const [numero, nombre, dice] = ACTOS[acto];
+    for (const [que, texto] of [['small', numero], ['h2', nombre], ['p', dice]]) this.caja.querySelector(que).textContent = texto;
+    this.caja.dataset.acto = acto;
+    this.caja.hidden = false;
+    this.pintar();
+  }
+
+  pintar() {
+    const lienzo = this.caja.querySelector('canvas');
+    const esc = Math.min(devicePixelRatio || 1, 1.5);
+    [lienzo.width, lienzo.height] = [innerWidth * esc, innerHeight * esc];
+    const u = Math.max(innerWidth / 1600, innerHeight / 900); // llena la pantalla
+    const c = lienzo.getContext('2d');
+    c.setTransform(esc * u, 0, 0, esc * u, lienzo.width / 2, lienzo.height / 2);
+    c.translate(0, -SUBE);
+    PINTURAS[this.acto](c, innerWidth / 2 / u, innerHeight / 2 / u + SUBE);
+  }
+
+  cerrar() {
+    this.abierto = false;
+    this.caja.hidden = true;
+    this.alSeguir();
+  }
+}

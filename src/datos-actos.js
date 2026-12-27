@@ -49,7 +49,7 @@ export const DUENO_DICE = {
   noches: [
     'Se ve desde muy lejos, lo que encendieron. Yo lo había roto en tres.',
     'Sin el Faro, el sol dependía de una sola persona. No tuve que hacer nada: solo esperar a que se cansara.',
-    'La que encerraron era mi sombra, nada más. Yo todavía no me había levantado.',
+    'La que encerraron era mi sombra, nada más. Yo todavía no me había levantado: apenas estiré una mano, dormido.',
     'Esa brasa era mía. Me la robaron mientras dormía. Hace tanto que tengo frío…',
   ],
   pierde: [

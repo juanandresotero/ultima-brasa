@@ -91,7 +91,7 @@ export function pasoEspejos(estado, dt, eventos) {
   if (!m.gira) return;
   if (!m.ataco) {
     m.ataco = true;
-    eventos.push({ tipo: 'espejoGira', x: m.x, y: m.y, cantidad: atacar(estado, m) });
+    eventos.push({ tipo: 'espejoGira', x: m.x, y: m.y, cantidad: emboscar(estado, m, { cuantos: E.atacan, entre: E.salen }) });
   }
   const falta = m.meta - m.giro;
   const paso = E.gira * dt;
@@ -101,19 +101,19 @@ export function pasoEspejos(estado, dt, eventos) {
   eventos.push({ tipo: 'espejoPuesto', x: m.x, y: m.y, faltan: estado.espejos.filter((o) => !o.puesto).length });
 }
 
-/** Al moverlo, chirría: salen de lo oscuro, por los dos lados del pasillo, y van derecho a quien lo gira. */
-function atacar(estado, m) {
+/** Salen de lo oscuro, por los dos lados del pasillo, y van derecho al héroe. `entre`: a qué distancias de `m`. Donde hay luz no salen. */
+export function emboscar(estado, m, { cuantos: base, entre: [min, max] }) {
   const { recorrido, terreno, lado } = estado;
   const aca = recorrido[indice(estado, m.x, m.y)];
   const lugares = [];
-  for (let y = Math.max(0, m.y - E.salen[1]); y <= Math.min(lado - 1, m.y + E.salen[1]); y++) for (let x = Math.max(0, m.x - E.salen[1]); x <= Math.min(lado - 1, m.x + E.salen[1]); x++) {
+  for (let y = Math.max(0, m.y - max); y <= Math.min(lado - 1, m.y + max); y++) for (let x = Math.max(0, m.x - max); x <= Math.min(lado - 1, m.x + max); x++) {
     const i = indice(estado, x, y);
     const d = distancia({ x, y }, m);
-    if (terreno[i] === LIBRE && !estado.luzBase[i] && d >= E.salen[0] && d <= E.salen[1] && Math.abs(recorrido[i] - aca) < E.salen[1] * 1.3 && !construccionEn(estado, x, y)) lugares.push({ x, y });
+    if (terreno[i] === LIBRE && !estado.luzBase[i] && d >= min && d <= max && Math.abs(recorrido[i] - aca) < max * 1.3 && !construccionEn(estado, x, y)) lugares.push({ x, y });
   }
   if (!lugares.length) return 0;
   // Si ya hay muchos encima, solo completa: la dificultad es girarlo peleando, no una montaña de monstruos.
-  const cuantos = Math.max(0, Math.round(E.atacan * multitud(estado)) - estado.enemigos.filter((e) => distancia(e, m) <= E.salen[0]).length);
+  const cuantos = Math.max(0, Math.round(base * multitud(estado)) - estado.enemigos.filter((e) => distancia(e, m) <= min).length);
   for (let i = 0; i < cuantos; i++) {
     const p = lugares[Math.floor(((i + 0.5) / cuantos) * lugares.length)];
     crearEnemigo(estado, sortearEnemigo(estado, p.x, p.y), p.x, p.y, nivelEn(estado, p.x, p.y)).acosa = true;

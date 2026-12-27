@@ -2,6 +2,7 @@
 import { dentro } from '../reglas/estado.js';
 import { biomaEn } from '../reglas/mundo.js';
 import { fijo, medio, T } from './base.js';
+import { dibujarSilueta } from './encuentros.js';
 
 const { sin, cos, PI, floor, abs, min, max } = Math;
 /** Aparece y se va de a poco. */
@@ -122,6 +123,8 @@ const DIBUJOS = {
     }
   },
 };
+
+DIBUJOS.silueta = (g, cielo, s, x, y, t) => dibujarSilueta(cielo, x, y, max(0, min(1, asoma(t, 0.09))) * 0.95, s.edad, sin(s.edad * 0.5) * 0.8);
 
 export function dibujarVida(g, cielo, lista, ver) {
   for (const s of lista) if (ver(s.x, s.y) || s.que === 'bandada') DIBUJOS[s.que](g, cielo, s, medio(s.x), medio(s.y), s.edad / s.dura);

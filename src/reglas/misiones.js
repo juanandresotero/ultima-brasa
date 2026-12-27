@@ -4,7 +4,7 @@ import { abrirPortal, cruzoPortal, ella, esconderLagrimas, llamarElla } from './
 import { bloqueada, construccionEn, distancia, indice, meteoritoEn, yacimientoEn } from './estado.js';
 import { celda, despertarEterna, eterna } from './eterna.js';
 import { espejoDeTurno, ponerEspejos } from './espejos.js';
-import { abrirCueva, metaDeCueva, sinEncender } from './cueva.js';
+import { abrirCueva, leFalta, metaDeCueva, sinEncender } from './cueva.js';
 import { darPieza } from './heroe.js';
 import { fuentesDeLuz, iluminada, radioLuz } from './luz.js';
 import { nivelEn, sortearEnemigo } from './mundo.js';
@@ -82,6 +82,7 @@ export function objetivo(estado) {
   if (!heroe) return null;
   if (estado.huella) return metaDeCueva(estado);
   if (estado.episodio === 2) {
+    if (mision === 1 && leFalta(estado, hogueras[0])) return estado.llavera;
     if (mision === 2 || mision === 6) return estado.cueva;
     if (mision === 4) return espejoDeTurno(estado) ?? hogueras[2];
     if (mision === 8) { const e = eterna(estado); return (e?.rendida ? celda(estado) : e) ?? null; } // sin fuerzas, hay que llevarla a la celda

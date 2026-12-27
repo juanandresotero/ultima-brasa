@@ -276,6 +276,16 @@ const SONIDOS = {
   espejoPuesto() { golpe(90, 0.5); metal(196, 1.1, 0.16); acorde([196, 294, 392, 494], 1.4, 0.12, 0.09); soplido(0.9, 400, 2600, 0.25); },
   espejoRoto() { golpe(70, 0.6); chispas(9, 0, 0.05, 0.3); metal(150, 0.6, 0.14); },
   rayoLlega() { soplido(1.8, 200, 3000, 0.45); acorde([147, 220, 294, 370, 440], 2, 0.14, 0.13); },
+  // La Llavera: llaves viejas que se entrechocan. La mano: algo enorme que se arrastra y aprieta.
+  llavera() { for (let i = 0; i < 6; i++) aire(0.05, alAzar(2600, 4200), alAzar(1800, 2600), 0.22, i * alAzar(0.09, 0.15), 7); garganta(190, 150, 0.8, { boca: 700, ronca: 12, fuerza: 0.22, espera: 0.5 }); },
+  llaveraSusto() { SONIDOS.despertar(); aire(0.4, 1400, 500, 0.3, 0.1, 4); },
+  llaveraLlega() { for (let i = 0; i < 5; i++) aire(0.05, alAzar(2600, 4200), 2000, 0.22, i * 0.1, 7); golpe(88, 0.6, 0.55); metal(130, 0.9, 0.18, 0.55); soplido(1.1, 300, 2000, 0.3, { espera: 0.7 }); acorde([196, 294, 392], 1.3, 0.12, 0.14); },
+  mano() { golpe(30, 1); garganta(38, 22, 3.4, { boca: 170, ronca: 6, fuerza: 1 }); soplido(3, 240, 50, 0.6); },
+  manoCierra() { garganta(52, 30, 1.1, { boca: 230, ronca: 9, fuerza: 0.7 }); soplido(1, 200, 900, 0.3); },
+  manoGolpe() { golpe(34, 1); golpe(50, 0.7, 0.05); soplido(0.7, 700, 45, 0.6); },
+  manoTieneLuz() { soplido(1.6, 1500, 70, 0.4); garganta(60, 34, 2.6, { boca: 260, ronca: 5, fuerza: 0.6, espera: 0.3 }); },
+  manoSeVa() { soplido(2.6, 600, 45, 0.5); garganta(40, 24, 2.6, { boca: 180, ronca: 5, fuerza: 0.6 }); },
+  silueta() { SONIDOS.susurro(); },
   atrapado() { aire(0.8, 700, 300, 0.25, 0, 5); garganta(170, 140, 0.7, { boca: 800, ronca: 10, fuerza: 0.2, espera: 0.2 }); },
   salvado() { for (let i = 0; i < 4; i++) aire(0.1, 2600, 900, 0.35, i * 0.09, 3); acorde([220, 294, 370], 1.1, 0.12, 0.12); },
   seApago() { soplido(1.2, 1300, 80, 0.35); garganta(130, 70, 1.2, { boca: 420, ronca: 8, fuerza: 0.25 }); },
@@ -640,7 +650,7 @@ Object.assign(SONIDOS, {
 });
 
 const PAUSA = { obraLista: 0.25, golpe: 0.16, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, comboHielo: 0.12, comboArde: 0.15, espada: 0.08, tajoGuerrero: 0.3, golpeGuerrero: 0.35, guerreroCae: 0.4, recluta: 0.5, pareja: 0.6, destruida: 0.12, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
-const LEJOS_SE_OYE = new Set(['mania-eclipse', 'eclipseCae', 'parteFaro', 'armador', 'duenoPierde', 'duenoCae', 'guardianLibre', 'nucleoFuerte', 'puerta', 'espejoRoto', 'rayoLlega', 'eternaRinde', 'eternaSeSuelta', 'eternaEncerrada', 'eternaEspera', 'eternaDespierta', 'despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'hordaNucleo', 'tandaPiedra', 'mareaAviso', 'mareaSale', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'heroeVuelve', 'heroeLibre', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
+const LEJOS_SE_OYE = new Set(['mania-eclipse', 'eclipseCae', 'parteFaro', 'armador', 'duenoPierde', 'duenoCae', 'guardianLibre', 'nucleoFuerte', 'puerta', 'llavera', 'mano', 'manoSeVa', 'espejoRoto', 'rayoLlega', 'eternaRinde', 'eternaSeSuelta', 'eternaEncerrada', 'eternaEspera', 'eternaDespierta', 'despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'hordaNucleo', 'tandaPiedra', 'mareaAviso', 'mareaSale', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'heroeVuelve', 'heroeLibre', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
 
 function nombrar(e, estado) {
   if (e.tipo === 'fin') return e.fase;

@@ -1,4 +1,5 @@
 // El héroe y Ascua en el mapa: eligen su pose, miran hacia donde van y muestran su estado.
+import { miedo } from '../reglas/mascota.js';
 import { EVOLUCIONES, HEROE } from '../datos.js';
 import { atributosHeroe, evolucion } from '../reglas/heroe.js';
 import { barra, COLOR, medio } from './base.js';
@@ -94,9 +95,11 @@ export function dibujarMascota({ criaturas, frente }, estado, { mezcla, reloj, e
     frente.lineStyle(3, COLOR.brasa, 0.45 + Math.sin(reloj * 12) * 0.25).lineBetween(x, y - 4, medio(h.x), medio(h.y) - 6);
   }
   const pose = corre ? 'paso' : 'sentado';
+  const teme = miedo(estado); // se le achica el fuego
   const f = Math.floor(reloj * (corre ? 24 : 6)) % CUADROS;
-  criaturas.criatura(`c-zorro-${m.pelaje ?? ''}-${pose}-${f}`, (c) => pintarZorro(c, f, pose, m.pelaje), x, y, efectos.mirarA('mascota', Math.abs(vx) > 0.004 ? vx : estado.heroe.x - m.x), anima ? 1.15 : 1);
-  if (corre || anima) {
+  criaturas.criatura(`c-zorro-${m.pelaje ?? ''}-${pose}-${f}`, (c) => pintarZorro(c, f, pose, m.pelaje), x, y, efectos.mirarA('mascota', Math.abs(vx) > 0.004 ? vx : estado.heroe.x - m.x), (anima ? 1.15 : 1) * (1 - teme * 0.35));
+  if (teme > 0.05) frente.fillStyle(0x070a18, teme * 0.4).fillEllipse(x, y - 2, 40, 32);
+  if ((corre || anima) && teme < 0.5) {
     for (let k = 0; k < 3; k++) {
       const vida = (reloj * 1.7 + k / 3) % 1;
       frente.fillStyle(COLOR.brasa, (1 - vida) * 0.7).fillCircle(x + Math.sin(k * 9 + reloj * 3) * 12, y - 2 - vida * 20, 2.2 * (1 - vida));
