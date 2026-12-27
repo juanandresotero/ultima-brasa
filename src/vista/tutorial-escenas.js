@@ -98,7 +98,6 @@ const chispear = (c, x, y, t, alto = 70) => { for (let i = 0; i < 9; i++) { cons
 const tiro = (c, a, b, t, cada, color) => { const v = (t % cada) / 0.22; if (v > 1) return; const [x, y] = [a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v]; luz(c, x, y, 13, color, 0.8); c.fillStyle = `rgb(${color})`; c.beginPath(); c.arc(x, y, 3, 0, TAU); c.fill(); };
 
 const CASAS = [[-150, 78], [-112, 86], [-72, 76], [66, 84], [104, 76], [150, 86]];
-const CAMINO = [['heroe', 'Encontrar al héroe'], ['mascota', 'Su guardiana'], ['hoguera', 'Primera hoguera'], ['piedra', 'La piedra oscura'], ['hoguera', 'Más hogueras'], ['dragon', 'La cueva'], ['hoguera', 'La última hoguera'], ['portal', 'El portal'], ['ella', 'Donde estaba el sol']];
 export const META = { radio: 26, brasas: [[-175, -62], [185, -78], [150, 82]] }; // la práctica de moverse
 export const LUZ_BASE = 105;
 
@@ -363,27 +362,34 @@ export const ESCENAS = {
     chispear(c, 0, -90, t, 40);
   } },
 
-  /** El recorrido entero, un símbolo por misión. */
-  camino: { sonidos: CAMINO.map((_, i) => [0.6 + i * 0.9, i === CAMINO.length - 1 ? 'ellaDespierta' : 'tocar']), pintar(c, t, s) {
+  /** El camino de un acto (`s.camino`, datos-camino.js): lo hecho arde, lo de ahora late y lo que falta no se sabe. `s.elegido`: el paso que se está leyendo; si hay uno, solo ese lleva nombre. */
+  camino: { sonidos: [[0.5, 'pagina']], pintar(c, t, s) {
+    const { pasos, van } = s.camino;
     c.fillStyle = '#070b12'; c.fillRect(-s.ancho, s.arriba, s.ancho * 2, s.abajo - s.arriba);
-    const d = Math.min(s.ancho * 0.36, 128);
-    const lugar = (i) => { const fila = Math.floor(i / 5); const col = i % 5; return [(fila ? 1.5 - col : col - 2) * d, fila ? 58 : -58]; };
+    const porFila = pasos.length > 5 ? Math.ceil(pasos.length / 2) : pasos.length;
+    const d = Math.min(s.ancho * 1.8 / porFila, porFila > 4 ? 128 : 165);
+    const lugar = (i) => { const fila = Math.floor(i / porFila); const col = (i % porFila) - (porFila - 1) / 2; return [(fila ? -col : col) * d, pasos.length > porFila ? (fila ? 62 : -68) : -10]; };
+    const cuando = (i) => 0.3 + i * 0.28;
     c.setLineDash([3, 7]); c.lineWidth = 3;
-    for (let i = 1; i < CAMINO.length; i++) {
-      const k = tramo(t, 0.2 + i * 0.9, 0.6 + i * 0.9);
-      if (!k) break;
-      const [a, b] = [lugar(i - 1), lugar(i)];
-      c.strokeStyle = '#ff9d3c'; c.beginPath(); c.moveTo(...a); c.lineTo(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k); c.stroke();
+    for (let i = 1; i < pasos.length; i++) {
+      const [[ax, ay], [bx, by]] = [lugar(i - 1), lugar(i)];
+      const linea = (color, k) => { if (!k) return; c.strokeStyle = color; c.beginPath(); c.moveTo(ax, ay); c.lineTo(ax + (bx - ax) * k, ay + (by - ay) * k); c.stroke(); };
+      linea('#222a35', 1);
+      if (i <= van) linea('#ff9d3c', tramo(t, cuando(i - 1), cuando(i)));
     }
     c.setLineDash([]);
-    CAMINO.forEach(([que, nombre], i) => {
-      const [x, y] = lugar(i); const k = tramo(t, 0.6 + i * 0.9, 1 + i * 0.9);
+    pasos.forEach(({ que, corto, como }, i) => {
+      const [x, y] = lugar(i); const k = como === 'falta' ? 0 : tramo(t, cuando(i), cuando(i) + 0.4);
+      const late = como === 'ahora' ? 0.5 + Math.sin(t * 2.6) * 0.5 : 0;
       c.fillStyle = '#070b12'; c.beginPath(); c.arc(x, y, 30, 0, TAU); c.fill();
-      if (k) luz(c, x, y, 58, que === 'ella' ? '255,80,60' : '255,170,90', 0.4 * k);
-      c.strokeStyle = k ? '#ff9d3c' : '#2b3440'; c.lineWidth = 2; c.stroke();
-      c.globalAlpha = 0.15 + k * 0.85;
-      poner(c, x, y, (p) => pintarSimbolo(p, que, 0, 0, 18 * (k ? salto(t, 0.6 + i * 0.9) : 1)));
-      texto(c, `${i + 1}. ${nombre}`, x, y + 48, { tam: 12.5 });
+      if (k) luz(c, x, y, como === 'ahora' ? 74 + late * 14 : 54, '255,170,90', (como === 'ahora' ? 0.5 + late * 0.25 : 0.28) * k);
+      c.strokeStyle = !k ? '#2b3440' : como === 'ahora' ? '#ffe2a1' : '#ff9d3c'; c.lineWidth = como === 'ahora' ? 3.5 : 2; c.beginPath(); c.arc(x, y, 30, 0, TAU); c.stroke();
+      if (como === 'ahora') { c.globalAlpha = k * (1 - late) * 0.7; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 32 + late * 12, 0, TAU); c.stroke(); c.globalAlpha = 1; }
+      if (como === 'falta') { texto(c, '?', x, y + 8, { tam: 24, color: '#465264' }); return; }
+      c.globalAlpha = k;
+      poner(c, x, y, (p) => pintarSimbolo(p, que, 0, 0, 18 * salto(t, cuando(i))));
+      if (i === s.elegido) { c.fillStyle = '#ffe2a1'; c.beginPath(); c.moveTo(x, y - 36); c.lineTo(x - 7, y - 46); c.lineTo(x + 7, y - 46); c.fill(); }
+      if (s.elegido === undefined || i === s.elegido) texto(c, corto, x, y + 50, { tam: s.elegido === undefined ? 13 : 16, color: como === 'ahora' ? '#ffe2a1' : '#c9b08c' });
       c.globalAlpha = 1;
     });
   } },

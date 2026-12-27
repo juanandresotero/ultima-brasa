@@ -68,7 +68,7 @@ export class Menu {
       else if (b.id === 'empezar-partida') this.modo === 'episodio2' ? this.nueva('expansion', 2) : this.nueva(this.modo);
       else if (d.ver) this.ver(d.ver);
       else if (d.opcion) this.elegirOpcion(d.opcion, d.valor);
-      else if (b.id === 'ver-tutorial') this.tutorial.abrir();
+      else if (b.id === 'ver-tutorial') this.tutorial.abrir(null, this.guardadas.map((g) => g.estado));
       else if (b.id === 'copiar-diario') this.copiarDiario();
       else if (b.id === 'bajar-copia') this.bajarCopia();
       else if (b.id === 'subir-copia') this.subirCopia();

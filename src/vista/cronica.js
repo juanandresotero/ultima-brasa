@@ -1,5 +1,6 @@
-// "La historia hasta acá": un libro que se abre en medio de la partida, con el juego en espera. Tiene tres partes: lo que pasó, momento por
-// momento y con su dibujo; a quiénes se fue conociendo; y las cartas de las ruinas. Siempre lo mismo: a la izquierda se mira, a la derecha se lee.
+// "La historia hasta acá": un libro que se abre en medio de la partida, con el juego en espera. Tiene cuatro partes: lo que pasó, momento por
+// momento y con su dibujo; el camino, paso por paso; a quiénes se fue conociendo; y las cartas de las ruinas. Siempre lo mismo: a la izquierda se mira, a la derecha se lee.
+import { caminosDe } from '../datos-camino.js';
 import { conocidos, hastaAca } from '../datos-cronica.js';
 import { RELATOS, RELATOS_CARCEL } from '../datos.js';
 import { RECUERDOS } from '../datos-historia.js';
@@ -7,7 +8,9 @@ import { escenaDe, retrato, tinta } from './cronica-escenas.js';
 import { accionDe } from './controles.js';
 import { comoSeVe } from './heroe.js';
 import { perfil } from './perfil.js';
+import { simboloSVG } from './simbolos.js';
 import { sonar } from './sonido.js';
+import { ESCENAS } from './tutorial-escenas.js';
 import { Fotos, pintarEscena } from './tutorial.js';
 
 const $ = (id) => document.getElementById(id);
@@ -16,9 +19,9 @@ const CARTAS = [['En las ruinas del mundo', RELATOS], ['En las paredes de la cá
 
 /** Lo último que se supo: para recordarlo al volver a una partida. */
 export const loUltimo = (estado) => hastaAca(estado).at(-1).texto;
-/** ¿Pasó algo en el cuento desde la última vez que se abrió el libro? */
 /** El libro abierto del botón Historia, con una llama en la página. */
 export const LIBRO = '<svg viewBox="0 0 40 36" aria-hidden="true"><path d="M20 9C15 4 8 3 2 4.500v25C8 28 15 29 20 33c5-4 12-5 18-3.500v-25C32 3 25 4 20 9z" fill="#8f3226"/><path d="M20 9.500C16 5.500 10 4.500 4.500 5.500v21.500C10 26 16 27 20 30.500z" fill="#fffaf0"/><path d="M20 9.500c4-4 10-5 15.500-4v21.500C30 26 24 27 20 30.500z" fill="#f3e2b8"/><path d="M7 11q5-.5 10 2M7 15.500q5-.5 10 2M7 20q5-.5 10 2" fill="none" stroke="#a88350" stroke-width="1.500"/><path d="M28 9c4 4 4.500 6.500 3.500 9.500-1 3-6 3-7 0-.7-2 0-3.500 1.200-4.700.2 1.500 1 2 1.600 1.700.8-1.500-.3-3.700.7-6.500z" fill="#e8641b"/><path d="M28 15c1.500 1.700 1.600 3 1 4.200-.5.900-2 .900-2.500 0-.4-1.200.6-2 1.500-4.200z" fill="#ffd27a"/></svg>';
+/** ¿Pasó algo en el cuento desde la última vez que se abrió el libro? */
 export const hayNovedad = (estado) => hastaAca(estado).length > (estado.historiaLeida ?? 3); // los tres primeros los cuenta el tutorial
 
 export class Cronica {
@@ -57,7 +60,9 @@ export class Cronica {
     this.leidos = leidos;
     this.faltan = faltan;
     this.cartas = CARTAS.flatMap(([donde, todas], i) => (i && va < 2 && !perfil.cartas[1] ? [] : todas.map((texto, k) => ({ donde, i, k, texto, esta: k < perfil.cartas[i] }))));
-    this.partes = { paso: momentos, gente: ya, cartas: this.cartas };
+    this.caminos = caminosDe(estado);
+    const camino = this.caminos.flatMap((c) => c.pasos.flatMap((p, i) => (p.como === 'falta' ? [] : [{ ...p, i, camino: c }])));
+    this.partes = { paso: momentos, camino, gente: ya, cartas: this.cartas };
     estado.historiaLeida = momentos.length;
     $('cronica').hidden = false;
     this.ver('paso', Math.min(leidos, momentos.length - 1));
@@ -66,13 +71,14 @@ export class Cronica {
     this.pedido = requestAnimationFrame(() => this.cuadro());
   }
 
-  /** `parte`: 'paso', 'gente' o 'cartas'. */
+  /** `parte`: 'paso', 'camino', 'gente' o 'cartas'. */
   ver(parte, n) {
     this.parte = parte;
+    this.actoVisto = null;
     for (const b of document.querySelectorAll('#cronica [data-parte]')) b.classList.toggle('activa', b.dataset.parte === parte);
     $('cronica').dataset.va = parte;
     const encontradas = this.cartas.filter((c) => c.esta).length;
-    this.ir(n ?? (parte === 'cartas' ? Math.max(0, this.cartas.findLastIndex((c) => c.esta)) : 0), true);
+    this.ir(n ?? (parte === 'camino' ? this.partes.camino.length - 1 : parte === 'cartas' ? Math.max(0, this.cartas.findLastIndex((c) => c.esta)) : 0), true);
     $('cronica-cuenta').textContent = parte === 'cartas' ? `${encontradas} de ${this.cartas.length} encontradas` : parte === 'gente' ? !this.partes.gente.length ? '' : (this.faltan ? `Conociste a ${this.partes.gente.length}. ${this.faltan === 1 ? 'Falta alguien' : 'Faltan más'}` : 'Los conociste a todos') : '';
   }
 
@@ -82,7 +88,7 @@ export class Cronica {
     this.n = n;
     this.desde = performance.now();
     this.escena = null;
-    $('cronica-texto').innerHTML = { paso: (m) => this.contarMomento(m), gente: (p) => this.contarQuien(p), cartas: (c) => this.contarCarta(c) }[this.parte](lista[n]);
+    $('cronica-texto').innerHTML = { paso: (m) => this.contarMomento(m), camino: (p) => this.contarPaso(p), gente: (p) => this.contarQuien(p), cartas: (c) => this.contarCarta(c) }[this.parte](lista[n]);
     $('cronica-indice').innerHTML = this.indice();
     $('cronica-antes').disabled = n <= 0;
     $('cronica-sigue').disabled = n >= lista.length - 1;
@@ -104,6 +110,10 @@ export class Cronica {
     }
     if (this.parte === 'cartas') return this.cartas.map((c, i) => `${c.k ? '' : `<small>${c.donde}</small>`}<button class="sobre${actual(i)}${c.esta ? '' : ' falta'}" data-n="${i}" aria-label="Carta ${i + 1}${c.esta ? '' : ', sin encontrar'}">${c.esta ? tinta(c.i, c.k) : ''}<b>${c.k + 1}</b></button>`).join('');
     let acto = 0;
+    if (this.parte === 'camino') {
+      const faltan = this.caminos.at(-1).pasos.filter((p) => p.como === 'falta').length;
+      return `<div class="hitos">${this.partes.camino.map((p, i) => { const corte = p.camino.acto !== acto ? `<small>${NUMEROS[acto = p.camino.acto]}: ${p.camino.titulo}</small>` : ''; return `${corte}<button class="hito paso ${p.como}${actual(i)}" data-n="${i}">${simboloSVG(p.que)}${p.corto}</button>`; }).join('')}${faltan ? `<span class="hito paso falta">${faltan === 1 ? 'Queda un paso más' : `Quedan ${faltan} pasos más`}</span>` : ''}</div>`;
+    }
     return `<div class="hitos">${this.partes.paso.map((m, i) => { const corte = m.acto !== acto ? `<small>${NUMEROS[acto = m.acto]}</small>` : ''; return `${corte}<button class="hito${actual(i)}${i >= this.leidos ? ' nuevo' : ''}" data-n="${i}">${m.titulo}</button>`; }).join('')}</div>`;
   }
 
@@ -111,6 +121,14 @@ export class Cronica {
     const quien = this.estado.hogueras?.find((h) => h.vencida)?.guardianes?.[0] ?? 'lenador'; // al primero que se liberó en esta partida
     this.escena = escenaDe(dibujo, { quien });
     return `<small>${NUMEROS[acto]}: ${parte}</small><h3>${titulo}</h3><p>${texto}</p>${duda ? `<p class="duda">${duda}</p>` : ''}`;
+  }
+
+  /** Un paso del camino. El dibujo es el del acto entero; al pasar de un paso a otro del mismo acto ya no se vuelve a armar. */
+  contarPaso({ i, camino, como, nombre, texto }) {
+    if (this.actoVisto !== camino.acto) Object.assign(this, { actoVisto: camino.acto, armado: performance.now() });
+    this.desde = this.armado;
+    this.escena = { pintar: (c, t, s) => ESCENAS.camino.pintar(c, t, { ...s, camino, elegido: i }) };
+    return `<small>${NUMEROS[camino.acto]}: paso ${i + 1} de ${camino.pasos.length}</small><h3>${nombre}</h3><p>${texto}</p><p class="duda">${como === 'ahora' ? 'Es lo que toca ahora.' : 'Hecho.'}</p>`;
   }
 
   contarQuien(p) {

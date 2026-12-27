@@ -8,6 +8,19 @@ body.en-menu > :not(#menu-inicio, #juego, #version) { visibility: hidden; }
 #presentacion h1 span { display: block; animation: encender 1.6s both; }
 #presentacion h1 span + span { margin-left: .52em; color: var(--brasa); text-shadow: 0 0 60px #ff7a1a80; animation-delay: .45s; }
 #lema { margin: 4.5vh 0 3vh; max-width: 31ch; font-size: 19px; color: #c9c3b2; animation: subir .9s 1s both; }
+/* El título es una brasa: debajo están las letras a medio apagar y encima las mismas, encendidas. Solo cambia cuánto se ven las de arriba (nada se mueve ni se vuelve a dibujar). */
+#presentacion h1 span { position: relative; width: max-content; color: #d9c6a0; } #presentacion h1 span + span { color: #a8451a; text-shadow: 0 0 50px #ff7a1a40; }
+#presentacion h1 span::after { content: attr(data-letras); content: attr(data-letras) / ''; position: absolute; left: 0; top: 0; color: #ffe9bd; text-shadow: 0 0 34px #ff9d3c38; will-change: opacity; animation: brasa-refleja 11s 1.6s infinite both; }
+#presentacion h1 span + span::after { color: var(--brasa); text-shadow: 0 0 60px #ff7a1a99, 0 0 18px #ff5a1430; animation-name: brasa-respira; }
+/* El corazón de la brasa: puntos más calientes adentro de las letras, con otro ritmo. */
+#presentacion h1 span + span::before { content: attr(data-letras); content: attr(data-letras) / ''; position: absolute; z-index: 1; left: -.2em; top: -.3em; padding: .3em .2em; color: transparent; background: radial-gradient(circle at 17% 66%, #ffe08a, transparent 13%), radial-gradient(circle at 44% 58%, #ffd070, transparent 10%), radial-gradient(circle at 63% 72%, #ffe08a, transparent 12%), radial-gradient(circle at 86% 60%, #ffc860, transparent 11%); -webkit-background-clip: text; background-clip: text; text-shadow: none; will-change: opacity; animation: brasa-corazon 7.3s 2s infinite both; }
+#presentacion h1 i { position: absolute; left: 12%; top: 40%; width: 4px; height: 4px; border-radius: 50%; background: #ffc46b; box-shadow: 0 0 8px 1px #ff7a1a; opacity: 0; animation: brasa-chispa 11s 3.6s infinite; }
+#presentacion h1 i:nth-of-type(2) { left: 34%; animation-delay: 4.3s; --va: -14px; } #presentacion h1 i:nth-of-type(3) { left: 52%; animation-delay: 5.4s; width: 3px; height: 3px; } #presentacion h1 i:nth-of-type(4) { left: 70%; animation-delay: 6.1s; --va: 26px; } #presentacion h1 i:nth-of-type(5) { left: 88%; animation-delay: 4.9s; width: 3px; height: 3px; --va: -8px; } #presentacion h1 i:nth-of-type(6) { left: 24%; animation-delay: 6.8s; width: 3px; height: 3px; }
+@keyframes brasa-respira { 0%, 100% { opacity: .3; } 7% { opacity: .62; } 10% { opacity: .44; } 15% { opacity: .78; } 18% { opacity: .56; } 28% { opacity: 1; } 31% { opacity: .88; } 35% { opacity: 1; } 52% { opacity: .84; } 66% { opacity: .46; } 72% { opacity: .58; } 76% { opacity: .4; } }
+@keyframes brasa-refleja { 0%, 100% { opacity: .5; } 15% { opacity: .75; } 18% { opacity: .66; } 30% { opacity: 1; } 52% { opacity: .9; } 74% { opacity: .55; } }
+@keyframes brasa-corazon { 0%, 100% { opacity: .1; } 22% { opacity: .6; } 27% { opacity: .35; } 45% { opacity: .85; } 50% { opacity: .6; } 78% { opacity: .2; } }
+@keyframes brasa-chispa { 0% { opacity: 0; transform: none; } 2% { opacity: .95; } 14% { opacity: .5; } 22%, 100% { opacity: 0; transform: translate(var(--va, 12px), -110px) scale(.4); } }
+@media (prefers-reduced-motion: reduce) { #presentacion h1 span::after { animation: none; } #presentacion h1 span + span::before { animation: none; opacity: .4; } #presentacion h1 i { display: none; } }
 @keyframes encender { from { opacity: 0; filter: brightness(3) blur(14px); } }
 @keyframes subir { from { opacity: 0; transform: translateY(14px); } }
 

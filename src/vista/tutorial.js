@@ -1,5 +1,6 @@
 // El tutorial. Al empezar una partida nueva se ofrece la historia, y después una guía enseña a jugar adentro de la partida (guia.js).
 // Desde el menú se ve entero: la historia, cómo moverse, qué sube de nivel y la misión.
+import { caminoDe, laQueLlegoMasLejos } from '../datos-camino.js';
 import { conTeclas } from './controles.js';
 import { sonar } from './sonido.js';
 import { ESCENAS, LUZ_BASE, META } from './tutorial-escenas.js';
@@ -8,6 +9,15 @@ const $ = (id) => document.getElementById(id);
 const tactil = () => document.documentElement.classList.contains('tactil');
 const VELOCIDAD = 105; // de la práctica, en puntos por segundo
 const NITIDEZ_MAX = 1.5;
+
+const ACTO = ['', 'Acto uno', 'Acto dos', 'Acto tres', 'Acto cuatro'];
+/** Lo que dice la página del camino: cambia con la partida que llegó más lejos. */
+function porDondeVa({ acto, titulo, van, pasos }) {
+  const ahora = pasos[van];
+  const donde = van || acto > 1 ? `<b>${ACTO[acto]}, ${titulo}.</b> ${ahora ? `Vas por el paso ${van + 1} de ${pasos.length}: ${ahora.nombre}.` : 'Lo completaste entero.'}` : 'Vas de un paso al otro, a tu ritmo.';
+  const como = acto > 2 ? 'Cada paso es una noche que hay que aguantar.' : 'Cada paso tiene su símbolo de luz: lo ves en la oscuridad, en el mapa y arriba, al centro, con lo que hay que hacer.';
+  return `${donde} ${como} Este dibujo se completa solo a medida que avanzás, y cada acto trae el suyo.`;
+}
 
 const PAGINAS = [
   ['La historia', 'sol', 'El sol no se puso. Se apagó.', 'Fue una tarde cualquiera. Nadie lo tapó ni lo rompió: se fue quedando sin fuego, como una brasa a la que nadie sopla. La noche que cayó no terminó nunca más.'],
@@ -23,9 +33,9 @@ const PAGINAS = [
   ['Crecer', 'niveles', '1. Tus construcciones', 'Ganan experiencia con el uso y suben hasta el nivel 10. En el nivel 3, muchas torres eligen uno de dos caminos, y es para siempre. Mirá todos con la {mejoras} antes de decidir. También podés mejorar cada una con cristal: tocala para ver sus opciones.'],
   ['Crecer', 'arbol', '2. El árbol de Mejoras', () => `Se paga con cristal y vale para toda la base. Tiene tres ramas: Luz, Recursos y Pelea. ${tactil() ? 'Se abre con el botón de abajo a la derecha' : 'Se abre con la tecla <kbd>{mejoras}</kbd>'}, y el número te dice cuántas cosas ya podés subir.`],
   ['Crecer', 'brasas', '3. Lo que queda para siempre', 'Jugando ganás brasas, aunque pierdas. En la tienda del menú comprás torres, mutaciones, reliquias y mejoras del héroe que sirven en todas las partidas.'],
-  ['La misión', 'camino', 'Tu camino', 'Vas de una misión a la otra, a tu ritmo. Cada una tiene su símbolo de luz: lo vas a ver en la oscuridad, en el mapa y arriba a la izquierda, con lo que hay que hacer.'],
+  ['La misión', 'camino', 'Tu camino', porDondeVa],
   ['La misión', 'cartas', 'El cuento se arma jugando', 'Cuando tu luz llega a una ruina, te da materiales y a veces una carta. Los altares le enseñan a una de tus torres. Todo lo que se va sabiendo queda en <b>Historia</b> ({historia}): lo que pasó, y cada carta para volver a leerla.'],
-  ['La misión', 'vuelve', 'Volvé a encender el mundo', 'Encendé todas las hogueras, cruzá el portal y averiguá qué pasó con el sol. Empezá con una mina sobre los árboles más cercanos: el juego te va guiando.'],
+  ['La misión', 'vuelve', 'Volvé a encender el mundo', 'Encendé las hogueras, una por una, y averiguá qué pasó con el sol. Empezá con una mina sobre los árboles más cercanos: el juego te va guiando.'],
 ];
 const TECLAS = { w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0], arrowup: [0, -1], arrowdown: [0, 1], arrowleft: [-1, 0], arrowright: [1, 0] };
 
@@ -100,8 +110,9 @@ export class Tutorial {
     $('tuto-si').focus({ preventScroll: true });
   }
 
-  /** `alSeguir`: la partida que está esperando; sin ella, se abrió desde el menú. Con ella va solo la historia: lo demás se aprende jugando. */
-  abrir(alSeguir = null) {
+  /** `alSeguir`: la partida que está esperando; sin ella, se abrió desde el menú. Con ella va solo la historia: lo demás se aprende jugando. `guardadas`: las partidas, para saber por dónde va el camino. */
+  abrir(alSeguir = null, guardadas = []) {
+    this.camino = caminoDe(laQueLlegoMasLejos(guardadas));
     this.alSeguir = alSeguir;
     this.conGuia = Boolean(alSeguir);
     this.paginas = alSeguir ? PAGINAS.filter(([capitulo]) => capitulo === 'La historia') : PAGINAS;
@@ -138,7 +149,7 @@ export class Tutorial {
     this.sonidos = [...this.escena.sonidos];
     const ultima = n === this.paginas.length - 1;
     $('tuto-titulo').textContent = titulo;
-    $('tuto-texto').innerHTML = conTeclas(typeof texto === 'function' ? texto() : texto);
+    $('tuto-texto').innerHTML = conTeclas(typeof texto === 'function' ? texto(this.camino) : texto);
     for (const id of ['tuto-titulo', 'tuto-texto']) { const e = $(id); e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; } // que vuelva a entrar
     $('tuto-capitulos').innerHTML = [...new Set(this.paginas.map(([c]) => c))].map((nombre) => {
       const suyas = this.paginas.flatMap(([c], i) => (c === nombre ? [i] : []));
@@ -194,6 +205,6 @@ export class Tutorial {
     this.antes = ahora;
     this.t += dt;
     while (this.sonidos[0]?.[0] <= this.t) sonar(this.sonidos.shift()[1]);
-    pintarEscena(this.lienzo, this.escena, this.t, { fotos: this.fotos, practica: this.practica }, { antes: (s) => { if (this.escena === ESCENAS.moverse) this.practicar(dt, s.ancho); } });
+    pintarEscena(this.lienzo, this.escena, this.t, { fotos: this.fotos, practica: this.practica, camino: this.camino }, { antes: (s) => { if (this.escena === ESCENAS.moverse) this.practicar(dt, s.ancho); } });
   }
 }
