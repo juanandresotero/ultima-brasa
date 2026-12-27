@@ -20,8 +20,9 @@ const DIAGONAL = Math.SQRT2;
 
 /** Para cada casilla, cuál es la siguiente en el camino más barato a su meta: lo más cercano que vengan a romper (ver esBlanco). */
 export function rutas(estado) {
-  if (!estado.rutas?.origen || estado.rutas.version !== estado.versionMapa) { // sin `origen` es de una versión anterior
-    estado.rutas = { version: estado.versionMapa, en: estado.tiempo, ...calcular(estado) };
+  if (!estado.rutas?.cercana || estado.rutas.version !== estado.versionMapa) { // sin `cercana` es de una versión anterior
+    // `cercana`: cuál es la luz que le queda más cerca a cada casilla aunque esté encerrada. Un muro no esconde una luz.
+    estado.rutas = { version: estado.versionMapa, en: estado.tiempo, ...calcular(estado), cercana: estado.modo === 'expansion' && !rompen(estado) ? calcular(estado, null, -1, true).origen : null };
   }
   return estado.rutas.siguiente;
 }
@@ -31,7 +32,7 @@ const DEMORA = 0.5; // segundos
 const sirve = (r, estado) => r && (r.version === estado.versionMapa || estado.tiempo - r.en < DEMORA);
 
 /** Las mismas, para los que caminan. */
-export const rutasAlAndar = (estado) => (estado.rutas?.origen && sirve(estado.rutas, estado) ? estado.rutas.siguiente : rutas(estado));
+export const rutasAlAndar = (estado) => (estado.rutas?.cercana !== undefined && sirve(estado.rutas, estado) ? estado.rutas.siguiente : rutas(estado));
 
 /** Lo mismo, pero hacia un punto cualquiera. Se guarda en el propio punto. */
 export function rutasHacia(estado, punto) {
@@ -64,20 +65,21 @@ function rutasAUna(estado, c, aca) {
 }
 
 /**
- * Hacia la luz: el que ya iba a una sigue hasta romperla. Otra más cercana lo desvía solo si la tiene a la vista (RUTAS.vista), o si a la
- * suya ya no se llega sin romper algo. Así, poner un farol no hace volver a los que se fueron.
+ * Hacia la luz: cada uno elige la que le queda más cerca, esté encerrada o no, y no la suelta hasta romperla. Otra lo desvía solo si la
+ * tiene a la vista (RUTAS.vista). Si a la suya le cierran el paso, rompe lo que la encierra: encerrar una luz no los manda a otra.
  */
 function haciaLaLuz(estado, e, aca) {
   const siguiente = rutasAlAndar(estado);
   if (estado.modo !== 'expansion' || rompen(estado)) return siguiente[aca];
-  const { origen, costo } = estado.rutas;
-  const cerca = origen[aca] < 0 ? null : estado.casillas[origen[aca]];
-  if (e.va && e.va !== cerca && costo[aca] > RUTAS.vista && enPie(estado, e.va) && esBlanco(estado, e.va)) {
-    const r = rutasAUna(estado, e.va, aca);
-    if (!r) return -1; // le toca en un instante: mejor quieto que dar un paso para el otro lado
-    if (r.costo[aca] < RUTAS.romper || (costo[aca] >= RUTAS.romper && r.siguiente[aca] >= 0)) return r.siguiente[aca];
-  }
-  e.va = cerca;
+  const { origen, costo, cercana } = estado.rutas;
+  const aMano = origen[aca] < 0 ? null : estado.casillas[origen[aca]]; // la que alcanza caminando sin romper nada, si hay
+  const aLaVista = costo[aca] <= RUTAS.vista;
+  if (aLaVista || !e.va || !enPie(estado, e.va) || !esBlanco(estado, e.va)) e.va = aLaVista || cercana[aca] < 0 ? aMano : estado.casillas[cercana[aca]] ?? aMano;
+  if (!e.va || e.va === aMano) return siguiente[aca];
+  const r = rutasAUna(estado, e.va, aca);
+  if (!r) return -1; // le toca en un instante: mejor quieto que dar un paso para el otro lado
+  if (r.siguiente[aca] >= 0) return r.siguiente[aca];
+  e.va = aMano; // a la suya no hay forma de llegar: el terreno la aisló
   return siguiente[aca];
 }
 
@@ -94,8 +96,8 @@ export function pasoSiguiente(estado, e) {
 let claves = new Float64Array(0);
 let casillasEnCola = new Int32Array(0);
 
-/** `hasta`: se puede dejar de buscar al llegar a esa casilla. `costo` vale para las que cuestan hasta `llego`. `origen`: a cuál de todas las metas lleva. */
-function calcular(estado, punto, hasta = -1) {
+/** `hasta`: se puede dejar de buscar al llegar a esa casilla. `costo` vale para las que cuestan hasta `llego`. `origen`: a cuál de todas las metas lleva. `libre`: como si nada estorbara. */
+function calcular(estado, punto, hasta = -1, libre = false) {
   const { terreno, construcciones, lado: N } = estado;
   const total = N * N;
   const sinPaciencia = rompen(estado);
@@ -154,7 +156,7 @@ function calcular(estado, punto, hasta = -1) {
       costo[i] = 0;
       origen[i] = i;
       meter(0, i);
-    } else romper[i] = i === (punto && punto.y * N + punto.x) ? 0 : !sinPaciencia ? RUTAS.romper : CONSTRUCCIONES[c.tipo].familia === 'muro' ? RUTAS.muro : RUTAS.otra;
+    } else romper[i] = libre || i === (punto && punto.y * N + punto.x) ? 0 : !sinPaciencia ? RUTAS.romper : CONSTRUCCIONES[c.tipo].familia === 'muro' ? RUTAS.muro : RUTAS.otra;
   }
   while (n) {
     const d = cola[0];

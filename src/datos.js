@@ -345,7 +345,7 @@ export const RUTAS = { romper: 1e5, vista: 8, muro: 15, otra: 10 };
 // Las dos reglas que se eligen al crear la partida y cambian todo el juego. `prendida` y `apagada`: lo que queda anotado en la partida, y cómo se cuenta cada una.
 // En `laberintos` hay partidas viejas con 'si': respetan los muros, y van solo a la luz.
 export const REGLAS = {
-  laberintos: { nombre: 'Los monstruos respetan los muros', prendida: ['no', 'Solo rompen un muro si les tapa del todo el camino a su objetivo: una luz, o la torre que les dispara. Con muros los llevás por donde quieras.'],
+  laberintos: { nombre: 'Los monstruos respetan los muros', prendida: ['no', 'Solo rompen un muro si les tapa del todo el camino a su objetivo: una luz, o la torre que les dispara. Encerrar una luz no los manda a otra: rompen lo que la encierra. Con muros los llevás por donde quieras.'],
     apagada: ['rompen', 'Rompen lo que se les cruza. Solo lo rodean si la vuelta es corta.'] },
   experiencia: { nombre: 'Cada torre aprende sola', prendida: ['propia', 'Cada una gana su propia experiencia y elige su camino. Una flecha verde marca las que pueden elegir.'],
     apagada: ['grupo', 'Las torres del mismo tipo suben todas juntas y siguen un solo camino.'] },

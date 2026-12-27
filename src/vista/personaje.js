@@ -4,11 +4,13 @@ import { loGuardado } from './actos.js';
 import { armaDe, atributosHeroe, comoSeGana, cristalDe, dadoPorFusion, esMagica, esRara, evolucion, fusionesDe, evolucionTrabada, lugaresMochila, magiaDe, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, valorGrado, vivo } from '../reglas/heroe.js';
 import { esMejor, ventaja } from '../reglas/equipo.js';
 import { costoForja, nivelForja, trabaForja } from '../reglas/forja.js';
+import { forjaAbierta } from '../reglas/heroe.js';
 import { enLaOtra, nombreVocacion, noCuenta, sirveAhora } from '../reglas/vocacion.js';
 import { costoFusion, parejaDe, piezaEn, seFusiona, trabaFusion } from '../reglas/fusion.js';
 import { placasHeroe } from './datos-heroe.js';
 import { laminaHeroe } from './lamina-heroe.js';
 import { laminaPieza } from './laminas.js';
+import { fondoNoche } from './heroe-escena.js';
 import { CANDADO as CANDADO_PODER, emblema, tinte } from './poderes-dibujos.js';
 import { limpio, Vocacion } from './vocacion.js';
 
@@ -81,6 +83,7 @@ export class Personaje {
       if ('arbolPoderes' in b.dataset) { this.alternar(false); partida.interfaz.poderes.alternar(true); return; }
       if (b.id === 'per-romper') { if (partida.ordenar({ tipo: 'desarmarPeores', ranura: this.filtro })) this.mirando = null; return; }
       if (b.id === 'per-tocando') { this.rompiendo = !this.rompiendo; this.forjando = this.fusionando = false; this.dudosa = this.mirando = null; return; }
+      if (b.id === 'per-forja' && !forjaAbierta(this.partida.estado.heroe)) return;
       if (b.id === 'per-forja') { this.forjando = !this.forjando; this.rompiendo = this.fusionando = false; this.forjada = this.dudosa = this.mirando = null; return; }
       if (b.id === 'per-fusion') { this.fusionando = !this.fusionando; this.rompiendo = this.forjando = false; this.dudosa = null; return; }
       if (fusionar) return this.fusionar();
@@ -178,6 +181,7 @@ export class Personaje {
     this.elegirClase(false);
     if (!abrir) return;
     this.mirando = this.dudosa = null;
+    this.puesto = null; // al abrir no hay nada recién puesto
     this.rompiendo = this.forjando = this.fusionando = false;
     this.partida.interfaz.soloUna('personaje');
   }
@@ -190,17 +194,34 @@ export class Personaje {
     this.html('heroe-equipo', mejores ? `<b>${mejores}</b>` : '');
     if (!this.abierto) return;
     this.quien(estado, h);
+    this.reaccionar(h);
     this.html('per-puesto', RANURAS.map((r) => this.ranura(r, h.piezas[r])).join(''));
     this.html('per-mochila-titulo', `Mochila${h.mochila.length >= lugaresMochila(h) ? '<small class="llena" data-tip="Mochila llena|Nada se pierde gratis. Si agarrás algo mejor, se rompe sola la peor pieza sin bloquear y te da su cristal. Si lo nuevo es lo peor, se rompe lo nuevo. Bloqueá lo que quieras cuidar.">llena</small>' : ''}`);
     $('per-mochila').classList.toggle('rompiendo', this.rompiendo);
     this.html('per-filtros', this.filtros(h.mochila, lugaresMochila(h)));
-    this.html('per-orden', `<button id="per-forja" class="${this.forjando ? 'activo' : ''}" data-tip="La Forja|Hacé piezas para el héroe con la madera, la piedra y el hierro que te sobran.">${YUNQUE}${this.forjando ? 'Cerrar' : 'Forja'}</button>${seFusiona(estado) ? `<button id="per-fusion" class="${this.fusionando ? 'activo' : ''}" data-tip="Fusión|Dos piezas iguales hacen una más fuerte, hasta +5. Solo en Brutal.">${JUNTAS}${this.fusionando ? 'Cerrar' : 'Fusión'}</button>` : ''}` + (h.mochila.length ? `<button id="per-tocando" class="${this.rompiendo ? 'activo' : ''}" data-tip="Romper tocando|Cada pieza que toques se rompe y te da cristal. Las verdes y violetas piden dos toques, y las bloqueadas no se rompen.">${this.rompiendo ? 'Terminar' : 'Romper tocando'}</button><button id="per-romper" data-tip="Romper lo que sobra|${this.filtro ? 'Solo de lo que estás mirando. ' : ''}Cambia por cristal lo que no es mejor que lo que lleva puesto, contando nivel y habilidades. No toca lo bloqueado, lo mágico, lo raro ni las armas de otro tipo del mismo nivel.">Romper lo que sobra</button>` : '') + `<button data-orden="${this.orden === 'tipo' ? 'nivel' : 'tipo'}" data-tip="Cómo se ordena|Tocalo para cambiar entre por tipo y por nivel.">Por ${this.orden}</button>`);
+    const hayForja = forjaAbierta(h);
+    this.html('per-orden', `<button id="per-forja" class="${this.forjando ? 'activo' : hayForja ? '' : 'trabada'}" data-tip="La Forja|${hayForja ? 'Hacé piezas para el héroe con la madera, la piedra y el hierro que te sobran.' : `Está cerrada. Se abre cuando el héroe se pone su primera pieza de nivel ${HEROE.grados.length}.`}">${hayForja ? YUNQUE : CANDADO}${this.forjando ? 'Cerrar' : 'Forja'}</button>${seFusiona(estado) ? `<button id="per-fusion" class="${this.fusionando ? 'activo' : ''}" data-tip="Fusión|Dos piezas iguales hacen una más fuerte, hasta +5. Solo en Brutal.">${JUNTAS}${this.fusionando ? 'Cerrar' : 'Fusión'}</button>` : ''}` + (h.mochila.length ? `<button id="per-tocando" class="${this.rompiendo ? 'activo' : ''}" data-tip="Romper tocando|Cada pieza que toques se rompe y te da cristal. Las verdes y violetas piden dos toques, y las bloqueadas no se rompen.">${this.rompiendo ? 'Terminar' : 'Romper tocando'}</button><button id="per-romper" data-tip="Romper lo que sobra|${this.filtro ? 'Solo de lo que estás mirando. ' : ''}Cambia por cristal lo que no es mejor que lo que lleva puesto, contando nivel y habilidades. No toca lo bloqueado, lo mágico, lo raro ni las armas de otro tipo del mismo nivel.">Romper lo que sobra</button>` : '') + `<button data-orden="${this.orden === 'tipo' ? 'nivel' : 'tipo'}" data-tip="Cómo se ordena|Tocalo para cambiar entre por tipo y por nivel.">Por ${this.orden}</button>`);
     const lugares = h.mochila.map((p, i) => i).filter((i) => !this.filtro || h.mochila[i].ranura === this.filtro).sort((a, b) => ORDENES[this.orden](h.mochila[a], h.mochila[b]) || a - b);
     // Después de los lugares que tiene, la hilera que le va a abrir la próxima brasa.
     const cerrados = (h.brasas ?? 0) < HEROE.hilerasMas ? `<span class="casillero cerrado" data-tip="Hilera cerrada|Se abre con el próximo poder que gane.">${CANDADO}</span>`.repeat(HEROE.hilera) : '';
     this.html('per-mochila', Array.from({ length: lugaresMochila(h) }, (_, k) => this.casillero(h.mochila[lugares[k]], lugares[k], h)).join('') + cerrados);
     this.html('per-detalle', this.detalle(h));
     this.html('per-arbol', this.arbol(estado, h));
+  }
+
+  /** Cuando se pone o se saca algo con la ventana abierta, la figura se enciende un momento, deja ver lo que lleva y vuelve a la sombra; el casillero late. Y la primera vez que se abre la Forja, se avisa. */
+  reaccionar(h) {
+    const ahora = Object.fromEntries(RANURAS.map((r) => [r, h.piezas[r] ? JSON.stringify(h.piezas[r]) : '']));
+    const cambiaron = this.puesto ? RANURAS.filter((r) => ahora[r] !== this.puesto[r]) : [];
+    this.puesto = ahora;
+    if (cambiaron.length) {
+      this.recien = { ...this.recien, ...Object.fromEntries(cambiaron.map((r) => [r, performance.now() + 1200])) };
+      const figura = $('per-lamina');
+      figura.classList.remove('cambia'); void figura.offsetWidth; figura.classList.add('cambia');
+    }
+    const abierta = forjaAbierta(h);
+    if (abierta && this.habiaForja === false) this.partida.interfaz.noticia('Se abrió la Forja', 'Con su primera pieza del nivel más alto, el héroe aprendió a forjar. Está en su ventana.');
+    this.habiaForja = abierta;
   }
 
   /** El resumen de sus poderes: los cinco lugares, con su tecla. El árbol entero está en su propia pantalla. */
@@ -220,11 +241,13 @@ export class Personaje {
   quien(estado, h) {
     this.html('per-lamina', laminaHeroe(h));
     $('personaje').dataset.clase = h.vocacion ?? '';
-    this.html('per-grado', `${h.nivel}`);
+    $('per-retrato').style.setProperty('--noche', fondoNoche());
     // Las cinco formas del héroe: las que ya alcanzó, encendidas; la de ahora, con su nombre. De las que faltan no se dice cuál es.
     const forma = EVOLUCIONES.indexOf(evolucion(h));
     this.html('per-formas', EVOLUCIONES.map((e, i) => `<li class="${i < forma ? 'si' : i === forma ? 'ahora' : ''}" data-tip="${i <= forma ? `${e.nombre}|${i === forma ? 'Su forma de ahora.' : 'Ya pasó por esta forma.'}` : `Forma ${i + 1} de ${EVOLUCIONES.length}|Todavía no la alcanzó.`}">${i === forma ? `<b>${e.nombre}</b>` : ''}</li>`).join(''));
-    this.html('per-nombre', h.nombre ? limpio(h.nombre) : evolucion(h).nombre);
+    // El nombre, como el título del juego: la primera palabra en hueso y el resto en brasa.
+    const [primera, ...resto] = (h.nombre ? limpio(h.nombre) : evolucion(h).nombre).split(' ');
+    this.html('per-nombre', resto.length ? `<span>${primera}</span> ${resto.join(' ')}` : primera);
     $('per-clase').hidden = Boolean(h.vocacion);
     const quien = [nombreVocacion(h), h.nombre && evolucion(h).nombre].filter(Boolean).join(', ');
     const sigue = EVOLUCIONES.find((e) => e.nivel > h.nivel);
@@ -255,15 +278,11 @@ export class Personaje {
 
   ranura(r, p) {
     const inutil = r === 'escudo' && noCuenta(this.partida.estado.heroe);
-    const clases = ['ranura', r, !p && 'vacia', inutil && 'inutil', this.mirando === r && 'mirada'].filter(Boolean).join(' ');
+    const clases = ['ranura', r, !p && 'vacia', inutil && 'inutil', this.mirando === r && 'mirada', this.recien?.[r] > performance.now() && 'nueva'].filter(Boolean).join(' ');
     const tipo = r === 'arma' ? (p ? armaDe(p).nombre : 'Arma') : MANOS[p?.clase]?.nombre ?? HEROE.piezas[r][0];
     const magia = p ? magiaDe(p) : 0;
-    // Una fila por pieza: qué es, lo que suma y, a la derecha, su nivel.
-    // Lo que la hace distinta: sus habilidades, por nombre. Las del dragón no los tienen: son ancestrales.
-    const propias = !p ? '' : esMagica(p) ? ' · <u>Ancestral</u>' : rasgosDe(p).map((x) => ` · <u>${x.nombre}</u>`).join('');
-    const suma = !p ? 'Nada puesto' : inutil ? `No cuenta: ${inutil}` : `+${sube(p).join(' % de ')}${propias}`;
-    const pasos = p ? `<i class="pasos">${Array.from({ length: HEROE.grados.length }, (_, i) => `<u class="${i < p.grado ? 'si' : ''}"></u>`).join('')}</i>` : '';
-    return `<button class="${clases}${p ? ` m${magia}` : ''}" ${p ? `data-ver="${r}" style="--grado: ${color(p)}"` : 'disabled'}${inutil ? ` data-tip="No cuenta|${inutil}."` : ''}><i>${laminaPieza(p ?? { ranura: r, grado: 4 })}</i><span><b>${p ? nombrePieza(p) : tipo}</b><small>${suma}</small></span>${p ? `<span class="nivel"><em>${nivelCon(p)}</em>${pasos}</span>` : ''}${p?.fija ? CANDADO : ''}</button>`;
+    // Un casillero por pieza, a la altura del cuerpo donde va, con su nivel en la esquina y qué es debajo.
+    return `<button class="${clases}${p ? ` m${magia}` : ''}" ${p ? `data-ver="${r}" style="--grado: ${color(p)}"` : 'disabled'}${inutil ? ` data-tip="No cuenta|${inutil}."` : ''}><i>${laminaPieza(p ?? { ranura: r, grado: 4 })}${p ? `<em>${nivelCon(p)}</em>` : ''}${p?.fija ? CANDADO : ''}</i><small>${tipo}</small></button>`;
   }
 
   casillero(p, i, h) {

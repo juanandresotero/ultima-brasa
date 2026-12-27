@@ -671,15 +671,10 @@ export function darMagica(estado) {
   return nombrePieza(pieza);
 }
 
-/** Se la pone si no llevaba nada ahí; si no, va a la mochila. Si está llena, la peor de las que no están bloqueadas se vuelve cristal. Devuelve cómo contarlo. */
+/** Se la pone solo si no llevaba nada ahí; lo que lleva puesto no se lo cambia nadie más que el jugador, por buena que sea la nueva. Si no, va a la mochila; si está llena, la peor de las que no están bloqueadas se vuelve cristal. Devuelve cómo contarlo. */
 function guardarPieza(estado, h, pieza) {
   const puesta = h.piezas[pieza.ranura];
   const sirve = sirveAhora(h, pieza); // un carcaj sin arco, a la mochila
-  if (sirve && puesta && esMagica(pieza) && !esMagica(puesta)) { // lo mágico se lo pone siempre; lo que llevaba va a la mochila
-    cambiarEquipo(h, () => { h.piezas[pieza.ranura] = pieza; });
-    guardarPieza(estado, h, puesta);
-    return 'ya puesta';
-  }
   if (!puesta && sirve) {
     cambiarEquipo(h, () => { h.piezas[pieza.ranura] = pieza; });
     return 'ya puesta';
@@ -722,10 +717,14 @@ function desarmada(estado, pieza) {
 export function cambiarEquipo(h, cambio) {
   const antes = atributosHeroe(h);
   cambio();
+  if (forjaAbierta(h)) h.forja = true; // queda abierta aunque después se la saque
   const ahora = atributosHeroe(h);
   h.vida *= ahora.vidaMax / antes.vidaMax;
   h.ki *= ahora.kiMax / antes.kiMax;
 }
+
+/** La Forja se abre la primera vez que se pone una pieza del nivel más alto, y ya no se cierra. */
+export const forjaAbierta = (h) => Boolean(h?.forja) || Object.values(h?.piezas ?? {}).some((p) => p?.grado >= H.grados.length);
 
 /** Se pone una pieza de la mochila; la que llevaba queda en su lugar. */
 export function equipar(estado, indice) {
