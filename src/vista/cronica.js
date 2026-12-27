@@ -1,7 +1,7 @@
 // "La historia hasta acá": un libro que se abre en medio de la partida, con el juego en espera. Tiene cinco partes: lo que pasó, momento por
 // momento y con su dibujo; el camino, paso por paso; a quiénes se fue conociendo; los lugares que se descubrieron; y las cartas de las ruinas. Siempre lo mismo: a la izquierda se mira, a la derecha se lee.
 import { caminosDe } from '../datos-camino.js';
-import { cartaSinLeer, conocidos, hastaAca, lugares } from '../datos-cronica.js';
+import { conocidos, hastaAca, lugares } from '../datos-cronica.js';
 import { HALLAZGOS, RELATOS, RELATOS_CARCEL } from '../datos.js';
 import { RECUERDOS } from '../datos-historia.js';
 import { lugarPintado } from './camino-pintado.js';
@@ -52,17 +52,19 @@ export class Cronica {
     return !$('cronica').hidden;
   }
 
-  /** Se abre en `donde` ({ parte, que }: una carta por su número o un lugar por su clase), en la carta sin leer si hay una, o en lo primero que todavía no se leyó. */
-  abrir(estado, donde = cartaSinLeer(estado) && { parte: 'cartas', que: cartaSinLeer(estado).carta }) {
+  /** Se abre en `donde` ({ parte, que }: una carta por su número o un lugar por su clase), o en lo primero que todavía no se leyó. */
+  abrir(estado, donde) {
     preparar('roble', 'hoja', 'tapa', 'cantoneras', 'pergamino', 'papelito', 'sello', 'firulete', 'tela-1');
     const momentos = hastaAca(estado);
     const leidos = estado.historiaLeida ?? 0;
     const { ya, faltan } = conocidos(estado);
     const va = estado.episodio ?? 1;
+    // Las que se vieron pero siguen esperando en el mapa: se leen recién cuando el héroe las recoge.
+    const tirada = (i, k) => i === (va === 2 ? 1 : 0) && (estado.hallazgos ?? []).some((h) => h.sinLeer && h.carta === k);
     this.estado = estado;
     this.leidos = leidos;
     this.faltan = faltan;
-    this.cartas = CARTAS.flatMap(([donde, todas], i) => (i && va < 2 && !perfil.cartas[1] ? [] : todas.map((texto, k) => ({ donde, i, k, texto, esta: k < perfil.cartas[i] }))));
+    this.cartas = CARTAS.flatMap(([donde, todas], i) => (i && va < 2 && !perfil.cartas[1] ? [] : todas.map((texto, k) => ({ donde, i, k, texto, esta: k < perfil.cartas[i] && !tirada(i, k), tirada: tirada(i, k) }))));
     this.caminos = caminosDe(estado);
     const camino = this.caminos.flatMap((c) => c.pasos.flatMap((p, i) => (p.como === 'falta' ? [] : [{ ...p, i, camino: c }])));
     this.partes = { paso: momentos, camino, gente: ya, lugares: lugares(estado), cartas: this.cartas };
@@ -154,9 +156,8 @@ export class Cronica {
     return `<small>${l.dio.length === 1 ? 'Encontraste uno' : `Encontraste ${l.dio.length}`}</small><h3>${l.nombre}</h3><p>${l.texto}</p><ul class="dio">${l.dio.slice(-6).map((d) => `<li>${d}</li>`).join('')}</ul>`;
   }
 
-  contarCarta({ donde, i, k, texto, esta }) {
-    if (i === (this.estado.episodio === 2 ? 1 : 0)) for (const h of this.estado.hallazgos ?? []) if (h.carta === k) h.sinLeer = false; // ya no queda tirada en el mapa
-    return `<small>${donde}</small><h3>${esta ? `Carta ${k + 1}` : 'Sin encontrar'}</h3><div class="papel${esta ? '' : ' falta'}">${esta ? tinta(i, k) : ''}<p>${esta ? texto : 'Esta sigue allá afuera, entre las piedras de alguna ruina.'}</p></div>`;
+  contarCarta({ donde, i, k, texto, esta, tirada }) {
+    return `<small>${donde}</small><h3>${esta ? `Carta ${k + 1}` : tirada ? 'Te espera en el mapa' : 'Sin encontrar'}</h3><div class="papel${esta ? '' : ' falta'}">${esta ? tinta(i, k) : ''}<p>${esta ? texto : tirada ? 'Ya la viste: está flotando sobre una ruina. Falta que el héroe pase a buscarla.' : 'Esta sigue allá afuera, entre las piedras de alguna ruina.'}</p></div>`;
   }
 
   cuadro() {

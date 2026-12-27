@@ -96,19 +96,27 @@ function carta(g, luz, x, y, t) {
   if (abre > 7) for (let i = 0; i < 4; i++) g.fillStyle(0x5b3b20, alfa * 0.8).fillRect(px - 5, py - 6 + i * 3.4, 10 - (i % 3) * 2.5, 1.2);
 }
 
-/** La carta que espera sobre la ruina hasta que alguien la lee: enrollada, con su sello, en un haz de luz. */
+/** La carta que espera sobre la ruina: grande, flotando en su columna de luz, para que se la vea de lejos. La hoja se mece, y el sello late. */
 export function cartaTirada(g, h, reloj) {
   const [x, y0] = [medio(h.x), medio(h.y)];
-  const y = y0 - 50 + sin(reloj * 2.2) * 3; // por encima del techo: son del mismo color
+  const y = y0 - 74 + sin(reloj * 1.7) * 6;
   const late = 0.5 + sin(reloj * 3) * 0.5;
-  g.fillStyle(0x0b0705, 0.45).fillCircle(x, y, 19);
-  for (const [r, alfa] of [[34, 0.09], [25, 0.13], [18, 0.2]]) g.fillStyle(0xff9a3c, alfa + late * 0.05).fillCircle(x, y, r + late * 3);
-  aro(g, x, y0 + 5, 16 + ((reloj * 0.6) % 1) * 20, ORO, 0.7 * (1 - ((reloj * 0.6) % 1)), 2);
-  g.fillStyle(0x000000, 0.35).fillEllipse(x, y0 + 5, 22 - late * 3, 8);
-  g.fillStyle(0x3a2010, 1).fillRect(x - 10, y - 13, 20, 26).fillStyle(0xf6e6bc, 1).fillRect(x - 8.5, y - 11.5, 17, 23).fillStyle(0xdcc08a, 1).fillRect(x + 4, y - 11.5, 4.5, 23);
-  for (let i = 0; i < 4; i++) g.fillStyle(0x6b4a2a, 0.85).fillRect(x - 5.5, y - 7 + i * 3.6, 10 - (i % 3) * 2.4, 1.3);
-  for (const l of [-1, 1]) g.fillStyle(0x3a2010, 1).fillRect(x - 12.5, y + l * 12 - 3, 25, 6).fillStyle(0xe6cc94, 1).fillRect(x - 11.5, y + l * 12 - 2, 23, 4).fillStyle(0xfff6d8, 0.8).fillRect(x - 11.5, y + l * 12 - 2, 23, 1.2);
-  g.fillStyle(0x6b140c, 1).fillCircle(x + 3, y + 8, 5).fillStyle(0xc23a26, 1).fillCircle(x + 3, y + 8, 3.7).fillStyle(0xff9a80, 0.8).fillCircle(x + 1.8, y + 6.8, 1.1);
+  for (const [ancho, alfa] of [[108, 0.10], [66, 0.13], [30, 0.2]]) g.fillGradientStyle(0xffb04a, 0xffb04a, 0xffb04a, 0xffb04a, 0, 0, alfa + late * 0.04, alfa + late * 0.04).fillRect(x - ancho / 2, y0 - 330, ancho, 336);
+  for (let i = 0; i < 2; i++) { const k = (reloj * 0.45 + i / 2) % 1; aro(g, x, y0 + 6, 20 + k * 62, ORO, 0.85 * (1 - k), 3); }
+  g.fillStyle(0x000000, 0.45).fillEllipse(x, y0 + 8, 62 - late * 6, 20);
+  for (const [r, alfa] of [[78, 0.08], [60, 0.12], [46, 0.2]]) g.fillStyle(0xff9a3c, alfa + late * 0.05).fillCircle(x, y, r + late * 5);
+  for (let i = 0; i < 9; i++) { const k = (reloj * 0.32 + i / 9) % 1; g.fillStyle(i % 2 ? 0xffe2a1 : 0xff9d3c, sin(k * PI) * 0.9).fillCircle(x + sin(i * 2.4 + reloj) * 34, y0 + 6 - k * 190, 1.6 + (i % 3) * 0.7); }
+  const gira = sin(reloj * 1.1) * 0.13; const [c, s] = [cos(gira), sin(gira)];
+  const p = (u, v) => ({ x: x + u * c - v * s, y: y + u * s + v * c });
+  const forma = (color, alfa, ...puntos) => g.fillStyle(color, alfa).fillPoints(puntos.map(([u, v]) => p(u, v)), true);
+  const orilla = [[-25, -33], [-9, -35], [6, -32], [25, -34], [27, -12], [25, 6], [27, 33], [8, 35], [-8, 32], [-26, 34], [-24, 9], [-27, -8]];
+  forma(0x1c0d05, 1, ...orilla.map(([u, v]) => [u * 1.13, v * 1.1])); // el borde quemado
+  forma(0xc98f4a, 1, ...orilla.map(([u, v]) => [u * 1.04, v * 1.03]));
+  forma(0xf2dcaa, 1, ...orilla.map(([u, v]) => [u * 0.96, v * 0.96]));
+  forma(0xd9b878, 0.75, [8, -33], [24, -33], [25, 32], [12, 34]); forma(0xb98f55, 0.5, [-25, -2], [25, -4], [25, -1], [-25, 1]);
+  for (let i = 0; i < 8; i++) { const [a, v] = [15 - (i % 3) * 5, -24 + i * 5.6 + (i > 3 ? 3 : 0)]; if (v < 20) forma(0x4a2a14, 0.9, [-18, v], [a, v - 0.6], [a, v + 1.6], [-18, v + 2]); }
+  const sello = p(11, 22);
+  g.fillStyle(0x4d0a06, 1).fillCircle(sello.x, sello.y, 11).fillStyle(0xb3241a, 1).fillCircle(sello.x, sello.y, 9).fillStyle(0xff7a5c, 0.5 + late * 0.5).fillCircle(sello.x - 2, sello.y - 2.5, 3.4);
 }
 
 const MOMENTO = {

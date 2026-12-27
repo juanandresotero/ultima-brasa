@@ -235,6 +235,7 @@ export class Ojos extends Phaser.Scene {
       if (h.que === 'altar') { suelto('altar', h, [0xb89cff, 4, 1.1, 1.1]); continue; }
       const [zona, forma3d] = [biomaEn(estado, h.x, h.y), (h.x + h.y * 2) % 3];
       poner(`ruina-${h.x}-${h.y}`, `ruina-${zona}-${forma3d}`, HALLADO_3D.ruina, h, { d: { zona, forma: forma3d }, giro: fijo(h.x, h.y) * 6 });
+      if (h.sinLeer) suelto('carta', h, [0xffb04a, 7, 1.7, 1.7]);
     }
     for (const h of estado.hogueras) if (!h.encendida) suelto('apagada', h);
     for (const s of estado.suelo ?? []) suelto(s.que === 'mina' ? 'minaPuesta' : 'charco', s);

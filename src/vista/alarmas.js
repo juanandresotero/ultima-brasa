@@ -1,7 +1,9 @@
 // Dónde te están pegando: un aviso rojo en el borde de la pantalla por cada lugar que no se ve. Al tocarlo, la cámara va.
 import { CONSTRUCCIONES } from '../datos.js';
+import { dondeVaLaHorda } from '../reglas/hordas.js';
 import { CASILLA, medio } from './base.js';
 
+const FLECHA = '<svg viewBox="0 0 24 24"><path d="M22 12 9 21.500 12 12 9 2.500Z"/></svg><span></span>';
 const DURA = 3; // segundos desde el último golpe
 const JUNTA = 8; // casillas: golpes más cerca que esto son el mismo ataque
 const MAXIMO = 4;
@@ -10,6 +12,7 @@ const MARGEN = { x: 64, arriba: 235, abajo: 130 };
 export class Alarmas {
   constructor(iconos, alTocar) {
     this.iconos = iconos;
+    this.alTocar = alTocar;
     this.focos = [];
     this.caja = document.getElementById('alarmas');
     this.caja.onclick = (e) => { const f = this.visibles[e.target.closest('button')?.dataset.foco]; if (f) alTocar(f.x, f.y); };
@@ -32,16 +35,16 @@ export class Alarmas {
     for (const f of this.focos) f.queda -= segundos;
     this.focos = this.focos.filter((f) => f.queda > 0);
     this.visibles = !vista ? [] : this.focos.filter((f) => f.que && !vista.contains(medio(f.x), medio(f.y))).sort((a, b) => b.queda - a.queda).slice(0, MAXIMO);
-    while (this.caja.children.length < this.visibles.length) this.caja.append(Object.assign(document.createElement('button'), { innerHTML: '<i class="dibujo"></i><span></span>' }));
+    this.marcarHorda(vista);
+    while (this.caja.children.length - (this.flecha ? 1 : 0) < this.visibles.length) this.caja.prepend(Object.assign(document.createElement('button'), { innerHTML: '<i class="dibujo"></i><span></span>' }));
     [...this.caja.children].forEach((b, i) => {
+      if (b === this.flecha) return;
       const f = this.visibles[i];
       b.hidden = !f;
       if (!f) return;
       b.dataset.foco = i;
       const [dx, dy] = [medio(f.x) - vista.centerX, medio(f.y) - vista.centerY];
-      const [w, h] = [innerWidth / 2 - MARGEN.x, (innerHeight - MARGEN.arriba - MARGEN.abajo) / 2];
-      const k = Math.min(w / Math.abs(dx || 1), h / Math.abs(dy || 1));
-      b.style.transform = `translate(${innerWidth / 2 + dx * k}px, ${MARGEN.arriba + h + dy * k}px) translate(-50%, -50%)`;
+      alBorde(b, dx, dy);
       const nombre = f.que === 'hoguera' ? 'Hoguera' : CONSTRUCCIONES[f.que].nombre;
       const clase = `dibujo ${this.iconos.construccion(f.que)}`;
       if (b.firstChild.className !== clase) b.firstChild.className = clase;
@@ -51,4 +54,32 @@ export class Alarmas {
       b.classList.toggle('grave', f.que === 'nucleo');
     });
   }
+
+  /** Por dónde viene la horda, mientras no se la vea: los segundos que faltan, o cuántos quedan. */
+  marcarHorda(vista) {
+    const h = vista && this.de && !this.de.huella ? dondeVaLaHorda(this.de) : null;
+    const afuera = h && !vista.contains(medio(h.x), medio(h.y));
+    if (!this.flecha) {
+      if (!afuera) return;
+      this.flecha = Object.assign(document.createElement('button'), { className: 'horda', innerHTML: FLECHA });
+      this.flecha.onclick = (e) => { e.stopPropagation(); this.alTocar(this.horda.x, this.horda.y); };
+    }
+    if (this.caja.lastChild !== this.flecha) this.caja.append(this.flecha);
+    this.flecha.hidden = !afuera;
+    if (!afuera) return;
+    this.horda = h;
+    const [dx, dy] = [medio(h.x) - vista.centerX, medio(h.y) - vista.centerY];
+    alBorde(this.flecha, dx, dy, 34);
+    this.flecha.firstChild.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
+    const texto = h.faltan === undefined ? `${h.cantidad}` : `${Math.ceil(h.faltan)} s`;
+    if (this.flecha.lastChild.textContent !== texto) this.flecha.lastChild.textContent = texto;
+    this.flecha.setAttribute('aria-label', 'Por acá viene la horda. Ver');
+  }
+}
+
+/** Lo pega al borde de la pantalla, para el lado donde está lo que marca. */
+function alBorde(b, dx, dy, mas = 0) {
+  const [w, h] = [innerWidth / 2 - MARGEN.x - mas, (innerHeight - MARGEN.arriba - MARGEN.abajo) / 2 - mas];
+  const k = Math.min(w / Math.abs(dx || 1), h / Math.abs(dy || 1));
+  b.style.transform = `translate(${innerWidth / 2 + dx * k}px, ${MARGEN.arriba + mas + h + dy * k}px) translate(-50%, -50%)`;
 }

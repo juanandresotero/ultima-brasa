@@ -1,3 +1,4 @@
+import { HORDAS } from '../datos-hordas.js';
 import { CUEVA, EMBOSCADA, ENEMIGOS, FURIA, HEROE, PIEDRA, PODERES } from '../datos.js';
 import { bono } from './arbol.js';
 import { atributos } from './atributos.js';
@@ -55,7 +56,8 @@ export function pasoEnemigos(estado, dt, eventos) {
 
     const lento = frenan.reduce((m, f) => (enZona(f, e) ? Math.max(m, f.frena) : m), 0);
     const ciego = encandilar && iluminada(estado, Math.round(e.x), Math.round(e.y)) ? encandilar : 0;
-    const avance = (e.marea ? PIEDRA.marea.velocidad : tipo.velocidad) * dt * (1 - lento) * (1 - ciego);
+    const enMasa = e.marea ?? e.horda; // van todos al mismo paso y ocupan el ancho del camino
+    const avance = (e.marea ? PIEDRA.marea.velocidad : e.horda ? HORDAS.velocidad * e.horda.paso : tipo.velocidad) * dt * (1 - lento) * (1 - ciego);
     if (trabado(estado, e, tipo, eventos)) continue;
     if (perseguir(estado, e, tipo, avance, eventos) || estado.huella) continue; // en la cueva no buscan la luz: esperan al héroe
     const cx = Math.round(e.x);
@@ -67,7 +69,7 @@ export function pasoEnemigos(estado, dt, eventos) {
     const destino = { x: sig % estado.lado, y: Math.floor(sig / estado.lado) };
     const blanco = construccionEn(estado, destino.x, destino.y) // lo que vino a romper, o lo que le corta el paso
       ?? (rompen(estado) && (tipo.agresivo || tipo.explota) ? vecina(estado, cx, cy) : null);
-    if (!blanco) mover(estado, e, e.marea ? { x: destino.x + e.marea.dx, y: destino.y + e.marea.dy } : destino, avance); // la marea ocupa todo el ancho
+    if (!blanco) mover(estado, e, enMasa ? { x: destino.x + enMasa.dx, y: destino.y + enMasa.dy } : destino, avance);
     else if (tipo.explota) {
       // Se acerca al centro de su casilla para alcanzar también a las construcciones vecinas.
       const aca = { x: cx, y: cy };
@@ -96,14 +98,14 @@ function trabado(estado, e, tipo, eventos) {
 }
 
 /** La marea viene a apagar las otras luces: al Núcleo casi no lo lastima. */
-const contra = (estado, e, c) => (e.marea && c === estado.nucleo ? PIEDRA.marea.alNucleo : 1);
+const contra = (estado, e, c) => (c !== estado.nucleo ? 1 : e.marea ? PIEDRA.marea.alNucleo : e.horda ? HORDAS.alNucleo : 1);
 
 /** Si ve al héroe, deja su camino y va por él. Así el héroe puede provocar y traer enemigos hacia las torres. */
 function perseguir(estado, e, tipo, avance, eventos) {
   const h = vivo(estado);
   if (!h || h.volando) return false;
   const d = distancia(e, h);
-  const ve = e.acosa ? EMBOSCADA.ve : h.desafioHasta > estado.tiempo ? PODERES.desafio.radio : e.marea ? PIEDRA.marea.ve : tipo.ve ?? h.vista ?? HEROE.vista;
+  const ve = e.acosa ? EMBOSCADA.ve : h.desafioHasta > estado.tiempo ? PODERES.desafio.radio : e.marea ? PIEDRA.marea.ve : e.horda ? HORDAS.ve : tipo.ve ?? h.vista ?? HEROE.vista;
   if (d > (estado.huella && e.sigue ? CUEVA.pierde : ve)) return e.sigue = false;
   e.sigue = true;
   if (e.apunta || (tipo.distancia && d < tipo.distancia && (!tipo.tiro || despejado(estado, e, h)))) return true; // pelea de lejos: no se arrima, salvo que un árbol le tape el tiro

@@ -5,6 +5,7 @@ import { objetivo } from '../reglas/misiones.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { biomaEn } from '../reglas/mundo.js';
 import { HEROE } from '../datos.js';
+import { dondeVaLaHorda } from '../reglas/hordas.js';
 import { magiaDe } from '../reglas/heroe.js';
 import { iluminada } from '../reglas/luz.js';
 import { BIOMA_COLOR, CASILLA } from './base.js';
@@ -70,6 +71,13 @@ export class Minimapa {
     for (const m of estado.meteoritos) punto(m.x, m.y, 2.2, '#c58bff');
     for (const c of estado.caidos) punto(c.x, c.y, 1.2 + magiaDe(c.pieza) * 0.3, HEROE.magias[magiaDe(c.pieza)].color);
     for (const b of estado.bolsas) punto(b.x, b.y, 2.4, '#e8b64a');
+    for (const h of estado.hallazgos ?? []) if (h.sinLeer) { // una carta: la hojita, que late
+      const s = estado.lado * (0.036 + Math.sin(performance.now() / 240) * 0.005);
+      punto(h.x, h.y, s * 1.25, 'rgba(255,157,60,.55)');
+      c.fillStyle = '#1c0d05'; c.fillRect(h.x + 0.5 - s * 0.85, h.y + 0.5 - s, s * 1.7, s * 2);
+      c.fillStyle = '#ffe9b4'; c.fillRect(h.x + 0.5 - s * 0.65, h.y + 0.5 - s * 0.8, s * 1.3, s * 1.6);
+      c.fillStyle = '#c22a1c'; c.fillRect(h.x + 0.5, h.y + 0.5 + s * 0.1, s * 0.5, s * 0.5);
+    }
     if (estado.cueva && !estado.cueva.vencida) punto(estado.cueva.x, estado.cueva.y, 3.2, '#9a5cff');
     if (estado.huella) {
       punto(estado.entrada.x, estado.entrada.y, 1.8, '#e8f2ff');
@@ -93,12 +101,37 @@ export class Minimapa {
       punto(h.x, h.y, 2, '#ffffff');
     }
     for (const e of estado.enemigos) if (!ENEMIGOS[e.tipo].jefe && (!estado.huella || iluminada(estado, Math.round(e.x), Math.round(e.y)))) punto(e.x, e.y, 1.5, '#ff5a45');
+    if (!estado.huella) this.pintarHorda(c, estado);
     this.pintarJefes(c, estado);
     this.late = !this.late;
     for (const f of focos) { c.strokeStyle = this.late ? '#ffffff' : '#ff2a1a'; c.lineWidth = 1.6; c.beginPath(); c.arc(f.x + 0.5, f.y + 0.5, estado.lado * (this.late ? 0.05 : 0.035), 0, 7); c.stroke(); }
     c.strokeStyle = 'rgba(255,226,161,.8)';
     c.lineWidth = 0.8;
     c.strokeRect(vista.x / CASILLA, vista.y / CASILLA, vista.width / CASILLA, vista.height / CASILLA);
+  }
+
+  /** Por dónde viene la horda: una cuña roja de ella hacia tu luz y, mientras se junta, los segundos que faltan. */
+  pintarHorda(c, estado) {
+    const h = dondeVaLaHorda(estado);
+    if (!h) return;
+    const { lado, nucleo } = estado;
+    const [x, y, a] = [h.x + 0.5, h.y + 0.5, Math.atan2(nucleo.y - h.y, nucleo.x - h.x)];
+    const late = 0.5 + Math.sin(performance.now() / 130) * 0.5;
+    c.save();
+    c.translate(x, y);
+    c.rotate(a);
+    const largo = Math.hypot(nucleo.x - h.x, nucleo.y - h.y);
+    const g = c.createLinearGradient(0, 0, largo, 0);
+    g.addColorStop(0, `rgba(255,50,24,${0.75 + late * 0.25})`);
+    g.addColorStop(1, 'rgba(255,50,24,0)');
+    c.fillStyle = g;
+    c.beginPath(); c.moveTo(0, -lado * 0.075); c.lineTo(largo, 0); c.lineTo(0, lado * 0.075); c.fill();
+    c.restore();
+    if (h.faltan === undefined) return;
+    c.fillStyle = '#b3180a'; c.beginPath(); c.arc(x, y, lado * (0.095 + late * 0.012), 0, 7); c.fill();
+    c.strokeStyle = '#ffd9c8'; c.lineWidth = lado * 0.01; c.stroke();
+    c.fillStyle = '#fff'; c.font = `700 ${lado * 0.13}px Bahnschrift, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(Math.ceil(h.faltan), x, y + lado * 0.008);
   }
 
   /** Los jefes van al final, por encima de todo: una cabeza con cuernos. Los dormidos, solo si el héroe o tu luz están cerca, y en hueco. */

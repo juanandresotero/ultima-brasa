@@ -79,15 +79,15 @@ function dondeJuntarse(estado, blanco) {
   return null;
 }
 
-/** Casillas libres pegadas entre sí, de adentro hacia afuera. */
-function mancha(estado, desde, cuantas) {
+/** Casillas libres pegadas entre sí, de adentro hacia afuera. `aOscuras`: ninguna que alumbre tu base. */
+export function mancha(estado, desde, cuantas, aOscuras) {
   const lista = [desde];
   const vistas = new Set([indice(estado, desde.x, desde.y)]);
   for (let i = 0; i < lista.length && lista.length < cuantas; i++) {
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const [x, y] = [lista[i].x + dx, lista[i].y + dy];
       const id = indice(estado, x, y);
-      if (vistas.has(id) || x < 1 || y < 1 || x > estado.lado - 2 || y > estado.lado - 2 || bloqueada(estado, x, y) || construccionEn(estado, x, y)) continue;
+      if (vistas.has(id) || x < 1 || y < 1 || x > estado.lado - 2 || y > estado.lado - 2 || bloqueada(estado, x, y) || construccionEn(estado, x, y) || (aOscuras && estado.luzBase[id])) continue;
       vistas.add(id);
       lista.push({ x, y });
     }

@@ -1,82 +1,117 @@
-// La pantalla del héroe es una armería olvidada: lo que cuelga, lo que quedó en el estante y la araña que se mudó. Los objetos los dibuja armeria-dibujos.js.
-import { AFUERA, ARMERIA, pared } from './armeria-dibujos.js';
-import { comoFondo, telarania } from './materiales.js';
-
-const ARANA = '<svg viewBox="0 0 40 44"><g fill="none" stroke="#0b0807" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path class="patas" d="M17 17 7 11 3 17M17 20 5 20 1 27M17 23 7 28 5 36M18 26l-6 8 1 8"/><path class="patas otras" d="M23 17l10-6 4 6M23 20h12l4 7M23 23l10 5 2 8M22 26l6 8-1 8"/></g><ellipse cx="20" cy="30" rx="8.500" ry="10" fill="#17100d"/><ellipse cx="17" cy="27" rx="3" ry="5" fill="#54443a"/><path d="M20 25l2.500 5-2.500 5-2.500-5z" fill="#c23a22"/><circle cx="20" cy="17" r="5" fill="#1f1612"/><circle cx="18" cy="14.500" r="1" fill="#ff7a45"/><circle cx="22" cy="14.500" r="1" fill="#ff7a45"/></svg>';
-/** Lo que quedó en el rincón: un estante con libros, una calavera y la única vela que sigue prendida. */
-const RINCON = `<svg viewBox="0 0 262 250"><g class="quieto">
-  <path d="M0 212h262v16H0z" fill="#3b2614"/><path d="M0 212h262v4H0z" fill="#7a5430"/><path d="M0 226h262v5H0z" fill="#120a05"/><path d="M30 221h70M120 223h50M190 220h60" stroke="#1d1109" stroke-width="1.500"/>
-  <path d="M26 230h12v16l-6 4-6-4zM224 230h12v16l-6 4-6-4z" fill="#2c2622"/><circle cx="32" cy="237" r="2.500" fill="#97836c"/><circle cx="230" cy="237" r="2.500" fill="#97836c"/>
-  <g><path d="M22 190h96v22H22z" fill="#4a1a14"/><path d="M26 194h92v14H26z" fill="#c1a574"/><path d="M26 198h92M26 202h92M26 205h92" stroke="#7d6238" stroke-width="1"/><path d="M22 190h96v5H22z" fill="#7b2f22"/><path d="M22 190c-6 6-6 16 0 22h6c-5-6-5-16 0-22z" fill="#5d221a"/>
-  <path d="M32 170h80v20H32z" fill="#1f2f2a"/><path d="M32 174h76v12H32z" fill="#b89b68"/><path d="M32 178h76M32 182h76" stroke="#7d6238" stroke-width="1"/><path d="M32 170h80v4.500H32z" fill="#3a5548"/><path d="M112 170c6 6 6 14 0 20h-6c5-6 5-14 0-20z" fill="#2b4238"/></g>
-  <path d="M46 170c-3-7 5-9 6-14V116h28v36c1 6 9 6 7 18z" fill="#e6d3a5"/><path d="M68 116h12v36c1 6 9 6 7 18H70z" fill="#b79a68"/><path d="M52 122c0 12-4 12-4 22 0 5 5 5 5 0M80 120c0 16 5 16 5 27 0 5-5 5-5 0" fill="#f5e8c4"/><ellipse cx="66" cy="117" rx="14" ry="4" fill="#fff1c9"/><path d="M66 117v-9" stroke="#1a1009" stroke-width="2.200"/>
-  <path d="M136 178c-9-34 12-58 44-58s53 22 46 56c-2 8-8 10-9 16l-1 10c-12 9-46 10-60 1l-2-11c-2-7-15-6-18-14z" fill="#c8b78f"/><path d="M190 121c26 3 42 24 36 55-2 8-8 10-9 16l-1 10c-7 5-20 8-32 7 16-20 24-56 6-88z" fill="#8d7a55"/>
-  <path d="M150 166c2-9 21-10 23 1 1 9-6 14-13 13-6 0-11-6-10-14zM191 167c3-9 21-9 23 0 1 8-4 14-11 14-6 0-13-6-12-14z" fill="#0d0805"/><path d="m182 180-6 14 6-2 6 2z" fill="#1a100a"/><path d="M158 200v9M167 203v9M176 204v9M185 204v9M194 203v8M203 201v8M155 200c18 6 40 6 58 0" stroke="#33251a" stroke-width="2" fill="none"/>
-  <path d="m190 121-6 12 8 8-6 12M147 150l-8 4" stroke="#4a3a25" stroke-width="2" fill="none"/><path d="M144 140c6-10 16-14 26-14" stroke="#f3e7c4" stroke-width="4" stroke-linecap="round" fill="none"/></g>
-  <g class="llama-vela"><path d="M66 78c2 12 11 16 11 25a11 11 0 0 1-22 0c0-9 9-13 11-25z" fill="#ff8f2e"/><path d="M66 90c1 7 6 9 6 15a6 6 0 0 1-12 0c0-6 5-8 6-15z" fill="#ffe9a3"/></g>
-  <circle cx="161" cy="170" r="2" fill="#ff8a3c" class="ojo-hueco"/>
-</svg>`;
-
-// Pasa a tinta lo que ya estaba dibujado (el héroe, las piezas, los símbolos): tiembla, se remarca donde cambia el color, se raya en lo oscuro y pierde el brillo.
-const RAYAS = comoFondo('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><path d="M-1 5 5-1M-1 9 9-1M3 9 9 3" stroke="#1b130d" stroke-width="1.1"/></svg>').slice(5, -2);
-const aTinta = (id, { onda, corre, borde, raya, suaviza }) => `<filter id="${id}" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
-  <feTurbulence type="fractalNoise" baseFrequency="${onda}" numOctaves="2" seed="4" result="pulso"/><feDisplacementMap in="SourceGraphic" in2="pulso" scale="${corre}" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="${suaviza}" result="flojo"/>
-  <feColorMatrix in="flojo" type="saturate" values=".78" result="mate"/>
-  <feConvolveMatrix in="flojo" order="3" kernelMatrix="-1 -1 -1 -1 8 -1 -1 -1 -1" preserveAlpha="true" result="saltos"/><feColorMatrix in="saltos" values="0 0 0 0 .1  0 0 0 0 .07  0 0 0 0 .05  1.5 1.5 1.5 0 -.22" result="lineas"/><feComposite in="lineas" in2="flojo" operator="in" result="adentro"/>
-  <feMorphology in="flojo" operator="dilate" radius="${borde}" result="gordo"/><feColorMatrix in="gordo" values="0 0 0 0 .1  0 0 0 0 .07  0 0 0 0 .05  0 0 0 1.3 -.3" result="silueta"/>
-  <feImage href="${RAYAS}" x="0" y="0" width="8" height="8" result="raya"/><feTile in="raya" result="derechas"/><feDisplacementMap in="derechas" in2="pulso" scale="16" xChannelSelector="G" yChannelSelector="R" result="rayas"/><feColorMatrix in="flojo" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1.6 -1.6 -1.6 1.9 0" result="oscuro"/><feComposite in="rayas" in2="oscuro" operator="arithmetic" k1="${raya}" result="sombra"/><feComposite in="sombra" in2="flojo" operator="in" result="rayado"/>
-  <feMerge><feMergeNode in="silueta"/><feMergeNode in="mate"/><feMergeNode in="rayado"/><feMergeNode in="adentro"/></feMerge></filter>`;
-const FILTROS = `<svg width="0" height="0">${aTinta('a-tinta', { onda: 0.09, corre: 2.4, borde: 0.8, raya: 0.5, suaviza: 0.35 })}${aTinta('a-tinta-grande', { onda: 0.035, corre: 6, borde: 1.4, raya: 0.8, suaviza: 0.55 })}
-  <filter id="a-pulso" x="-3%" y="-10%" width="106%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="2.6" xChannelSelector="R" yChannelSelector="G"/></filter></svg>`;
+// La ventana del héroe es un portón viejo en la oscuridad: una sola luz entra de costado y todo lo que se toca está tallado en esa madera.
+// Acá se mide dónde quedó cada cosa en la página y se manda a cavar ahí mismo (relieve.js). Si algo cambia de lugar, se vuelve a tallar.
+import { Gubia, tallar } from './relieve.js';
 
 const ventana = () => document.getElementById('personaje');
-/** Cuánto mide la ventana, aunque esté cerrada. */
-function medir() {
+const { LISO } = Gubia;
+const FONDO_MOCHILA = 58; // cuánto baja la mochila; sus casilleros se cavan en ese piso
+const FONDO_FICHA = 26;
+
+// Que el retrato y las piezas tengan bulto: la luz entra por arriba a la izquierda, y lo que da la espalda se pierde en lo oscuro.
+const conBulto = (id, { redondea, alto, borde, apaga }) => `<filter id="${id}" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB">
+  <feGaussianBlur in="SourceAlpha" stdDeviation="${redondea}" result="bulto"/>
+  <feDiffuseLighting in="bulto" surfaceScale="${alto}" diffuseConstant="1.15" lighting-color="#ffcf96" result="luz"><feDistantLight azimuth="222" elevation="38"/></feDiffuseLighting>
+  <feColorMatrix in="SourceGraphic" type="saturate" values="${apaga}" result="mate"/>
+  <feComposite in="mate" in2="luz" operator="arithmetic" k1="1.35" k2=".05" result="prendida"/>
+  <feSpecularLighting in="bulto" surfaceScale="${alto}" specularConstant=".7" specularExponent="16" lighting-color="#ffb56a" result="filo"><feDistantLight azimuth="215" elevation="24"/></feSpecularLighting>
+  <feComposite in="prendida" in2="filo" operator="arithmetic" k2="1" k3="${borde}" result="todo"/>
+  <feComposite in="todo" in2="SourceAlpha" operator="in"/></filter>`;
+const FILTROS = `<svg width="0" height="0" style="position:absolute">${conBulto('bulto', { redondea: 1.6, alto: 4, borde: 0.45, apaga: 0.6 })}${conBulto('bulto-grande', { redondea: 7, alto: 20, borde: 0.75, apaga: 0.32 })}</svg>`;
+
+/** Todo lo tallado, con su medida relativa a la ventana. `corta`: la caja que lo recorta si adentro se desliza. */
+function medir(v) {
+  const caja = v.getBoundingClientRect();
+  const en = (el) => { const r = el.getBoundingClientRect(); return [r.left - caja.left, r.top - caja.top, r.width, r.height].map(Math.round); };
+  const lista = [];
+  const poner = (selector, que, mas) => { for (const el of v.querySelectorAll(selector)) { const r = en(el); if (r[2] && r[3]) lista.push({ que, r, corta: mas?.adentro && en(el.closest(mas.adentro)), prendido: el.classList.contains('activo'), ...mas }); } };
+  poner('#per-escena', 'nicho');
+  poner('.ranura i', 'engarce');
+  poner('#per-nombre', 'cartel');
+  poner('.medidor', 'canaleta');
+  poner('.dato', 'dato');
+  poner('#per-mochila', 'mochila');
+  poner('#per-mochila .casillero', 'casillero', { adentro: '#per-mochila' });
+  poner(':is(.ficha, .forja, .ayuda)', 'ficha');
+  poner(':is(.ficha, .forja) :is(.grande, .junta > i, .tres span)', 'bandeja');
+  poner('.moldes button', 'boton', { nivel: LISO - FONDO_FICHA });
+  poner(':is(.ficha, .forja) footer button:not(.principal)', 'boton', { nivel: LISO - FONDO_FICHA });
+  poner(':is(.ficha, .forja) .principal', 'hierro', { nivel: LISO - FONDO_FICHA });
+  poner(':is(#per-filtros, #per-orden) button, #per-romper, #per-tocando, .cerrar', 'boton');
+  poner('#per-arbol > .principal, #per-clase', 'hierro');
+  poner('.mis-poderes li', 'poder');
+  poner('#per-guardado:not(:empty)', 'dato');
+  return { ancho: Math.round(caja.width), alto: Math.round(caja.height), lista };
+}
+
+const TALLA = {
+  /** Donde está parado: un arco hondo, con su dintel de piedra a piedra. */
+  nicho(g, [x, y, w, h]) {
+    const [cx, medio] = [x + w / 2, Math.min(w * 0.31, 104)];
+    const arco = (sobra) => (c, i) => { const m = medio + sobra - i; c.moveTo(cx - m, y + h - 2 - i); c.lineTo(cx - m, y + medio * 0.95 + 6); c.quadraticCurveTo(cx - m, y + 4 - sobra * 0.4 + i, cx, y + 2 - sobra * 0.5 + i); c.quadraticCurveTo(cx + m, y + 4 - sobra * 0.4 + i, cx + m, y + medio * 0.95 + 6); c.lineTo(cx + m, y + h - 2 - i); };
+    g.cavar(arco(9), LISO, LISO + 20, 3);
+    g.cavar(arco(0), LISO + 20, 18, 12);
+  },
+  engarce(g, [x, y, w, h]) { g.cavar(g.caja(x - 4, y - 4, w + 8, h + 8, 9), LISO, LISO + 26, 3, 1); g.cavar(g.caja(x + 2, y + 2, w - 4, h - 4, 6), LISO + 26, 58, 4); },
+  cartel(g, [x, y, w, h]) { g.chapa(x, y, w, h, { sube: 26, r: 3, remaches: 11 }); },
+  canaleta(g, [x, y, w, h]) { g.hueco(x - 3, y - 3, w + 6, h + 6, { hondo: 74, chaflan: 4, r: 7 }); },
+  dato(g, [x, y, w, h]) { g.hueco(x, y, w, h, { hondo: 34, chaflan: 4, r: 5 }); },
+  mochila(g, [x, y, w, h]) { g.hueco(x - 5, y - 5, w + 10, h + 10, { hondo: FONDO_MOCHILA, chaflan: 7, r: 6 }); },
+  casillero(g, [x, y, w, h]) { g.hueco(x, y, w, h, { hondo: 44, chaflan: 4, r: 4, nivel: LISO - FONDO_MOCHILA + 24 }); },
+  ficha(g, [x, y, w, h]) { g.hueco(x, y, w, h, { hondo: FONDO_FICHA, chaflan: 5, r: 6 }); },
+  bandeja(g, [x, y, w, h]) { g.hueco(x, y, w, h, { hondo: 32, chaflan: 4, r: 4, nivel: LISO - FONDO_FICHA }); },
+  poder(g, [x, y, w, h]) { g.hueco(x, y, w, h, { hondo: 36, chaflan: 4, r: 5 }); },
+  boton(g, [x, y, w, h], { prendido, nivel }) { g.boton(x, y, w, h, { apretado: prendido, nivel }); },
+  hierro(g, [x, y, w, h], { nivel }) { g.boton(x, y, w, h, { metal: 1, nivel }); const alto = (nivel ?? LISO) + 18; for (const px of [x + 14, x + w - 14]) g.remache(px, y + h / 2, alto, 5); },
+};
+
+/** El marco: flejes de hierro remachados, y un surco entre columna y columna. */
+function herrajes(g, ancho, alto, columnas) {
+  const F = 13;
+  for (const [x, y, w, h] of [[0, 0, ancho, F], [0, alto - F, ancho, F], [0, 0, F, alto], [ancho - F, 0, F, alto]]) g.chapa(x, y, w, h, { sube: 24, r: 0 });
+  for (const [x, y] of [[0, 0], [ancho, 0], [0, alto], [ancho, alto]]) {
+    const [sx, sy] = [x ? -1 : 1, y ? -1 : 1];
+    g.cavar((c, i) => { c.moveTo(x, y); c.lineTo(x + sx * (92 - i), y); c.quadraticCurveTo(x + sx * (30 - i), y + sy * (30 - i), x, y + sy * (92 - i)); }, LISO + 24, LISO + 48, 3, 1);
+    for (const [a, b] of [[15, 15], [54, 9], [9, 54]]) g.remache(x + sx * a, y + sy * b, LISO + 48, 6);
+  }
+  for (let x = 150; x < ancho - 110; x += 128) for (const y of [6.5, alto - 6.5]) g.remache(x, y, LISO + 24, 4);
+  for (let y = 150; y < alto - 110; y += 128) for (const x of [6.5, ancho - 6.5]) g.remache(x, y, LISO + 24, 4);
+  for (const x of columnas) g.hueco(x - 3, 40, 6, alto - 80, { hondo: 46, chaflan: 2, r: 3 });
+}
+
+let antes = '';
+/** Vuelve a tallar si algo se movió, apareció o se apretó. */
+export function tallarArmeria() {
   const v = ventana();
-  const cerrada = v.hidden;
-  v.style.visibility = 'hidden'; v.hidden = false;
-  const m = [v.offsetWidth + AFUERA * 2, v.offsetHeight + AFUERA * 2];
-  v.hidden = cerrada; v.style.visibility = '';
-  return m;
-}
-let apuro = false; // la están mirando: se termina sin pausas
-const respiro = () => new Promise((sigue) => { setTimeout(sigue, apuro ? 0 : 50); });
-
-/** La pared se pinta a la medida de la ventana, así ninguna línea se estira. */
-let medida = '';
-async function empapelar() {
-  const m = medir();
-  if (medida === m.join()) return;
-  medida = m.join();
-  const mano = pared(...m);
-  let paso;
-  while (!(paso = mano.next()).done) await respiro();
-  if (medida === m.join()) document.querySelector('#per-adornos .pared').replaceChildren(paso.value);
-}
-/** Pinta todos los objetos de a uno y los pone juntos: cada cambio de estilo repinta la ventana entera. */
-async function pintarObjetos() {
-  const hechos = [];
-  for (const [nombre, hacer] of Object.entries(ARMERIA)) { hechos.push(new Promise((listo) => { hacer().toBlob((b) => listo(`--a-${nombre}: url(${URL.createObjectURL(b)})`)); })); await respiro(); }
-  const estilo = document.createElement('style');
-  estilo.textContent = `#personaje { ${(await Promise.all(hechos)).join('; ')} }`;
-  document.head.append(estilo);
+  if (v.hidden) return;
+  const { ancho, alto, lista } = medir(v);
+  const ahora = JSON.stringify([ancho, alto, lista]);
+  if (ahora === antes) return;
+  antes = ahora;
+  const g = new Gubia(ancho, alto);
+  const caja = v.getBoundingClientRect();
+  const partes = [...v.querySelectorAll(':scope > section')].map((s) => s.getBoundingClientRect());
+  herrajes(g, ancho, alto, partes.slice(1).map((r, i) => Math.round((partes[i].right + r.left) / 2 - caja.left)));
+  for (const p of lista) {
+    if (!p.corta) { TALLA[p.que](g, p.r, p); continue; }
+    g.c.save(); g.c.beginPath(); g.c.rect(...p.corta); g.c.clip();
+    TALLA[p.que](g, p.r, p);
+    g.c.restore();
+  }
+  const nicho = lista.find((p) => p.que === 'nicho')?.r ?? [0, 0, 0, 0];
+  const pudo = tallar(document.getElementById('per-madera'), g.lienzo, {
+    foco: [ancho * 0.05, -alto * 0.22, 300], apunta: [ancho * 0.6, alto * 0.66], oscuro: 0.13, ancho: 0.4,
+    brasa: [nicho[0] + nicho[2] / 2, nicho[1] + nicho[3] * 0.86, 170, 0.9],
+  });
+  v.classList.toggle('lisa', !pudo);
 }
 
-/** Cuelga los adornos y pinta todo de a poco. Se llama apenas hay héroe, así al abrir la ventana ya está. */
-export async function vestirArmeria() {
+/** Se llama apenas hay héroe: cuelga lo que no cambia y deja el taller andando, así la primera vez que se abre no se traba. */
+export function vestirArmeria() {
   const adornos = document.getElementById('per-adornos');
   if (adornos.firstChild) return;
-  adornos.innerHTML = `${FILTROS}<i class="pared"></i><i class="rincon">${RINCON}</i><i class="tela a">${telarania(230, { rayos: 10, vueltas: 11, semilla: 5 })}</i><i class="tela b">${telarania(190, { rayos: 9, vueltas: 9, semilla: 12 })}</i><i class="tela c">${telarania(170, { rayos: 8, vueltas: 8, semilla: 21 })}</i>
-    <i class="arania"><u></u>${ARANA}</i>${'<i class="mota"></i>'.repeat(9)}`;
-  ventana().classList.add('pintando');
-  await pintarObjetos();
-  await empapelar();
-  ventana().classList.remove('pintando');
-}
-/** Al abrirla: si faltaba pintar algo, se apura; si cambió de tamaño, se vuelve a empapelar. */
-export async function abrirArmeria() {
-  apuro = true;
-  await vestirArmeria();
-  if (!ventana().classList.contains('pintando')) await empapelar();
-  apuro = false;
+  adornos.innerHTML = `${FILTROS}<canvas id="per-madera"></canvas>`;
+  ventana().insertAdjacentHTML('beforeend', `<div id="per-luz" aria-hidden="true"><i class="haz"></i><i class="haz otro"></i><i class="noche"></i>${Array.from({ length: 16 }, (_, i) => `<i class="mota" style="--x: ${(i * 37) % 71}; --y: ${(i * 23) % 80}; --d: ${(i * 1.7) % 13}s"></i>`).join('')}</div>`);
+  ventana().addEventListener('scroll', () => requestAnimationFrame(tallarArmeria), true);
+  addEventListener('resize', tallarArmeria);
+  setTimeout(() => tallar(document.createElement('canvas'), new Gubia(8, 8).lienzo, { foco: [0, 0, 1], apunta: [8, 8] }), 1500);
 }

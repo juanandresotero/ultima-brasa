@@ -32,6 +32,8 @@
   <link rel="stylesheet" href="src/vista/apertura.css">
   <link rel="stylesheet" href="src/vista/tutorial.css">
   <link rel="stylesheet" href="src/vista/hud.css">
+  <link rel="stylesheet" href="src/vista/asedio.css">
+  <link rel="stylesheet" href="src/vista/carta.css">
   <link rel="stylesheet" href="src/vista/armeria.css">
   <link rel="stylesheet" href="src/vista/libro.css">
   <link rel="stylesheet" href="src/vista/vocacion.css">
@@ -78,7 +80,8 @@
   </header>
 
   <div id="guia">
-    <div id="cuenta" role="timer" hidden><b id="cuenta-que"></b><strong id="cuenta-num"></strong><div class="medidor"><i id="cuenta-va"></i></div><span id="cuenta-dice"></span></div>
+    <div id="cuenta" role="timer" hidden><b id="cuenta-que"></b><svg id="cuenta-rumbo" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12 9 21.500 12 12 9 2.500Z"/></svg><strong id="cuenta-num"></strong><div class="medidor"><i id="cuenta-va"></i></div><span id="cuenta-dice"></span></div>
+    <div id="ataque" role="status" hidden><div id="ataque-que"></div><div class="medidor"><i id="ataque-va"></i></div><span id="ataque-quedan"></span></div>
     <button id="mision" data-tip="Ver dónde es" hidden></button>
     <p id="consejo"></p>
   </div>
@@ -164,6 +167,8 @@
     <div id="t-botones"><button data-accion="cubrir">Cubrir</button><button data-accion="atacar" id="t-atacar">Pegar</button></div></div>
   <div id="girar"><b>Girá el teléfono</b><span>El juego va acostado.</span></div>
   <canvas id="minimapa" data-tip="Mapa|Tocá para mover la cámara." hidden></canvas>
+  <div id="carta" role="dialog" aria-label="Una carta" hidden><article><canvas id="carta-papel" aria-hidden="true"></canvas><div id="carta-texto"></div><footer><span id="carta-cual"></span></footer><button id="carta-guardar">Guardarla en el libro</button></article></div>
+  <div id="cuantos" hidden><span id="cuantos-oscuro" data-tip="En las tinieblas|Monstruos que andan ahora por lo oscuro."></span><span id="cuantos-luz" data-tip="En tu luz|Monstruos que ya entraron en lo iluminado."></span></div>
 
   <div id="poderes" class="placa" role="dialog" aria-label="Poderes del héroe" hidden>
     <button class="cerrar" aria-label="Cerrar">×</button>

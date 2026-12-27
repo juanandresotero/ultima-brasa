@@ -795,7 +795,7 @@ export const PIEDRA = {
   // Al romperse hay `demora` segundos para prepararse y después llega la venganza: una tanda cada `cada` segundos,
   // siempre por los 8 rumbos de la base. `tandas`: cuántos por rumbo. `guardianes`: jefes que suma cada tanda.
   // `fuerza`: cuánto más duros que los de siempre. Desde que los monstruos no rompen torres al pasar (la 99), sin esto se aguantaba en Brutal sin nada de la tienda. `fuerzaSiSeVengan`: lo mismo si se eligió que también vayan por las torres que los lastiman: ahí es más, porque ir por las torres los distrae de la luz. `fuerzaSiRompen`: si no respetan los muros.
-  venganza: { demora: 180, cada: 17, fuerza: 1.7, fuerzaSiSeVengan: 2.3, fuerzaSiRompen: 1.35, tandas: [1, 1, 2, 2, 2, 2, 3, 2, 3, 3], guardianes: [0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
+  venganza: { demora: 180, cada: 17, fuerza: 1.7, fuerzaSiSeVengan: 2.3, fuerzaSiRompen: 1.35, tandas: [1, 2, 2, 3, 3, 4, 4, 4, 5, 6], guardianes: [0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
   // La marea: una sola masa que se junta en lo oscuro con la tanda `seJunta` y arranca con la siguiente, toda al mismo
   // paso, derecho a la luz mejor defendida. `cuantos`: cuántos vienen. `partes`: de qué está hecha.
   // Es siempre igual para cada dificultad (cambia solo la fuerza de los enemigos): NO mira qué tan buena es tu defensa, así mejorarla siempre rinde. Viene a apagar luces:
@@ -804,7 +804,7 @@ export const PIEDRA = {
   marea: {
     seJunta: 9, cuantos: 70, partes: { blindado: 0.3, explosivo: 0.35, comun: 0.35 },
     velocidad: 1.1, lejos: 12, desdeLaLuz: 3, porCasilla: 3, vecinas: 5, ve: 1.5,
-    vida: 4.2, firme: 3, alNucleo: 0.015, seDeshace: 0.05,
+    vida: 5, firme: 3, alNucleo: 0.015, seDeshace: 0.05,
   },
 };
 

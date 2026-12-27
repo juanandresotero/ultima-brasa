@@ -135,7 +135,9 @@ function soltarHordas(estado, eventos) {
   const a = avivaDe(estado);
   if (!a.hordas?.length || !seAviva(estado) || estado.calma) return;
   for (const { vez } of a.hordas.filter((h) => h.en <= estado.tiempo)) {
-    const cantidad = rodearBase(estado, A.horda.porRumbo[vez - 1], A.horda.jefes[vez - 1]).length;
+    const nuevos = rodearBase(estado, A.horda.porRumbo[vez - 1], A.horda.jefes[vez - 1]);
+    for (const e of nuevos) e.asalto = true;
+    const cantidad = nuevos.length;
     eventos.push({ tipo: 'hordaNucleo', x: estado.nucleo.x, y: estado.nucleo.y, cantidad, jefe: A.horda.jefes[vez - 1] > 0 });
   }
   a.hordas = a.hordas.filter((h) => h.en > estado.tiempo);

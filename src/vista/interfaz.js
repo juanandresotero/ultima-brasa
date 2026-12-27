@@ -12,6 +12,9 @@ import { quienCuida } from '../datos-guardianes.js';
 import { SEMIJEFES } from '../datos-semijefes.js';
 import { amoDe, faltanChispas, leFalta, sinDragon } from '../reglas/cueva.js';
 import { cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
+import { HORDAS } from '../datos-hordas.js';
+import { hordaQueViene } from '../reglas/hordas.js';
+import { Asedio } from './asedio.js';
 import { faltaParaLaHorda } from '../reglas/nucleo.js';
 import { actoDe, aprendenJuntas, nocheDe, nochesDe } from '../reglas/actos.js';
 import { contarActo, contarArmador, contarParte, finDeActo, PREGUNTA_FARO } from './actos.js';
@@ -31,7 +34,7 @@ import { aguante, alasSueltas, aliento, descansado } from '../reglas/vuelo.js';
 import { disponibles, esperan } from '../reglas/mejoras.js';
 import { paraSubir } from '../reglas/experiencia.js';
 import { alcanza, mejorasDe, rangoMejora, costoConstruir, costoMejora, costoEn, costoReparar, reemplaza } from '../reglas/ordenes.js';
-import { guardarCarta, guardarPerfil, perfil, recordar } from './perfil.js';
+import { guardarPerfil, perfil, recordar } from './perfil.js';
 import { CANDADO, Personaje } from './personaje.js';
 import { PantallaArbol } from './arbol.js';
 import { LIBRO } from './cronica.js';
@@ -86,6 +89,7 @@ export class Interfaz {
     this.premios = new Premios(partida);
     this.avivar = new Avivar(partida, (id, contenido) => this.html(id, contenido));
     this.poderes = new Poderes(partida, (id, contenido) => this.html(id, contenido));
+    this.asedio = new Asedio(this);
     this.nuevas = {}; // torre recién desbloqueada -> hasta cuándo brilla su botón
     $('tiempo').onclick = (e) => {
       const b = e.target.closest('[data-velocidad]');
@@ -323,9 +327,7 @@ export class Interfaz {
       if (e.tipo === 'hallazgo') {
         this.noticia(queEs(estado, e.que).nombre, e.texto, { toca: 'Qué es', hacer: () => this.partida.verHistoria({ parte: 'lugares', que: e.que }) });
         if (e.relato) {
-          guardarCarta(estado);
-          const { carta } = estado.hallazgos.find((h) => h.x === e.x && h.y === e.y);
-          this.noticia('Una carta', estado.heroe?.primera ? 'Leela con {historia}.' : 'Quedó en el lugar.', { toca: 'Recogerla y leer', carta: true, hacer: () => this.partida.verHistoria({ parte: 'cartas', que: carta }) });
+          this.noticia('Apareció una carta', 'Quedó flotando sobre la ruina. Que el héroe pase por ahí y la recoge.', estado.heroe?.primera ? { carta: true } : { toca: 'Ver dónde', carta: true, hacer: () => this.partida.mirarA(e.x, e.y) });
         }
       }
       else if (e.tipo === 'nucleoFuerte') this.noticia('El Núcleo se volvió fuerte', `Juntó tanto calor que desborda${e.cargas > 1 ? `, y guarda ${e.cargas} cargas` : ''}. Avivalo y elegí qué nace de ese fuego: algo con candado, un recurso o un poder de dios.`);
@@ -390,6 +392,9 @@ export class Interfaz {
       else if (e.tipo === 'ellaLlama') this.noticia('Ella llamó a los suyos', 'Vienen a defenderla.', { mal: true });
       else if (e.tipo === 'cuentaCalma') this.noticia('Tenés 5 minutos', 'Es lo que tardan en encontrarte. Si ponés un farol, vienen enseguida.');
       else if (e.tipo === 'provocada') this.noticia('Te vieron', `${e.porFarol ? 'Fue la luz del primer farol.' : 'Se terminó la calma.'} Desde ahora van a venir por tu luz.`, { mal: true });
+      else if (e.tipo === 'hordaAviso') {
+        if (e.n === 1) this.hablar('El héroe', `Mirá allá, en lo oscuro… Son ${e.cantidad}, todos juntos. Esto no es como antes: vienen en horda, y vienen por la luz. Tenemos diez segundos.`);
+      } else if (e.tipo === 'hordaVencida') this.noticia('Cayó la horda', `Eran ${e.cantidad}. Te dio: ${e.texto}.`);
       else if (e.tipo === 'hordaNucleo') this.noticia('¡Atacan por todos lados!', `Son ${e.cantidad}${e.jefe ? ', y traen un guardián' : ''}. Vienen a apagar el Núcleo.`, { mal: true });
       else if (e.tipo === 'oleadaPiedra') this.hablar('El héroe', '¡Ahí vienen! Por todos lados. Y esto recién empieza: cada tanda va a ser peor. ¡Aguantemos!');
       else if (e.tipo === 'mareaAviso') { this.hablar('El héroe', `Algo enorme se está juntando en lo oscuro. Son ${e.cantidad}, todos juntos, y miran a tu luz mejor defendida: vienen de ${this.rumboDesde(e.blanco, e)}. Tenés ${PIEDRA.venganza.cada} segundos. ¡Repará y reforzá ese lado!`); this.noticia('Se junta la marea', 'Va a romper. Los explosivos abren el paso: que tus torres no estén todas pegadas.', { mal: true }); }
@@ -586,7 +591,7 @@ export class Interfaz {
     const carta = !$('ver-historia').hidden && cartaSinLeer(estado);
     const novedad = carta || (!$('ver-historia').hidden && hayNovedad(estado));
     $('ver-historia').classList.toggle('nuevo', Boolean(novedad));
-    this.html('ver-historia', `${LIBRO}<span><b>Historia</b><small>${carta ? 'Una carta sin leer' : novedad ? 'Hay algo nuevo' : 'Lo que ya se sabe'}</small></span><kbd>${nombreTecla(teclaDe('historia'))}</kbd>`);
+    this.html('ver-historia', `${LIBRO}<span><b>Historia</b><small>${carta ? 'Hay una carta en el mapa' : novedad ? 'Hay algo nuevo' : 'Lo que ya se sabe'}</small></span><kbd>${nombreTecla(teclaDe('historia'))}</kbd>`);
     this.html('ver-tienda', `${PUESTO}<span><b>Tienda</b><small>Tenés ${perfil.brasas} ${perfil.brasas === 1 ? 'brasa' : 'brasas'}</small></span><kbd>${nombreTecla(teclaDe('tienda'))}</kbd>`);
     document.body.classList.toggle('noche', estado.fase === 'noche' || (expansion && estado.enemigos.some((e) => (estado.huella ? e.sigue : !e.dormida))));
     if (!this.explicoPuertas && estado.tiempo - (estado.heroe?.topoMuro ?? -9) < 1) { // chocó con una muralla: se le cuenta de las puertas, una vez
@@ -638,6 +643,7 @@ export class Interfaz {
     this.html('recursos', recursos);
     const dia = estado.fase === 'dia';
     this.contarAtras(estado);
+    this.asedio.mostrar(estado);
     if (estado.huella) {
       const siguen = estado.enemigos.filter((e) => e.sigue && !ENEMIGOS[e.tipo].amo).length;
       const amo = amoDe(estado);
@@ -721,6 +727,18 @@ export class Interfaz {
 
   /** Rota la piedra oscura o avivado el Núcleo, la cuenta regresiva hasta que ataquen: grande, arriba en el medio, también con los ojos del héroe. */
   contarAtras(estado) {
+    const viene = estado.huella ? null : hordaQueViene(estado);
+    if (viene) { // la horda que se junta: son diez segundos, y lo que importa es por dónde
+      $('cuenta').hidden = false;
+      $('cuenta').className = 'horda ya';
+      this.html('cuenta-que', `${viene.cantidad} se juntan en lo oscuro`);
+      this.html('cuenta-num', `${Math.ceil(viene.faltan)}`);
+      this.html('cuenta-dice', `Vienen desde ${this.rumboDesde(estado.nucleo, viene)}.`);
+      $('cuenta-va').style.width = `${(viene.faltan / HORDAS.aviso) * 100}%`;
+      const mira = estado.heroe?.primera && this.partida.mando ? this.partida.mando.mira.giro + Math.PI / 2 : 0; // con sus ojos, arriba es para donde mira
+      $('cuenta-rumbo').style.transform = `rotate(${Math.atan2(viene.y - estado.nucleo.y, viene.x - estado.nucleo.x) - mira}rad)`;
+      return;
+    }
     const [mega, horda] = estado.huella ? [] : [venganza(estado)?.faltan, faltaParaLaHorda(estado)];
     const esHorda = horda !== undefined && !(mega <= horda); // si vienen las dos, la que llega antes
     const faltan = esHorda ? horda : mega;
@@ -827,7 +845,7 @@ export class Interfaz {
     if (estado.portal && aca(estado.portal)) return cruzoPortal(estado) ? 'El portal: siempre se puede viajar hasta acá.' : 'El portal: llevá al héroe para cruzarlo.';
     if (estado.lagrimas?.some((l) => !l.tomada && aca(l))) return 'Una lágrima de sol. Desde arriba no se puede tomar: hay que verla con los ojos del héroe ({camara}).';
     const h = estado.hallazgos?.find(aca);
-    if (h?.sinLeer) return 'Una carta: tocala para leerla.';
+    if (h?.sinLeer) return 'Una carta. Con el héroe cerca, tocala para leerla; o que pase por encima.';
     if (h?.visto) return `${queEs(estado, h.que).nombre}. Te dio: ${h.texto}.`;
     if (h && this.partida.capas.oscuridad.destellos.includes(h)) return 'Algo brilla ahí. Acercá la luz para descubrir qué es.';
     const v = conLuz && !construccionEn(estado, x, y) && yacimientoEn(estado, x, y);

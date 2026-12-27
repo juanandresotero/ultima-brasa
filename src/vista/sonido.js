@@ -249,6 +249,8 @@ const SONIDOS = {
   mision() { golpe(65, 0.4); acorde([220, 330, 349], 0.9, 0.15, 0.16); },
   // El Núcleo junta una carga: toma aire, estalla grave y queda crepitando. Todo ruido, sin notas.
   nucleoFuerte() { soplido(0.85, 90, 1500, 0.5); soplido(2.6, 2400, 90, 0.75, { espera: 0.8 }); golpe(40, 0.9, 0.8); [1.1, 1.35, 1.7, 2, 2.4, 2.9].forEach((e) => soplido(0.05, alAzar(2500, 5200), 900, 0.22, { espera: e, paso: 'bandpass', q: 2 })); },
+  prende() { golpe(42, 0.8); soplido(1.9, 110, 1900, 0.5); soplido(1.6, 1500, 120, 0.4, { espera: 1.2 }); for (let i = 0; i < 11; i++) soplido(0.04, alAzar(1500, 3400), 700, 0.16, { espera: 0.3 + i * alAzar(0.12, 0.22) }); },
+  apaga() { soplido(1.1, 1700, 90, 0.5); golpe(50, 0.45); for (let i = 0; i < 6; i++) soplido(0.04, alAzar(1500, 3000), 700, 0.14, { espera: i * alAzar(0.1, 0.18) }); },
   hoguera() { soplido(2.2, 150, 2800, 0.5); golpe(45, 0.9); acorde([110, 165, 220, 262, 330], 2.4, 0.18, 0.13); },
   meteorito() { nota(1500, 160, 1, { onda: 'sine', fuerza: 0.12 }); soplido(1, 3500, 500, 0.25, { paso: 'bandpass', q: 2 }); soplido(0.9, 900, 40, 0.8, { espera: 0.95 }); golpe(42, 0.9, 0.95); },
   agotada() { soplido(0.6, 600, 80, 0.4); nota(147, 98, 0.7, { fuerza: 0.15 }); },
@@ -260,7 +262,10 @@ const SONIDOS = {
   hordaNucleo() { SONIDOS.oleadaPiedra(); },
   provocada() { SONIDOS.despertar(); },
   mareaSale() { SONIDOS.oleadaPiedra(); [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75].forEach((e) => golpe(alAzar(40, 54), 0.7, e)); },
+  hordaAviso() { SONIDOS.mareaAviso(); },
+  hordaSale() { SONIDOS.mareaSale(); },
   oleadaVencida() { SONIDOS.hoguera(); },
+  hordaVencida() { SONIDOS.hoguera(); },
   piedraAviso() { SONIDOS.despertar(); metal(61, 2.5, 0.35); },
   piedraRota() { soplido(1.2, 1800, 60, 0.7); nota(180, 45, 1, { fuerza: 0.4 }); [0.1, 0.25, 0.45].forEach((e) => metal(alAzar(300, 800), 0.3, 0.1, e)); },
   portal() { soplido(2.2, 150, 2400, 0.4); [147, 220, 277, 415].forEach((f, i) => nota(f, f * 1.02, 2.4, { fuerza: 0.16, espera: i * 0.2 })); },
@@ -690,7 +695,7 @@ Object.assign(SONIDOS, {
 });
 
 const PAUSA = { obraLista: 0.25, golpe: 0.16, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, comboHielo: 0.12, comboArde: 0.15, espada: 0.08, tajoGuerrero: 0.3, golpeGuerrero: 0.35, guerreroCae: 0.4, recluta: 0.5, pareja: 0.6, destruida: 0.12, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
-const LEJOS_SE_OYE = new Set(['mania-eclipse', 'eclipseCae', 'parteFaro', 'armador', 'duenoPierde', 'duenoCae', 'guardianLibre', 'nucleoFuerte', 'provocada', 'puerta', 'llavera', 'mano', 'manoSeVa', 'espejoRoto', 'rayoLlega', 'eternaRinde', 'eternaSeSuelta', 'eternaEncerrada', 'eternaEspera', 'eternaDespierta', 'despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'hordaNucleo', 'tandaPiedra', 'mareaAviso', 'mareaSale', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'heroeVuelve', 'heroeLibre', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
+const LEJOS_SE_OYE = new Set(['mania-eclipse', 'eclipseCae', 'parteFaro', 'armador', 'duenoPierde', 'duenoCae', 'guardianLibre', 'nucleoFuerte', 'provocada', 'puerta', 'llavera', 'mano', 'manoSeVa', 'espejoRoto', 'rayoLlega', 'eternaRinde', 'eternaSeSuelta', 'eternaEncerrada', 'eternaEspera', 'eternaDespierta', 'despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'hordaNucleo', 'tandaPiedra', 'mareaAviso', 'mareaSale', 'hordaAviso', 'hordaSale', 'hordaVencida', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'heroeVuelve', 'heroeLibre', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
 
 function nombrar(e, estado) {
   if (e.tipo === 'fin') return e.fase;

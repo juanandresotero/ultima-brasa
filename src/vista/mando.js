@@ -5,6 +5,7 @@ import { ella } from '../reglas/final.js';
 import { fuentesDeLuz, radioLuz } from '../reglas/luz.js';
 import { objetivo } from '../reglas/misiones.js';
 import { aliento } from '../reglas/vuelo.js';
+import { dondeVaLaHorda } from '../reglas/hordas.js';
 import { simboloDe, simboloSVG } from './simbolos.js';
 import { impedimento } from '../reglas/ordenes.js';
 import { conEscudo } from '../reglas/vocacion.js';
@@ -161,6 +162,7 @@ export class Mando {
       return `<i class="${clase}${borde ? ' borde' : ''}" style="left:${(50 + (Math.max(-CAMPO / 2, Math.min(CAMPO / 2, d)) / CAMPO) * 88).toFixed(1)}%">${texto}</i>`;
     };
     const meta = objetivo(estado);
+    const horda = estado.huella ? null : dondeVaLaHorda(estado);
     const a = atributosHeroe(h);
     const oscuro = Boolean(h.enSombra) && !h.muertoHasta;
     const casa = oscuro && !estado.huella ? this.luzCercana(estado) : null;
@@ -168,6 +170,7 @@ export class Mando {
     $('mira').classList.toggle('blanco', this.alAlcance(estado, a.alcance));
     interfaz.html('brujula', RUMBOS.map(([n, a]) => marca('rumbo', n, a)).join('')
       + (meta ? marca('meta', `${simboloSVG(simboloDe(estado))}${Math.round(Math.hypot(meta.x - h.x, meta.y - h.y))}`, Math.atan2(meta.y - h.y, meta.x - h.x)) : '')
+      + (horda ? marca('horda', horda.faltan === undefined ? `Horda ${horda.cantidad}` : `Horda en ${Math.ceil(horda.faltan)}`, Math.atan2(horda.y - h.y, horda.x - h.x)) : '')
       + (casa ? marca('casa', `Luz ${casa.lejos}`, Math.atan2(casa.y - h.y, casa.x - h.x)) : ''));
     const e = ella(estado);
     $('ella').hidden = !e || e.dormida;

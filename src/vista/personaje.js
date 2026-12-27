@@ -6,7 +6,7 @@ import { esMejor, ventaja } from '../reglas/equipo.js';
 import { costoForja, nivelForja, trabaForja } from '../reglas/forja.js';
 import { enLaOtra, nombreVocacion, noCuenta, sirveAhora } from '../reglas/vocacion.js';
 import { costoFusion, parejaDe, piezaEn, seFusiona, trabaFusion } from '../reglas/fusion.js';
-import { abrirArmeria, vestirArmeria } from './armeria.js';
+import { tallarArmeria, vestirArmeria } from './armeria.js';
 import { placasHeroe } from './datos-heroe.js';
 import { laminaHeroe } from './lamina-heroe.js';
 import { laminaPieza } from './laminas.js';
@@ -161,7 +161,6 @@ export class Personaje {
     $('personaje').hidden = !abrir;
     this.elegirClase(false);
     if (!abrir) return;
-    abrirArmeria();
     this.mirando = this.dudosa = null;
     this.rompiendo = this.forjando = this.fusionando = false;
     this.partida.interfaz.soloUna('personaje');
@@ -187,6 +186,7 @@ export class Personaje {
     this.html('per-mochila', Array.from({ length: lugaresMochila(h) }, (_, k) => this.casillero(h.mochila[lugares[k]], lugares[k], h)).join('') + cerrados);
     this.html('per-detalle', this.detalle(h));
     this.html('per-arbol', this.arbol(estado, h));
+    tallarArmeria();
   }
 
   /** El resumen de sus poderes: los cinco lugares, con su tecla. El árbol entero está en su propia pantalla. */

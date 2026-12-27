@@ -6,7 +6,7 @@ import { atributos } from '../reglas/atributos.js';
 import { situacion } from '../reglas/peligro.js';
 import { activo } from '../reglas/cueva.js';
 import { abrirTorres, cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
-import { construccionEn, crearEstado, dentro, meteoritoEn, porId, ritmoExpansion, tope, yacimientoEn } from '../reglas/estado.js';
+import { construccionEn, crearEstado, dentro, distancia, meteoritoEn, porId, ritmoExpansion, tope, yacimientoEn } from '../reglas/estado.js';
 import { actualizarEquipo, actualizarPoderes, alcanzaCaido, caidoEn, entraPieza, magiaDe, poderesDe, vivo } from '../reglas/heroe.js';
 import { agregarMascota } from '../reglas/mascota.js';
 import { iluminada } from '../reglas/luz.js';
@@ -16,6 +16,7 @@ import { amanecer, gano, loDeDespues } from '../reglas/amanecer.js';
 import { actoDe, crearActo, despuesDe, equipaje, ponerPartes } from '../reglas/actos.js';
 import { cruzarAlFinal, empezarAlFinal } from '../reglas/episodio2.js';
 import { recibirActo } from './actos.js';
+import { Carta } from './carta.js';
 import { Comienzo } from './comienzo.js';
 import { Cronica, hayNovedad, loUltimo } from './cronica.js';
 import { avanzar, terminada } from '../reglas/simulacion.js';
@@ -47,6 +48,7 @@ import { avisarFalla } from './fallas.js';
 import { TACTIL, Tactil } from './tactil.js';
 import { Viaje } from './viaje.js';
 
+const [PISA_CARTA, ALCANZA_CARTA] = [1.8, 4.5]; // casillas: a cuánto la levanta solo al pasar, y a cuánto si se la toca
 const LEJOS_VIVE = 16; // hasta cuántas casillas pasan cosas solas alrededor de donde se mira
 
 /**
@@ -124,7 +126,7 @@ class Partida extends Phaser.Scene {
     this.iconos = new Iconos(this.capas.modelos);
     this.interfaz = new Interfaz(this);
     this.minimapa = new Minimapa(document.getElementById('minimapa'), (x, y) => { this.camaraLibre = true; this.cameras.main.centerOn(x * CASILLA, y * CASILLA); });
-    this.alarmas = new Alarmas(this.iconos, (x, y) => { this.camaraLibre = true; this.cameras.main.centerOn(medio(x), medio(y)); });
+    this.alarmas = new Alarmas(this.iconos, (x, y) => this.mirarA(x, y));
     this.ojos = this.scene.get('Ojos');
     this.viaje = new Viaje(this, this.minimapa);
     this.mando = new Mando(this);
@@ -133,6 +135,7 @@ class Partida extends Phaser.Scene {
     this.guia = new Guia((titulo, texto) => this.interfaz.noticia(titulo, texto), this.capas.modelos);
     // La partida que quedó abierta detrás del menú se vuelve a guardar al cerrar: si se borra o se le cambia el nombre, tiene que enterarse.
     this.comienzo = new Comienzo();
+    this.carta = new Carta(() => { if (this.enPrimera) this.mando.agarrar(); });
     this.cronica = new Cronica(this.iconos, () => { if (this.enPrimera) this.mando.agarrar(); });
     this.menu = new Menu({
       alElegir: (eleccion) => this.empezar(eleccion),
@@ -155,7 +158,7 @@ class Partida extends Phaser.Scene {
   }
 
   get ocupada() {
-    return this.menu.abierto || this.comienzo.abierto || this.cronica.abierta || this.interfaz.cartelAbierto || this.interfaz.premios.abierta;
+    return this.menu.abierto || this.comienzo.abierto || this.cronica.abierta || this.carta.abierta || this.interfaz.cartelAbierto || this.interfaz.premios.abierta;
   }
 
   /** ¿Hay una ventana, un mensaje o una charla para leer? La música se corre atrás. La portada no cuenta: ahí la música es protagonista. */
@@ -484,15 +487,33 @@ class Partida extends Phaser.Scene {
     return r.ok;
   }
 
-  /** La carta que quedó en esa casilla. Flota un poco más arriba de la ruina: también vale tocarla ahí. */
+  /** La carta que quedó en esa casilla. Flota bien arriba de la ruina: también vale tocarla ahí. */
   cartaEn(x, y) {
-    return this.enCueva ? null : this.estado.hallazgos?.find((h) => h.sinLeer && h.x === x && (h.y === y || h.y === y + 1));
+    return this.enCueva ? null : this.estado.hallazgos?.find((h) => h.sinLeer && h.x === x && y <= h.y && y >= h.y - 2);
   }
 
-  /** Se la lleva, y se abre el libro en esa carta. */
+  /** La recoge el héroe: hay que tenerlo cerca. Se abre en el acto y queda en el libro. */
   leerCarta(h) {
+    if (this.ocupada || this.interfaz.charlando) return;
+    const quien = vivo(this.estado);
+    if (!quien || distancia(quien, h) > ALCANZA_CARTA) { this.interfaz.avisar(quien ? 'Acercá al héroe para recoger la carta' : 'La carta la tiene que recoger el héroe'); return; }
+    h.sinLeer = false;
+    guardarCarta(this.estado);
     this.efectos.agregar('recogido', { x: h.x, y: h.y });
-    this.verHistoria({ parte: 'cartas', que: h.carta });
+    if (this.enPrimera) this.mando.soltar();
+    this.carta.abrir(this.estado, h.carta);
+  }
+
+  mirarA(x, y) {
+    this.camaraLibre = true;
+    this.cameras.main.centerOn(medio(x), medio(y));
+  }
+
+  /** Pasó por encima de una carta: se la lleva solo, sin que haya que tocarla. */
+  pisarCartas() {
+    const quien = vivo(this.estado);
+    const h = quien && !this.enCueva && this.estado.hallazgos?.find((o) => o.sinLeer && distancia(quien, o) < PISA_CARTA);
+    if (h) this.leerCarta(h);
   }
 
   recoger(x, y) {
@@ -773,6 +794,7 @@ class Partida extends Phaser.Scene {
       this.guardarAhora();
     }
     const { estado } = this;
+    if (this.conCuento) this.pisarCartas();
     this.efectos.recibir(cambio ? eventos.filter((e) => ['entraCueva', 'saleCueva'].includes(e.tipo)) : eventos);
     if (this.enPrimera) {
       this.ojos.recibir(eventos);
@@ -803,7 +825,7 @@ class Partida extends Phaser.Scene {
     const subidas = eventos.filter((e) => e.tipo === 'nivelHeroe');
     const subida = subidas.findLast((e) => e.evolucion) ?? subidas.at(-1);
     if (subida) this.rotulos.decir(medio(subida.x), medio(subida.y) - 34, subida.evolucion ?? `Nivel ${subida.nivel}`, { color: TINTA.brasas, dura: subida.evolucion ? 3 : 1.5, tam: subida.evolucion ? 20 : 15 });
-    if (eventos.some((e) => e.tipo === 'despertar' || e.tipo === 'meteorito' || e.tipo === 'heroeCae' || e.tipo === 'oleadaPiedra' || e.tipo === 'hordaNucleo' || e.tipo === 'tandaPiedra' || e.tipo === 'piedraRota' || ['puerta', 'rayoLlega', 'eternaRinde', 'eternaSeSuelta', 'eternaEncerrada', 'eternaDespierta', 'mano', 'manoGolpe', 'lluviaCae', 'eclipseCae', 'duenoPierde', 'duenoCae'].includes(e.tipo) || e.tipo === 'dragonDespierta' || e.tipo === 'dragonCae' || e.tipo === 'dragonVencido')) this.cameras.main.shake(500, 0.004);
+    if (eventos.some((e) => e.tipo === 'despertar' || e.tipo === 'meteorito' || e.tipo === 'heroeCae' || e.tipo === 'oleadaPiedra' || e.tipo === 'hordaNucleo' || e.tipo === 'hordaSale' || e.tipo === 'tandaPiedra' || e.tipo === 'piedraRota' || ['puerta', 'rayoLlega', 'eternaRinde', 'eternaSeSuelta', 'eternaEncerrada', 'eternaDespierta', 'mano', 'manoGolpe', 'lluviaCae', 'eclipseCae', 'duenoPierde', 'duenoCae'].includes(e.tipo) || e.tipo === 'dragonDespierta' || e.tipo === 'dragonCae' || e.tipo === 'dragonVencido')) this.cameras.main.shake(500, 0.004);
     if (eventos.some((e) => ['heroeCae', 'heroeVuelve', 'heroeLibre'].includes(e.tipo))) {
       if (!this.enPrimera) this.cameras.main.shake(520, 0.009);
       this.rumbo = ''; // se vuelve a leer el teclado
@@ -908,7 +930,7 @@ class Partida extends Phaser.Scene {
     const callado = this.menu.abierto || document.hidden;
     this.paisaje.avanzar(delta / 1000, callado ? null : this.estado, callado ? null : this.oido());
     this.sys.setVisible(!this.menu.tapa); // la portada tapa todo: el motor tampoco tiene que dibujar el mapa detrás
-    if (this.menu.abierto || this.comienzo.abierto || this.cronica.abierta) return;
+    if (this.menu.abierto || this.comienzo.abierto || this.cronica.abierta || this.carta.abierta) return;
     const segundos = Math.min(delta / 1000, 0.1);
     this.guia.avanzar(this.mundo, this.interfaz.charlando ? 0 : segundos * (this.enPrimera ? 1 : this.velocidad));
     if (this.enPrimera) return this.verConSusOjos(segundos, tiempo / 1000);
