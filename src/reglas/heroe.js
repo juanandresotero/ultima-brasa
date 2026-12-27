@@ -274,7 +274,7 @@ function alumbrar(estado, h, a) {
 }
 
 /** Pega a un enemigo y gana la parte de su experiencia que corresponde al daño que hizo. */
-function pegar(estado, h, e, cantidad, eventos) {
+export function pegar(estado, h, e, cantidad, eventos) {
   if (ENEMIGOS[e.tipo].soloConOjos && !h.primera) return; // a Ella solo se la hiere viéndola a los ojos
   const antes = e.vida;
   daniarEnemigo(estado, e, cantidad, eventos);

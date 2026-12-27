@@ -2,7 +2,8 @@ import { CUEVA, MISIONES, MISIONES2, PIEDRA as P } from '../datos.js';
 import { entero } from './azar.js';
 import { abrirPortal, cruzoPortal, ella, esconderLagrimas, llamarElla } from './final.js';
 import { bloqueada, construccionEn, distancia, indice, meteoritoEn, yacimientoEn } from './estado.js';
-import { despertarEterna, eterna } from './eterna.js';
+import { celda, despertarEterna, eterna } from './eterna.js';
+import { espejoDeTurno, ponerEspejos } from './espejos.js';
 import { abrirCueva, metaDeCueva, sinEncender } from './cueva.js';
 import { darPieza } from './heroe.js';
 import { fuentesDeLuz, iluminada, radioLuz } from './luz.js';
@@ -31,21 +32,14 @@ const CUMPLIDA = [
 const hogueras = (n) => (e) => e.hogueras.filter((h) => h.encendidaEn !== undefined).length >= n;
 const cuevaVencida = (cual) => (e) => e.cueva?.cual === cual && e.cueva.vencida;
 const CUMPLIDA2 = [
-  hogueras(1), cuevaVencida('raices'), hogueras(2), (e) => Boolean(e.sombras) && !raices(e).length, hogueras(3), cuevaVencida('foso'), hogueras(4),
+  hogueras(1), cuevaVencida('raices'), hogueras(2), (e) => Boolean(e.rayoLlego), hogueras(3), cuevaVencida('foso'), hogueras(4),
 ];
 const AL_EMPEZAR2 = {
   2: (e, v) => abrirCueva(e, e.lugares.raices, v, 'raices'),
-  4: ponerRaices,
+  4: ponerEspejos,
   6: (e, v) => abrirCueva(e, e.lugares.foso, v, 'foso'),
   8: (e, v) => { despertarEterna(e); v.push({ tipo: 'eternaEspera', x: e.lugares.eterna.x, y: e.lugares.eterna.y }); },
 };
-
-export const raices = (estado) => estado.enemigos.filter((e) => e.tipo === 'raiz');
-function ponerRaices(estado, eventos) {
-  estado.sombras = true;
-  for (const { x, y } of estado.lugares.sombras) Object.assign(crearEnemigo(estado, 'raiz', x, y, nivelEn(estado, x, y)), { llamaEn: 0 });
-  eventos.push({ tipo: 'raices', ...estado.lugares.sombras[0] });
-}
 
 /** La historia que se está jugando: la del episodio 1 o la del 2. */
 export const misionesDe = (estado) => (estado.episodio === 2 ? MISIONES2 : MISIONES);
@@ -61,6 +55,9 @@ export function agregarMisiones(estado) {
 /** Las misiones 6 y 7 se agregaron después: quien ya iba más adelante conserva su lugar. */
 export function actualizarMisiones(estado) {
   if (estado.reglas < 5 && estado.mision >= 6) estado.mision += 2;
+  // Donde ahora van los espejos había tres raíces de sombra: a quien estaba arrancándolas le toca llevar la luz.
+  if (estado.episodio === 2 && estado.enemigos.some((e) => e.tipo === 'raiz')) estado.enemigos = estado.enemigos.filter((e) => e.tipo !== 'raiz');
+  if (estado.episodio === 2 && estado.mision === 4 && !estado.espejos) ponerEspejos(estado, []);
 }
 
 function ponerCueva(estado, eventos) {
@@ -86,8 +83,8 @@ export function objetivo(estado) {
   if (estado.huella) return metaDeCueva(estado);
   if (estado.episodio === 2) {
     if (mision === 2 || mision === 6) return estado.cueva;
-    if (mision === 4) return cercana(raices(estado), heroe);
-    if (mision === 8) return eterna(estado) ?? null;
+    if (mision === 4) return espejoDeTurno(estado) ?? hogueras[2];
+    if (mision === 8) { const e = eterna(estado); return (e?.rendida ? celda(estado) : e) ?? null; } // sin fuerzas, hay que llevarla a la celda
     return hogueras.find((h) => h.encendidaEn === undefined) ?? null;
   }
   if (mision === 1) return heroe;

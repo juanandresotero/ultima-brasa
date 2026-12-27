@@ -70,9 +70,10 @@ export function impedimento(estado, que, x, y) {
   if (trabada(estado, que)) return cuandoSeAbre(estado, que);
   if (!dentro(estado, x, y)) return 'Está fuera del mapa';
   if (!iluminada(estado, x, y)) return 'Está a oscuras: acercá la luz con un farol';
-  if (!alAlcance(estado, x, y) || estado.terreno[y * estado.lado + x] === PUERTA) return 'Una puerta de sombra cierra el paso: prendé la hoguera de este tramo';
+  if (!alAlcance(estado, x, y) || estado.terreno[y * estado.lado + x] === PUERTA) return 'Un portón cierra el paso: prendé la hoguera de este tramo';
   if (bloqueada(estado, x, y)) return 'El terreno no deja construir ahí';
   if (estado.hogueras?.some((h) => h.x === x && h.y === y)) return 'Ahí hay una hoguera apagada';
+  if (estado.espejos?.some((m) => m.x === x && m.y === y)) return 'Ahí va un espejo';
   if (estado.piedra && !estado.piedra.rota && estado.piedra.x === x && estado.piedra.y === y) return 'Ahí está la piedra oscura';
   if ([estado.portal, estado.cueva, ...(estado.lagrimas ?? []).filter((l) => !l.tomada), ...(estado.cofres ?? []).filter((c) => !c.abierto)].some((s) => s?.x === x && s.y === y)) return 'Ahí hay algo más importante';
   if (estado.hallazgos?.some((h) => !h.visto && h.x === x && h.y === y)) return 'Ahí hay algo sin explorar: acercá al héroe';

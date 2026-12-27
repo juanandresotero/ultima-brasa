@@ -127,6 +127,11 @@ export function recordar(quien) {
   return true;
 }
 
+/** Los modos sueltos se abren con la aventura: cada uno, al ganar el acto que se juega con sus reglas. `recuerdo`: lo que queda anotado ese día. */
+const LLAVES = { oleadas: { acto: 3, recuerdo: 'magia' }, asedio: { acto: 4, recuerdo: 'dueno' } };
+/** El acto que hay que ganar para jugar ese modo, o null si ya está abierto. */
+export const actoQueAbre = (modo) => (LLAVES[modo] && !perfil.recuerdos.includes(LLAVES[modo].recuerdo) ? LLAVES[modo].acto : null);
+
 /** Guarda las piedras de meteoro que se recogieron en la partida. */
 export function guardarPiedras(cantidad) {
   perfil.meteoros += cantidad;
@@ -152,7 +157,9 @@ export function brasasDe(eventos, estado) {
     else if (e.tipo === 'duenoCae') n += BRASAS.dueno;
     else if (e.tipo === 'muerte' && (e.que === 'jefe' || ENEMIGOS[e.que].guardian)) n += BRASAS.jefe;
     else if (e.tipo === 'muerte' && e.que === 'ella') n += BRASAS.ella;
-    else if (e.tipo === 'muerte' && ['dragon', 'tejedora', 'coloso', 'eterna'].includes(e.que)) n += BRASAS[e.que];
+    else if (e.tipo === 'muerte' && ['dragon', 'tejedora', 'coloso'].includes(e.que)) n += BRASAS[e.que];
+    else if (e.tipo === 'eternaEncerrada') n += BRASAS.eterna;
+    else if (e.tipo === 'salvado') n += BRASAS.salvado;
     else if (e.tipo === 'lagrima') n += BRASAS.lagrima;
     else if (e.tipo === 'dia') n += BRASAS.noche;
     else if (e.tipo === 'fin' && e.fase === 'victoria') n += BRASAS.victoria * (estado.tamanio === 'grande' ? 2 : 1);

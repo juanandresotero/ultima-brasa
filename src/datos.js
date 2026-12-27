@@ -33,6 +33,7 @@ export const RITMO = {
 export const CONSTRUCCIONES = {
   nucleo: { nombre: 'Núcleo', texto: 'Si cae, perdés.', vida: 500, luz: 9, costoReparar: { madera: 50, piedra: 100 } },
   hoguera: { nombre: 'Hoguera', texto: 'Una de las grandes luces del mundo viejo.', costoReparar: { madera: 80, piedra: 80 }, vida: 1500, luz: 11 },
+  espejoLuz: { nombre: 'Espejo', texto: 'Lleva la luz hasta el que sigue. Si lo rompen, hay que volver a girarlo.', costoReparar: { piedra: 40, cristal: 5 }, vida: 2600, luz: 6 },
   santuario: { nombre: 'Santuario', texto: 'Las torres a 4 casillas hacen 30 % más de daño.', costoReparar: { piedra: 60 }, vida: 600, aura: { radio: 4, danio: 0.3 } },
 
   mina: { familia: 'mina', nombre: 'Mina', texto: 'Extrae recursos. Va sobre un yacimiento.', costo: { madera: 25 }, vida: 80, produccion: 1 },
@@ -221,18 +222,20 @@ export const ENEMIGOS = {
     lluvia: { danio: 50, radio: 1.5, cuantos: 5, aviso: 1.4, cada: 5.5 },
   },
   coloso: {
-    nombre: 'Coloso del foso', vida: 8000, danio: 0, velocidad: 1.2, jefe: true, propia: true, amo: true, cuerpo: 2, desdeTorres: 1,
+    nombre: 'El Coloso, carcelero de piedra', vida: 8000, danio: 0, velocidad: 1.2, jefe: true, propia: true, amo: true, cuerpo: 2, desdeTorres: 1,
     despierta: 7, pierde: 18, furia: 0.6, llama: 4,
     golpe: { danio: 34, alcance: 3.2, cada: 1.9 },
     aliento: { danio: 72, radio: 8, angulo: 0.32, aviso: 1.3, cada: 8 },
     salto: { danio: 90, radio: 3.4, aviso: 1.5, cada: 11 },
     lluvia: { danio: 50, radio: 1.7, cuantos: 7, aviso: 1.6, cada: 6.5 },
   },
-  // No se mueve. Mientras haya alguien cerca, saca monstruos hasta `hijos` a la vez.
-  raiz: { nombre: 'Raíz de sombra', vida: 1500, danio: 0, velocidad: 0, jefe: true, quieta: true, llama: 2, cadaCuanto: 7, hijos: 7, cerca: 15 },
   // El final del episodio 2 (reglas/eterna.js). aOscuras: qué parte del daño recibe si no le llega la luz de la base.
+  // cadena: hasta dónde se aleja de su celda. sale: hasta dónde llega aunque haya luz. Sin fuerzas (`rendida`): va a `rendidaVa` detrás del héroe
+  // si lo tiene a `sigueA`, y en `aguanta` segundos se suelta con `vuelve` de su vida. Se cierra con ella a `adentro` del medio y el héroe a `afuera`.
   eterna: {
-    nombre: 'La Oscuridad Eterna', vida: 21000, danio: 0, velocidad: 0, jefe: true, propia: true, cuerpo: 2.4, desdeTorres: 0.35, aOscuras: 0.15,
+    nombre: 'La Oscuridad Eterna', vida: 17000, danio: 0, velocidad: 0.7, jefe: true, propia: true, cuerpo: 2.4, desdeTorres: 0.35, aOscuras: 0.15,
+    cadena: 16, sale: 10, rendidaVa: 2.4, sigueA: 14, seArrima: 1.6, aguanta: 60, vuelve: 0.4, adentro: 2.6, afuera: 4,
+    entereza: { bolsa: 0.2, porSegundo: 0.03 }, // la parte de su vida que se le puede sacar de golpe, y cuánta más cada segundo: nadie la voltea en tres segundos
     despierta: 13, pierde: 24, cura: 0.004, llama: 5, golpe: { danio: 34, alcance: 4, cada: 1.8 },
     lluvia: { danio: 60, radio: 1.8, cuantos: 6, aviso: 1.5, cada: 6.5 },
     apagon: { danio: 0.55, radio: 2.4, heroe: 75, aviso: 2.6, cada: 12, alcance: 20 },
@@ -474,7 +477,7 @@ export const DIOSES = {
 };
 
 // Brasas: lo que ganás jugando y gastás en la tienda. Quedan entre partidas.
-export const BRASAS = { inicial: 200, hoguera: 50, piedra: 30, venganza: 60, hallazgo: 3, jefe: 15, ella: 150, dragon: 80, tejedora: 100, coloso: 140, eterna: 300, dueno: 400, lagrima: 15, noche: 5, victoria: 100 };
+export const BRASAS = { inicial: 200, hoguera: 50, piedra: 30, venganza: 60, hallazgo: 3, jefe: 15, ella: 150, dragon: 80, tejedora: 100, coloso: 140, eterna: 300, salvado: 15, dueno: 400, lagrima: 15, noche: 5, victoria: 100 };
 
 // El héroe (solo en Expansión). Su ki es su maná, su fuerza y su luz: gastarlo o perderlo en la
 // oscuridad lo deja más débil y más a ciegas.
@@ -501,7 +504,7 @@ export const HEROE = {
   costoNivel: 30, curvaNivel: 1.5, // para subir desde el nivel n hacen falta costoNivel * n^curvaNivel puntos
   // Experiencia por vencer a cada uno, repartida según el daño que hizo él. No depende de cuánta vida
   // tengan: si no, lejos de la base subiría cada vez más rápido.
-  experiencia: { comun: 10, rapido: 8, blindado: 22, explosivo: 14, cria: 18, murcielago: 8, avispon: 14, gargola: 24, espectro: 20, guiverno: 70, jefe: 250, lenador: 250, campanera: 250, farolero: 250, yunque: 150, honda: 150, primero: 400, dueno: 0, ella: 0, dragon: 400, tejedora: 700, coloso: 1100, raiz: 250, eterna: 0 },
+  experiencia: { comun: 10, rapido: 8, blindado: 22, explosivo: 14, cria: 18, murcielago: 8, avispon: 14, gargola: 24, espectro: 20, guiverno: 70, jefe: 250, lenador: 250, campanera: 250, farolero: 250, yunque: 150, honda: 150, primero: 400, dueno: 0, ella: 0, dragon: 400, tejedora: 700, coloso: 1100, eterna: 0 },
   experienciaPorNivel: 0.2, // cuánto más vale cada nivel del enemigo
   // Equipo: nombre y cuánto suma cada grado (al daño, a la vida y al ki).
   piezas: { arma: ['Espada', 0.25], armadura: ['Armadura', 0.3], amuleto: ['Amuleto', 0.3], casco: ['Casco', 0.12], guantes: ['Guantes', 0.1], rodilleras: ['Rodilleras', 0.05], botas: ['Botas', 0.05], escudo: ['Escudo', 0.07] },
@@ -509,7 +512,7 @@ export const HEROE = {
   // Lo que deja cada enemigo al que él lastimó, lo remate quien lo remate. pieza: probabilidad de equipo, que se multiplica
   // por `ayudo` si apenas lo tocó y sube hasta `solo` si le sacó toda la vida. mejor: de que salga un grado más alto.
   botin: {
-    pieza: { comun: 0.09, rapido: 0.08, blindado: 0.24, explosivo: 0.16, cria: 0.18, murcielago: 0.07, avispon: 0.12, gargola: 0.24, espectro: 0.18, guiverno: 0.8, jefe: 1, lenador: 1, campanera: 1, farolero: 1, yunque: 1, honda: 1, primero: 1, dueno: 0, ella: 0, dragon: 0, tejedora: 0, coloso: 0, raiz: 1, eterna: 0 }, mejor: 0.2, piezasDeJefe: 3, nochesPorGrado: 3, // en Oleadas y Asedio, cada tantas noches sale un grado mejor
+    pieza: { comun: 0.09, rapido: 0.08, blindado: 0.24, explosivo: 0.16, cria: 0.18, murcielago: 0.07, avispon: 0.12, gargola: 0.24, espectro: 0.18, guiverno: 0.8, jefe: 1, lenador: 1, campanera: 1, farolero: 1, yunque: 1, honda: 1, primero: 1, dueno: 0, ella: 0, dragon: 0, tejedora: 0, coloso: 0, eterna: 0 }, mejor: 0.2, piezasDeJefe: 3, nochesPorGrado: 3, // en Oleadas y Asedio, cada tantas noches sale un grado mejor
     ayudo: 1.35, solo: 2, alcanza: 2.2, enPiso: 40, // desde cuántas casillas lo agarra, y cuántas piezas quedan tiradas a la vez
     esencia: 0.3, cura: 0.1, ki: 0.15, // vida y ki que devuelve, como parte del máximo
     cristal: 0.25, cuantoCristal: 4,
@@ -650,6 +653,7 @@ export const CUEVA = {
 // Cada cueva: su jefe, su camino de la entrada a la guarida, y qué cofres y fogones hay (desde qué punto del camino).
 // nivel: la fuerza de todo lo que vive ahí. Es fija: un héroe mejor entrenado la pasa mejor.
 // cria: una cría que escupe fuego cada tantos monstruos. manada: monstruos por trecho. arboles: cuántos obstáculos sueltos.
+// atrapados: en qué recodos cuelga la gente que hay que soltar.
 export const CUEVAS = {
   dragon: {
     nombre: 'El bosque del dragón', jefe: 'dragon', nivel: 3.6, cria: 8, lado: 80, manada: 5, arboles: 520, radioGuarida: 8,
@@ -658,16 +662,24 @@ export const CUEVAS = {
     partes: [2, 4], // en qué recodos del camino hay algo raro tirado (reglas/actos.js); la tercera la tapaba el dragón
   },
   raices: {
-    nombre: 'La cueva de las raíces', jefe: 'tejedora', nivel: 3.4, lado: 88, manada: 6, arboles: 640, radioGuarida: 9,
+    nombre: 'Los calabozos', jefe: 'tejedora', nivel: 3.4, lado: 88, manada: 6, arboles: 640, radioGuarida: 9,
     camino: [[12, 78], [34, 66], [12, 50], [40, 42], [18, 26], [46, 14], [62, 34], [54, 56], [76, 70]],
-    cofres: [[1, [52, 78]], [2, [7, 36]], [4, [8, 10]], [6, [80, 24]], [7, [36, 58]]], fogones: [3, 6],
+    cofres: [[1, [52, 78]], [2, [7, 36]], [4, [8, 10]], [6, [80, 24]], [7, [36, 58]]], fogones: [3, 6], atrapados: [1, 2, 4, 4, 5, 7],
   },
   foso: {
-    nombre: 'El foso', jefe: 'coloso', nivel: 4, lado: 104, manada: 7, arboles: 820, radioGuarida: 10,
+    nombre: 'El foso del carcelero', jefe: 'coloso', nivel: 4, lado: 104, manada: 7, arboles: 820, radioGuarida: 10,
     camino: [[52, 98], [20, 88], [74, 78], [92, 58], [54, 62], [16, 58], [30, 36], [62, 42], [88, 28], [56, 13]],
     cofres: [[1, [7, 74]], [2, [95, 90]], [3, [97, 40]], [5, [8, 40]], [6, [10, 20]], [8, [96, 12]]], fogones: [3, 5, 7],
   },
 };
+
+// Los atrapados de la cueva de la Tejedora (reglas/atrapados.js). aguanta: segundos que le quedan a cada uno desde que se lo ve. corta: lo que se tarda en soltarlo.
+// danio: qué parte del golpe del héroe pega cada salvado. separa: a cuántas pisadas va uno de otro.
+export const ATRAPADOS = { ve: 9, aguanta: 28, toca: 1.7, corta: 1.8, velocidad: 4.6, pisada: 0.4, separa: 3, lejos: 14, pelea: 5, toque: 1, cada: 1.1, danio: 0.12 };
+
+// Los espejos (reglas/espejos.js). largo y corto: entre qué distancias van uno de otro. cerca: desde dónde los gira el héroe. vuelta: cuánto hay que girarlos,
+// a `gira` por segundo; alumbra: la luz del rayo donde termina; uno roto, solo `roto` de eso. atacan: cuántos salen al moverlo por primera vez, y a qué distancias.
+export const ESPEJOS = { largo: 36, corto: 6, cerca: 1.8, vuelta: 2.6, gira: 0.29, roto: 0.6, atacan: 5, salen: [8, 15], alumbra: 7 };
 
 // La historia de Expansión, en orden. Romper la piedra es necesario para ganar.
 export const MISIONES = [
@@ -694,19 +706,19 @@ export const FINAL = { lagrimas: 3, cofres: 10, gradoCofre: 3, toca: 1.2, guardi
 export const EPISODIO2 = {
   nombre: 'El final de la oscuridad', dureza: 1.1, recursos: { madera: 1500, piedra: 1500, hierro: 400, cristal: 100 },
   lado: 192, tramos: 5, biomas: ['pradera', 'bosque', 'montania', 'pantano', 'abismo'], ancho: 8, borde: 7, anillos: [79, 55.5, 32, 0], sala: { largo: 12, base: 24, suma: 6 }, hallazgos: 5, crecio: [1.05, 1.2], nivel: 5.5, porTramo: 1.3,
-  nidos: { separacion: 10, desde: 17, base: 3, porTramo: 0.7 }, escolta: 6, raices: 3,
+  nidos: { separacion: 10, desde: 17, base: 3, porTramo: 0.7 }, escolta: 6,
   // Para quien lo empieza desde el menú: un héroe como el que termina el episodio 1.
   veterano: { nivel: 19, grado: 5, brasas: 5, obras: 6, cristal: 1500 },
 };
 export const MISIONES2 = [
-  { nombre: 'Encendé la primera hoguera', texto: 'El camino va en un solo sentido, y las puertas de sombra lo cierran. Cada hoguera que arde abre la siguiente.' },
-  { nombre: 'Vencé a la Tejedora', texto: 'Teje la oscuridad en la cueva de las raíces. El héroe entra solo. En los fogones descansa y, si cae, vuelve desde el último.' },
+  { nombre: 'Encendé la primera hoguera', texto: 'El pasillo va en un solo sentido y está cerrado por portones. Cada hoguera que arde abre el que sigue.' },
+  { nombre: 'Salvá a los atrapados', texto: 'La Tejedora los colgó en capullos. Desde que los ves, se van apagando: quedate un momento al lado de cada uno para soltarlo. Los que salves pelean con vos contra ella.' },
   { nombre: 'Encendé la segunda hoguera', texto: 'Sin la Tejedora, ya puede arder. Vencé a su guardián.' },
-  { nombre: 'Arrancá las tres raíces de sombra', texto: 'De ellas salen monstruos sin parar cuando hay alguien cerca. No se mueven: las pueden destruir el héroe o tus torres.' },
-  { nombre: 'Encendé la tercera hoguera', texto: 'Con las raíces arrancadas, ya puede arder. Vencé a su guardián.' },
-  { nombre: 'Vencé al Coloso del foso', texto: 'La cueva más grande de todas. Lo que cae del techo se marca en el piso antes de caer.' },
-  { nombre: 'Encendé la cuarta hoguera', texto: 'La última puerta depende de ella. Vencé a su guardián.' },
-  { nombre: 'Vencé a la Oscuridad Eterna', texto: 'A oscuras casi no se la lastima: llevale tu luz con faroles, y defendelos, porque los va a apagar.' },
+  { nombre: 'Llevá la luz con los espejos', texto: 'El portón que sigue solo se abre con luz. Quedate al lado de cada espejo hasta que su rayo pegue en el próximo, y defendelos: si rompen uno, se corta.' },
+  { nombre: 'Encendé la tercera hoguera', texto: 'El rayo ya llega hasta ella. Vencé a su guardián.' },
+  { nombre: 'Vencé al carcelero de piedra', texto: 'El Coloso cuida el foso desde que cerraron la cárcel. Lo que cae del techo se marca en el piso antes de caer.' },
+  { nombre: 'Encendé la cuarta hoguera', texto: 'Es el último portón antes de la celda. Vencé a su guardián.' },
+  { nombre: 'Volvé a encerrar a la Oscuridad Eterna', texto: 'No se la puede matar. Frenala con faroles y debilitala; cuando no tenga fuerzas te va a seguir: cruzá la celda, que entre detrás de vos, y salí por el otro lado.' },
 ];
 
 export const PIEDRA = {

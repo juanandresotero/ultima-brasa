@@ -70,10 +70,7 @@ MONSTRUOS_3D.soldado = { sombra: 0.8, ojos: [0.13, 1.01, 0.05, 0.02, 0x20120a], 
     ...[-1, 1].map((l) => [[0, 0.42, l * 0.08], pierna(0.42, 0.06, T.carbon), vaiven(0.55, l > 0 ? 0 : PI)]),
   ] };
 
-// Lo que no camina: la raíz y la Oscuridad Eterna.
-MONSTRUOS_3D.raiz = { sombra: 2.6, alto: 2.2, barra: 1.1, ojos: [0.36, 0.62, 0.12, 0.06, 0xff4a8a], anda: () => [0, 0, 0], late: 0.05,
-  cuerpo(m) { m.bola(0, 0.5, 0, 0.42, T.vino, 14, 1.05); for (let i = 0; i < 7; i++) { const a = i * 0.9; const [x, z] = [cos(a), sin(a)]; curva(m, [[x * 0.3, 0, z * 0.3], [x * 0.75, 0.55, z * 0.75], [x * 0.95, 1.15 + (i % 3) * 0.3, z * 0.8], [x * 0.6, 1.7 + (i % 3) * 0.3, z * 0.45]], 0.13, T.noche); curva(m, [[x * 0.35, 0.05, z * 0.35], [x * 0.9, 0.12, z * 0.9], [x * 1.4, 0.02, z * 1.3]], 0.11, T.noche); } },
-  piezas: [] };
+// La Oscuridad Eterna.
 MONSTRUOS_3D.eterna = { sombra: 6, alto: 6.4, barra: 3, ojos: [0.98, 3.35, 0.0001, 0.34, 0xff3020], anda: (f) => [sin(f) * 0.12, sin(f * 0.5) * 0.03, 0],
   cuerpo(m) {
     m.tronco(0, 0, 0, 1.9, 0.75, 3.1, '#160c24', 18); for (let i = 0; i < 18; i++) { const a = i * 0.349; m.viga([cos(a) * 1.6, 0.8, sin(a) * 1.6], [cos(a) * 2.3, 0.02, sin(a) * 2.3], 0.42, i % 2 ? '#0e0718' : '#1f1232', 0.02); }

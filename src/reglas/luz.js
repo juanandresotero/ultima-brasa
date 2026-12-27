@@ -1,4 +1,4 @@
-import { CONSTRUCCIONES, CUEVA } from '../datos.js';
+import { CONSTRUCCIONES, CUEVA, ESPEJOS } from '../datos.js';
 import { bono } from './arbol.js';
 
 /** En Oleadas todo cuenta como iluminado: la luz solo es regla en Expansión. */
@@ -7,6 +7,13 @@ export const iluminada = (estado, x, y) => estado.modo !== 'expansion' || estado
 /** Si esa construcción alumbra ahora: en obra todavía no, salvo que esté reemplazando a otra luz. */
 export const daLuz = (c) => Boolean(CONSTRUCCIONES[c.tipo].luz) && (!c.obra || c.obra.alumbra);
 export const fuentesDeLuz = (estado) => estado.construcciones.filter(daLuz);
+/** Todo lo que alumbra firme, con su radio. La hoguera a la que llega el rayo de los espejos ya tiene luz, aunque no arda. */
+export function luces(estado) {
+  const lista = fuentesDeLuz(estado).map((c) => ({ x: c.x, y: c.y, radio: radioLuz(estado, c.tipo) }));
+  const h = estado.rayoLlego && estado.hogueras[2];
+  if (h && !h.encendida) lista.push({ x: h.x, y: h.y, radio: ESPEJOS.alumbra });
+  return lista;
+}
 export const radioLuz = (estado, tipo) => CONSTRUCCIONES[tipo].luz + bono(estado, 'luz');
 
 /** En la cueva no hay más luz que la del héroe: por donde pasa queda encendido, y se apaga de a poco. */
@@ -33,8 +40,7 @@ export function iluminar(estado) {
     return;
   }
   luz.fill(0);
-  for (const c of fuentesDeLuz(estado)) {
-    const r = radioLuz(estado, c.tipo);
+  for (const { radio: r, ...c } of luces(estado)) {
     for (let y = Math.max(0, c.y - r); y <= Math.min(lado - 1, c.y + r); y++) {
       for (let x = Math.max(0, c.x - r); x <= Math.min(lado - 1, c.x + r); x++) {
         if ((x - c.x) ** 2 + (y - c.y) ** 2 <= r * r) luz[y * lado + x] = 1;

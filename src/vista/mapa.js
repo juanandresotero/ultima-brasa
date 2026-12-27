@@ -10,7 +10,8 @@ import { dibujarCaidos } from './botin.js';
 import { alDescubierto } from '../reglas/eterna.js';
 import { GUARDIANES } from '../datos-guardianes.js';
 import { amparado } from '../reglas/combate.js';
-import { dibujarBoca, dibujarCueva, dibujarPuerta, dibujarSalida, efectoAliento, enElAire, marcarLugares } from './cueva.js';
+import { dibujarCelda, dibujarEspejos, dibujarPorton } from './carcel.js';
+import { dibujarBoca, dibujarCueva, dibujarSalida, efectoAliento, enElAire, marcarLugares } from './cueva.js';
 import { animarConstruccion, animarYacimiento } from './dibujos.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { dibujarAlas, dibujarBolsa, dibujarHeroe, dibujarMascota, lugar } from './heroe.js';
@@ -69,7 +70,8 @@ export function dibujar(capas, estado, v) {
   dibujarLuces(luces, estado, visibles, v);
   oscuridad.dibujar(frente, v);
   for (const m of estado.meteoritos) if (ver(m.x, m.y)) { surcoMeteorito(bajo, m, reloj); dibujarMeteorito(frente, m, reloj); }
-  for (const p of estado.puertas ?? []) if (!p.abierta) dibujarPuerta(frente, p, reloj, ver);
+  for (const p of estado.puertas ?? []) if (!p.abierta) dibujarPorton(frente, p, reloj, ver);
+  dibujarEspejos(capas, estado, v);
   if (estado.cueva && ver(estado.cueva.x, estado.cueva.y)) dibujarBoca(frente, estado.cueva, reloj);
   if (estado.huella) {
     if (ver(estado.entrada.x, estado.entrada.y)) dibujarSalida(obras, estado.entrada, reloj);
@@ -78,10 +80,11 @@ export function dibujar(capas, estado, v) {
   dibujarCaidos(frente, estado, v);
   criaturas.empezar();
   dibujarFaro(capas, estado, v);
+  dibujarCelda(capas, estado, v);
   if (estado.partes) dibujarPartes(capas, estado, v);
   const cierra = dueno(estado)?.carga;
   if (cierra?.que === 'eclipse') marcarEclipse(frente, cierra, estado.tiempo); // se ve aunque él esté lejos
-  const guerreros = estado.soldados ?? [];
+  const guerreros = [...(estado.soldados ?? []), ...(estado.salvados ?? [])];
   v.efectos.censar(guerreros.length ? [...estado.enemigos, ...guerreros] : estado.enemigos);
   for (const s of guerreros) if (ver(s.x, s.y)) dibujarGuerrero(criaturas, frente, estado, s, v);
   v.multitud = estado.enemigos.length > MULTITUD && estado.enemigos.filter((e) => ver(e.x, e.y)).length > MULTITUD;
@@ -148,7 +151,7 @@ function dibujarLuces(grupo, estado, visibles, { oscuridad, reloj }) {
 const VUELO = 24; // a qué altura se dibujan los que vuelan, como el héroe
 const TAM_ENEMIGO = 1.1;
 const MULTITUD = 60; // con más que estos a la vista, lo chiquito se dibuja más simple
-const ENEMIGO_GRANDE = new Set(['jefe', 'ella', 'raiz', 'eterna', 'dueno', ...Object.keys(GUARDIANES)]);
+const ENEMIGO_GRANDE = new Set(['jefe', 'ella', 'eterna', 'dueno', ...Object.keys(GUARDIANES)]);
 const SEGUNDOS_GOLPE = 1; // cada cuánto pega un enemigo: al pegar, se abalanza
 const TAJO = 0.28; // segundos que dura, a la vista, el golpe de un guerrero
 const POSES_TAJO = 3; // en cuántos dibujos se reparte
@@ -200,7 +203,7 @@ function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos, 
   const helado = e.frenadoHasta > estado.tiempo;
   const gesto = {
     sx: 1 + dolor * 0.16 - respira * 0.6, sy: (1 - dolor * 0.14 + respira) * (aleteo ? 1 : 0.25 + 0.75 * nace * (2 - nace)),
-    alfa: nace, blanco: yo.golpe < 0.07, tinte: helado ? 0xa9dcff : e.embiste?.sale > estado.tiempo ? 0xff9a88 : cuidado ? 0xcfb0ff : estado.episodio === 2 ? 0xd9a8c8 : null, vuelco: lado * ataque * 0.16,
+    alfa: nace, blanco: yo.golpe < 0.07, tinte: helado ? 0xa9dcff : e.embiste?.sale > estado.tiempo ? 0xff9a88 : cuidado ? 0xcfb0ff : e.rendida ? 0x9a8cb0 : estado.episodio === 2 ? 0xd9a8c8 : null, vuelco: lado * ataque * 0.16,
   };
   const aire = carga?.que && enElAire(e, estado.tiempo);
   if (carga?.que && carga.que !== 'eclipse') marcarLugares(frente, carga, estado.tiempo);
@@ -208,7 +211,7 @@ function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos, 
   const x = aire ? aire.x : medio(cx) + lado * ataque * 8;
   const y = aire ? aire.y - aire.alto : medio(cy) - (aleteo ? VUELO + Math.sin(reloj * 3 + e.id) * 4 : 0);
   if (aleteo) frente.fillStyle(0x000000, 0.35 * nace).fillEllipse(x, medio(cy) + 14, r * 1.8, r * 0.75);
-  const tam = CRIATURAS[e.tipo].tam ?? TAM_ENEMIGO;
+  const tam = (CRIATURAS[e.tipo].tam ?? TAM_ENEMIGO) * (e.rendida ? 0.55 : 1);
   criaturas.criatura(`c-${e.tipo}-${carga ? 'carga-' : ''}${f}`, (c) => pintar(c, f, carga ? 'carga' : 'paso'), x, y, lado, tam, gesto);
   if (cuidado) for (let i = 0; i < 2; i++) frente.lineStyle(2.5, 0xb48cff, 0.6 - i * 0.25).strokeEllipse(x, y - r * 0.8, r * 2.5 + i * 12 + Math.sin(reloj * 3 + i) * 4, r * 3.3 + i * 12); // sus socios lo cuidan
   if (nace > 0.6) dibujarOjos(frente, x + mirada[0] * lado * tam, y + mirada[1] * tam * gesto.sy, e.tipo === 'ella' ? (e.cargaHasta ? 8 : 4.5) : ENEMIGO_GRANDE.has(e.tipo) ? (e.tipo in GUARDIANES ? 2.4 : 3.4) : 1.9, ojos, 1, multitud && !ENEMIGO_GRANDE.has(e.tipo));
@@ -239,9 +242,10 @@ function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos, 
   if (e.veneno) for (let i = 0; i < 3; i++) { const k = (reloj * 0.9 + i / 3) % 1; frente.fillStyle(0xe2579f, 0.9 * (1 - k)).fillCircle(x + Math.sin(i * 2.4 + reloj) * r * 0.7, y - r - k * 16, 2.6 * (1 - k * 0.5)); }
   if (e.tipo === 'eterna') {
     if (e.carga) marcarLugares(frente, e.carga, estado.tiempo);
-    if (!e.dormida && !alDescubierto(estado, e)) for (let i = 0; i < 3; i++) frente.lineStyle(3, 0x7a3cd0, 0.5 - i * 0.13).strokeEllipse(x, y - 60, 150 + i * 26 + Math.sin(reloj * 3 + i) * 8, 190 + i * 24); // el manto que la protege a oscuras
+    if (e.rendida) for (let i = 0; i < 8; i++) { const k = (reloj * 0.7 + i / 8) % 1; const [hx, hy] = [medio(estado.heroe.x), medio(estado.heroe.y)]; frente.fillStyle(0xffc46b, 0.9 * (1 - k)).fillCircle(x + (hx - x) * (1 - k), y - 20 + (hy - y) * (1 - k), 3.4); } // la brasa de él la llama
+    else if (!e.dormida && !alDescubierto(estado, e)) for (let i = 0; i < 3; i++) frente.lineStyle(3, 0x7a3cd0, 0.5 - i * 0.13).strokeEllipse(x, y - 60, 150 + i * 26 + Math.sin(reloj * 3 + i) * 8, 190 + i * 24); // el manto que la protege a oscuras
   }
-  if (e.vida < e.vidaMax) barra(frente, x, alto - 4 - (e.tipo === 'eterna' ? 60 : 0), e.tipo === 'eterna' ? 170 : e.tipo === 'dueno' ? 130 : r * 1.6 + 6, e.vida / e.vidaMax, COLOR.mal);
+  if (e.vida < e.vidaMax) barra(frente, x, alto - 4 - (e.tipo === 'eterna' && !e.rendida ? 60 : 0), e.tipo === 'eterna' ? 170 : e.tipo === 'dueno' ? 130 : r * 1.6 + 6, e.rendida ? e.vida / e.vidaMax / ENEMIGOS.eterna.vuelve : e.vida / e.vidaMax, e.rendida ? 0xc58bff : COLOR.mal);
 }
 
 /** Lo que tiran los del cielo: aguijones y bolas de fuego, a la altura del que vuela. */
@@ -642,7 +646,17 @@ const EFECTOS = {
   cofreMagico: anillo(0x7df0ff, 3),
   puerta: anillo(0xc58bff, 16),
   fogon: anillo(COLOR.brasa, 6),
-  raices: anillo(0xff4a8a, 6),
+  espejos: anillo(COLOR.claro, 7),
+  espejoGira: anillo(COLOR.mal, 4),
+  espejoPuesto(g, d, t, luz) { halo(luz, medio(d.x), medio(d.y) - 20, T * 4, 0xffe2a1, Math.sin(Math.min(1, t * 1.4) * Math.PI)); anillo(COLOR.claro, 5)(g, d, t); },
+  espejoRoto(g, d, t, luz) { esquirlas(g, medio(d.x), medio(d.y) - 16, t, 0xcfe9f0, 12, 60, d.x); anillo(COLOR.mal, 2)(g, d, t, luz); },
+  rayoLlega: anillo(COLOR.brasa, 14),
+  atrapado: anillo(0xff9d3c, 2.5),
+  salvado(g, d, t, luz) { halo(luz, medio(d.x), medio(d.y) - 14, T * 3, COLOR.brasa, Math.sin(Math.min(1, t * 1.5) * Math.PI)); esquirlas(g, medio(d.x), medio(d.y) - 14, t, 0xe6e0ee, 10, 44, d.x); anillo(COLOR.claro, 3)(g, d, t); },
+  seApago(g, d, t) { for (let i = 0; i < 7; i++) g.fillStyle(0x1a1622, 0.6 * (1 - t)).fillCircle(medio(d.x) + Math.sin(i * 2 + t * 3) * 13, medio(d.y) - 16 - t * (30 + i * 9), 7 + t * 9); },
+  eternaRinde: anillo(0xffe2a1, 11),
+  eternaSeSuelta: anillo(COLOR.mal, 14),
+  eternaEncerrada(g, d, t, luz) { halo(luz, medio(d.x), medio(d.y), T * 9 * Math.sqrt(t), 0xffc46b, 1 - t); for (const k of [6, 12, 20]) anillo(k > 12 ? COLOR.claro : COLOR.brasa, k)(g, d, t); },
   eternaDespierta: anillo(COLOR.mal, 18),
   eternaLlama: anillo(0xc58bff, 10),
   eternaCarga(g, d, t) { tramo(g, [medio(d.x), medio(d.y) - 80], [medio(d.ax), medio(d.ay)], 3, 0x7a3cd0, 0xff8a7a, 1 - t); },

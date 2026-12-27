@@ -270,7 +270,18 @@ const SONIDOS = {
   cofreMagico() { SONIDOS.cofre(); acorde([587, 740, 880, 1175, 1480], 1.2, 0.1, 0.09); },
   puerta() { soplido(2.4, 200, 1800, 0.55); golpe(42, 0.9); metal(82, 2.4, 0.25, 0.3); acorde([110, 165, 220], 1.8, 0.14, 0.2); },
   fogon() { soplido(1.1, 200, 2200, 0.4); acorde([196, 294, 392], 1.1, 0.13, 0.13); },
-  raices() { garganta(50, 30, 2, { boca: 260, ronca: 8, fuerza: 0.6 }); },
+  // La cárcel: bronce viejo que chirría, el rayo que calza en su lugar, tela que se corta y fierros que se cierran
+  espejos() { metal(98, 1.6, 0.16); soplido(1.4, 300, 1500, 0.25); },
+  espejoGira() { [0, 0.28, 0.6].forEach((e) => aire(0.24, alAzar(500, 700), alAzar(900, 1200), 0.35, e, 9)); garganta(60, 44, 1.2, { boca: 300, ronca: 14, fuerza: 0.35, espera: 0.5 }); },
+  espejoPuesto() { golpe(90, 0.5); metal(196, 1.1, 0.16); acorde([196, 294, 392, 494], 1.4, 0.12, 0.09); soplido(0.9, 400, 2600, 0.25); },
+  espejoRoto() { golpe(70, 0.6); chispas(9, 0, 0.05, 0.3); metal(150, 0.6, 0.14); },
+  rayoLlega() { soplido(1.8, 200, 3000, 0.45); acorde([147, 220, 294, 370, 440], 2, 0.14, 0.13); },
+  atrapado() { aire(0.8, 700, 300, 0.25, 0, 5); garganta(170, 140, 0.7, { boca: 800, ronca: 10, fuerza: 0.2, espera: 0.2 }); },
+  salvado() { for (let i = 0; i < 4; i++) aire(0.1, 2600, 900, 0.35, i * 0.09, 3); acorde([220, 294, 370], 1.1, 0.12, 0.12); },
+  seApago() { soplido(1.2, 1300, 80, 0.35); garganta(130, 70, 1.2, { boca: 420, ronca: 8, fuerza: 0.25 }); },
+  eternaRinde() { garganta(70, 26, 3, { boca: 340, ronca: 7, fuerza: 0.8 }); golpe(38, 0.9, 0.5); soplido(2.2, 900, 60, 0.45); },
+  eternaSeSuelta() { SONIDOS.eternaDespierta(); },
+  eternaEncerrada() { [0, 0.22, 0.44, 0.66].forEach((e) => { metal(74 + e * 30, 1.4, 0.2, e); golpe(48, 0.8, e); }); golpe(32, 1, 1.1); soplido(3, 1200, 60, 0.5, { espera: 0.9 }); acorde([98, 147, 196, 247, 294, 392], 3.4, 0.12, 0.32); },
   eternaEspera() { garganta(40, 24, 3, { boca: 200, ronca: 7, fuerza: 0.7 }); },
   eternaDespierta() { SONIDOS.oleadaPiedra(); garganta(62, 24, 3.4, { boca: 380, ronca: 10, fuerza: 1 }); },
   eternaCarga() { nota(880, 110, 2.4, { onda: 'sawtooth', fuerza: 0.16 }); soplido(2.2, 3000, 120, 0.3); },
@@ -389,13 +400,12 @@ const VOCES = {
   // La tejedora: patas que repiquetean y un siseo.
   tejedora() { for (let i = 0; i < 9; i++) soplido(0.025, alAzar(1800, 2600), 900, 0.14, { espera: i * alAzar(0.05, 0.07) }); soplido(0.8, 5000, 7000, 0.12, { paso: 'bandpass', q: 3, espera: 0.5 }); },
   coloso() { golpe(36, 0.9); golpe(34, 0.8, 0.7); garganta(46, 26, 2.2, { boca: 220, ronca: 7, fuerza: 0.8, espera: 0.3 }); },
-  raiz() { for (let i = 0; i < 5; i++) soplido(0.09, alAzar(260, 380), alAzar(200, 300), 0.16, { paso: 'bandpass', q: 7, espera: i * alAzar(0.14, 0.22) }); soplido(1, 300, 700, 0.1, { paso: 'bandpass', q: 6 }); },
   eterna() { garganta(alAzar(38, 44), 24, 2.6, { boca: 210, ronca: 6, fuerza: 0.7 }); nota(55, 52, 2.6, { onda: 'sine', fuerza: 0.12 }); },
   dragon() { if (Math.random() < 0.5) aullidoDragon(); else { soplido(1.3, 180, 520, 0.4, { paso: 'bandpass', q: 1.5 }); garganta(56, 40, 1.4, { boca: 280, ronca: 9, fuerza: 0.6, espera: 0.9 }); } },
   ella() { if (Math.random() < 0.6) risa(0, 5 + Math.floor(Math.random() * 4)); else { for (let i = 0; i < 6; i++) soplido(alAzar(0.1, 0.22), alAzar(1800, 3600), alAzar(1500, 2800), 0.12, { paso: 'bandpass', q: 6, espera: i * 0.19 }); nota(784, 740, 1.6, { onda: 'sine', fuerza: 0.05, espera: 0.4 }); } },
 };
 // Cada cuánto puede volver a hablar cada clase, en segundos. Los grandes hablan poco, y se los oye de más lejos.
-const CALLA = { jefe: 7, lenador: 6, campanera: 7, farolero: 6, yunque: 6, honda: 5, primero: 7, dueno: 9, dragon: 8, ella: 9, coloso: 7, eterna: 9, tejedora: 5, guiverno: 4, raiz: 6 };
+const CALLA = { jefe: 7, lenador: 6, campanera: 7, farolero: 6, yunque: 6, honda: 5, primero: 7, dueno: 9, dragon: 8, ella: 9, coloso: 7, eterna: 9, tejedora: 5, guiverno: 4 };
 const SE_OYE_LEJOS = 2.2;
 const VOZ_FUERTE = 1.9; // las voces van bien por encima del resto: es lo que avisa que hay algo cerca
 let proximaVoz = 2;
@@ -630,7 +640,7 @@ Object.assign(SONIDOS, {
 });
 
 const PAUSA = { obraLista: 0.25, golpe: 0.16, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, comboHielo: 0.12, comboArde: 0.15, espada: 0.08, tajoGuerrero: 0.3, golpeGuerrero: 0.35, guerreroCae: 0.4, recluta: 0.5, pareja: 0.6, destruida: 0.12, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
-const LEJOS_SE_OYE = new Set(['mania-eclipse', 'eclipseCae', 'parteFaro', 'armador', 'duenoPierde', 'duenoCae', 'guardianLibre', 'nucleoFuerte', 'puerta', 'raices', 'eternaEspera', 'eternaDespierta', 'despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'hordaNucleo', 'tandaPiedra', 'mareaAviso', 'mareaSale', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'heroeVuelve', 'heroeLibre', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
+const LEJOS_SE_OYE = new Set(['mania-eclipse', 'eclipseCae', 'parteFaro', 'armador', 'duenoPierde', 'duenoCae', 'guardianLibre', 'nucleoFuerte', 'puerta', 'espejoRoto', 'rayoLlega', 'eternaRinde', 'eternaSeSuelta', 'eternaEncerrada', 'eternaEspera', 'eternaDespierta', 'despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'hordaNucleo', 'tandaPiedra', 'mareaAviso', 'mareaSale', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'heroeVuelve', 'heroeLibre', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
 
 function nombrar(e, estado) {
   if (e.tipo === 'fin') return e.fase;

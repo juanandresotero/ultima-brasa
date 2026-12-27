@@ -5,6 +5,8 @@ import { BIOMA_COLOR, fijo } from './base.js';
 import { APAGA_BRILLO, Malla, tono } from './malla.js';
 import { ADORNOS_3D, CIMA_3D, ORILLA_3D } from './adornos3d.js';
 import { ruido, trazarCaminos } from './suelo.js';
+import { esCarcel } from './carcel.js';
+import { adorno3D, ALTO_MURO, muro3D } from './carcel3d.js';
 import { crearTexturas3D } from './texturas3d.js';
 
 // Números que entran en una pieza: tres por vértice. El motor no acepta más de 65.535 vértices y, si se pasa, el juego se congela:
@@ -29,6 +31,7 @@ const MONTE = {
   desierto: { alto: [1.35, 2.05, 2.7], ondula: 0.7, salta: 0, pico: 0, abre: 0.22, linea: 9, escalon: 0.62, franjas: [0x8f4a2e, 0xc07a4a, 0xa65a38, 0xd9a066, 0xb06a42], arriba: 0.07 }, // mesetas en capas
 };
 const BRILLA = 0x9a4ce0; // las vetas de las púas del abismo
+const LOSA = [62, 62, 72]; // las losas de la cárcel, apenas teñidas por la zona
 const RELIEVE = 0.55; // lo más que se levanta el piso
 const GRANO = 0.42; // la textura del piso se estira: menos repetición
 const ARRIBA = [[0, 1, 0], [0, 1, 0], [0, 1, 0]];
@@ -147,6 +150,7 @@ export class Terreno3D {
   alto(x, y) {
     const [i, j] = [Math.round(x), Math.round(y)];
     if (tipoEn(this.estado, i, j) !== 1) return 0;
+    if (esCarcel(this.estado)) return ALTO_MURO + 0.3;
     const f = MONTE[biomaEn(this.estado, Math.max(0, Math.min(this.estado.lado - 1, i)), Math.max(0, Math.min(this.estado.lado - 1, j)))];
     return f.alto[2] + f.ondula * 0.5 + f.pico * 0.6;
   }
@@ -159,6 +163,8 @@ export class Terreno3D {
   /** Arma las formas de una parcela, de a una fila por vez. */
   * armar(t) {
     const { estado } = this;
+    const carcel = esCarcel(estado);
+    const muros = new Malla(); // los de la cárcel
     const { lado, terreno } = estado;
     const pisos = new Map(); // uno por zona: cada una tiene su textura
     const [agua, montes] = [new Malla(), new Malla()];
@@ -175,6 +181,7 @@ export class Terreno3D {
         const que = terreno[y * lado + x];
         if (que === 1) {
           if (estado.recorrido && estado.recorrido[y * lado + x] < 0) continue;
+          if (carcel) { muro3D(muros, tierraLibre(), x, y, (i, j) => tipoEn(estado, i, j) !== 1); continue; }
           const pico = monte(montes, estado, x, y);
           const zona = biomaEn(estado, x, y);
           const tierra = tierraLibre();
@@ -182,7 +189,7 @@ export class Terreno3D {
           continue;
         }
         const [a, b, c, d] = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]];
-        const bioma = biomaEn(estado, x, y);
+        const bioma = carcel ? 'losas' : biomaEn(estado, x, y);
         if (!pisos.has(bioma)) pisos.set(bioma, new Malla());
         const piso = pisos.get(bioma);
         const alto = (u, v) => this.altos[Math.max(0, Math.min(lado, v)) * (lado + 1) + Math.max(0, Math.min(lado, u))];
@@ -193,15 +200,17 @@ export class Terreno3D {
         piso.tri(p(a), p(b), p(c), [k(a), k(b), k(c)], [x, -9, y], [cae(a), cae(b), cae(c)]);
         piso.tri(p(a), p(c), p(d), [k(a), k(c), k(d)], [x, -9, y], [cae(a), cae(c), cae(d)]);
         const orilla = cercaDelAgua(estado, x, y);
-        if (que === 2 || orilla) charco(agua, estado, x, y, BARRO[bioma]);
+        if (que === 2 || orilla) charco(agua, estado, x, y, BARRO[carcel ? 'montania' : bioma]);
         if (que === 2 || this.ocupadas.has(y * lado + x)) continue;
         const suelta = (lista, n) => { const tierra = tierraLibre(); const [ax, az] = [x + (fijo(x, y, 5 + n) - 0.5) * 0.85, y + (fijo(x, y, 6 + n * 5) - 0.5) * 0.85]; encima([tierra, luces], this.piso(ax, az), () => lista[Math.floor(fijo(x, y, 3 + n * 7) * lista.length)](tierra, ax, az, 0.7 + fijo(x, y, 4 + n * 3) * 0.6)); };
+        if (carcel) { const que = adorno3D(x, y); if (que) suelta([que], 0); continue; }
         for (const n of adornosEn(estado, x, y)) suelta(n === 3 ? ORILLA_3D[bioma] : ADORNOS_3D[bioma], n);
       }
     }
     const desde = [t.x, 0, t.y];
     const forma = (malla, que, textura, mas) => { const clave = malla.crear(this.mundo, `${que}-${t.i}-${t.j}`, { desde, ...mas }); return clave ? [[clave, textura]] : []; };
-    const suelo = forma(montes, 'monte', 'roca-3d', { apoya: true });
+    muros.uv = muros.uv.map((v) => v * GRANO);
+    const suelo = [...forma(montes, 'monte', 'roca-3d', { apoya: true }), ...forma(muros, 'muros', 'muro-3d')];
     for (const [bioma, piso] of pisos) { piso.uv = piso.uv.map((v) => v * GRANO); suelo.push(...forma(piso, `piso-${bioma}`, `piso-${bioma}`)); }
     const plantas = [];
     for (const [k, tierra] of tierras.entries()) { yield; plantas.push(...forma(tierra, `plantas${k}`, 'materia-3d', { apoya: true })); }
@@ -267,7 +276,7 @@ function alturasDelPiso(estado) {
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     let seco = 1;
     for (const [a, b] of [[x, y], [x - 1, y], [x, y - 1], [x - 1, y - 1]]) if (a >= 0 && b >= 0 && a < lado && b < lado) seco = Math.min(seco, Math.max(0, (lejos[b * lado + a] - 1) / 3));
-    altos[y * n + x] = seco * RELIEVE * (ruido(x / 7.5, y / 7.5, 301) ** 1.5 * 0.78 + ruido(x / 2.7, y / 2.7, 302) * 0.22);
+    altos[y * n + x] = seco * (esCarcel(estado) ? RELIEVE * 0.15 : RELIEVE) * (ruido(x / 7.5, y / 7.5, 301) ** 1.5 * 0.78 + ruido(x / 2.7, y / 2.7, 302) * 0.22);
   }
   return altos;
 }
@@ -276,6 +285,7 @@ function alturasDelPiso(estado) {
 function coloresDelPiso(estado) {
   const { lado, terreno } = estado;
   const n = lado + 1;
+  const carcel = esCarcel(estado);
   const camino = new Float32Array(n * n);
   if (!estado.huella) for (const puntos of trazarCaminos(estado)) for (const p of puntos) {
     const [cx, cy] = [Math.round(p.x + 0.5), Math.round(p.y + 0.5)];
@@ -288,7 +298,7 @@ function coloresDelPiso(estado) {
     let montes = 0;
     for (const [a, b] of [[x, y], [x - 1, y], [x, y - 1], [x - 1, y - 1]]) {
       const [u, v] = [Math.max(0, Math.min(lado - 1, a)), Math.max(0, Math.min(lado - 1, b))];
-      BIOMA_COLOR[biomaEn(estado, u, v)].forEach((k, i) => { suma[i] += k / 4; });
+      BIOMA_COLOR[biomaEn(estado, u, v)].forEach((k, i) => { suma[i] += (carcel ? k * 0.3 + LOSA[i] : k) / 4; });
       if (terreno[v * lado + u] === 1) montes++;
     }
     const f = (1.15 + ruido(x / 3, y / 3, 33) * 0.55 + fijo(x, y, 40) * 0.12) * (montes ? 0.62 : 1);

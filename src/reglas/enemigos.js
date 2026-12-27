@@ -37,20 +37,6 @@ export function pasoEnemigos(estado, dt, eventos) {
     e.antesX = e.x;
     e.antesY = e.y;
     if (e.vida <= 0 || e.quietoHasta > estado.tiempo) continue;
-    if (tipo.quieta) {
-      // La raíz: no camina ni pega. Si hay alguien cerca, sigue sacando monstruos hasta su tope.
-      const h = vivo(estado);
-      const vigilada = estado.luzBase[Math.round(e.y) * estado.lado + Math.round(e.x)] || (h && distancia(h, e) < tipo.cerca);
-      if (vigilada && estado.tiempo >= e.llamaEn && estado.enemigos.filter((o) => o.deRaiz === e.id).length < tipo.hijos) {
-        e.llamaEn = estado.tiempo + tipo.cadaCuanto;
-        for (let i = 0; i < tipo.llama; i++) {
-          // Si al costado hay roca o agua, sale de la raíz misma: adentro de la piedra quedaba trabado para siempre.
-          const lado = Math.round(e.x) + (i % 2 ? 1 : -1);
-          crearEnemigo(estado, sortearEnemigo(estado, e.x, e.y), bloqueada(estado, lado, Math.round(e.y)) ? Math.round(e.x) : lado, Math.round(e.y), e.nivel).deRaiz = e.id;
-        }
-      }
-      continue;
-    }
     if (tipo.llama && estado.tiempo >= e.llamaEn) {
       e.llamaEn += tipo.cadaCuanto;
       for (let i = 0; i < tipo.llama; i++) crearEnemigo(estado, 'comun', Math.round(e.x), Math.round(e.y), e.nivel);

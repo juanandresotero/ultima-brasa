@@ -20,6 +20,8 @@ import { pasoObra } from './obra.js';
 import { pasoMarea } from './marea.js';
 import { pasoMisiones } from './misiones.js';
 import { pasoSalida } from './episodio2.js';
+import { pasoSalvados } from './atrapados.js';
+import { pasoEspejos } from './espejos.js';
 import { pasoEterna } from './eterna.js';
 import { aparecer, prepararOleada, sortearBordes, sumarOleada } from './oleadas.js';
 import { nochesDe, pasoDueno } from './actos.js';
@@ -52,6 +54,7 @@ function pasoAdentro(mundo, dt, eventos) {
   mapa.tiempo += dt;
   pasoHeroe(mapa, dt, eventos);
   pasoMascota(mapa, dt, eventos);
+  pasoSalvados(mapa, dt, eventos);
   pasoEnemigos(mapa, dt, eventos);
   dejarBotin(mapa, eventos);
   mapa.enemigos = mapa.enemigos.filter((e) => e.vida > 0);
@@ -63,6 +66,7 @@ function paso(estado, dt, eventos) {
   pasoConstrucciones(estado, dt, eventos);
   pasoHeroe(estado, dt, eventos);
   pasoMascota(estado, dt, eventos);
+  pasoSalvados(estado, dt, eventos);
   if (estado.fase === 'dia') {
     pasoSoldados(estado, dt, eventos); // de día se forman y esperan en sus puestos
     estado.restante -= dt;
@@ -78,6 +82,7 @@ function paso(estado, dt, eventos) {
     pasoCielo(estado, dt, eventos);
     pasoFinal(estado, dt, eventos);
     pasoSalida(estado, eventos);
+    pasoEspejos(estado, dt, eventos);
     pasoEterna(estado, dt, eventos);
   } else {
     aparecer(estado);

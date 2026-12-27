@@ -71,7 +71,7 @@ export class Premios {
       `Ahora entran <b>${tope(estado)}</b> de cada recurso (+${EXPANSION.almacen.porHoguera})`,
       'La hoguera ilumina una zona grande: ya podés construir ahí',
       estado.heroe && estado.heroe.brasas <= HEROE.hilerasMas ? `La hoguera le abrió una hilera a la mochila del héroe: ahora entran <b>${lugaresMochila(estado.heroe)}</b> piezas (+${HEROE.hilera})` : '',
-      estado.puertas ? '<b>Se abrió la puerta de sombra</b>: el camino sigue' : '',
+      estado.puertas ? '<b>Se abrió el portón</b>: el camino sigue' : '',
       total ? `Tenés <b>${total}</b> ${total === 1 ? 'mejora' : 'mejoras'} para subir: están todas en el botón Mejoras` : '',
     ].filter(Boolean);
   }

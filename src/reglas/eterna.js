@@ -1,4 +1,5 @@
-// La Oscuridad Eterna, al final del camino. No se mueve: lo que hay que mover es la luz. A oscuras casi no se la lastima.
+// La Oscuridad Eterna, en el centro de la cárcel. No se la puede matar: se la debilita, se la lleva hasta su celda y se la vuelve a cerrar.
+// Suelta, camina hacia la salida por las puertas que abrió el héroe. La luz de la base la frena, y a oscuras casi no se la lastima.
 import { ENEMIGOS } from '../datos.js';
 import { tramoDe } from './camino.js';
 import { atributos } from './atributos.js';
@@ -14,30 +15,29 @@ const E = ENEMIGOS.eterna;
 export const eterna = (estado) => estado.enemigos.find((e) => e.tipo === 'eterna');
 /** ¿Le llega la luz de la base? La del héroe no alcanza. */
 export const alDescubierto = (estado, e) => estado.luzBase[Math.round(e.y) * estado.lado + Math.round(e.x)] === 1;
+/** El medio de la celda: de ahí salió y ahí tiene que volver. */
+export const celda = (estado) => estado.lugares.eterna;
 
 export function despertarEterna(estado) {
   estado.eternaPuesta = true;
-  Object.assign(crearEnemigo(estado, 'eterna', estado.lugares.eterna.x, estado.lugares.eterna.y, 1), { dormida: true, carga: null, llamadas: 0, lluviaEn: 0, apagonEn: 0 });
+  Object.assign(crearEnemigo(estado, 'eterna', celda(estado).x, celda(estado).y, 1), { dormida: true, carga: null, llamadas: 0, lluviaEn: 0, apagonEn: 0 });
 }
 
 export function pasoEterna(estado, dt, eventos) {
   const e = eterna(estado);
-  if (!e) {
-    if (!estado.eternaPuesta) return;
-    estado.eternaPuesta = false;
-    estado.fase = 'victoria';
-    eventos.push({ tipo: 'fin', fase: 'victoria' });
-    return;
-  }
+  if (!e) return estado.eternaPuesta ? ganar(estado, eventos) : undefined;
+  [e.antesX, e.antesY] = [e.x, e.y];
   const h = vivo(estado);
   const d = h ? distancia(h, e) : Infinity;
   const { tiempo } = estado;
+  if (e.rendida) return seguirLaLuz(estado, e, h, d, dt, eventos);
   const conLuz = alDescubierto(estado, e);
   if (e.dormida) {
     if (d > E.despierta && !conLuz) return;
-    Object.assign(e, { dormida: false, lluviaEn: tiempo + 3, apagonEn: tiempo + 6, golpeEn: tiempo + 1 });
+    Object.assign(e, { dormida: false, lluviaEn: tiempo + 3, apagonEn: tiempo + 6, golpeEn: tiempo + 1, entereza: e.vidaMax * E.entereza.bolsa });
     eventos.push({ tipo: 'eternaDespierta', x: e.x, y: e.y });
   }
+  if (e.entereza !== undefined) e.entereza = Math.min(e.vidaMax * E.entereza.bolsa, e.entereza + e.vidaMax * E.entereza.porSegundo * dt);
   // Cada caída del héroe le deja a ella la mitad de lo que le sacó: nadie queda trabado para siempre.
   if (!h && !e.contada) e.tope = (e.vida + (e.tope ?? e.vidaMax)) / 2;
   e.contada = !h;
@@ -48,6 +48,7 @@ export function pasoEterna(estado, dt, eventos) {
     caer(estado, e, h, eventos);
     return;
   }
+  escapar(estado, e, conLuz, dt);
   if (e.llamadas < 4 && e.vida < e.vidaMax * (0.85 - e.llamadas * 0.2)) {
     e.llamadas++;
     llamar(estado, e);
@@ -73,6 +74,64 @@ export function pasoEterna(estado, dt, eventos) {
     e.golpeEn = tiempo + E.golpe.cada;
     daniarHeroe(estado, E.golpe.danio * e.fuerza, eventos, e);
   }
+}
+
+/** Va hacia la salida hasta donde le da la cadena. Primero sale de la celda, haya luz o no; después, tu luz la frena. */
+function escapar(estado, e, conLuz, dt) {
+  const lejos = distancia(e, celda(estado));
+  if (lejos > E.cadena || (conLuz && lejos > E.sale)) return;
+  const { recorrido, lado } = estado;
+  const [cx, cy] = [Math.round(e.x), Math.round(e.y)];
+  if (!e.rumbo || distancia(e, e.rumbo) < 0.6) {
+    // El medio del pasillo, unos pasos más cerca de la salida.
+    const cerca = [];
+    for (let y = cy - 5; y <= cy + 5; y++) for (let x = cx - 5; x <= cx + 5; x++) {
+      const r = recorrido[y * lado + x];
+      if (x >= 0 && y >= 0 && x < lado && y < lado && r >= 0 && !bloqueada(estado, x, y)) cerca.push({ x, y, r });
+    }
+    const menor = Math.min(...cerca.map((p) => p.r));
+    const punta = cerca.filter((p) => p.r < menor + 1.5);
+    e.rumbo = { x: punta.reduce((t, p) => t + p.x, 0) / punta.length, y: punta.reduce((t, p) => t + p.y, 0) / punta.length };
+  }
+  andar(e, e.rumbo, E.velocidad * dt);
+}
+
+function andar(e, meta, paso) {
+  const d = distancia(e, meta);
+  if (d < 0.01) return;
+  const f = Math.min(1, paso / d);
+  e.x += (meta.x - e.x) * f;
+  e.y += (meta.y - e.y) * f;
+}
+
+/** Sin vida no muere: queda sin fuerzas (la llama combate.js). */
+export function rendir(estado, e, eventos) {
+  Object.assign(e, { vida: e.vidaMax * 0.01, rendida: true, carga: null, rumbo: null });
+  estado.vecesRendida = (estado.vecesRendida ?? 0) + 1;
+  eventos.push({ tipo: 'eternaRinde', x: e.x, y: e.y });
+}
+
+/** Sin fuerzas busca lo único que la puede llenar: la brasa del héroe. Va detrás de él, y si tarda en volver a la celda, se recupera. */
+function seguirLaLuz(estado, e, h, d, dt, eventos) {
+  const centro = celda(estado);
+  if (h && d <= E.sigueA && d > E.seArrima) andar(e, h, E.rendidaVa * dt);
+  e.vida += (e.vidaMax * E.vuelve * dt) / E.aguanta;
+  if (distancia(e, centro) <= E.adentro && (!h || distancia(h, centro) >= E.afuera)) {
+    estado.enemigos = estado.enemigos.filter((o) => o !== e);
+    estado.encerrada = { x: centro.x, y: centro.y };
+    Object.assign(estado, { eternaPuesta: false });
+    eventos.push({ tipo: 'eternaEncerrada', ...estado.encerrada });
+    return ganar(estado, eventos);
+  }
+  if (e.vida < e.vidaMax * E.vuelve) return;
+  Object.assign(e, { rendida: false, tope: e.vida, llamadas: 4, lluviaEn: estado.tiempo + 3, apagonEn: estado.tiempo + 5, golpeEn: estado.tiempo + 1 });
+  eventos.push({ tipo: 'eternaSeSuelta', x: e.x, y: e.y });
+}
+
+function ganar(estado, eventos) {
+  estado.eternaPuesta = false;
+  estado.fase = 'victoria';
+  eventos.push({ tipo: 'fin', fase: 'victoria' });
 }
 
 /** Un lugar justo donde está y los demás alrededor. */

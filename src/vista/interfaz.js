@@ -1,3 +1,4 @@
+import { salvadosDe } from '../reglas/atrapados.js';
 import { callarMurmullo, murmurar } from './sonido.js';
 import { AVIVAR, BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, EXPANSION, EXPERIENCIA, HALLAZGOS, habilidadesTipo, HEROE, MASCOTA, MEJORAS, nombreTorre, PIEDRA, PODERES, RITMO, TECLAS_PODER } from '../datos.js';
 import { atributos, habilidadesDe } from '../reglas/atributos.js';
@@ -61,6 +62,8 @@ function htmlCosto(estado, costo) {
 }
 
 const VENTANAS = ['arbol', 'personaje', 'poderes', 'ventana-avivar', 'viaje']; // las grandes: se ve una sola por vez
+/** Cómo termina la gente de los calabozos. */
+const quedan = (n) => (n ? `${n === 1 ? 'La persona que salvaste se ofrece' : `Las ${n} personas que salvaste se ofrecen`} a hacer la primera guardia.` : 'Por ahora, no hay nadie más que vos para hacer la guardia.');
 
 /** Botones y paneles en HTML. Lee el estado y manda órdenes; nunca lo modifica. */
 export class Interfaz {
@@ -311,11 +314,19 @@ export class Interfaz {
       else if (e.tipo === 'guardianLibre') this.liberar(quienCuida(e.quienes), estado);
       else if (e.tipo === 'mision' && e.numero === 4) this.hablar('El héroe', 'Con esa hoguera la oscuridad se asustó: puso una piedra negra para sostenerse. Te la marqué. Solo yo puedo romperla, pero cuando se rompa va a caernos encima todo lo que hay ahí afuera, por todos lados y durante minutos. Reforzá la base entera antes de llevarme.');
       else if (e.tipo === 'mision' && e.numero === 5) this.hablar('El héroe', `Se rompió… y la oscuridad lo sintió. Tenemos ${PIEDRA.venganza.demora / 60} minutos antes de que lleguen, por todos lados. ¡Volvamos a la base! Repará todo y poné torres donde falten.`);
-      else if (e.tipo === 'cueva' && e.cual === 'raices') this.hablar('El héroe', 'La luz no prende: algo teje la oscuridad más rápido de lo que la quemamos. Vive en esa cueva. Voy a entrar solo. Si encuentro un fogón, ahí descanso, y si caigo vuelvo desde ese lugar.');
-      else if (e.tipo === 'cueva' && e.cual === 'foso') this.hablar('El héroe', 'El piso tiembla. Abajo hay un foso enorme, y algo del tamaño de una montaña que se mueve. Mientras siga vivo, esta hoguera no va a arder.');
-      else if (e.tipo === 'puerta') this.noticia('Se abrió la puerta de sombra', `Empieza el tramo ${e.tramo} de ${EPISODIO2.tramos}. Lo que vive ahí es más fuerte: llevá faroles y torres antes de avanzar.`);
-      else if (e.tipo === 'raices') this.hablar('El héroe', 'Tres raíces, hundidas en la tierra. De ahí salen. Hay que arrancarlas: les puedo pegar yo o pueden tirarles tus torres. Mientras haya alguien cerca, no van a parar de sacar monstruos.');
-      else if (e.tipo === 'eternaEspera') this.hablar('El héroe', 'Es el final del camino. Está ahí… no es una criatura, es la oscuridad misma. A oscuras no le hacemos nada. Hay que llevarle la luz: poné faroles cerca y defendelos, porque los va a querer apagar.');
+      else if (e.tipo === 'cueva' && e.cual === 'raices') this.hablar('El héroe', 'La luz no prende. Y escuchá… hay gente ahí abajo. Son calabozos, y algo los llenó de tela. Voy a entrar solo. A los que estén colgados se les va a ir apagando la brasa: tengo que llegar rápido y quedarme un momento al lado de cada uno. Los que salve vienen conmigo.');
+      else if (e.tipo === 'cueva' && e.cual === 'foso') this.hablar('El héroe', 'El piso tiembla. Abajo hay un foso, y algo del tamaño de una montaña que sigue haciendo la ronda. Es el carcelero: nadie le avisó que todos se fueron. Mientras camine, esta hoguera no va a arder.');
+      else if (e.tipo === 'puerta') this.contarPorton(e, estado);
+      else if (e.tipo === 'espejos') this.hablar('El héroe', `Esta hoguera está muerta: solo la prende la luz de otra. Por eso hay ${e.cuantos} espejos de bronce hasta allá. Tengo que quedarme al lado de cada uno mientras gira, hasta que su rayo pegue en el que sigue. Chirrían, y eso los va a traer: poné faroles y torres antes de tocarlos.`);
+      else if (e.tipo === 'espejoPuesto' && e.faltan) this.noticia('El rayo llegó al espejo que sigue', `${e.faltan === 1 ? 'Falta uno' : `Faltan ${e.faltan}`}. Que no rompan este mientras vas al otro.`);
+      else if (e.tipo === 'espejoRoto') this.noticia('Rompieron un espejo', 'El rayo se cortó ahí. Volvé a girarlo: esta vez cuesta menos y ya no lo van a poder romper.', { mal: true });
+      else if (e.tipo === 'rayoLlega') this.noticia('El rayo llegó a la hoguera', 'Ya puede arder. Llevá tu luz y vencé a su guardián.');
+      else if (e.tipo === 'salvado') this.noticia(e.van === 1 ? 'Salvaste a uno' : `Ya son ${e.van} a salvo`, e.van === 1 ? 'Agarró lo primero que encontró y te sigue. Pelea con vos.' : 'Vienen con vos y pelean.');
+      else if (e.tipo === 'seApago') this.noticia('Una brasa se apagó', 'No llegaste a tiempo a uno de los capullos.', { mal: true });
+      else if (e.tipo === 'eternaRinde' && estado.vecesRendida === 1) this.hablar('El héroe', 'Se quedó sin fuerzas… pero no se muere. No se puede. Mirá: va detrás de mi brasa, es lo único que la puede llenar. Voy a cruzar su celda despacio, para que me siga, y salgo por el otro lado. Cuando quede adentro y yo afuera, se cierra sola. Rápido, que se recupera.');
+      else if (e.tipo === 'eternaRinde') this.noticia('Otra vez sin fuerzas', 'Cruzá la celda con ella detrás y salí por el otro lado.');
+      else if (e.tipo === 'eternaSeSuelta') this.noticia('Se recuperó', 'Tardaste demasiado en llevarla. Hay que volver a debilitarla, pero le queda menos.', { mal: true });
+      else if (e.tipo === 'eternaEspera') this.hablar('El héroe', 'Es la celda del medio. Los fierros están doblados… desde adentro. A oscuras no le hacemos nada: hay que llevarle la luz. Va a querer salir por los portones que abrimos. Poné faroles en su camino, que la frenan, y defendelos.');
       else if (e.tipo === 'eternaDespierta') this.noticia('Despertó la Oscuridad Eterna', 'Tiene un manto violeta mientras no le llegue la luz de tu base. Lo que se pinta en el piso avisa dónde va a pegar; en violeta, qué farol va a apagar.', { mal: true });
       else if (e.tipo === 'eternaLlama') this.noticia('La oscuridad saca más monstruos', 'Vienen a defenderla.', { mal: true });
       else if (e.tipo === 'parteFaro') contarParte(this, e);
@@ -418,7 +429,7 @@ export class Interfaz {
 
   /** Vencer a quien cuidaba la hoguera lo libera: cuenta lo que recuerda, y su parte se suma al cuento. Del otro lado del portal son solo recuerdos. */
   liberar({ id, nombre, cae }, estado) {
-    if (estado.episodio === 2) return this.noticia('El recuerdo se deshizo', `${nombre} ya está libre: esto era lo que la oscuridad se había quedado.`);
+    if (estado.episodio === 2) return this.noticia('El recuerdo se deshizo', `${nombre}: ya no pelea para la oscuridad. Esto era lo que ella se había quedado.`);
     this.hablar(nombre, cae, this.partida.iconos.criatura(id));
     if (recordar(id)) this.noticia('El cuento tiene un capítulo más', 'Está en el menú: "Cómo se juega", en "El mundo".');
   }
@@ -451,11 +462,22 @@ export class Interfaz {
     };
   }
 
+  /** Lo que se va entendiendo del lugar con cada portón. El segundo da vuelta la historia: la cárcel no era contra el héroe. */
+  contarPorton({ tramo }, estado) {
+    const avisa = `Empieza el tramo ${tramo} de ${EPISODIO2.tramos}. Lo que vive ahí es más fuerte: llevá faroles y torres antes de avanzar.`;
+    this.noticia('Se abrió el portón', avisa);
+    if (tramo === 2) this.hablar('El héroe', 'Qué raro. La tranca está de este lado… y los golpes, del otro. ¿A quién no querían dejar pasar?');
+    if (tramo !== 3) return;
+    const quien = salvadosDe(estado) ? 'Alguien que salvaste' : 'El héroe';
+    this.hablar(quien, `${salvadosDe(estado) ? 'Pará. ¿Vos abriste esos portones?' : 'Hay algo escrito en el portón. Lo hicieron los mismos que levantaron el Faro.'} Esto es una cárcel, y tiene una sola presa: la Oscuridad Eterna. No pudieron matarla, así que la encerraron en el medio y pusieron una hoguera en cada portón.`);
+    this.hablar('El héroe', 'Los portones no eran para frenarnos a nosotros. Eran para que ella no saliera… y ya abrí dos. No los puedo volver a cerrar. Hay que llegar hasta el medio antes de que se dé cuenta, y encerrarla de nuevo.');
+  }
+  
   /** Qué hay que hacer antes de que esa hoguera encienda. */
   porQueNo(estado, { x, y }) {
     const falta = estado.episodio === 2 && leFalta(estado, estado.hogueras.find((h) => h.x === x && h.y === y));
     if (!falta) return 'Le faltan las chispas del dragón de las tinieblas. Primero hay que vencerlo en su cueva.';
-    return falta === 'raices' ? 'Primero hay que arrancar las tres raíces de sombra de este tramo.' : `Primero hay que entrar a la cueva de este tramo y vencer a lo que vive ahí.`;
+    return falta === 'raices' ? 'Solo la prende la luz de otra hoguera: hay que girar los espejos de este tramo.' : 'Primero hay que entrar a la cueva de este tramo y vencer a lo que vive ahí.';
   }
 
   /** Acaba de apagar los poderes automáticos: qué hacían, qué cambia y con qué botones se tiran. Solo las primeras veces. */
@@ -485,7 +507,7 @@ export class Interfaz {
     this.partida.velocidad = 0;
     const seguir = () => { this.partida.velocidad = antes || 1; };
     if (this.partida.mundo.episodio === 2) return this.cartel(...PREGUNTA_FARO, () => { seguir(); this.partida.encenderFaro(); }, ['Todavía no', seguir]);
-    this.cartel('El final de la oscuridad', `<p>Episodio 2. Del otro lado hay un solo camino, largo y cerrado por puertas de sombra. Se conquista tramo por tramo, sin volver atrás. En la otra punta espera la Oscuridad Eterna.</p>
+    this.cartel('El final de la oscuridad', `<p>Episodio 2. Del otro lado hay un lugar enorme, de piedra, con un solo camino y portones de hierro que lo cierran. Se conquista tramo por tramo. Nadie se acuerda de quién lo hizo, ni para qué.</p>
       <p>Cruzan el héroe con su nivel, su equipo y sus poderes, Ascua, y lo que aprendieron tus construcciones. La base se empieza de cero.</p>
       <p>Este mundo queda guardado: podés volver cuando quieras desde "Mis partidas".</p>`, 'Cruzar', () => { seguir(); this.partida.cruzarAlFinal(); }, ['Todavía no', seguir]);
   }
@@ -496,7 +518,7 @@ export class Interfaz {
     const acto = actoDe(estado) && finDeActo(estado, gano);
     const mejor = Math.max(...estado.construcciones.map((c) => c.progreso.nivel), 1);
     if (acto) return this.cartel(acto.titulo, `${acto.texto}<p>Enemigos vencidos: ${estado.bajas}. Brasas ganadas en esta sesión: ${this.partida.ganadas}.</p>`, acto.boton, ...(acto.sigue ? [() => this.partida.seguirActos()] : [() => this.partida.irAlMenu(), ['Quedarse mirando', () => {}]]));
-    this.cartel(gano ? (estado.modo === 'expansion' ? (estado.episodio === 2 ? 'El final de la oscuridad' : 'Volvió el sol') : 'La brasa sigue viva') : 'La brasa se apagó', `
+    this.cartel(gano ? (estado.modo === 'expansion' ? (estado.episodio === 2 ? 'La celda está cerrada' : 'Volvió el sol') : 'La brasa sigue viva') : 'La brasa se apagó', `
       <p>${this.resumen(estado, gano)}</p>
       <p>Enemigos vencidos: ${estado.bajas}. Nivel más alto: ${mejor}.</p>
       <p>Semilla de este mundo: ${estado.semilla}.</p>
@@ -508,7 +530,7 @@ export class Interfaz {
     const minutos = Math.round(estado.tiempo / 60);
     if (estado.modo === 'asedio') return `Aguantaste ${estado.noche - 1} noches. Tu récord: ${perfil.record}.`;
     if (estado.modo === 'oleadas') return gano ? `Aguantaste las ${RITMO.noches} noches.` : `El Núcleo cayó en la noche ${estado.noche}.`;
-    if (gano && estado.episodio === 2) return `Venciste a la Oscuridad Eterna después de ${minutos} minutos. No queda nada que pueda apagar esta luz.`;
+    if (gano && estado.episodio === 2) return `La Oscuridad Eterna volvió a su celda, a los ${minutos} minutos. No se la puede matar: alguien va a tener que cuidar que siga cerrada. ${quedan(salvadosDe(estado))}`;
     if (gano) return `Después de ${minutos} minutos, Ella por fin puede descansar. El sol se vuelve a prender, despacio, como una brasa que alguien sopla. Esta vez lo van a cuidar por turnos, y el primero es tuyo.`;
     return `Encendiste ${estado.hogueras.filter((h) => h.encendida).length} de ${estado.hogueras.length} hogueras en ${minutos} minutos.`;
   }

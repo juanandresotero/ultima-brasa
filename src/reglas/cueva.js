@@ -4,6 +4,7 @@ import { CUEVA as C, CUEVAS, ENEMIGOS, EXPANSION } from '../datos.js';
 import { juntarPartes, tomarArmador } from './actos.js';
 import { atributos } from './atributos.js';
 import { cadaCuantos, pasoCrias } from './crias.js';
+import { colgar, pasoCapullos } from './atrapados.js';
 import { azar, entero } from './azar.js';
 import { bloqueada, crearMapaVacio, distancia, indice } from './estado.js';
 import { lluviaSobre } from './eterna.js';
@@ -71,6 +72,7 @@ function salir(mundo, eventos) {
   const { mapa } = cueva;
   const cayo = Boolean(h.muertoHasta);
   const boca = alLado(mundo, cueva, 2);
+  mundo.salvados = mapa.salvados ?? mundo.salvados;
   // Lo que perdió adentro lo espera en la entrada: no hay que cruzar el bosque desarmado.
   for (const b of mapa.bolsas) mundo.bolsas.push({ ...boca, piezas: b.piezas });
   mapa.bolsas = [];
@@ -124,6 +126,7 @@ export function pasoCueva(mundo, dt, eventos) {
     p.tomada = true;
     juntarPartes(mapa, p, eventos);
   }
+  pasoCapullos(mapa, dt, eventos);
   pasoCrias(mapa, dt, eventos);
   const jefe = amoDe(mapa);
   if (jefe?.vida > 0) pasoAmo(mapa, jefe, h, dt, eventos);
@@ -274,6 +277,19 @@ function endurecer(mapa) {
   mapa.nivel = nivel;
 }
 
+/** Contra una pared del recodo: se lo ve al llegar, y hay que desviarse para soltarlo. */
+function dondeCuelga(mapa, p, n) {
+  const usados = mapa.dondeCuelgan ??= [];
+  for (let r = 3; r >= 0; r--) for (let k = 0; k < 8; k++) {
+    const a = ((n * 3 + k) / 8) * Math.PI * 2;
+    const l = { x: Math.round(p.x + Math.cos(a) * r), y: Math.round(p.y + Math.sin(a) * r) };
+    if (bloqueada(mapa, l.x, l.y) || usados.some((u) => distancia(u, l) < 2)) continue;
+    usados.push(l);
+    return l;
+  }
+  return p;
+}
+
 function crearCueva(mundo) {
   const cual = mundo.cueva.cual ?? 'dragon';
   const Q = CUEVAS[cual];
@@ -283,7 +299,7 @@ function crearCueva(mundo) {
     ...crearMapaVacio(lado), cual, episodio: mundo.episodio,
     semilla: mundo.semilla, rng: (mundo.semilla ^ 0x5bd1e995) + Object.keys(CUEVAS).indexOf(cual) * 7919 | 0, modo: 'expansion', dificultad: mundo.dificultad, tamanio: mundo.tamanio, equipo: [],
     // Lo mismo que afuera, no una copia: lo que gane el héroe adentro es suyo.
-    heroe, mascota: mundo.mascota, recursos: mundo.recursos, bonos: mundo.bonos, arbol: mundo.arbol, progresos: mundo.progresos, mutaciones: mundo.mutaciones,
+    heroe, mascota: mundo.mascota, salvados: (mundo.salvados ??= []), recursos: mundo.recursos, bonos: mundo.bonos, arbol: mundo.arbol, progresos: mundo.progresos, mutaciones: mundo.mutaciones,
     mision: mundo.mision, piedra: { rota: true, vengada: true }, apagadasAfuera: sinEncender(mundo).length,
     huella: new Float32Array(lado * lado).fill(-Infinity), // cuándo pasó el héroe por última vez cerca de cada casilla
     nivel: Q.nivel, cofres: [], fogones: [], chispas: null, magicas: [], proximaLuz: 0,
@@ -337,6 +353,7 @@ function crearCueva(mundo) {
     if (i < camino.length - 1 && !Q.fogones.includes(i)) poner(b, Q.manada + 1, 4); // alrededor de un fogón se puede respirar
   }
   for (const c of mapa.cofres) poner(c, 3, 2, ['blindado', 'comun']);
+  if (Q.atrapados) colgar(mapa, Q.atrapados.map((i, n) => dondeCuelga(mapa, camino[i], n)));
   const dragon = crearEnemigo(mapa, Q.jefe, mapa.guarida.x, mapa.guarida.y, mapa.nivel);
   dragon.dormida = true;
   mapa.enemigos = mapa.enemigos.filter((e) => e === dragon || (distancia(e, mapa.entrada) > 7 && distancia(e, dragon) > ENEMIGOS[Q.jefe].despierta + 1));

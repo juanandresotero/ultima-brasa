@@ -7,7 +7,7 @@ export const PARTES = [
   ['Otra pieza rara', 'Un vidrio grueso, partido de un golpe. Lo que pasa por él se ve más grande y más claro.', 'Es del mismo aparato que la otra: las marcas coinciden. Me la guardo también, por las dudas.'],
   ['La tercera pieza', 'Un aro de bronce, abierto. Las tres son de un mismo aparato, y no se rompió solo: lo rompieron.', 'El dragón no dormía sobre un tesoro: dormía sobre esto. No sé para qué sirve ni cómo se arma, pero me lo guardo. Algo tan escondido tiene que importarle a alguien.'],
 ];
-export const ARMADOR = ['Un aparato con tres huecos', 'Pesa mucho y tiene tres huecos. Tienen la forma de las piezas que guardaste.',
+export const ARMADOR = ['Un aparato con tres huecos', 'El carcelero de piedra lo cuidaba más que a la puerta. Pesa mucho y tiene tres huecos, con la forma de las piezas que guardaste.',
   '¡Son los huecos de mis tres piezas! Encajan… pero no se prende. La oscuridad de este lugar lo ahoga. Primero terminemos con ella, y después probamos.'];
 
 // Lo que trae cada noche. tipos: qué sale y cuánto pesa en el sorteo. cuantos: cuántas veces lo normal. bordes: de cuántos lados.
@@ -49,7 +49,7 @@ export const DUENO_DICE = {
   noches: [
     'Se ve desde muy lejos, lo que encendieron. Yo lo había roto en tres.',
     'Sin el Faro, el sol dependía de una sola persona. No tuve que hacer nada: solo esperar a que se cansara.',
-    'La oscuridad que vencieron era mi sombra, nada más. Yo todavía no me había levantado.',
+    'La que encerraron era mi sombra, nada más. Yo todavía no me había levantado.',
     'Esa brasa era mía. Me la robaron mientras dormía. Hace tanto que tengo frío…',
   ],
   pierde: [

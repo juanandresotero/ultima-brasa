@@ -97,6 +97,23 @@ export function crearTexturas3D(texturas) {
     grietas(c, L, r, 34, 'rgba(26,14,36,.85)', 5, 430, 'rgba(255,120,190,.75)');
     grietas(c, L, r, 40, 'rgba(34,22,46,.5)', 1.6, 440);
   });
+  // La cárcel: bloques trabados y losas. Entran justas en el cuadro, así se repiten sin corte.
+  const bloques = (c, L, ancho, alto, traba, sal) => {
+    fondo(c, L, '#4a4a56');
+    for (let f = 0; f < L / alto; f++) for (let k = -1; k < L / ancho; k++) {
+      const [x, y] = [k * ancho + (f % 2 ? traba : 0) + 2, f * alto + 2];
+      const n = (k + L / ancho) % (L / ancho); // el que se corta en un borde sigue igual del otro lado
+      const v = Math.round(176 + fijo(n, f, sal) * 60);
+      for (const dx of k < 0 ? [0, L] : [0]) {
+        c.fillStyle = `rgb(${v - 4},${v - 3},${v + 3})`; c.fillRect(x + dx, y, ancho - 4, alto - 4);
+        c.fillStyle = 'rgba(255,255,255,.34)'; c.fillRect(x + dx, y, ancho - 4, 4); c.fillRect(x + dx, y, 3, alto - 4);
+        c.fillStyle = 'rgba(30,30,44,.34)'; c.fillRect(x + dx, y + alto - 10, ancho - 4, 6); c.fillRect(x + dx + ancho - 8, y, 4, alto - 4);
+        for (let i = 0; i < 16; i++) { c.fillStyle = fijo(n * 40 + i, f, sal + 1) < 0.6 ? 'rgba(40,40,56,.2)' : 'rgba(255,255,255,.18)'; c.fillRect(x + dx + 5 + fijo(n * 40 + i, f, sal + 2) * (ancho - 24), y + 5 + fijo(n * 40 + i, f, sal + 3) * (alto - 18), 3 + fijo(i, f, sal + 4) * 9, 2.5); }
+      }
+    }
+  };
+  hacer('muro-3d', 512, (c, L, r) => { bloques(c, L, 128, 64, 64, 710); manchas(c, L, r, 30, 24, 70, '255,255,250,0.12', '40,46,54,0.34', 720); grietas(c, L, r, 7, 'rgba(24,24,34,.7)', 3, 730); });
+  hacer('piso-losas', 512, (c, L, r) => { bloques(c, L, 128, 128, 0, 740); manchas(c, L, r, 34, 24, 70, '255,255,250,0.14', '44,46,58,0.34', 750); grietas(c, L, r, 9, 'rgba(24,24,34,.6)', 3, 760); });
   // La roca: vetas acostadas, quebradas, con cascotes de luz en los cantos.
   hacer('roca-3d', 512, (c, L, r) => {
     fondo(c, L, '#cfcdcb');

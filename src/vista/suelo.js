@@ -1,5 +1,6 @@
 import { biomaEn } from '../reglas/mundo.js';
 import { BIOMA_COLOR, CASILLA as T, fijo } from './base.js';
+import { adornoDeCarcel, crearTexturasCarcel, esCarcel, muroEn, pintarMamposteria } from './carcel.js';
 
 const TROZO = 16; // casillas por lado de cada grupo que se muestra u oculta junto
 const PX = 6; // puntos por casilla del tinte
@@ -76,7 +77,9 @@ export class Suelo {
 
   armar(estado) {
     const { lado } = estado;
-    this.pasto.setSize(lado * T, lado * T).setTint(estado.episodio === 2 ? 0xb49ac4 : 0xffffff);
+    const carcel = esCarcel(estado);
+    if (carcel) crearTexturasCarcel(this.escena);
+    this.pasto.setTexture(carcel ? 'losas' : 'pasto').setSize(lado * T, lado * T).setTint(carcel ? 0xc4bcd2 : 0xffffff);
     this.tinte?.destroy();
     this.tinte = null;
     for (const grupo of this.trozos.values()) for (const i of grupo.imagenes) i.destroy();
@@ -91,12 +94,18 @@ export class Suelo {
     this.pintarTinte(estado, expansion, caminos);
     const ocupadas = new Set([...estado.yacimientos, ...(estado.hallazgos ?? []), ...(estado.hogueras ?? []), estado.nucleo].map((v) => v.y * lado + v.x));
     if (!estado.huella) this.ponerObras(estado, caminos, ocupadas);
-    const enBloque = estado.huella ? new Set() : this.ponerCumbres(estado);
+    const enBloque = estado.huella && !carcel ? new Set() : this.ponerCumbres(estado, carcel);
     for (let y = 0; y < lado; y++) {
       for (let x = 0; x < lado; x++) {
         const i = y * lado + x;
         if (enBloque.has(i)) continue;
-        if (estado.terreno[i] === 1 && estado.huella) {
+        if (carcel && estado.terreno[i] === 1) {
+          const m = muroEn(estado, x, y);
+          if (m) this.poner(x, y, 'carcel', m.escala, 2, m);
+        } else if (carcel && !estado.terreno[i]) {
+          const adorno = !ocupadas.has(i) && adornoDeCarcel(x, y, ruido(x / 5, y / 5, 77));
+          if (adorno) this.poner(x, y, adorno, 0.75 + fijo(x, y, 4) * 0.3, 1.5).setAlpha(0.85);
+        } else if (estado.terreno[i] === 1 && estado.huella) {
           this.poner(x, y, `arbol${Math.floor(fijo(x, y) * ARBOLES)}`, 0.85 + fijo(x, y, 1) * 0.35, 2);
         } else if (estado.terreno[i] === 1) {
           if (tieneMonte(estado, x, y)) this.poner(x, y, `monte${Math.floor(fijo(x, y) * MONTES)}`, 0.7 + fijo(x, y, 1) * 0.55, 2)?.setTint(tonoRoca(estado, x, y));
@@ -139,15 +148,16 @@ export class Suelo {
   }
 
   /** Donde hay monte de sobra, una cumbre grande en lugar de varias chicas: corta la repetición. Devuelve las casillas que ocupan. */
-  ponerCumbres(estado) {
+  ponerCumbres(estado, carcel) {
     const { lado, terreno } = estado;
     const usadas = new Set();
-    for (const [n, cuantas] of [[3, 0.34], [2, 0.5]]) for (let y = 1; y < lado - n; y++) for (let x = 1; x < lado - n; x++) {
+    for (const [n, cuantas] of carcel ? [[3, 0.05]] : [[3, 0.34], [2, 0.5]]) for (let y = 1; y < lado - n; y++) for (let x = 1; x < lado - n; x++) {
       if (fijo(x, y, 100 + n) > cuantas || !tieneMonte(estado, x, y)) continue;
       const suyas = Array.from({ length: n * n }, (_, k) => (y + Math.floor(k / n)) * lado + x + (k % n));
       if (suyas.some((i) => terreno[i] !== 1 || usadas.has(i))) continue;
-      for (const i of suyas) usadas.add(i);
+      if (!carcel) for (const i of suyas) usadas.add(i);
       const pie = y + n - 1; // se apoya en la fila de abajo y tapa lo que tiene detrás
+      if (carcel) { this.poner(x, pie, 'torreon', 1, 2.01, { px: (x + n / 2) * T, py: (pie + 1) * T - 92 }); continue; }
       this.poner(x, pie, `cumbre${Math.floor(fijo(x, y, 103) * CUMBRES)}`, (n * 0.5) * (0.92 + fijo(x, y, 104) * 0.2), 2, { px: (x + n / 2) * T, py: (pie + 1) * T - n * 32 }).setTint(tonoRoca(estado, x, y));
     }
     return usadas;
@@ -157,8 +167,8 @@ export class Suelo {
   poner(x, y, textura, escala, capa, en = null) {
     const clave = `${Math.floor(x / TROZO)},${Math.floor(y / TROZO)}`;
     if (!this.trozos.has(clave)) this.trozos.set(clave, { x: Math.floor(x / TROZO), y: Math.floor(y / TROZO), visible: false, imagenes: [], mecen: [] });
-    const imagen = this.escena.add.image(en?.px ?? (x + 0.5 + (fijo(x, y, 5) - 0.5) * 0.3) * T, en?.py ?? (y + 0.5) * T, textura);
-    imagen.setScale(escala * (fijo(x, y, 6) < 0.5 ? -1 : 1), escala).setDepth(capa + y / 1000).setVisible(false);
+    const imagen = this.escena.add.image(en?.px ?? (x + 0.5 + (fijo(x, y, 5) - 0.5) * 0.3) * T, en?.py ?? (y + 0.5) * T, textura, en?.cuadro);
+    imagen.setScale(escala * (!en?.cuadro && fijo(x, y, 6) < 0.5 ? -1 : 1), escala).setDepth(capa + y / 1000).setVisible(false);
     const trozo = this.trozos.get(clave);
     trozo.imagenes.push(imagen);
     if (SE_MECE.has(textura)) {
@@ -193,7 +203,7 @@ export class Suelo {
       const base = chico.getContext('2d');
       cada((x, y) => {
         const luz = 0.9 + fijo(x, y, 8) * 0.2;
-        base.fillStyle = `rgba(${BIOMA_COLOR[biomaEn(estado, x, y)].map((c) => Math.round(c * luz)).join()},0.62)`;
+        base.fillStyle = `rgba(${BIOMA_COLOR[biomaEn(estado, x, y)].map((c) => Math.round(c * luz)).join()},${esCarcel(estado) ? 0.26 : 0.62})`;
         base.fillRect(x, y, 1, 1);
       });
       ctx.drawImage(chico, 0, 0, lado * PX, lado * PX);
@@ -247,9 +257,8 @@ export class Suelo {
       ctx.arc((x + 0.5) * PX, (y + 0.5) * PX, PX * 0.95, 0, 7);
       ctx.fill();
     });
-    if (estado.recorrido) { // fuera del camino no hay nada
-      ctx.fillStyle = '#07060c';
-      for (let i = 0; i < lado * lado; i++) if (estado.recorrido[i] < 0) ctx.fillRect((i % lado) * PX - 1, Math.floor(i / lado) * PX - 1, PX + 2, PX + 2);
+    if (estado.recorrido) { // fuera del camino, más cárcel
+      pintarMamposteria(ctx, estado, PX);
     }
     // El mundo se apaga hacia sus bordes en vez de cortarse.
     const total = lado * PX;

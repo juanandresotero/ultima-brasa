@@ -6,7 +6,7 @@ import { clave, LUGARES, modoGuardado, MODOS_GUARDADOS, reponer } from './guarda
 import { Apertura } from './apertura.js';
 import { Ayuda } from './ayuda.js';
 import { alternarMusica, musicaActiva } from './musica.js';
-import { borrarPerfil, guardarPerfil, perfil } from './perfil.js';
+import { actoQueAbre, borrarPerfil, guardarPerfil, perfil } from './perfil.js';
 import { Portada } from './portada.js';
 import { MapaDePruebas } from './pruebas.js';
 import { alternarSonido, sonar, sonidoActivo } from './sonido.js';
@@ -52,8 +52,9 @@ export class Menu {
     menu.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      sonar('tocar');
       const d = b.dataset;
+      if (actoQueAbre(d.jugar)) return this.negar(b);
+      sonar('tocar');
       if (d.continuar) this.alElegir({ guardada: this.guardada(d.continuar).estado });
       else if (d.dura || d.heroe || d.parada) {
         const guardada = this.pruebas.tocar(d);
@@ -215,6 +216,8 @@ export class Menu {
   puesto(modo, i) {
     const id = `${modo}-${i}`;
     const g = this.guardada(id);
+    const acto = actoQueAbre(modo);
+    if (!g && acto) return i ? '' : `<button class="puesto vacio cerrado" data-jugar="${modo}" aria-disabled="true"><b>Bloqueado</b><small>Se abre al ganar el acto ${acto} de Expansión</small></button>`;
     if (!g) return `<button class="puesto vacio" data-jugar="${modo}"><b>Lugar libre</b><small>Empezar una nueva</small></button>`;
     const cuando = new Date(g.fecha).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     const seguro = this.confirmar === id;
@@ -273,6 +276,14 @@ export class Menu {
     this.portada.ocultar();
   }
 
+  /** Tocó un modo que todavía no se abrió: el candado se sacude. */
+  negar(boton) {
+    sonar('error');
+    boton.classList.remove('negado');
+    void boton.offsetWidth; // así la sacudida vuelve a empezar
+    boton.classList.add('negado');
+  }
+
   /** Va al primer lugar libre de ese modo. Si están todos ocupados, no pisa nada: manda a elegir cuál borrar. */
   nueva(modo, episodio) {
     const lugar = this.lugarLibre(modo);
@@ -300,7 +311,13 @@ export class Menu {
     $('nombre-nueva').value = '';
     this.olvidarCopia();
     this.olvidarVaciado();
-    for (const [modo, [, texto]] of Object.entries(MODOS)) $(`detalle-${modo}`).textContent = modo === 'asedio' && perfil.record ? `${texto} Tu récord: ${perfil.record} noches.` : texto;
+    for (const [modo, [, texto]] of Object.entries(MODOS)) {
+      const acto = actoQueAbre(modo);
+      const boton = document.querySelector(`[data-seccion="nueva"] [data-jugar="${modo}"]`);
+      boton.classList.toggle('cerrado', Boolean(acto));
+      boton.setAttribute('aria-disabled', Boolean(acto));
+      $(`detalle-${modo}`).textContent = acto ? `Bloqueado. Se abre al ganar el acto ${acto} de Expansión.` : modo === 'asedio' && perfil.record ? `${texto} Tu récord: ${perfil.record} noches.` : texto;
+    }
     $('tienda-detalle').textContent = `Tenés ${perfil.brasas} brasas. Torres, reliquias, comienzos y ropa para tu héroe.`;
     if (cual === 'nueva') this.opciones();
     // El episodio 2 no se nombra hasta ganar el primero. El diario recuerda a quien ganó antes de que se anotara en el perfil.

@@ -269,7 +269,7 @@ class Partida extends Phaser.Scene {
   }
 
   recibirAlFinal() {
-    this.interfaz.noticia('Episodio 2: El final de la oscuridad', 'Hay un solo camino. Las puertas de sombra lo cierran, y cada hoguera que prendés abre la siguiente. Trajiste lo que aprendieron tus construcciones; la base se empieza de cero.');
+    this.interfaz.noticia('Episodio 2: El final de la oscuridad', 'Hay un solo camino. Lo cierran portones de hierro, y cada hoguera que prendés abre el siguiente. Trajiste lo que aprendieron tus construcciones; la base se empieza de cero.');
     this.interfaz.hablar('El héroe', 'Así que es acá. De acá salió todo. Ella no era la oscuridad: cuidando el sol, la tenía a raya. Cuando cerró los ojos, esto quedó suelto. No hay para dónde ir más que para adelante: ganamos un tramo, lo llenamos de luz, y recién ahí seguimos. Esta vez no venimos con las manos vacías.');
   }
 
@@ -717,7 +717,7 @@ class Partida extends Phaser.Scene {
     const subidas = eventos.filter((e) => e.tipo === 'nivelHeroe');
     const subida = subidas.findLast((e) => e.evolucion) ?? subidas.at(-1);
     if (subida) this.rotulos.decir(medio(subida.x), medio(subida.y) - 34, subida.evolucion ?? `Nivel ${subida.nivel}`, { color: TINTA.brasas, dura: subida.evolucion ? 3 : 1.5, tam: subida.evolucion ? 20 : 15 });
-    if (eventos.some((e) => e.tipo === 'despertar' || e.tipo === 'meteorito' || e.tipo === 'heroeCae' || e.tipo === 'oleadaPiedra' || e.tipo === 'hordaNucleo' || e.tipo === 'tandaPiedra' || e.tipo === 'piedraRota' || ['puerta', 'eternaDespierta', 'lluviaCae', 'eclipseCae', 'duenoPierde', 'duenoCae'].includes(e.tipo) || e.tipo === 'dragonDespierta' || e.tipo === 'dragonCae' || e.tipo === 'dragonVencido')) this.cameras.main.shake(500, 0.004);
+    if (eventos.some((e) => e.tipo === 'despertar' || e.tipo === 'meteorito' || e.tipo === 'heroeCae' || e.tipo === 'oleadaPiedra' || e.tipo === 'hordaNucleo' || e.tipo === 'tandaPiedra' || e.tipo === 'piedraRota' || ['puerta', 'rayoLlega', 'eternaRinde', 'eternaSeSuelta', 'eternaEncerrada', 'eternaDespierta', 'lluviaCae', 'eclipseCae', 'duenoPierde', 'duenoCae'].includes(e.tipo) || e.tipo === 'dragonDespierta' || e.tipo === 'dragonCae' || e.tipo === 'dragonVencido')) this.cameras.main.shake(500, 0.004);
     if (eventos.some((e) => ['heroeCae', 'heroeVuelve', 'heroeLibre'].includes(e.tipo))) {
       if (!this.enPrimera) this.cameras.main.shake(520, 0.009);
       this.rumbo = ''; // se vuelve a leer el teclado
@@ -728,8 +728,8 @@ class Partida extends Phaser.Scene {
     if (eventos.some((e) => e.tipo === 'fin')) {
       this.mando.soltar();
       this.guardarAhora();
-      // Al caer el Dueño de la Noche primero se lo ve irse; el cartel del final viene después.
-      if (eventos.some((e) => e.tipo === 'duenoCae')) this.time.delayedCall(5000, () => { if (this.mundo === estado && !this.menu.abierto) this.interfaz.fin(estado); });
+      // Primero se lo ve irse al Dueño de la Noche, o cerrarse la celda; el cartel del final viene después.
+      if (eventos.some((e) => e.tipo === 'duenoCae' || e.tipo === 'eternaEncerrada')) this.time.delayedCall(5000, () => { if (this.mundo === estado && !this.menu.abierto) this.interfaz.fin(estado); });
       else this.interfaz.fin(estado);
     } else if (this.sinGuardar > AUTOGUARDADO) this.guardarAhora();
   }

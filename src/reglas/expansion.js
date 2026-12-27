@@ -7,7 +7,7 @@ import { faltanChispas, sinDragon } from './cueva.js';
 import { ganarExperiencia } from './experiencia.js';
 import { abrirTorres } from './desbloqueo.js';
 import { aprenderPoder, crearPieza, darPieza, entregarPieza, vivo } from './heroe.js';
-import { fuentesDeLuz, iluminada, radioLuz } from './luz.js';
+import { fuentesDeLuz, iluminada, luces as conRadio, radioLuz } from './luz.js';
 import { repartirGuardianes } from './guardianes.js';
 import { lejania, nivelEn, sortear } from './mundo.js';
 import { crearEnemigo, multitud } from './oleadas.js';
@@ -40,8 +40,6 @@ export function pasoExpansion(estado, eventos) {
 
 /** ¿Alguna luz llega hasta ese punto, con `extra` casillas de margen? */
 const alcanzado = (luces, { x, y }, extra) => { for (const c of luces) if ((c.x - x) ** 2 + (c.y - y) ** 2 <= (c.radio + extra) ** 2) return true; return false; };
-/** Las luces con su radio ya calculado: esto se revisa en cada paso que da el héroe. */
-const conRadio = (estado) => fuentesDeLuz(estado).map((c) => ({ x: c.x, y: c.y, radio: radioLuz(estado, c.tipo) }));
 /** Lo mismo, contando también la luz que lleva el héroe. */
 function visto(estado, luces, punto, extra) {
   const h = vivo(estado);

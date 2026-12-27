@@ -4,6 +4,7 @@ import { atributos } from './atributos.js';
 import { auras } from './auras.js';
 import { azar } from './azar.js';
 import { bloqueada, construccionEn, dentro, distancia, porId, quitarConstruccion, yacimientoEn } from './estado.js';
+import { rendir } from './eterna.js';
 import { ganarExperiencia } from './experiencia.js';
 import { iluminada } from './luz.js';
 
@@ -74,7 +75,7 @@ export const amparado = (estado, e) => Boolean(ENEMIGOS[e.tipo].amparo) && estad
 
 export function daniarEnemigo(estado, e, cantidad, eventos, { fuente, ignoraBlindaje, remata = 0, botin = 0, gemas = 0, contraJefes = 0 } = {}) {
   const { jefe, propia, desdeTorres } = ENEMIGOS[e.tipo];
-  if (e.vida <= 0 || e.dormida) return;
+  if (e.vida <= 0 || e.dormida || e.rendida) return;
   if (propia && fuente) cantidad *= desdeTorres; // a Ella la vence el héroe: las torres apenas ayudan
   cantidad *= propia || iluminada(estado, Math.round(e.x), Math.round(e.y)) ? 1 + bono(estado, 'claridad') : EXPANSION.oscuridad.danioRecibido;
   if (e.tipo === 'eterna' && !estado.luzBase[Math.round(e.y) * estado.lado + Math.round(e.x)]) cantidad *= ENEMIGOS.eterna.aOscuras;
@@ -84,10 +85,12 @@ export function daniarEnemigo(estado, e, cantidad, eventos, { fuente, ignoraBlin
   let danio = Math.max(Math.min(1, cantidad), cantidad - blindaje);
   if (e.fragil && e.frenadoHasta > estado.tiempo) danio *= 1 + e.fragil;
   if (e.marcaHasta > estado.tiempo && !propia) danio *= 1 + e.marca;
-  const real = Math.min(danio, e.vida);
+  const real = Math.min(danio, e.vida, e.entereza ?? Infinity);
+  if (e.entereza !== undefined) e.entereza -= real;
   e.vida -= real;
   if (!jefe && e.vida < e.vidaMax * Math.max(remata, bono(estado, 'remate'))) e.vida = 0;
   if (fuente) ganarExperiencia(estado, fuente, real, eventos);
+  if (e.vida <= 0 && e.tipo === 'eterna') return rendir(estado, e, eventos); // a ella no se la mata
   if (e.vida <= 0) {
     estado.bajas++;
     if (bono(estado, 'cosecha') && azar(estado) < bono(estado, 'cosecha')) estado.recursos.cristal++;

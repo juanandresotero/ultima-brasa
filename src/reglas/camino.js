@@ -102,8 +102,11 @@ export function crearCamino(estado) {
     estado.hogueras.push({ ...lugar, bioma: E.biomas[k - 1], encendida: false, desde: 0, pide: PIDE[k - 1] });
   }
   const costado = azar(estado) < 0.5 ? 1 : -1;
-  estado.lugares = { raices: lugarEn(1.5 * L, 6 * costado), foso: lugarEn(3.5 * L, -6 * costado), sombras: [2.2, 2.45, 2.7].map((k, i) => lugarEn(k * L, (i % 2 ? 6 : -6) * costado)), eterna: lugarEn(largo - 5), portal: lugarEn(4) };
-  for (const l of [estado.lugares.raices, estado.lugares.foso, estado.lugares.eterna, estado.lugares.portal, ...estado.lugares.sombras]) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) usar(l.x + dx, l.y + dy);
+  estado.lugares = { raices: lugarEn(1.5 * L, 6 * costado), foso: lugarEn(3.5 * L, -6 * costado), eterna: lugarEn(largo - 5), portal: lugarEn(4) };
+  // Alrededor de la celda del medio no queda nada en pie: tiene que verse desde que entrás a la sala.
+  const { x: ex, y: ey } = estado.lugares.eterna;
+  for (let y = Math.max(3, ey - 7); y <= Math.min(lado - 4, ey + 7); y++) for (let x = Math.max(3, ex - 7); x <= Math.min(lado - 4, ex + 7); x++) if (Math.hypot(x - ex, y - ey) <= 7 && recorrido[clave(x, y)] >= 0 && terreno[clave(x, y)] !== PUERTA) terreno[clave(x, y)] = LIBRE;
+  for (const l of [estado.lugares.raices, estado.lugares.foso, estado.lugares.eterna, estado.lugares.portal]) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) usar(l.x + dx, l.y + dy);
   ponerYacimientos(estado, libre, usar);
   for (let k = 0; k < E.tramos * E.hallazgos; k++) {
     const l = lugarEn((k + 0.5 + azar(estado) * 0.4) * (L / E.hallazgos), entero(estado, -8, 8));

@@ -1,3 +1,5 @@
+import { porSalvar } from '../reglas/atrapados.js';
+import { esCarcel } from './carcel.js';
 import { CONSTRUCCIONES, ENEMIGOS } from '../datos.js';
 import { objetivo } from '../reglas/misiones.js';
 import { alasSueltas } from '../reglas/vuelo.js';
@@ -37,7 +39,7 @@ export class Minimapa {
     const punto = ([r, g, b]) => ((255 << 24) | (Math.min(255, b) << 16) | (Math.min(255, g) << 8) | Math.min(255, r)) >>> 0;
     this.colores = Uint32Array.from({ length: estado.lado ** 2 }, (_, i) => {
       if (estado.terreno[i] === 2) return punto([43, 100, 112]);
-      if (estado.terreno[i] === 1) return punto(estado.huella ? [34, 52, 46] : [120, 128, 134]);
+      if (estado.terreno[i] === 1) return punto(esCarcel(estado) ? [96, 98, 110] : estado.huella ? [34, 52, 46] : [120, 128, 134]);
       return punto(BIOMA_COLOR[biomaEn(estado, i % estado.lado, Math.floor(i / estado.lado))].map((c) => c * 1.25));
     });
   }
@@ -55,10 +57,11 @@ export class Minimapa {
     c.drawImage(this.fondo, 0, 0);
     const punto = (x, y, r, color) => { c.fillStyle = color; c.beginPath(); c.arc(x + 0.5, y + 0.5, r, 0, 7); c.fill(); };
     for (const o of estado.construcciones) if (CONSTRUCCIONES[o.tipo].luz) punto(o.x, o.y, o.tipo === 'nucleo' ? 2.8 : 1.3, '#ff9d3c');
-    for (const p of estado.puertas ?? []) if (!p.abierta) { c.fillStyle = '#b3214a'; for (const q of p.casillas) c.fillRect(q.x, q.y, 1.6, 1.6); }
+    for (const p of estado.puertas ?? []) if (!p.abierta) { c.fillStyle = '#c4a060'; for (const q of p.casillas) c.fillRect(q.x, q.y, 1.6, 1.6); }
     if (estado.puertas) { // el camino que falta, apenas insinuado
       c.globalCompositeOperation = 'destination-over'; c.drawImage(this.senda ??= dibujarSenda(estado), 0, 0); c.globalCompositeOperation = 'source-over';
     }
+    for (const m of estado.espejos ?? []) punto(m.x, m.y, 1.8, m.puesto ? '#ffe27a' : '#8a6a34');
     for (const h of estado.hogueras) {
       if (!h.encendida) { pintarSimbolo(c, 'hoguera', h.x + 0.5, h.y + 0.5, estado.lado * 0.04); continue; }
       punto(h.x, h.y, 3.6, '#ff9d3c');
@@ -70,6 +73,7 @@ export class Minimapa {
     if (estado.cueva && !estado.cueva.vencida) punto(estado.cueva.x, estado.cueva.y, 3.2, '#9a5cff');
     if (estado.huella) {
       punto(estado.entrada.x, estado.entrada.y, 1.8, '#e8f2ff');
+      for (const c of porSalvar(estado)) if (c.visto) punto(c.x, c.y, 2, '#e6e0ee');
       for (const c of estado.cofres) if (!c.abierto && iluminada(estado, c.x, c.y)) punto(c.x, c.y, 1.6, '#7df0ff');
     }
     if (estado.salida) punto(estado.salida.x, estado.salida.y, 3.4 + Math.sin(performance.now() / 260), '#ff5a40');

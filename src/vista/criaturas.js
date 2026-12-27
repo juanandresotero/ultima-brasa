@@ -190,12 +190,6 @@ export function pintarColoso(c, f, pose = 'paso') {
   orbe(c, O, 17, -57, 11.5); cap(c, R, 19, -58, 21, 6, 2); if (pose !== 'duerme') for (const x of [15, 23]) ojo(c, x, -55, 2.3, '#ffb04a');
   barra(c, O, [27, -36], [38, -10 + alza + p * 3], 14); orbe(c, R, 39, -4 + alza + p * 3, 11.5);
 }
-// La raíz de sombra: brazos negros que salen de la tierra alrededor de un bulbo que late.
-CRIATURAS.raiz = { r: 24, tam: 1.25, color: 0x6a2450, ojos: 0xff4a8a, mirada: [0, -20], zancada: 1, pintar(c, f) {
-  const l = late(f); piso(c, 32, 12, 13);
-  for (const [x, dx, dy, w] of [[-14, -24, -8, 6], [14, 25, -10, 6], [-8, -20, -34, 5.5], [9, 19, -38, 5.5], [-2, -6, -50, 5]]) punta(c, C.noche, x, 10, dx + paso(f) * 1.5, dy - l * 2, w, dx > 0 ? -0.35 : 0.35);
-  luz(c, 0, -12, 32, '255,60,130', 0.3 + l * 0.35); orbe(c, C.vino, 0, -9, 15 + l * 1.6); for (const [x, dx] of [[-9, -5], [0, 1], [9, 6]]) punta(c, C.noche, x, 9, dx, -21, 4, dx * 0.02);
-} };
 // La Oscuridad Eterna: un vacío con corona de astas, muchos brazos y un solo ojo enorme.
 CRIATURAS.eterna = { r: 44, tam: 2.5, color: 0x1a0c26, ojos: 0xff3a2a, mirada: [0, -34], zancada: 1, pintar(c, f) {
   const [p, q, l] = [paso(f), Math.cos(fase(f)), late(f)]; const N = ['#4c3468', '#22143a', '#110920', '#030106'];

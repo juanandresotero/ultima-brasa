@@ -9,7 +9,7 @@ import { empezarAlFinal } from './episodio2.js';
 import { agregarConstruccion, crearEstado } from './estado.js';
 import { alLado, ella } from './final.js';
 import { actualizarPoderes, atributosHeroe } from './heroe.js';
-import { objetivo, raices } from './misiones.js';
+import { objetivo } from './misiones.js';
 import { avanzar } from './simulacion.js';
 
 /** `mision`: la que está por cumplirse. `enBase`: el héroe queda en la base. `heroe`: nivel, grado del equipo y brasas de quien llega ahí jugando. `fondo`: en el último fogón, antes del jefe. */
@@ -21,13 +21,13 @@ export const PARADAS = [
   { id: 'dragon', acto: 1, nombre: 'El dragón', texto: 'Adentro, en el último fogón antes de él.', mision: 6, heroe: [18, 4, 3], fondo: true },
   { id: 'portal', acto: 1, nombre: 'El portal', texto: 'Todas las hogueras encendidas.', mision: 8, heroe: [20, 4, 4] },
   { id: 'ella', acto: 1, nombre: 'Ella', texto: 'Con las lágrimas juntadas, cerca de donde duerme.', mision: 10, heroe: [22, 5, 4] },
-  { id: 'laberinto', acto: 2, nombre: 'El laberinto', texto: 'Recién cruzado el portal.', mision: 1 },
-  { id: 'raices', acto: 2, nombre: 'Cueva de las raíces', texto: 'En la boca, con la primera hoguera encendida.', mision: 2 },
+  { id: 'laberinto', acto: 2, nombre: 'La cárcel', texto: 'Recién cruzado el portal.', mision: 1 },
+  { id: 'raices', acto: 2, nombre: 'Los atrapados', texto: 'En la boca de los calabozos, con la primera hoguera encendida.', mision: 2 },
   { id: 'tejedora', acto: 2, nombre: 'La Tejedora', texto: 'Adentro, en el último fogón.', mision: 2, fondo: true },
-  { id: 'sombras', acto: 2, nombre: 'Raíces de sombra', texto: 'Tercer tramo del camino.', mision: 4 },
+  { id: 'sombras', acto: 2, nombre: 'Los espejos', texto: 'Tercer pabellón, al lado del primero.', mision: 4 },
   { id: 'foso', acto: 2, nombre: 'El foso', texto: 'En la boca, con tres hogueras encendidas.', mision: 6 },
   { id: 'coloso', acto: 2, nombre: 'El Coloso', texto: 'Adentro, en el último fogón.', mision: 6, fondo: true },
-  { id: 'eterna', acto: 2, nombre: 'La Oscuridad Eterna', texto: 'Con todas las puertas abiertas.', mision: 8 },
+  { id: 'eterna', acto: 2, nombre: 'La Oscuridad Eterna', texto: 'Con todos los portones abiertos y la celda al fondo.', mision: 8 },
   { id: 'faro', acto: 3, nombre: 'El Faro, noche 1', texto: 'El comienzo del acto.', noche: 1 },
   { id: 'cuidaban', acto: 3, nombre: 'El Faro, última noche', texto: 'Vuelven los guardianes. Con tiempo para armarte.', noche: 6 },
   { id: 'aviso', acto: 4, nombre: 'Primer aviso', texto: 'El comienzo del acto.', noche: 1 },
@@ -97,7 +97,7 @@ const CUMPLIR = {
   2: {
     ...Object.fromEntries([0, 1, 2, 3].map((k) => [2 * k + 1, (e) => { encender(e, e.hogueras[k]); abrirPuerta(e, k, []); }])),
     2: (e) => { e.cueva.vencida = true; },
-    4: (e) => { const r = raices(e); e.enemigos = e.enemigos.filter((o) => !r.includes(o)); },
+    4: (e) => { for (const m of e.espejos) { Object.assign(m, { giro: m.meta, puesto: true }); agregarConstruccion(e, 'espejoLuz', m.x, m.y); } },
     6: (e) => { e.cueva.vencida = true; },
   },
 };

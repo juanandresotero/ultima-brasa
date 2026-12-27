@@ -20,13 +20,18 @@ const SIMBOLOS = {
   chispas: { color: 0xffe2a1, luz: [espejo([0, -17], [4, -4], [14, 0], [4, 4], [0, 17])], hueco: [] },
   portal: { color: 0xd3a8ff, luz: [espejo([0, -17], [6, -15.5], [10.5, -11], [12, -5], [12, 11], [16, 11], [16, 17], [0, 17])], hueco: [espejo([0, -11.5], [4, -10], [6.5, -6], [6.5, 11], [0, 11]), [[-12, 11], [12, 11], [12, 12.3], [-12, 12.3]]] },
   lagrima: { color: 0xffe27a, luz: [espejo([0, -17], [6, -5], [10, 4], [8, 11], [4, 15], [0, 16])], hueco: [[[-6, 4], [-4, 4], [-2, 10], [-4, 11]]] },
+  capullo: { color: 0xe6e0ee, luz: [ovalo(0, 2, 9, 14), [[-1, -19], [1, -19], [1, -10], [-1, -10]]], hueco: [[[-8, -5], [8, -1], [8, 1], [-8, -3]], [[-8, 8], [8, 12], [7, 14], [-8, 10]], ovalo(0, 3.5, 3.4, 3.4, 10)] },
+  espejo: { color: 0xffe27a, luz: [ovalo(0, -4, 11, 13), [[-2, 8], [2, 8], [2, 13], [9, 17], [-9, 17], [-2, 13]]], hueco: [[[-5, -8], [3, -15], [5, -13], [-6, -4]], [[-5, 1], [7, -9], [7, -7], [-4, 3]]] },
+  coloso: { color: 0xc4b49a, luz: [espejo([0, -15], [8, -15], [10, -6], [16, -4], [15, 8], [9, 9], [9, 17], [2, 17], [2, 9], [0, 9])], hueco: [[[-7, -9], [-2, -8], [-2, -5], [-7, -6]], [[7, -9], [2, -8], [2, -5], [7, -6]]] },
+  celda: { color: 0xff6a4a, luz: [espejo([0, -17], [7, -15], [12, -9], [12, 17], [0, 17])], hueco: [[[-9, -8], [-6, -11], [-6, 14], [-9, 14]], [[-3.5, -13], [-1, -14], [-1, 14], [-3.5, 14]], [[1, -14], [3.5, -13], [3.5, 14], [1, 14]], [[6, -11], [9, -8], [9, 14], [6, 14]]] },
   ella: { color: 0xff5a45, luz: [espejo([0, -10], [8, -7], [17, 0], [8, 7], [0, 10])], hueco: [ovalo(0, 0, 3, 8.5)] },
 };
 
 const POR_MISION = { 1: 'heroe', 2: 'mascota', 4: 'piedra', 6: 'dragon', 8: 'portal', 9: 'lagrima', 10: 'ella' };
 /** Qué símbolo le toca a la misión de ahora. */
-const POR_MISION2 = { 2: 'dragon', 4: 'piedra', 6: 'dragon', 8: 'ella' };
-export const simboloDe = (estado) => (estado.huella ? (estado.chispas ? 'chispas' : 'dragon') : (estado.episodio === 2 ? POR_MISION2 : POR_MISION)[estado.mision] ?? 'hoguera');
+const POR_MISION2 = { 2: 'capullo', 4: 'espejo', 6: 'coloso', 8: 'celda' };
+const POR_CUEVA = { raices: 'capullo', foso: 'coloso' };
+export const simboloDe = (estado) => (estado.huella ? (estado.chispas ? 'chispas' : POR_CUEVA[estado.cual] ?? 'dragon') : (estado.episodio === 2 ? POR_MISION2 : POR_MISION)[estado.mision] ?? 'hoguera');
 export const colorDe = (que) => SIMBOLOS[que].color;
 
 /** Para la interfaz y la vista con sus ojos. */
@@ -61,16 +66,16 @@ function columna(g, x, y, color, alto, fuerza) {
   g.fillStyle(color, 0.16 * fuerza).fillEllipse(x, y, 74, 28);
 }
 
-// La última hoguera, cerrada por el dragón: cadenas de sombra alrededor y su cara arriba, para que se entienda qué la abre.
-function sello(g, x, y, s, reloj) {
-  const color = colorDe('dragon');
+// La última hoguera, cerrada: cadenas de sombra alrededor y arriba la cara del dragón, o lo que toque, para que se entienda qué la abre.
+function sello(g, x, y, s, reloj, que) {
+  const color = colorDe(que);
   g.fillStyle(0x0b0618, 0.45).fillEllipse(x, y + 5, 78, 50);
   for (const [r, giro] of [[37, 0.5], [30, -0.7]]) for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2 + reloj * giro;
     const en = (b) => [x + Math.cos(b) * r, y + 5 + Math.sin(b) * r * 0.62];
     g.lineStyle(6, OSCURO, 0.9).lineBetween(...en(a), ...en(a + 0.32)).lineStyle(3, color, 0.65 + Math.sin(reloj * 2 + i) * 0.25).lineBetween(...en(a), ...en(a + 0.32));
   }
-  dibujarSimbolo(g, 'dragon', x, y - 48 * s, 1.15 * s, 0.95);
+  dibujarSimbolo(g, que, x, y - 48 * s, 1.15 * s, 0.95);
 }
 
 /**
@@ -86,7 +91,7 @@ export function dibujarSimbolos(g, estado, { ver, vista: w, reloj }) {
     const [x, y] = [medio(h.x), medio(h.y)];
     const trabada = faltanChispas(estado, h);
     if (!iluminada(estado, h.x, h.y)) columna(g, x, y + 8, COLOR.brasa, 120 * s, trabada ? 0.3 : 0.6);
-    if (trabada) sello(g, x, y, s, reloj);
+    if (trabada) sello(g, x, y, s, reloj, estado.episodio === 2 ? POR_MISION2[2 * estado.hogueras.indexOf(h)] ?? 'dragon' : 'dragon');
     else dibujarSimbolo(g, 'hoguera', x, y - 44 * s, 1.15 * s, 0.85);
   }
   if (!meta || (meta.vida && meta.dormida === false && ver(meta.x, meta.y))) return; // a un jefe despierto no hay que taparlo

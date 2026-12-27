@@ -126,6 +126,8 @@ const RECETAS = {
   estandarte: { cuerpo(c) { piso(c, 15, 7); cil(c, C.gris, 0, 15, 12, 6); cap(c, C.marron, 0, 10, 5, 54, 2); cap(c, C.marron, 10, -37, 24, 4, 2); cap(c, C.oro, 0, -43, 8, 8, 4); },
     quieto(c) { pol(c, C.crema, [[1.500, -39], [20.500, -39], [20.500, -8], [11, -15], [1.500, -8]]); cap(c, C.oro, 11, -22, 8, 8, 4); } },
   taller: { cuerpo(c) { piso(c, 23, 10); cap(c, C.carbon, 11, -12, 9, 20, 2); cap(c, C.crema, 0, 17, 32, 21, 2); cap(c, C.marron, -6, 17, 10, 13, 2); cap(c, C.fuego, 8, 13, 9, 8, 1, { luz: 0, sombra: 2 }); pol(c, C.turquesa, [[-22, -2], [-13, -23], [13, -23], [22, -2]]); } },
+  // El disco gira, así que lo dibuja carcel.js encima: acá va solo su base de piedra.
+  espejoLuz: { cuerpo(c) { apoyo(c, 1, 12, 22, 10, 0.6); tambor(c, 0, 16, 17, 4, M.piedra); tambor(c, 0, 11, 12, 4, M.roca); aro(c, 0, 8, 12, 5, M.oro); } },
   farol: { cuerpo: (c, d) => farol(c, { ...d, rgb: '255,160,60', vidrio: AMBAR }) },
   farolVigia: { cuerpo: (c, d) => farol(c, { ...d, rgb: '255,215,90', vidrio: ['#fff0a0', '#ffd23c', '#a5780f'], techo: M.cobre, alto: 13, extra: (x, y) => { for (const l of [-1, 1]) viga(x, [l * 12, 14], [l * 2, y + 8], 2.800, M.madera); viga(x, [-7.500, 2], [7.500, 2], 2.200, M.madera); } }) },
   farolSanador: { cuerpo: (c, d) => farol(c, { ...d, rgb: '130,225,100', vidrio: ['#d9ffb8', '#7ccb6b', '#2f6a28'], techo: M.hoja, extra: (x, y) => { for (let i = 0; i < 5; i++) { const b = 6 + ((y - 6) * i) / 5; ovalo(x, i % 2 ? 4 : -4, b, 3.200, 1.900, M.hoja[i % 2], '#0f2a20', 0.8); } } }) },
