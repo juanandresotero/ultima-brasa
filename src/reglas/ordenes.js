@@ -195,13 +195,17 @@ const ORDENES = {
     return { ok: true, texto: entran === 1 ? 'Subiste una mejora' : `Subiste ${entran} mejoras` };
   },
 
-  elegir(estado, { nivel, habilidad }, c) {
+  /** `todas`: lo mismo para todas las de su tipo que estén esperando, si cada una aprende sola. */
+  elegir(estado, { nivel, habilidad, todas }, c) {
     if (!c.progreso.pendientes.includes(nivel)) return mal('No hay habilidad para elegir');
     if (!habilidadesTipo(c.tipo)[nivel].some((h) => h.id === habilidad)) return mal('Esa habilidad no existe');
-    cambiarProgreso(estado, c, (p) => {
-      p.pendientes = p.pendientes.filter((n) => n !== nivel);
-      p.habilidades.push(habilidad);
-    });
+    for (const o of todas ? estado.construcciones.filter((o) => o.tipo === c.tipo) : [c]) {
+      if (!o.progreso.pendientes.includes(nivel)) continue;
+      cambiarProgreso(estado, o, (p) => {
+        p.pendientes = p.pendientes.filter((n) => n !== nivel);
+        p.habilidades.push(habilidad);
+      });
+    }
     estado.versionMapa++; // alguna habilidad cambia por dónde pasan los monstruos
     return bien;
   },

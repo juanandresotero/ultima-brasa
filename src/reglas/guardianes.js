@@ -10,7 +10,7 @@ import { daniarHeroe, vivo } from './heroe.js';
 import { fuentesDeLuz } from './luz.js';
 import { sortearEnemigo } from './mundo.js';
 import { crearEnemigo } from './oleadas.js';
-import { esBlanco, pasoSiguiente, rencorDe } from './rutas.js';
+import { esBlanco, pasoSiguiente, rencorDe, rompen } from './rutas.js';
 import { daniarSoldado } from './soldados.js';
 
 /** Quiénes cuidan la hoguera número `k` de `n`, contando en el orden en que se las va despertando. */
@@ -76,6 +76,7 @@ const cercano = (lista, e, alcance) => lista.reduce((m, o) => { const d = distan
 function blanco(estado, e, alcance) {
   const h = vivo(estado);
   if (h && !h.volando && distancia(h, e) <= alcance) return h;
+  if (rompen(estado)) return cercano(estado.construcciones, e, alcance);
   const sigue = pasoSiguiente(estado, e);
   const torre = rencorDe(estado, e);
   return cercano(estado.construcciones.filter((c) => esBlanco(estado, c) || c === torre || indice(estado, c.x, c.y) === sigue), e, alcance);

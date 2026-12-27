@@ -59,7 +59,7 @@ export const crearMapaVacio = (lado) => ({
 });
 
 /** modo: 'oleadas', 'asedio' (oleadas sin fin) o 'expansion'. */
-export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'facil', tamanio = 'chico', laberintos = 'si', equipo = EQUIPO_BASE, episodio } = {}) {
+export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'facil', tamanio = 'chico', laberintos = 'si', experiencia = 'grupo', equipo = EQUIPO_BASE, episodio } = {}) {
   const expansion = modo === 'expansion';
   const lado = episodio === 2 ? EPISODIO2.lado : expansion ? MUNDOS[tamanio].lado : MAPA.lado;
   const frente = modo === 'oleadas' && !episodio; // el castillo a la espalda y los monstruos, todos de enfrente
@@ -72,6 +72,7 @@ export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'facil
     dificultad,
     tamanio,
     laberintos,
+    experiencia,
     equipo: [...equipo],
     rng: semilla | 0,
     fase: expansion ? 'expansion' : 'dia',
@@ -144,11 +145,14 @@ export const ritmoExpansion = (tipo) => ({
   costoMejora: EXPANSION.costoMejora,
 });
 
-// En la aventura todo lo de un mismo tipo aprende junto. En Oleadas y Asedio, solo los muros.
+// En la aventura todo lo de un mismo tipo aprende junto, salvo que se haya elegido que cada torre aprenda sola (REGLAS). En Oleadas y Asedio, solo los muros.
 function progresoPara(estado, tipo) {
   const { bonos, progresos } = estado;
   if (aprendenJuntas(estado) && tipo !== 'nucleo') {
-    return (progresos[tipo] ??= crearProgreso(bonos, { compartido: true, ...ritmoExpansion(tipo) }));
+    const grupo = (progresos[tipo] ??= crearProgreso(bonos, { compartido: true, ...ritmoExpansion(tipo) }));
+    if (estado.experiencia !== 'propia' || !CONSTRUCCIONES[tipo].torre) return grupo;
+    // La suya sola: el nivel y el camino. Nace con lo que se trajo del acto anterior, y las mejoras de cristal siguen siendo de todo el tipo.
+    return { ...grupo, propio: true, costoNivel: EXPANSION.costoNivelPropia, puntos: 0, habilidades: [...grupo.habilidades], pendientes: [...grupo.pendientes] };
   }
   if (CONSTRUCCIONES[tipo].familia === 'muro') return (progresos[tipo] ??= crearProgreso(bonos, { compartido: true, costoMejora: MEJORAS.costoMuro }));
   return crearProgreso(bonos);

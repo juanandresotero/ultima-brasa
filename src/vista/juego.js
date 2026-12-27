@@ -1,7 +1,7 @@
 import { CATEGORIAS, CONSTRUCCIONES, DIOSES, ENEMIGOS, EXPANSION, HEROE, PASO } from '../datos.js';
 import { accionDe, apretada } from './controles.js';
 import { migrarArbol } from '../reglas/arbol.js';
-import { actualizarCaminos, actualizarMejoras } from '../reglas/mejoras.js';
+import { actualizarCaminos, actualizarMejoras, esperan } from '../reglas/mejoras.js';
 import { atributos } from '../reglas/atributos.js';
 import { situacion } from '../reglas/peligro.js';
 import { activo } from '../reglas/cueva.js';
@@ -276,7 +276,7 @@ class Partida extends Phaser.Scene {
 
   /** `repite`: es un acto que se vuelve a intentar, no hace falta presentarlo de nuevo. `guardada` es una partida a continuar; si falta, arranca una nueva en ese modo con lo elegido en el menú. */
   empezar({ modo, guardada, semilla, lugar = this.mundo.lugar, nombre, episodio, guia, repite }) {
-    const opciones = { dificultad: perfil.dificultad, tamanio: perfil.tamanio, laberintos: perfil.laberintos, equipo: equipoOrdenado() };
+    const opciones = { dificultad: perfil.dificultad, tamanio: perfil.tamanio, laberintos: perfil.laberintos, experiencia: perfil.experiencia, equipo: equipoOrdenado() };
     // Al continuar vale el equipo de ahora: lo comprado en la tienda ya se puede construir.
     const nuevas = guardada ? this.seSuman(opciones.equipo, guardada) : [];
     if (guardada) guardada.equipo = opciones.equipo;
@@ -584,7 +584,7 @@ class Partida extends Phaser.Scene {
 
   /** Lleva la cámara a la próxima construcción que tiene una habilidad por elegir. */
   irAPendiente() {
-    const c = this.estado.construcciones.find((o) => o.progreso.pendientes.length);
+    const c = esperan(this.estado)[0] ?? this.estado.construcciones.find((o) => o.progreso.pendientes.length);
     if (!c) return;
     this.obra = null;
     this.elegida = c.id;

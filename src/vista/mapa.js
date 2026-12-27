@@ -114,7 +114,7 @@ export function dibujar(capas, estado, v) {
   dibujarMano(capas, estado, v);
   criaturas.terminar();
   for (const b of estado.bolsas) if (ver(b.x, b.y)) dibujarBolsa(frente, b, reloj);
-  for (const c of visibles) { dibujarMedidores(frente, c); if (c.progreso.pendientes.length) dibujarEspera(frente, c, reloj); }
+  for (const c of visibles) { dibujarMedidores(frente, c); if (c.progreso.pendientes.length) (c.progreso.propio ? dibujarSube : dibujarEspera)(frente, c, reloj, v.lejos); }
   for (const e of v.efectos.lista) if (e.edad >= 0) e.clase === 'poder' ? dibujarPoder(capas, estado, e, v) : EFECTOS[e.clase](e.clase === 'quemadura' ? bajo : frente, e.datos, e.edad / e.dura, destellos);
   if (estado.fase === 'dia' && !nocheDe(estado)?.aCiegas) dibujarAmenaza(frente, estado, reloj);
   if (estado.heroe) dibujarSimbolos(frente, estado, v);
@@ -332,6 +332,17 @@ function dibujarEspera(g, c, reloj) {
   const [x, y] = [medio(c.x) + 14, medio(c.y) - 25 + Math.sin(reloj * 5 + c.x) * 2.5];
   g.fillStyle(0x22150a, 0.95).fillCircle(x, y, 8).fillStyle(COLOR.brasa).fillCircle(x, y, 6.5);
   figura(g, 0x22150a, [x, y - 4.5], [x + 4, y], [x + 1.4, y], [x + 1.4, y + 4], [x - 1.4, y + 4], [x - 1.4, y], [x - 4, y]);
+}
+
+/** La flecha verde de la torre que aprendió sola y espera que le elijan un camino. De lejos va más grande, para que se siga viendo. */
+function dibujarSube(g, c, reloj, lejos) {
+  const k = lejos ? 1.9 : 1.15;
+  const [x, y] = [medio(c.x), medio(c.y) - 30 - k * 7 + Math.sin(reloj * 4 + c.x) * 3];
+  const flecha = (color, m) => figura(g, color, [x, y - 11 * k - m], [x + 10 * k + m, y + m * 0.4], [x + 4 * k + m, y + m * 0.4], [x + 4 * k + m, y + 9 * k + m], [x - 4 * k - m, y + 9 * k + m], [x - 4 * k - m, y + m * 0.4], [x - 10 * k - m, y + m * 0.4]);
+  g.fillStyle(0x4dff7a, 0.14 + Math.sin(reloj * 4) * 0.06).fillCircle(x, y, 17 * k);
+  flecha(0x06210e, 2.4 * k);
+  flecha(0x3ddc62, 0);
+  figura(g, 0xc4ffd0, [x, y - 8 * k], [x, y + 7 * k], [x - 2.4 * k, y + 7 * k], [x - 2.4 * k, y - 1.5 * k], [x - 6 * k, y - 1.5 * k]);
 }
 
 function dibujarMedidores(g, c) {

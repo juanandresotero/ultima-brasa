@@ -3,14 +3,16 @@ import { atributos } from './atributos.js';
 import { construccionEn, indice } from './estado.js';
 import { daLuz } from './luz.js';
 
-/** ¿Van también por la torre que los lastima? Se elige al crear la partida (LABERINTOS); en las de antes de que se pudiera elegir, no. */
+/** ¿Van también por la torre que los lastima? Se elige al crear la partida (REGLAS); en las de antes de que se pudiera elegir, no. */
 export const seVengan = (estado) => estado.laberintos === 'no';
+/** ¿Rompen lo que se les cruza antes que dar una vuelta larga? */
+export const rompen = (estado) => estado.laberintos === 'rompen';
 
 /**
  * Lo que los monstruos vienen a romper: en Expansión, lo que da luz y lo que quedó a oscuras; en los otros modos, el Núcleo.
- * Lo demás no lo tocan, salvo que les corte el único paso: un laberinto, por largo que sea, lo caminan entero.
+ * Lo demás no lo tocan, salvo que les corte el único paso: un laberinto, por largo que sea, lo caminan entero. Si se eligió que rompan, lo que les estorbe.
  */
-export const esBlanco = (estado, c) => (estado.modo === 'expansion' ? daLuz(c) || !estado.luzBase[c.y * estado.lado + c.x] : c === estado.nucleo);
+export const esBlanco = (estado, c) => (estado.modo === 'expansion' ? daLuz(c) || (!rompen(estado) && !estado.luzBase[c.y * estado.lado + c.x]) : c === estado.nucleo);
 
 const DX = [1, -1, 0, 0, 1, 1, -1, -1]; // los cuatro últimos son diagonales
 const DY = [0, 0, 1, -1, 1, -1, 1, -1];
@@ -67,7 +69,7 @@ function rutasAUna(estado, c, aca) {
  */
 function haciaLaLuz(estado, e, aca) {
   const siguiente = rutasAlAndar(estado);
-  if (estado.modo !== 'expansion') return siguiente[aca];
+  if (estado.modo !== 'expansion' || rompen(estado)) return siguiente[aca];
   const { origen, costo } = estado.rutas;
   const cerca = origen[aca] < 0 ? null : estado.casillas[origen[aca]];
   if (e.va && e.va !== cerca && costo[aca] > RUTAS.vista && enPie(estado, e.va) && esBlanco(estado, e.va)) {
@@ -96,6 +98,7 @@ let casillasEnCola = new Int32Array(0);
 function calcular(estado, punto, hasta = -1) {
   const { terreno, construcciones, lado: N } = estado;
   const total = N * N;
+  const sinPaciencia = rompen(estado);
   if (claves.length < total * 8) {
     claves = new Float64Array(total * 8);
     casillasEnCola = new Int32Array(total * 8);
@@ -151,7 +154,7 @@ function calcular(estado, punto, hasta = -1) {
       costo[i] = 0;
       origen[i] = i;
       meter(0, i);
-    } else romper[i] = i === (punto && punto.y * N + punto.x) ? 0 : RUTAS.romper;
+    } else romper[i] = i === (punto && punto.y * N + punto.x) ? 0 : !sinPaciencia ? RUTAS.romper : CONSTRUCCIONES[c.tipo].familia === 'muro' ? RUTAS.muro : RUTAS.otra;
   }
   while (n) {
     const d = cola[0];

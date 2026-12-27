@@ -62,7 +62,7 @@ export function cambiarVarias(construcciones, cambio) {
   });
 }
 
-/** Cambia el progreso de una construcción y de todas las que lo comparten. */
+/** Cambia el progreso de una construcción y de todas las que lo comparten, aunque compartan solo las mejoras. */
 export function cambiarProgreso(estado, c, cambio) {
-  cambiarVarias(estado.construcciones.filter((o) => o.progreso === c.progreso), () => cambio(c.progreso));
+  cambiarVarias(estado.construcciones.filter((o) => o.progreso.mejoras === c.progreso.mejoras), () => cambio(c.progreso));
 }

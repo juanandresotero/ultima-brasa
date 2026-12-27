@@ -754,3 +754,7 @@ body.con-ojos #mando { display: contents; } :root:not(.tactil) body.con-ojos #po
 .tactil #per-datos { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 56px; gap: 5px; margin-top: 8px; }
 @media (max-height: 760px) { .dato { grid-template-columns: 28px 1fr; column-gap: 5px; padding: 5px 4px 11px 5px; border-radius: 9px; } .medallon { width: 28px; margin: 0; background: none; box-shadow: none; } .medallon svg { width: 28px; height: 28px; } .dato b { font-size: 20px; } .dato small { margin-top: 1px; font-size: 10.2px; } .dato em { display: none; } .tira { left: 6px; right: 6px; bottom: 4px; } }
 @media (prefers-reduced-motion: reduce) { .dato * { animation: none !important; } }
+
+/* Cuando cada torre aprende sola: lo que espera se marca en verde, igual que la flecha del mapa. */
+#acciones #habilidades.sube { background: #3ddc62; } .obra .nivel.sube { width: auto; padding-inline: 4px; color: #06210e; background: #5df07f; }
+#panel .para-todas { display: flex; align-items: center; gap: 9px; width: 100%; margin-top: 7px; padding: 8px 10px; text-align: left; font-size: 14px; color: #d9d3c3; background: #ffffff0f; border: 0; border-radius: 5px; } #panel .para-todas i { flex: none; width: 17px; height: 17px; border-radius: 4px; box-shadow: inset 0 0 0 2px #8b93a0; } #panel .para-todas.si { color: #c4ffd0; background: #3ddc6226; } #panel .para-todas.si i { background: #3ddc62; box-shadow: none; }

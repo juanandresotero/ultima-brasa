@@ -2,13 +2,15 @@
 import { caminosDe, CONSTRUCCIONES, EXPERIENCIA, habilidadesTipo, parejasDe } from '../datos.js';
 import { cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
 import { paraSubir } from '../reglas/experiencia.js';
-import { sinLlevar, tiposConstruidos } from '../reglas/mejoras.js';
+import { esperan, sinLlevar, tiposConstruidos } from '../reglas/mejoras.js';
 import { listaPorGrupos, nombreDe } from './mejoras.js';
 
 const SIN_USAR = { nivel: 1, puntos: 0, habilidades: [], pendientes: [] };
 const PRIMERO = ['torre', 'mina', 'muro'];
 
-const progresoDe = (estado, tipo) => estado.progresos[tipo] ?? SIN_USAR;
+/** Lo de ese tipo. Si cada torre aprende sola no hay nada en común para mostrar: `solas` son las que hay en pie. */
+const progresoDe = (estado, tipo) => (estado.experiencia === 'propia' && CONSTRUCCIONES[tipo].torre ? { ...SIN_USAR, solas: estado.construcciones.filter((c) => c.tipo === tipo) } : estado.progresos[tipo] ?? SIN_USAR);
+const cuantasEsperan = (n) => (n === 1 ? '1 espera que elijas' : `${n} esperan que elijas`);
 
 /** Los tipos de tu equipo que aprenden algo, y los que quedaron en pie fuera de él: primero las torres. */
 export const tiposConCamino = (estado) => [...estado.equipo, ...tiposConstruidos(estado).map((c) => c.tipo).filter((t) => sinLlevar(estado, t))].filter((t) => habilidadesTipo(t) && PRIMERO.includes(CONSTRUCCIONES[t].familia))
@@ -25,10 +27,10 @@ function dosCaminos(estado, tipo, p, vista) {
   const filas = caminosDe(tipo).map((c) => {
     const es = !elegido ? '' : elegido === c ? 'mio' : 'perdido';
     const pasos = Object.entries(c.pasos).map(([n, paso]) => `<li class="${es === 'mio' && p.nivel >= n ? 'listo' : ''}"><i>${n}</i><b>${paso.nombre}</b><small>${paso.texto}</small></li>`).join('');
-    const pie = es === 'mio' ? '<em>Es tu camino</em>' : es ? '<em>Lo dejaste atrás</em>' : p.pendientes.includes(3) ? boton(vista, tipo, 3, c.id) : '<em>Se elige en el nivel 3</em>';
+    const pie = es === 'mio' ? '<em>Es tu camino</em>' : es ? '<em>Lo dejaste atrás</em>' : p.pendientes.includes(3) ? boton(vista, tipo, 3, c.id) : p.solas ? `<em>${p.solas.filter((t) => t.progreso.habilidades.includes(c.id)).length} lo siguen</em>` : '<em>Se elige en el nivel 3</em>';
     return `<div class="ruta ${es}"><div><b>${c.nombre}</b><small>${c.texto}</small>${pie}</div><ol>${pasos}</ol></div>`;
   }).join('');
-  return `<p class="explica">${elegido ? 'Los pasos del 6 y del 9 llegan solos al subir de nivel.' : 'Elegís uno solo y no se cambia. El otro se pierde.'}</p>${filas}`;
+  return `<p class="explica">${p.solas ? 'Cada torre elige el suyo en el nivel 3: tocá en el mapa la que tenga la flecha verde. Es para siempre.' : elegido ? 'Los pasos del 6 y del 9 llegan solos al subir de nivel.' : 'Elegís uno solo y no se cambia. El otro se pierde.'}</p>${filas}`;
 }
 
 /** Con qué otra torre hace pareja, y qué pasa cuando las dos le pegan al mismo enemigo. */
@@ -39,6 +41,15 @@ function combinaciones(estado, tipo, iconos) {
   }).join('');
 }
 
+/** De qué nivel son las que hay en pie, cuando cada una aprende sola. */
+function deCadaUna(estado, tipo, solas) {
+  if (!solas.length) return 'Cada torre sube sola, con lo que hace ella. Todavía no hiciste ninguna.';
+  const niveles = solas.map((c) => c.progreso.nivel);
+  const [menos, mas] = [Math.min(...niveles), Math.max(...niveles)];
+  const espera = esperan(estado, tipo).length;
+  return `${solas.length} en pie, ${menos === mas ? `de nivel ${mas}` : `del nivel ${menos} al ${mas}`}${espera ? `. ${cuantasEsperan(espera)}` : ''}.`;
+}
+
 /** `vista`: { tipo, confirma }, lo que está mirando y lo que tocó una vez. */
 export function htmlCaminos(estado, vista, iconos) {
   const { tipo } = vista;
@@ -47,11 +58,12 @@ export function htmlCaminos(estado, vista, iconos) {
   const lista = listaPorGrupos(tiposConCamino(estado), (t) => {
     const suyo = progresoDe(estado, t);
     const elegido = caminosDe(t)?.find((c) => suyo.habilidades.includes(c.id));
-    const dice = suyo.pendientes.length ? '¡Podés elegir!' : trabada(estado, t) ? 'Con candado' : elegido ? elegido.nombre : `Nivel ${suyo.nivel}`;
+    const espera = suyo.solas ? esperan(estado, t).length : 0;
+    const dice = espera ? cuantasEsperan(espera) : suyo.solas && !trabada(estado, t) ? `${suyo.solas.length} en pie` : suyo.pendientes.length ? '¡Podés elegir!' : trabada(estado, t) ? 'Con candado' : elegido ? elegido.nombre : `Nivel ${suyo.nivel}`;
     return `<button data-ver-camino="${t}" class="${t === tipo ? 'activo' : ''}${suyo.pendientes.length ? ' espera' : ''}${trabada(estado, t) ? ' candado' : ''}">${dibujo(t)}<span><b>${nombreDe(estado, t)}</b><small>${dice}</small></span></button>`;
   });
   const maximo = p.nivel >= EXPERIENCIA.nivelMax;
-  const avance = maximo || !p.costoNivel ? '' : `<div class="medidor"><i style="width: ${Math.floor((p.puntos / paraSubir(p)) * 20) * 5}%"></i></div>`;
-  return `<div class="mapa-caminos"><nav>${lista}</nav><section><header>${dibujo(tipo)}<div><h3>${nombreDe(estado, tipo)}</h3><small>${trabada(estado, tipo) ? `${cuandoSeAbre(estado, tipo)}.` : `Nivel ${p.nivel} de ${EXPERIENCIA.nivelMax}. Sube con el uso.`}</small></div>${avance}</header>${
+  const avance = maximo || p.solas || !p.costoNivel ? '' : `<div class="medidor"><i style="width: ${Math.floor((p.puntos / paraSubir(p)) * 20) * 5}%"></i></div>`;
+  return `<div class="mapa-caminos"><nav>${lista}</nav><section><header>${dibujo(tipo)}<div><h3>${nombreDe(estado, tipo)}</h3><small>${trabada(estado, tipo) ? `${cuandoSeAbre(estado, tipo)}.` : p.solas ? deCadaUna(estado, tipo, p.solas) : `Nivel ${p.nivel} de ${EXPERIENCIA.nivelMax}. Sube con el uso.`}</small></div>${avance}</header>${
     dosCaminos(estado, tipo, p, vista)}${combinaciones(estado, tipo, iconos)}</section></div>`;
 }

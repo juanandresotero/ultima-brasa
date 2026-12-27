@@ -10,9 +10,20 @@ import { iluminada } from './luz.js';
 import { sortearEnemigo } from './mundo.js';
 import { crearEnemigo } from './oleadas.js';
 import { blancoDeMarea } from './marea.js';
-import { pasoSiguiente, rutasHacia } from './rutas.js';
+import { pasoSiguiente, rompen, rutasHacia } from './rutas.js';
 import { daniarSoldado, guerreroJunto } from './soldados.js';
 import { preparar } from './combate.js';
+
+/** Lo primero que un monstruo pesado tiene al lado. */
+function vecina(estado, cx, cy) {
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const c = construccionEn(estado, cx + dx, cy + dy);
+      if (c) return c;
+    }
+  }
+  return null;
+}
 
 /** Lo que un monstruo ve en esa casilla: hay construcciones que aprenden a pasar inadvertidas. */
 function construccionEn(estado, x, y) {
@@ -54,7 +65,8 @@ export function pasoEnemigos(estado, dt, eventos) {
     const sig = meta ? rutasHacia(estado, meta)[indice(estado, cx, cy)] : pasoSiguiente(estado, e);
     if (sig < 0) continue;
     const destino = { x: sig % estado.lado, y: Math.floor(sig / estado.lado) };
-    const blanco = construccionEn(estado, destino.x, destino.y); // lo que vino a romper, o lo que le corta el paso
+    const blanco = construccionEn(estado, destino.x, destino.y) // lo que vino a romper, o lo que le corta el paso
+      ?? (rompen(estado) && (tipo.agresivo || tipo.explota) ? vecina(estado, cx, cy) : null);
     if (!blanco) mover(estado, e, e.marea ? { x: destino.x + e.marea.dx, y: destino.y + e.marea.dy } : destino, avance); // la marea ocupa todo el ancho
     else if (tipo.explota) {
       // Se acerca al centro de su casilla para alcanzar también a las construcciones vecinas.

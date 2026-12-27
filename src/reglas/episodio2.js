@@ -45,8 +45,8 @@ export function empezarAlFinal(semilla, opciones) {
   return llegar(estado, { nivel, puntos: 0, piezas, mochila: [], brasas, logros: 0, alas: false, partes: PARTES.length });
 }
 
-function crear(semilla, { dificultad, laberintos, equipo }) {
-  const estado = crearEstado(semilla, 'expansion', { dificultad, tamanio: 'grande', laberintos, equipo, episodio: 2 });
+function crear(semilla, { dificultad, laberintos, experiencia, equipo }) {
+  const estado = crearEstado(semilla, 'expansion', { dificultad, tamanio: 'grande', laberintos, experiencia, equipo, episodio: 2 });
   estado.recursos = { ...estado.recursos, ...E.recursos };
   estado.abiertas = estado.equipo.filter((t) => CONSTRUCCIONES[t].torre);
   return estado;

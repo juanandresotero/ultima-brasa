@@ -292,6 +292,7 @@ export const EXPANSION = {
   // hacia el final: la base mata y extrae cada vez más, y sin la curva todo llegaba al máximo a mitad de partida.
   costoNivel: 1000,
   costoNivelMina: 400,
+  costoNivelPropia: 60, // si cada torre aprende sola: gana solo por lo que hace ella
   curvaNivel: 2,
   costoMejora: 20,
 };
@@ -333,11 +334,15 @@ export const DISTANCIA_ENEMIGO = 2; // no se construye más cerca que esto de un
 
 // Cuánto "cuesta" abrirse paso por una construcción: más que el camino más largo que entre en el mapa. Así solo rompen si no hay otra salida.
 // vista: a cuántas casillas de camino una luz más cercana desvía al que ya iba hacia otra. Más lejos ni la ve.
-export const RUTAS = { romper: 1e5, vista: 8 };
-// A qué atacan los monstruos: se elige al crear la partida. En las dos caminan los laberintos enteros y solo rompen lo que les cierra el único paso.
-export const LABERINTOS = {
-  si: { nombre: 'Solo la luz', texto: 'Los monstruos van a la luz y no tocan nada más, salvo lo que les cierre el paso.' },
-  no: { nombre: 'La luz y las torres', texto: 'Los monstruos van a la luz, pero si una torre los lastima van por esa torre. Lo demás no lo tocan, salvo lo que les cierre el paso.' },
+// `muro` y `otra`: lo que cuesta si se eligió que no respeten los muros. Ahí rompen antes que dar una vuelta larga.
+export const RUTAS = { romper: 1e5, vista: 8, muro: 15, otra: 10 };
+// Las dos reglas que se eligen al crear la partida y cambian todo el juego. `prendida` y `apagada`: lo que queda anotado en la partida, y cómo se cuenta cada una.
+// En `laberintos` hay partidas viejas con 'si': respetan los muros, y van solo a la luz.
+export const REGLAS = {
+  laberintos: { nombre: 'Los monstruos respetan los muros', prendida: ['no', 'Solo rompen un muro si les tapa del todo el camino a su objetivo: una luz, o la torre que les dispara. Con muros los llevás por donde quieras.'],
+    apagada: ['rompen', 'Rompen lo que se les cruza. Solo lo rodean si la vuelta es corta.'] },
+  experiencia: { nombre: 'Cada torre aprende sola', prendida: ['propia', 'Cada una gana su propia experiencia y elige su camino. Una flecha verde marca las que pueden elegir.'],
+    apagada: ['grupo', 'Las torres del mismo tipo suben todas juntas y siguen un solo camino.'] },
 };
 
 // Torres, minas y muros eligen un camino, una sola vez, en el nivel 3.
@@ -773,8 +778,8 @@ export const PIEDRA = {
   aviso: 1, radioAviso: 10,
   // Al romperse hay `demora` segundos para prepararse y después llega la venganza: una tanda cada `cada` segundos,
   // siempre por los 8 rumbos de la base. `tandas`: cuántos por rumbo. `guardianes`: jefes que suma cada tanda.
-  // `fuerza`: cuánto más duros que los de siempre. Desde que los monstruos no rompen torres al pasar (la 99), sin esto se aguantaba en Brutal sin nada de la tienda. `fuerzaSiSeVengan`: lo mismo si se eligió que también vayan por las torres que los lastiman: ahí es más, porque ir por las torres los distrae de la luz.
-  venganza: { demora: 180, cada: 17, fuerza: 1.7, fuerzaSiSeVengan: 2.3, tandas: [1, 1, 2, 2, 2, 2, 3, 2, 3, 3], guardianes: [0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
+  // `fuerza`: cuánto más duros que los de siempre. Desde que los monstruos no rompen torres al pasar (la 99), sin esto se aguantaba en Brutal sin nada de la tienda. `fuerzaSiSeVengan`: lo mismo si se eligió que también vayan por las torres que los lastiman: ahí es más, porque ir por las torres los distrae de la luz. `fuerzaSiRompen`: si no respetan los muros.
+  venganza: { demora: 180, cada: 17, fuerza: 1.7, fuerzaSiSeVengan: 2.3, fuerzaSiRompen: 1.35, tandas: [1, 1, 2, 2, 2, 2, 3, 2, 3, 3], guardianes: [0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
   // La marea: una sola masa que se junta en lo oscuro con la tanda `seJunta` y arranca con la siguiente, toda al mismo
   // paso, derecho a la luz mejor defendida. `cuantos`: cuántos vienen. `partes`: de qué está hecha.
   // Es siempre igual para cada dificultad (cambia solo la fuerza de los enemigos): NO mira qué tan buena es tu defensa, así mejorarla siempre rinde. Viene a apagar luces:

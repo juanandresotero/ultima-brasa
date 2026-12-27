@@ -14,9 +14,12 @@ const lugar = ({ tipo }) => { const i = ORDEN.indexOf(CONSTRUCCIONES[tipo].famil
 export function tiposConstruidos(estado) {
   if (!aprendenJuntas(estado)) return [];
   const unaPorTipo = new Map();
-  for (const c of estado.construcciones) if (!CONSTRUCCIONES[c.tipo].sinMejoras && !unaPorTipo.has(c.progreso)) unaPorTipo.set(c.progreso, c);
+  for (const c of estado.construcciones) if (!CONSTRUCCIONES[c.tipo].sinMejoras && !unaPorTipo.has(c.progreso.mejoras)) unaPorTipo.set(c.progreso.mejoras, c);
   return [...unaPorTipo.values()].sort((a, b) => sinLlevar(estado, a.tipo) - sinLlevar(estado, b.tipo) || lugar(a) - lugar(b));
 }
+
+/** Las torres que aprenden solas y están esperando que se les elija un camino. `tipo`: solo las de ese. */
+export const esperan = (estado, tipo) => estado.construcciones.filter((c) => c.progreso.propio && c.progreso.pendientes.length && (!tipo || c.tipo === tipo));
 
 /** Los tipos repartidos por lo que hacen: [[nombre del grupo, tipos]]. Los grupos vacíos no aparecen. */
 export const porGrupos = (tipos) => GRUPOS_MEJORAS.map(([nombre, familias]) => [nombre, tipos.filter((t) => familias.includes(CONSTRUCCIONES[t].familia))]).filter(([, suyos]) => suyos.length);
@@ -82,12 +85,12 @@ export function tandas(estado) {
   return { nivel, todas: tanda(abiertas), piso: tanda(abiertas.filter((m) => m.rango < nivel)) };
 }
 
-/** Lo que se puede hacer ya mismo. `pendientes`: habilidades por elegir. `construcciones` y cada rama: compras que alcanza a pagar. `total`: cuántas puede hacer de verdad, gastando de a una. No cuenta lo que quedó en pie fuera del equipo. */
+/** Lo que se puede hacer ya mismo. `pendientes`: habilidades por elegir (las de las torres que aprenden solas van aparte, en `esperan`). `construcciones` y cada rama: compras que alcanza a pagar. `total`: cuántas puede hacer de verdad, gastando de a una. No cuenta lo que quedó en pie fuera del equipo. */
 export function disponibles(estado) {
   const tipos = tiposConstruidos(estado).filter((c) => !sinLlevar(estado, c.tipo));
   const compras = tipos.flatMap((c) => mejorasDe(c).filter((a) => sePuede(estado, c, a)).map((atributo) => ({ c, atributo, costo: costoMejora(c, atributo).cristal })));
   const nodos = Object.fromEntries(Object.keys(RAMAS).map((rama) => [rama, alcanzables(estado, rama).filter((id) => estadoNodo(estado, id).es === 'libre')]));
-  const pendientes = tipos.flatMap((c) => c.progreso.pendientes.map((nivel) => ({ c, nivel })));
+  const pendientes = tipos.filter((c) => !c.progreso.propio).flatMap((c) => c.progreso.pendientes.map((nivel) => ({ c, nivel })));
   return { pendientes, compras, nodos, total: pendientes.length + cuantasEntran(estado, [...compras.map((c) => c.costo), ...Object.values(nodos).flat().map((id) => costoNodo(estado, id))]) };
 }
 

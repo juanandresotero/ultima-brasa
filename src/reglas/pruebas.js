@@ -40,9 +40,9 @@ const RESERVA = { madera: 6000, piedra: 6000, hierro: 2500, cristal: 2500 };
 const PREPARARSE = 300; // segundos de día antes de una noche avanzada
 
 /** `bagaje`: el equipaje de un héroe de verdad (actos.js); si falta, va uno como el que llega ahí jugando. */
-export function saltarA(id, { semilla, dificultad, tamanio, laberintos, equipo, bagaje }) {
+export function saltarA(id, { semilla, dificultad, tamanio, laberintos, experiencia, equipo, bagaje }) {
   const P = PARADAS.find((p) => p.id === id);
-  const opciones = { dificultad, tamanio, laberintos, equipo };
+  const opciones = { dificultad, tamanio, laberintos, experiencia, equipo };
   if (ACTOS[P.acto]) return enActo(P, semilla, opciones, bagaje);
   const estado = P.acto === 2 ? empezarAlFinal(semilla, opciones) : crearEstado(semilla, 'expansion', opciones);
   estado.prueba = true;

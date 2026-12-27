@@ -1,4 +1,4 @@
-import { DIFICULTADES, LABERINTOS, MUNDOS, RITMO } from '../datos.js';
+import { DIFICULTADES, MUNDOS, REGLAS, RITMO } from '../datos.js';
 import { bajarCopia, leerCopia, ponerCopia } from './copia.js';
 import { ganoExpansion, textoDiario } from './diario.js';
 import { actoDe } from '../reglas/actos.js';
@@ -24,7 +24,12 @@ const LARGO_NOMBRE = 28;
 const nombreDe = (texto) => texto.replace(/\s+/g, ' ').trim().slice(0, LARGO_NOMBRE) || undefined;
 /** Para mostrar lo que escribió la persona sin que se lea como código de la página. */
 const limpio = (texto) => texto.replace(/[&<>"]/g, (l) => `&#${l.charCodeAt(0)};`);
-const OPCIONES = { dificultad: DIFICULTADES, tamanio: MUNDOS, laberintos: LABERINTOS };
+const OPCIONES = { dificultad: DIFICULTADES, tamanio: MUNDOS };
+
+const DIBUJOS_REGLA = {
+  laberintos: '<svg viewBox="0 0 64 64" aria-hidden="true"><path class="piedra" d="M6 14h38v8H14v28H6zM22 30h36v8H30v12h28v8H22z"/><path class="paso" d="M54 10v13H19v31H12"/><circle class="fuego" cx="55" cy="44" r="5"/></svg>',
+  experiencia: '<svg viewBox="0 0 64 64" aria-hidden="true"><path class="piedra" d="M5 58V46h3v3h3v-3h4v3h3v-3h3v12zM24 58V36h3v3h3v-3h4v3h3v-3h3v22zM43 58V24h3v3h3v-3h4v3h3v-3h3v34z"/><path class="sube" d="m51 4 9 10h-5v6h-8v-6h-5zM32 19l7 8h-4v5h-6v-5h-4z"/></svg>',
+};
 
 /**
  * Menú de inicio: la apertura (solo al entrar al juego), partidas guardadas, partida nueva con sus opciones, tienda y ayuda.
@@ -370,7 +375,19 @@ export class Menu {
     const m = MUNDOS[perfil.tamanio];
     for (const b of document.querySelectorAll('[data-seccion="nueva"] [data-jugar]')) b.classList.toggle('elegido', b.dataset.jugar === this.modo);
     $('fila-tamanio').hidden = this.modo !== 'expansion';
-    $('op-nota').textContent = `${d.texto} Paga las brasas ×${String(d.brasas).replace('.', ',')}.${this.modo === 'expansion' ? ` Mundo ${m.nombre.toLowerCase()}, con ${m.hogueras} hogueras.` : ''} ${LABERINTOS[perfil.laberintos].texto}`;
+    $('op-nota').textContent = `${d.texto} Paga las brasas ×${String(d.brasas).replace('.', ',')}.${this.modo === 'expansion' ? ` Mundo ${m.nombre.toLowerCase()}, con ${m.hogueras} hogueras.` : ''}`;
+    this.reglas();
+  }
+
+  /** Las dos reglas que cambian todo. En Oleadas y Asedio cada torre ya aprende sola: la segunda queda prendida y no se toca. */
+  reglas() {
+    const muros = perfil.laberintos === REGLAS.laberintos.prendida[0];
+    $('op-reglas').innerHTML = Object.entries(REGLAS).map(([opcion, { nombre, prendida, apagada }]) => {
+      const fija = opcion === 'experiencia' && this.modo !== 'expansion';
+      const si = fija || perfil[opcion] === prendida[0];
+      const texto = fija ? 'En este modo siempre es así.' : (si ? prendida : apagada)[1];
+      return `<button class="regla ${opcion}${si ? ' si' : ''}" role="switch" aria-checked="${si}" ${fija ? 'disabled' : ''} data-opcion="${opcion}" data-valor="${(si ? apagada : prendida)[0]}">${DIBUJOS_REGLA[opcion]}<span><b>${nombre}</b><small>${texto}</small></span><i class="llave"></i>${opcion === 'experiencia' && muros && !fija ? '<em>Recomendado</em>' : ''}</button>`;
+    }).join('');
   }
 
   rotulos() {

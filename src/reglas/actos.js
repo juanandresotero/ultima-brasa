@@ -1,6 +1,6 @@
 // Los actos 3 y 4 de la aventura: qué lleva el héroe de un acto al otro, qué trae cada noche y cuándo aparece el Dueño de la Noche.
 // Se juegan con las reglas de Oleadas y Asedio; acá está solo lo que tienen de propio. Y las partes del Faro, que se juntan antes.
-import { ENEMIGOS, OLEADAS, RITMO } from '../datos.js';
+import { ENEMIGOS, habilidadesTipo, OLEADAS, RITMO } from '../datos.js';
 import { ACTOS, PARTES } from '../datos-actos.js';
 import { recalcular } from './arbol.js';
 import { atributos } from './atributos.js';
@@ -61,6 +61,14 @@ export function sumarHeroe(estado) {
 const VIAJA = ['nivel', 'puntos', 'piezas', 'mochila', 'brasas', 'poderes', 'logros', 'alas', 'traje', 'partes', 'armador'];
 const sinBonos = (o) => structuredClone({ ...o, bonos: null });
 
+/** Si cada torre aprendía sola, las del mundo que sigue nacen con el nivel promedio de las de su tipo, y cada una elige su camino. */
+function loDeCadaUna(estado, tipo) {
+  const suyas = estado.construcciones.filter((c) => c.tipo === tipo && c.progreso.propio);
+  if (!suyas.length) return {};
+  const nivel = Math.round(suyas.reduce((t, c) => t + c.progreso.nivel, 0) / suyas.length);
+  return { nivel, puntos: 0, habilidades: [], pendientes: Object.keys(habilidadesTipo(tipo) ?? {}).map(Number).filter((n) => n <= nivel) };
+}
+
 /** Lo que cruza: el héroe con lo suyo, el árbol y lo que aprendieron las construcciones. Es una copia: lo de este mundo no se toca. */
 export function equipaje(estado) {
   const h = sinBonos(estado.heroe);
@@ -70,7 +78,7 @@ export function equipaje(estado) {
   return {
     heroe: Object.fromEntries(VIAJA.filter((k) => h[k] !== undefined).map((k) => [k, h[k]])),
     pelaje: estado.mascota?.pelaje, arbol: { ...estado.arbol },
-    progresos: Object.fromEntries(Object.entries(estado.progresos).filter(([t]) => t !== 'hoguera' && t !== 'santuario').map(([t, p]) => [t, sinBonos(p)])),
+    progresos: Object.fromEntries(Object.entries(estado.progresos).filter(([t]) => t !== 'hoguera' && t !== 'santuario').map(([t, p]) => [t, sinBonos({ ...p, ...loDeCadaUna(estado, t) })])),
   };
 }
 
@@ -86,9 +94,9 @@ export function desempacar(estado, { heroe, pelaje, arbol, progresos }) {
   Object.assign(estado.heroe, { vida: a.vidaMax, ki: a.kiMax });
 }
 
-export function crearActo(numero, bagaje, semilla, { dificultad, laberintos, equipo }) {
+export function crearActo(numero, bagaje, semilla, { dificultad, laberintos, experiencia, equipo }) {
   const { modo, recursos, primerDia } = ACTOS[numero];
-  const estado = crearEstado(semilla, modo, { dificultad, laberintos, equipo, episodio: numero });
+  const estado = crearEstado(semilla, modo, { dificultad, laberintos, experiencia, equipo, episodio: numero });
   estado.recursos = { ...recursos };
   estado.restante = primerDia;
   desempacar(estado, bagaje);

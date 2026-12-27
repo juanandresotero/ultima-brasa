@@ -26,7 +26,7 @@ import { misionesDe, objetivo, venganza } from '../reglas/misiones.js';
 import { faltaObra, tiempoObra } from '../reglas/obra.js';
 import { simboloDe, simboloSVG } from './simbolos.js';
 import { aguante, alasSueltas, aliento, descansado } from '../reglas/vuelo.js';
-import { disponibles } from '../reglas/mejoras.js';
+import { disponibles, esperan } from '../reglas/mejoras.js';
 import { paraSubir } from '../reglas/experiencia.js';
 import { alcanza, mejorasDe, rangoMejora, costoConstruir, costoMejora, costoEn, costoReparar, reemplaza } from '../reglas/ordenes.js';
 import { guardarCarta, guardarPerfil, perfil, recordar } from './perfil.js';
@@ -231,11 +231,13 @@ export class Interfaz {
   clicPanel(boton) {
     if (!boton) return;
     const { orden, atributo, nivel, habilidad } = boton.dataset;
+    const todas = this.paraTodas;
     if (orden === 'solapa') this.solapa = boton.dataset.solapa;
+    else if (orden === 'paraTodas') this.paraTodas = !this.paraTodas;
     else if (orden === 'cerrar') this.partida.soltar();
     else if (orden === 'caminos') this.alternarArbol(true, 'caminos');
     else if (orden === 'apostar') { this.partida.apostando = this.partida.elegida; this.avisar('Tocá dónde tienen que esperar, dentro de la zona de la torre. Tocando la torre, vuelven a rodearla.', true); }
-    else this.partida.ordenar({ tipo: orden, id: this.partida.elegida, atributo, nivel: Number(nivel), habilidad });
+    else this.partida.ordenar({ tipo: orden, id: this.partida.elegida, atributo, nivel: Number(nivel), habilidad, todas });
   }
 
   avisar(texto, bueno = false) {
@@ -444,7 +446,7 @@ export class Interfaz {
       }
       else if (e.tipo === 'nivel') {
         const c = porId(estado, e.id);
-        if (c && habilidadesTipo(c.tipo)?.[e.nivel] && this.partida.enPrimera && aprendenJuntas(estado)) this.noticia(`${CONSTRUCCIONES[c.tipo].nombre}: nivel ${e.nivel}`, 'Hay una habilidad para elegir en Mejoras. Vale para todas las de su tipo.');
+        if (c && habilidadesTipo(c.tipo)?.[e.nivel] && this.partida.enPrimera && aprendenJuntas(estado)) this.noticia(`${CONSTRUCCIONES[c.tipo].nombre}: nivel ${e.nivel}`, c.progreso.propio ? 'Puede elegir su camino. Tocala desde arriba ({camara}).' : 'Hay una habilidad para elegir en Mejoras. Vale para todas las de su tipo.');
       }
     }
     this.contarDespertar(eventos.filter((e) => e.tipo === 'despertar'), estado); // al final, así queda arriba de todo
@@ -680,9 +682,10 @@ export class Interfaz {
     $('adelantar').hidden = estado.modo === 'expansion';
     $('adelantar').disabled = !dia;
     this.html('adelantar', dia ? `<b>+${redondo(estado.restante)}</b>` : '');
-    const progresos = new Set(estado.construcciones.map((c) => c.progreso));
-    const pendientes = [...progresos].reduce((n, p) => n + p.pendientes.length, 0);
-    $('habilidades').hidden = !pendientes || aprendenJuntas(estado); // en la aventura se eligen en la ventana de mejoras
+    // En la aventura se eligen en la ventana de mejoras, salvo las de las torres que aprenden solas.
+    const pendientes = aprendenJuntas(estado) ? esperan(estado).length : [...new Set(estado.construcciones.map((c) => c.progreso))].reduce((n, p) => n + p.pendientes.length, 0);
+    $('habilidades').hidden = !pendientes;
+    $('habilidades').classList.toggle('sube', estado.experiencia === 'propia');
     this.html('habilidades', `<b>${pendientes}</b>`);
     const hay = disponibles(estado);
     $('ver-arbol').classList.toggle('gratis', hay.pendientes.length > 0);
@@ -708,6 +711,7 @@ export class Interfaz {
   nivelDe(estado, t) {
     const p = aprendenJuntas(estado) && habilidadesTipo(t) && estado.progresos[t];
     if (!p) return '';
+    if (CONSTRUCCIONES[t].torre && estado.experiencia === 'propia') { const n = esperan(estado, t).length; return n ? `<em class="nivel sube">▲${n}</em>` : ''; }
     const lleno = p.nivel >= EXPERIENCIA.nivelMax ? 10 : Math.floor((p.puntos / paraSubir(p)) * 10); // de a décimos, para no redibujar a cada rato
     return `<em class="nivel${p.pendientes.length ? ' elegir' : ''}">${p.pendientes.length ? '!' : p.nivel}</em><i class="avance" style="--a: ${lleno * 10}%"></i>`;
   }
@@ -740,6 +744,10 @@ export class Interfaz {
   /** Un tipo de construcción llegó a un nivel donde se elige camino: se cuenta una vez, y el botón de Mejoras queda llamando hasta que se elija. */
   avisarCaminos(estado, pendientes) {
     if (this.caminosDe !== estado) { this.caminosDe = estado; this.caminosVistos = new Set(); }
+    if (!this.caminosVistos.has('propia') && esperan(estado).length) {
+      this.caminosVistos.add('propia');
+      this.noticia('Una torre puede subir', 'Tocá la que tiene la flecha verde y elegile un camino. Es para siempre.');
+    }
     for (const { c, nivel } of pendientes) {
       const cual = `${c.tipo}-${nivel}`;
       if (this.caminosVistos.has(cual)) continue;
@@ -888,7 +896,7 @@ export class Interfaz {
     const c = porId(estado, this.partida.elegida);
     $('panel').hidden = !c;
     if (!c) return;
-    if (this.panelDe !== c.id) Object.assign(this, { panelDe: c.id, solapa: null }); // al tocar otra se empieza por la primera
+    if (this.panelDe !== c.id) Object.assign(this, { panelDe: c.id, solapa: null, paraTodas: false }); // al tocar otra se empieza por la primera
     const a = atributos(c);
     const p = c.progreso;
     if (this.html('panel', this.htmlPanel(estado, c, a, p))) this.htmlPrevio.delete('p-reparar'); // el botón se volvió a crear
@@ -905,6 +913,12 @@ export class Interfaz {
     this.html('p-reparar', c.obra ? `En obra: ${Math.ceil(faltaObra(estado, c))} s` : `Reparar ${costo}`);
   }
 
+  /** Con muchas torres esperando, elegir de a una cansa: lo mismo para todas las de su tipo. */
+  botonParaTodas(estado, c) {
+    const n = c.progreso.propio ? esperan(estado, c.tipo).length : 0;
+    return n > 1 ? `<button class="para-todas${this.paraTodas ? ' si' : ''}" role="switch" aria-checked="${Boolean(this.paraTodas)}" data-orden="paraTodas"><i></i>Lo mismo para las ${n} que esperan</button>` : '';
+  }
+
   htmlPanel(estado, c, a, p) {
     const { nombre, texto, costo } = CONSTRUCCIONES[c.tipo];
     const lista = habilidadesTipo(c.tipo);
@@ -919,7 +933,7 @@ export class Interfaz {
       a.defensa && [a.defensa, 'defensa'],
     ].filter(Boolean).map(([n, que]) => `<span><b>${n}</b>${que}</span>`).join('');
     const opcion = (orden, datos, { nombre: titulo, texto: detalle }, traba = '') => `<button class="opcion" data-orden="${orden}" ${datos} ${traba}>${titulo}<small>${detalle}</small></button>`;
-    const elegir = p.compartido && p.pendientes.length && aprendenJuntas(estado) ? '<h3>Tiene algo para elegir</h3><p>Miralo completo antes: es para siempre.</p><button class="opcion" data-orden="caminos">Ver sus caminos</button>' : p.pendientes.map((n) => `<h3>Elegí una, por llegar al nivel ${n}</h3><div class="opciones-panel">${lista[n].map((h) => opcion('elegir', `data-nivel="${n}" data-habilidad="${h.id}"`, h)).join('')}</div>`).join('');
+    const elegir = p.compartido && !p.propio && p.pendientes.length && aprendenJuntas(estado) ? '<h3>Tiene algo para elegir</h3><p>Miralo completo antes: es para siempre.</p><button class="opcion" data-orden="caminos">Ver sus caminos</button>' : p.pendientes.map((n) => `<h3>Elegí una, por llegar al nivel ${n}</h3><div class="opciones-panel">${lista[n].map((h) => opcion('elegir', `data-nivel="${n}" data-habilidad="${h.id}"`, h)).join('')}</div>${this.botonParaTodas(estado, c)}`).join('');
     const sabidas = habilidadesDe(c.tipo, p)
       .map((h) => `<div class="sabida">${h.nombre}<small>${h.texto}</small></div>`).join('');
     const mejoras = mejorasDe(c).map((k) => {

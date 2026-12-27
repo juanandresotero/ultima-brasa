@@ -110,7 +110,7 @@ export class PantallaArbol {
       `<button data-rama="${id}" class="${id === rama ? 'activo' : ''}" aria-pressed="${id === rama}">${simbolo(DE_PESTANIA[id])}<b>${nombre}</b>${cuantas[id] ? `<em>${cuantas[id]} ${id === 'caminos' ? 'para elegir' : 'para subir'}</em>` : `<small>${DE_EXPANSION.includes(id) ? 'Nada por ahora' : this.avance(estado, id)}</small>`}</button>`).join(''));
     if (rama === 'caminos') {
       this.lista(htmlCaminos(estado, this.camino, this.partida.iconos));
-      this.html('arbol-final', 'Cada tipo de construcción sube de nivel con el uso, y todas las de su tipo siguen el mismo camino.');
+      this.html('arbol-final', estado.experiencia === 'propia' ? 'Cada torre aprende sola. Las minas y los muros siguen subiendo juntos, por tipo.' : 'Cada tipo de construcción sube de nivel con el uso, y todas las de su tipo siguen el mismo camino.');
       return;
     }
     if (rama === 'construcciones') {
