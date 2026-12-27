@@ -70,10 +70,11 @@ export function dibujarAlas({ criaturas, frente }, { x, y }, reloj) {
 export function dibujarBolsa(g, b, reloj) {
   const [x, y] = [medio(b.x), medio(b.y)];
   const late = (reloj * 0.7 + b.x) % 1;
-  g.lineStyle(2, COLOR.oro, 0.8 * (1 - late)).strokeCircle(x, y, 10 + late * 26);
-  g.fillStyle(0x28170a).fillEllipse(x, y + 3, 24, 20);
-  g.fillStyle(0xa26c3c).fillEllipse(x, y + 2.500, 20, 16);
-  g.fillStyle(0xf2bf4a).fillRect(x - 5, y - 8, 10, 4);
+  g.lineStyle(2, COLOR.oro, 0.8 * (1 - late)).strokeCircle(x, y, 18 + late * 30);
+  g.fillStyle(0x28170a).fillEllipse(x, y + 5, 40, 32).fillRect(x - 9, y - 19, 18, 12);
+  g.fillStyle(0xa26c3c).fillEllipse(x, y + 4, 35, 27).fillRect(x - 6.500, y - 17, 13, 8);
+  g.fillStyle(0xc78d55).fillEllipse(x - 7, y, 12, 9);
+  g.fillStyle(0xf2bf4a).fillRect(x - 9, y - 11, 18, 5);
 }
 
 /** Ascua, el zorro de fuego. Perdida, late en la oscuridad; libre, trota tras el héroe y se sienta cuando paran. */

@@ -728,14 +728,15 @@ export const MASCOTA = {
   vidaBaja: 0.5, fuerza: 0.6, dura: 7, espera: 25, // con menos de media vida: +60 % de daño por 7 s, cada 25 s
 };
 
-// Criterio del héroe cuando usa los poderes por su cuenta. La Lanza de luz no está: es siempre a mano.
+// Criterio del héroe cuando usa los poderes por su cuenta.
 export const AUTOMATICO = {
   pausa: 0.8, // segundos entre un poder y otro
   reserva: 0.35, // en la oscuridad guarda esta parte del ki, salvo que esté mal
   vidaBaja: 0.4,
-  enemigos: [[50, 5], [30, 3], [0, 2]], // cuántos enemigos justifican un golpe alrededor, según el ki que gasta ([desde tanto, tantos]); un jefe alcanza solo
-  provoca: 3, curarse: 0.55, // enemigos pegados que justifican provocar, y con qué parte de la vida se cura
-  kiParaPaso: 0.45, // con menos ki que esto y a oscuras, se cubre con Paso oscuro
+  enemigos: [[50, 4], [30, 3], [0, 2]], // cuántos enemigos justifican un golpe alrededor, según el ki que gasta ([desde tanto, tantos]); un jefe alcanza solo
+  provoca: 2, curarse: 0.6, // enemigos pegados que justifican provocar o reforzarse, y con qué parte de la vida se cura
+  renacer: 0.4, reparar: 0.75, // con qué parte de la vida se cura del todo, y desde cuánto daño vale la pena reparar lo construido
+  kiParaPaso: 0.6, // con menos ki que esto, a oscuras se cubre con Paso oscuro, y en cualquier lado lo recupera
 };
 
 // Cada evolución llega con un nivel. Los poderes van aparte: uno por brasa. Desde la tercera pide además un logro (`pide`):
@@ -768,7 +769,7 @@ export const PODERES = {
     ['lluvia', { nombre: 'Lluvia de brasas', texto: 'Cae sobre el enemigo más cercano y quema todo lo que tiene alrededor.', ki: 40, espera: 16, lejos: 8, radio: 3, danio: 150 }],
     ['amanecer', { nombre: 'Amanecer', texto: 'Estallás en luz: quema y aturde a todo lo que tenés cerca.', ki: 60, espera: 45, radio: 6, danio: 250, aturde: 2 }]),
   ...rama('lanza',
-    ['lanza', { nombre: 'Lanza de luz', texto: 'Un rayo hacia el enemigo más cercano, que atraviesa a todos los que estén en línea. Siempre la tirás vos: en automático no sale.', ki: 25, espera: 8, largo: 7, ancho: 0.9, danio: 90 }],
+    ['lanza', { nombre: 'Lanza de luz', texto: 'Un rayo hacia el enemigo más cercano, que atraviesa a todos los que estén en línea.', ki: 25, espera: 8, largo: 7, ancho: 0.9, danio: 90 }],
     ['dardo', { nombre: 'Dardo de luz', texto: 'Fino, llega lejos y casi no tiene espera.', ki: 10, espera: 3, largo: 9, ancho: 0.5, danio: 55 }],
     ['abanico', { nombre: 'Abanico', texto: 'Tres lanzas a la vez, abiertas.', ki: 30, espera: 10, largo: 6, ancho: 0.8, danio: 75, abanico: 0.4 }],
     ['clavo', { nombre: 'Lanza que clava', texto: 'Deja quietos un segundo y medio a los que atraviesa.', ki: 35, espera: 14, largo: 8, ancho: 0.9, danio: 130, aturde: 1.5 }],

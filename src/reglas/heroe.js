@@ -397,8 +397,8 @@ export function pedirPoder(estado, id) {
   return { ok: true };
 }
 
-/** Los de línea y los saltos no salen nunca solos: hay que apuntarlos. */
-export const siempreAMano = (id) => Boolean(PODERES[id].largo || PODERES[id].salto);
+/** Los que lo corren de lugar no salen nunca solos: mover al héroe es de quien juega. */
+export const siempreAMano = (id) => Boolean(PODERES[id].salto);
 
 /** Elige un poder si vale la pena. Los que no conoce, no están listos o no puede pagar los descarta `pedirPoder`. */
 function decidir(estado, h, a, enCasa) {
@@ -413,17 +413,19 @@ function decidir(estado, h, a, enCasa) {
     if (siempreAMano(id)) return false;
     if (p.sinGasto) return !enCasa && !h.volando && estado.tiempo >= h.pasoHasta && h.ki < a.kiMax * A.kiParaPaso;
     if (p.respira && !p.cura) return h.ki < a.kiMax * A.kiParaPaso;
-    if (p.cura) return h.vida < a.vidaMax * (p.cura >= 1 ? A.vidaBaja * 0.6 : A.curarse);
+    if (p.cura) return h.vida < a.vidaMax * (p.cura >= 1 ? A.renacer : A.curarse);
     if (!puedePagar(id)) return false;
-    if (p.repara) return estado.construcciones.some((c) => distancia(c, h) <= p.radio && c.vida < atributos(c).vidaMax * 0.6) && cerca(p.radio * 1.5).length > 0;
+    if (p.repara) return estado.construcciones.some((c) => distancia(c, h) <= p.radio && c.vida < atributos(c).vidaMax * A.reparar);
     if (p.provoca) return valen(cerca(3), A.provoca);
+    if (p.largo) return valen(enLinea(estado, { ...h, mirando: apuntar(estado, h, p.largo) }, p), umbral(p));
     if (p.lejos) return valen(alrededor(estado, h, p.lejos), umbral(p));
     if (p.radio) return valen(cerca(p.radio * 0.85), umbral(p)) || (mal && p.ki < A.enemigos[1][0] && cerca(p.radio).length > 0); // si está mal, lo barato sale por uno solo
-    if (p.don?.aguante || p.don?.espinas || p.don?.regenera) return (mal || h.vida < a.vidaMax * A.curarse) && cerca(3).length > 0;
+    if (p.don?.aguante || p.don?.espinas || p.don?.regenera) return valen(cerca(3), h.vida < a.vidaMax * A.curarse ? 1 : A.enemigos[1][1]); // con pocos encima, solo si ya viene lastimado
     return valen(cerca(4), A.provoca); // lo que lo hace pegar más o moverse mejor: cuando hay pelea
   };
-  // Primero lo que cuesta más: lo que más cambia la pelea.
-  [...poderesDe(h)].sort((p, q) => PODERES[q].ki - PODERES[p].ki).some((id) => quiere(id) && pedirPoder(estado, id).ok);
+  // Primero el que hace más que no usa, así salen todos; si nunca los usó, el que cuesta más.
+  const listoDesde = (id) => h.listo[id] ?? -Infinity;
+  [...poderesDe(h)].sort((p, q) => (listoDesde(p) === listoDesde(q) ? PODERES[q].ki - PODERES[p].ki : listoDesde(p) - listoDesde(q))).some((id) => quiere(id) && pedirPoder(estado, id).ok);
 }
 
 /** Hacia dónde sale la lanza: al enemigo más cercano. En primera persona, o si no hay ninguno a tiro, hacia donde mira. */

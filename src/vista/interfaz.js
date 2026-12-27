@@ -443,7 +443,7 @@ export class Interfaz {
     this.partida.velocidad = 0; // que lea tranquilo
     const seguir = () => { this.partida.velocidad = antes; };
     const boton = (accion) => (TACTIL ? '' : `<kbd>{${accion}}</kbd> `);
-    const mios = poderesDe(h).map((id, i) => `<li>${boton(`poder${i + 1}`)}<b>${PODERES[id].nombre}</b>${siempreAMano(id) ? ' <small>este siempre lo tirás vos</small>' : ''}</li>`).join('');
+    const mios = poderesDe(h).map((id, i) => `<li>${boton(`poder${i + 1}`)}<b>${PODERES[id].nombre}</b>${siempreAMano(id) ? ' <small>este siempre lo tirás vos, porque lo corre de lugar</small>' : ''}</li>`).join('');
     const tirar = TACTIL ? 'Tocá el botón de cada poder' : 'Apretá la tecla de cada poder, o hacé clic en su botón';
     const prender = TACTIL ? 'Tocá otra vez el mismo botón' : `Apretá ${boton('automatico')}o tocá otra vez el mismo botón, al lado de los poderes`;
     this.cartel('Ahora tirás vos', conTeclas(`<div class="a-mano">
