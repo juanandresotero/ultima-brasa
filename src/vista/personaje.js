@@ -5,6 +5,7 @@ import { armaDe, atributosHeroe, comoSeGana, cristalDe, esMagica, esRara, evoluc
 import { esMejor, ventaja } from '../reglas/equipo.js';
 import { costoForja, nivelForja, trabaForja } from '../reglas/forja.js';
 import { costoFusion, parejaDe, piezaEn, seFusiona, trabaFusion } from '../reglas/fusion.js';
+import { vestirArmeria } from './armeria.js';
 import { placasHeroe } from './datos-heroe.js';
 import { laminaHeroe, laminaPieza } from './laminas.js';
 import { CANDADO as CANDADO_PODER, emblema, tinte } from './poderes-dibujos.js';
@@ -139,6 +140,7 @@ export class Personaje {
     }
     $('personaje').hidden = !abrir;
     if (!abrir) return;
+    vestirArmeria();
     this.mirando = this.dudosa = null;
     this.rompiendo = this.forjando = this.fusionando = false;
     this.partida.interfaz.soloUna('personaje');

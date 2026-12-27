@@ -177,11 +177,11 @@ class Partida extends Phaser.Scene {
     return this.mundo.modo === 'expansion' || Boolean(actoDe(this.mundo));
   }
 
-  /** La historia hasta acá, en medio de la partida. */
-  verHistoria() {
+  /** La historia hasta acá, en medio de la partida. `donde`: en qué parte del libro se abre. */
+  verHistoria(donde) {
     if (!this.conCuento || this.ocupada || this.interfaz.charlando) return;
     this.mando.soltar();
-    this.cronica.abrir(this.mundo);
+    this.cronica.abrir(this.mundo, donde);
   }
 
   /** La tienda, en medio de la partida: queda en pausa, y al volver ya vale lo que se compró. */
@@ -484,6 +484,17 @@ class Partida extends Phaser.Scene {
     return r.ok;
   }
 
+  /** La carta que quedó en esa casilla. Flota un poco más arriba de la ruina: también vale tocarla ahí. */
+  cartaEn(x, y) {
+    return this.enCueva ? null : this.estado.hallazgos?.find((h) => h.sinLeer && h.x === x && (h.y === y || h.y === y + 1));
+  }
+
+  /** Se la lleva, y se abre el libro en esa carta. */
+  leerCarta(h) {
+    this.efectos.agregar('recogido', { x: h.x, y: h.y });
+    this.verHistoria({ parte: 'cartas', que: h.carta });
+  }
+
   recoger(x, y) {
     const r = ejecutar(this.estado, { tipo: 'recoger', x, y });
     if (!r.ok) {
@@ -627,6 +638,7 @@ class Partida extends Phaser.Scene {
       const caido = this.caidoBajoMouse(p);
       if (caido && (alcanzaCaido(this.estado, caido) || !construccionEn(this.estado, x, y))) this.agarrar(caido);
       else if (meteoritoEn(this.estado, x, y)) this.recoger(x, y);
+      else if (this.cartaEn(x, y)) this.leerCarta(this.cartaEn(x, y));
       else this.elegida = construccionEn(this.estado, x, y)?.id ?? null;
     });
     this.input.on('wheel', (p, sobre, dx, dy) => {
@@ -780,7 +792,6 @@ class Partida extends Phaser.Scene {
         this.time.delayedCall(800, () => this.cameras.main.shake(420, 0.004));
         this.rotulos.decir(medio(e.x), medio(e.y) - 46, 'El Núcleo desborda de calor', { color: TINTA.hallazgo, dura: 5, tam: 18 });
       } else if (e.tipo === 'piedraRota') this.rotulos.decir(medio(e.x), medio(e.y) - 14, e.texto, { color: TINTA.meteorito, dura: 5, tam: 16 });
-      else if (e.tipo === 'hallazgo') this.rotulos.decir(medio(e.x), medio(e.y) - 14, e.texto, { color: TINTA.hallazgo, dura: 4, tam: 16 });
       else if (e.tipo === 'botin') this.mostrarBotin(e);
       else if (e.tipo === 'cofreMagico') this.rotulos.decir(medio(e.x), medio(e.y) - 26, e.texto, { color: TINTA.magia, dura: 4, tam: 19 });
       else if (e.tipo === 'bolsa') this.efectos.agregar('recogido', e);

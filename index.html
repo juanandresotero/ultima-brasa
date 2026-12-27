@@ -32,6 +32,8 @@
   <link rel="stylesheet" href="src/vista/apertura.css">
   <link rel="stylesheet" href="src/vista/tutorial.css">
   <link rel="stylesheet" href="src/vista/hud.css">
+  <link rel="stylesheet" href="src/vista/armeria.css">
+  <link rel="stylesheet" href="src/vista/libro.css">
 </head>
 <body class="en-menu en-apertura">
   <div id="juego"></div>
@@ -102,6 +104,7 @@
   </aside>
   <aside id="personaje" class="placa" hidden>
     <button class="cerrar" aria-label="Cerrar">×</button>
+    <div id="per-adornos" aria-hidden="true"></div>
     <section id="per-quien">
       <div id="per-escena"><div id="per-lamina"></div><div id="per-puesto"></div></div>
       <h2 id="per-nombre"></h2>
@@ -198,8 +201,9 @@
   </main>
 
   <div id="cronica" role="dialog" aria-label="La historia hasta acá" hidden>
+    <svg class="filtros" width="0" height="0" aria-hidden="true"><filter id="pluma" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.2" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
     <article>
-      <nav><button data-parte="paso">Lo que pasó</button><button data-parte="camino">Tu camino</button><button data-parte="gente">Quiénes</button><button data-parte="cartas">Cartas</button><button id="cronica-cerrar">Volver al juego</button></nav>
+      <nav><button data-parte="paso">Lo que pasó</button><button data-parte="camino">Tu camino</button><button data-parte="gente">Quiénes</button><button data-parte="lugares">Lugares</button><button data-parte="cartas">Cartas</button><button id="cronica-cerrar">Volver al juego</button></nav>
       <section class="hoja izq"><div class="lamina-libro"><canvas id="cronica-dibujo" aria-hidden="true"></canvas></div><p id="cronica-cuenta"></p><div id="cronica-indice"></div></section>
       <section class="hoja der"><div id="cronica-texto" aria-live="polite"></div><footer><button id="cronica-antes">Anterior</button><span id="cronica-lugar"></span><button id="cronica-sigue">Siguiente</button></footer></section>
     </article>

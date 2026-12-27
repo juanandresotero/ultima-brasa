@@ -12,7 +12,7 @@ import { GUARDIANES } from '../datos-guardianes.js';
 import { amparado } from '../reglas/combate.js';
 import { dibujarCelda, dibujarEspejos, dibujarPorton } from './carcel.js';
 import { dibujarBoca, dibujarCueva, dibujarSalida, efectoAliento, enElAire, marcarLugares } from './cueva.js';
-import { descubrimiento, respirar } from './hallazgos.js';
+import { cartaTirada, descubrimiento, respirar } from './hallazgos.js';
 import { animarConstruccion, animarYacimiento } from './dibujos.js';
 import { dibujarLlavera, dibujarMano } from './encuentros.js';
 import { alasSueltas } from '../reglas/vuelo.js';
@@ -77,6 +77,7 @@ export function dibujar(capas, estado, v) {
   if (!v.lejos) { dibujarVida(obras, frente, v.vida, ver); dibujarAire(obras, estado, v.vista, reloj); }
   dibujarLuces(luces, estado, visibles, v);
   oscuridad.dibujar(frente, v);
+  for (const h of estado.hallazgos ?? []) if (h.sinLeer && ver(h.x, h.y)) cartaTirada(frente, h, reloj);
   for (const m of estado.meteoritos) if (ver(m.x, m.y)) { surcoMeteorito(bajo, m, reloj); dibujarMeteorito(frente, m, reloj); }
   for (const p of estado.puertas ?? []) if (!p.abierta) dibujarPorton(frente, p, reloj, ver);
   dibujarEspejos(capas, estado, v);

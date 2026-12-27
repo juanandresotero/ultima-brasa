@@ -1,4 +1,4 @@
-/** Textos que flotan sobre el mapa y se van: "+3", "Nivel 4", lo que dio un hallazgo. Reutiliza los mismos objetos. */
+/** Textos que flotan sobre el mapa y se van: "+3", "Nivel 4". Reutiliza los mismos objetos. */
 export class Rotulos {
   constructor(escena) {
     this.escena = escena;

@@ -292,4 +292,4 @@ const DE_CARTA = [
   ['puerta', 'lista', 'voz', 'reja', 'hoguera', 'manos', 'sombra', 'lista'],
 ];
 /** El dibujo a tinta de una carta. `donde`: 0 las ruinas, 1 la cárcel. */
-export const tinta = (donde, i) => `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${TINTA[DE_CARTA[donde][i] ?? 'carta']}"/></svg>`;
+export const tinta = (donde, i) => `<svg viewBox="0 0 100 100" aria-hidden="true">${['aguada', 'sombra', 'trazo'].map((capa) => `<path class="${capa}" d="${TINTA[DE_CARTA[donde][i] ?? 'carta']}"/>`).join('')}</svg>`;

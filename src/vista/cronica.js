@@ -1,12 +1,14 @@
-// "La historia hasta acá": un libro que se abre en medio de la partida, con el juego en espera. Tiene cuatro partes: lo que pasó, momento por
-// momento y con su dibujo; el camino, paso por paso; a quiénes se fue conociendo; y las cartas de las ruinas. Siempre lo mismo: a la izquierda se mira, a la derecha se lee.
+// "La historia hasta acá": un libro que se abre en medio de la partida, con el juego en espera. Tiene cinco partes: lo que pasó, momento por
+// momento y con su dibujo; el camino, paso por paso; a quiénes se fue conociendo; los lugares que se descubrieron; y las cartas de las ruinas. Siempre lo mismo: a la izquierda se mira, a la derecha se lee.
 import { caminosDe } from '../datos-camino.js';
-import { conocidos, hastaAca } from '../datos-cronica.js';
-import { RELATOS, RELATOS_CARCEL } from '../datos.js';
+import { cartaSinLeer, conocidos, hastaAca, lugares } from '../datos-cronica.js';
+import { HALLAZGOS, RELATOS, RELATOS_CARCEL } from '../datos.js';
 import { RECUERDOS } from '../datos-historia.js';
+import { lugarPintado } from './camino-pintado.js';
 import { escenaDe, retrato, tinta } from './cronica-escenas.js';
 import { accionDe } from './controles.js';
 import { comoSeVe } from './heroe.js';
+import { preparar } from './materiales.js';
 import { perfil } from './perfil.js';
 import { simboloSVG } from './simbolos.js';
 import { sonar } from './sonido.js';
@@ -50,8 +52,9 @@ export class Cronica {
     return !$('cronica').hidden;
   }
 
-  /** Se abre en lo primero que todavía no se leyó, o en lo último si está todo leído. */
-  abrir(estado) {
+  /** Se abre en `donde` ({ parte, que }: una carta por su número o un lugar por su clase), en la carta sin leer si hay una, o en lo primero que todavía no se leyó. */
+  abrir(estado, donde = cartaSinLeer(estado) && { parte: 'cartas', que: cartaSinLeer(estado).carta }) {
+    preparar('roble', 'hoja', 'tapa', 'cantoneras', 'pergamino', 'papelito', 'sello', 'firulete', 'tela-1');
     const momentos = hastaAca(estado);
     const leidos = estado.historiaLeida ?? 0;
     const { ya, faltan } = conocidos(estado);
@@ -62,16 +65,18 @@ export class Cronica {
     this.cartas = CARTAS.flatMap(([donde, todas], i) => (i && va < 2 && !perfil.cartas[1] ? [] : todas.map((texto, k) => ({ donde, i, k, texto, esta: k < perfil.cartas[i] }))));
     this.caminos = caminosDe(estado);
     const camino = this.caminos.flatMap((c) => c.pasos.flatMap((p, i) => (p.como === 'falta' ? [] : [{ ...p, i, camino: c }])));
-    this.partes = { paso: momentos, camino, gente: ya, cartas: this.cartas };
+    this.partes = { paso: momentos, camino, gente: ya, lugares: lugares(estado), cartas: this.cartas };
     estado.historiaLeida = momentos.length;
     $('cronica').hidden = false;
-    this.ver('paso', Math.min(leidos, momentos.length - 1));
+    const cual = !donde ? -1 : donde.parte === 'cartas' ? this.cartas.findIndex((c) => c.k === donde.que && c.i === (va === 2 ? 1 : 0)) : this.partes.lugares.findIndex((l) => l.que === donde.que);
+    if (cual >= 0) this.ver(donde.parte, cual);
+    else this.ver('paso', Math.min(leidos, momentos.length - 1));
     $('cronica-sigue').focus({ preventScroll: true });
     cancelAnimationFrame(this.pedido);
     this.pedido = requestAnimationFrame(() => this.cuadro());
   }
 
-  /** `parte`: 'paso', 'camino', 'gente' o 'cartas'. */
+  /** `parte`: 'paso', 'camino', 'gente', 'lugares' o 'cartas'. */
   ver(parte, n) {
     this.parte = parte;
     this.actoVisto = null;
@@ -88,7 +93,7 @@ export class Cronica {
     this.n = n;
     this.desde = performance.now();
     this.escena = null;
-    $('cronica-texto').innerHTML = { paso: (m) => this.contarMomento(m), camino: (p) => this.contarPaso(p), gente: (p) => this.contarQuien(p), cartas: (c) => this.contarCarta(c) }[this.parte](lista[n]);
+    $('cronica-texto').innerHTML = { paso: (m) => this.contarMomento(m), camino: (p) => this.contarPaso(p), gente: (p) => this.contarQuien(p), lugares: (l) => this.contarLugar(l), cartas: (c) => this.contarCarta(c) }[this.parte](lista[n]);
     $('cronica-indice').innerHTML = this.indice();
     $('cronica-antes').disabled = n <= 0;
     $('cronica-sigue').disabled = n >= lista.length - 1;
@@ -108,6 +113,7 @@ export class Cronica {
       const cara = (q) => (q === 'heroe' ? h ? this.iconos.heroe(h) : '' : q === 'zorro' ? this.iconos.zorro(this.estado.mascota?.pelaje) : this.iconos.criatura(q));
       return this.partes.gente.map((p, i) => `<button class="cara${actual(i)}" data-n="${i}"><i class="dibujo ${cara(p.quien)}"></i>${p.nombre}</button>`).join('') + (this.faltan ? '<span class="cara falta"><i>?</i>Por conocer</span>' : '');
     }
+    if (this.parte === 'lugares') return `<div class="hitos">${this.partes.lugares.map((l, i) => `<button class="hito${actual(i)}" data-n="${i}">${l.nombre}${l.dio.length > 1 ? ` <em>× ${l.dio.length}</em>` : ''}</button>`).join('')}${this.partes.lugares.length < Object.keys(HALLAZGOS).length ? '<span class="hito falta">Hay más por descubrir</span>' : ''}</div>`;
     if (this.parte === 'cartas') return this.cartas.map((c, i) => `${c.k ? '' : `<small>${c.donde}</small>`}<button class="sobre${actual(i)}${c.esta ? '' : ' falta'}" data-n="${i}" aria-label="Carta ${i + 1}${c.esta ? '' : ', sin encontrar'}">${c.esta ? tinta(c.i, c.k) : ''}<b>${c.k + 1}</b></button>`).join('');
     let acto = 0;
     if (this.parte === 'camino') {
@@ -142,7 +148,14 @@ export class Cronica {
     return `<small>${p.es}</small><h3>${p.nombre}</h3><p>${conto ? sabe.relato : p.texto}</p>${conto ? `<p class="duda">${sabe.queda}</p>` : ''}`;
   }
 
+  contarLugar(l) {
+    this.escena = lugarPintado(l?.que ?? 'ruina', this.estado.episodio ?? 1);
+    if (!l) return '<h3>Todavía ninguno</h3><p>Donde algo brilla en lo oscuro hay un lugar del mundo viejo. Acercale la luz y va a quedar anotado acá.</p>';
+    return `<small>${l.dio.length === 1 ? 'Encontraste uno' : `Encontraste ${l.dio.length}`}</small><h3>${l.nombre}</h3><p>${l.texto}</p><ul class="dio">${l.dio.slice(-6).map((d) => `<li>${d}</li>`).join('')}</ul>`;
+  }
+
   contarCarta({ donde, i, k, texto, esta }) {
+    if (i === (this.estado.episodio === 2 ? 1 : 0)) for (const h of this.estado.hallazgos ?? []) if (h.carta === k) h.sinLeer = false; // ya no queda tirada en el mapa
     return `<small>${donde}</small><h3>${esta ? `Carta ${k + 1}` : 'Sin encontrar'}</h3><div class="papel${esta ? '' : ' falta'}">${esta ? tinta(i, k) : ''}<p>${esta ? texto : 'Esta sigue allá afuera, entre las piedras de alguna ruina.'}</p></div>`;
   }
 

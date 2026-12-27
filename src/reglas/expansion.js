@@ -142,7 +142,7 @@ const PREMIOS = {
     estado.recursos.piedra += n;
     estado.recursos.cristal += cristal;
     const relatos = estado.episodio === 2 ? RELATOS_CARCEL : RELATOS;
-    if (estado.relatos < relatos.length) h.relato = relatos[estado.relatos++];
+    if (estado.relatos < relatos.length) Object.assign(h, { carta: estado.relatos, sinLeer: true, relato: relatos[estado.relatos++] }); // queda ahí hasta que alguien la lee
     const pieza = azar(estado) < HEROE.piezaEnRuina ? ` y ${darPieza(estado, h)}` : '';
     return `+${n} madera, +${n} piedra, +${cristal} cristal${pieza}`;
   },

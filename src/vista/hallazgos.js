@@ -96,6 +96,21 @@ function carta(g, luz, x, y, t) {
   if (abre > 7) for (let i = 0; i < 4; i++) g.fillStyle(0x5b3b20, alfa * 0.8).fillRect(px - 5, py - 6 + i * 3.4, 10 - (i % 3) * 2.5, 1.2);
 }
 
+/** La carta que espera sobre la ruina hasta que alguien la lee: enrollada, con su sello, en un haz de luz. */
+export function cartaTirada(g, h, reloj) {
+  const [x, y0] = [medio(h.x), medio(h.y)];
+  const y = y0 - 50 + sin(reloj * 2.2) * 3; // por encima del techo: son del mismo color
+  const late = 0.5 + sin(reloj * 3) * 0.5;
+  g.fillStyle(0x0b0705, 0.45).fillCircle(x, y, 19);
+  for (const [r, alfa] of [[34, 0.09], [25, 0.13], [18, 0.2]]) g.fillStyle(0xff9a3c, alfa + late * 0.05).fillCircle(x, y, r + late * 3);
+  aro(g, x, y0 + 5, 16 + ((reloj * 0.6) % 1) * 20, ORO, 0.7 * (1 - ((reloj * 0.6) % 1)), 2);
+  g.fillStyle(0x000000, 0.35).fillEllipse(x, y0 + 5, 22 - late * 3, 8);
+  g.fillStyle(0x3a2010, 1).fillRect(x - 10, y - 13, 20, 26).fillStyle(0xf6e6bc, 1).fillRect(x - 8.5, y - 11.5, 17, 23).fillStyle(0xdcc08a, 1).fillRect(x + 4, y - 11.5, 4.5, 23);
+  for (let i = 0; i < 4; i++) g.fillStyle(0x6b4a2a, 0.85).fillRect(x - 5.5, y - 7 + i * 3.6, 10 - (i % 3) * 2.4, 1.3);
+  for (const l of [-1, 1]) g.fillStyle(0x3a2010, 1).fillRect(x - 12.5, y + l * 12 - 3, 25, 6).fillStyle(0xe6cc94, 1).fillRect(x - 11.5, y + l * 12 - 2, 23, 4).fillStyle(0xfff6d8, 0.8).fillRect(x - 11.5, y + l * 12 - 2, 23, 1.2);
+  g.fillStyle(0x6b140c, 1).fillCircle(x + 3, y + 8, 5).fillStyle(0xc23a26, 1).fillCircle(x + 3, y + 8, 3.7).fillStyle(0xff9a80, 0.8).fillCircle(x + 1.8, y + 6.8, 1.1);
+}
+
 const MOMENTO = {
   /** Las piedras se levantan, saltan los materiales y sale la carta. */
   ruina(g, d, t, luz, x, y) {

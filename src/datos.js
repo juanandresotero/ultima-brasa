@@ -306,7 +306,7 @@ export const BIOMAS = {
 };
 export const ENEMIGO_DESDE = { blindado: 20, explosivo: 20, rapido: 14 }; // distancia al Núcleo
 
-export const HALLAZGOS = {
+export const HALLAZGOS = { // `texto` se lee en el libro de la historia; en el mapa alcanza con el nombre y lo que dio
   ruina: { nombre: 'Ruina', peso: 5, texto: 'Restos del mundo viejo. Entre las piedras quedaron materiales y algo escrito.' },
   torre: { nombre: 'Torre abandonada', peso: 3, texto: 'Quien la cuidaba no volvió, pero la dejó cargada: ahora dispara para vos.' },
   altar: { nombre: 'Altar del saber', peso: 2, texto: 'Quienes cuidaban el fuego dejaban acá lo que habían aprendido. Se lo enseña de golpe a uno de tus tipos de torre.' },

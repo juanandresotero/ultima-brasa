@@ -1,5 +1,6 @@
 // "La historia hasta acá": lo que ya se sabe, contado en orden y sin adelantar nada. Lo muestra vista/cronica.js.
 import { MEMORIAS } from './datos-actos.js';
+import { HALLAZGOS } from './datos.js';
 
 const llegoA = (n) => (e) => e.mision >= n || Boolean(e.amanecio);
 const SIEMPRE = () => true;
@@ -75,6 +76,16 @@ export function hastaAca(estado) {
     .filter((m) => seSabe(estado, acto, m.cuando))
     .map(({ titulo, texto, duda, dibujo }) => ({ acto, parte, titulo, texto, duda, dibujo })));
 }
+/** Cómo se llama y qué es lo que se descubrió. En la cárcel no hay ruinas del mundo viejo: hay puestos de guardia. */
+export const queEs = (estado, que) => (estado.episodio === 2 && que === 'ruina' ? { nombre: 'Puesto de guardia', texto: 'Hace mucho que no lo cuida nadie. Quedaron materiales, y algo rayado en la piedra.' } : HALLAZGOS[que]);
+/** Los lugares descubiertos en esta partida, uno por clase: { que, nombre, texto, dio }. `dio`: lo que entregó cada uno. */
+export function lugares(estado) {
+  const vistos = (estado.hallazgos ?? []).filter((h) => h.visto && HALLAZGOS[h.que]);
+  return Object.keys(HALLAZGOS).filter((que) => vistos.some((h) => h.que === que)).map((que) => ({ que, ...queEs(estado, que), dio: vistos.filter((h) => h.que === que).map((h) => h.texto) }));
+}
+/** La carta más vieja que se encontró en esta partida y nadie leyó todavía. */
+export const cartaSinLeer = (estado) => (estado.hallazgos ?? []).filter((h) => h.sinLeer).sort((a, b) => a.carta - b.carta)[0];
+
 /** Los que ya se conocen, y cuántos quedan por conocer en los actos que se jugaron. */
 export function conocidos(estado) {
   const cerca = GENTE.filter((p) => p.acto <= (estado.episodio ?? 1));

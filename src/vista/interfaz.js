@@ -1,6 +1,6 @@
 import { salvadosDe } from '../reglas/atrapados.js';
 import { callarMurmullo, murmurar } from './sonido.js';
-import { AVIVAR, BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, EXPANSION, EXPERIENCIA, HALLAZGOS, habilidadesTipo, HEROE, MASCOTA, MEJORAS, nombreTorre, PIEDRA, PODERES, RITMO, TECLAS_PODER } from '../datos.js';
+import { AVIVAR, BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, EXPANSION, EXPERIENCIA, habilidadesTipo, HEROE, MASCOTA, MEJORAS, nombreTorre, PIEDRA, PODERES, RITMO, TECLAS_PODER } from '../datos.js';
 import { atributos, habilidadesDe } from '../reglas/atributos.js';
 import { furia } from '../reglas/enemigos.js';
 import { alcanzaCaido, atributosHeroe, comoSeGana, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, siempreAMano } from '../reglas/heroe.js';
@@ -15,6 +15,7 @@ import { faltaParaLaHorda } from '../reglas/nucleo.js';
 import { actoDe, aprendenJuntas, nocheDe, nochesDe } from '../reglas/actos.js';
 import { contarActo, contarArmador, contarParte, finDeActo, PREGUNTA_FARO } from './actos.js';
 import { Avivar } from './avivar.js';
+import { cartaSinLeer, queEs } from '../datos-cronica.js';
 import { hayNovedad } from './cronica.js';
 import { Poderes } from './poderes.js';
 import { cruzoPortal } from '../reglas/final.js';
@@ -245,18 +246,22 @@ export class Interfaz {
     this.reloj = setTimeout(() => $('aviso').classList.remove('ver'), 1800);
   }
 
-  /** Tarjeta que se queda unos segundos a la izquierda. */
-  noticia(titulo, texto, { relato, mal } = {}) {
+  /** Tarjeta que se queda unos segundos a la izquierda. `toca` y `hacer`: lo que dice su botón y lo que pasa al tocarla. */
+  noticia(titulo, texto, { relato, mal, toca, hacer, carta } = {}) {
     const caja = document.createElement('div');
-    caja.className = `noticia placa${mal ? ' mal' : ''}`;
+    caja.className = `noticia placa${mal ? ' mal' : ''}${hacer ? ' toca' : ''}${carta ? ' carta' : ''}`;
     for (const [etiqueta, contenido] of [['b', titulo], ['span', texto], ['i', relato]]) {
       if (contenido) caja.appendChild(Object.assign(document.createElement(etiqueta), { textContent: conTeclas(contenido) }));
+    }
+    if (hacer) {
+      caja.appendChild(Object.assign(document.createElement('button'), { textContent: toca }));
+      caja.onclick = () => { caja.remove(); hacer(); };
     }
     $('noticias').prepend(caja); // la nueva arriba: si no entran todas, no se ve la más vieja
     while ($('noticias').children.length > 4) $('noticias').lastChild.remove();
     // Las largas se quedan más: tienen que poder leerse enteras.
     const letras = `${titulo}${texto ?? ''}${relato ?? ''}`.length;
-    setTimeout(() => caja.remove(), Math.min(26000, Math.max(relato ? DURA_NOTICIA * 1.6 : DURA_NOTICIA, 3500 + letras * 55)));
+    setTimeout(() => caja.remove(), Math.min(26000, Math.max(relato || carta ? DURA_NOTICIA * 1.6 : DURA_NOTICIA, 3500 + letras * 55)));
   }
 
   /** Alguien le habla a la persona: recuadro al centro, bien visible. `cara`: su retrato; si falta, es la del héroe. */
@@ -312,9 +317,12 @@ export class Interfaz {
     for (const e of eventos) {
       if (premia && (e === hoguera || e.tipo === 'poderNuevo')) continue;
       if (e.tipo === 'hallazgo') {
-        const carcel = estado.episodio === 2 && e.que === 'ruina'; // ahí no hay mundo viejo: hay puestos de guardia
-        this.noticia(`Encontraste: ${carcel ? 'Puesto de guardia' : HALLAZGOS[e.que].nombre}`, `${carcel ? 'Hace mucho que no lo cuida nadie. Quedaron materiales, y algo rayado en la piedra.' : HALLAZGOS[e.que].texto} Te dio: ${e.texto}.`, { relato: e.relato });
-        if (e.relato && guardarCarta(estado) === 1) this.noticia('Tu primera carta', 'Todo lo que encuentres escrito queda guardado en Historia ({historia}), junto con lo que ya se sabe. Podés leerlo cuando quieras.');
+        this.noticia(queEs(estado, e.que).nombre, e.texto, { toca: 'Qué es', hacer: () => this.partida.verHistoria({ parte: 'lugares', que: e.que }) });
+        if (e.relato) {
+          guardarCarta(estado);
+          const { carta } = estado.hallazgos.find((h) => h.x === e.x && h.y === e.y);
+          this.noticia('Una carta', estado.heroe?.primera ? 'Leela con {historia}.' : 'Quedó en el lugar.', { toca: 'Recogerla y leer', carta: true, hacer: () => this.partida.verHistoria({ parte: 'cartas', que: carta }) });
+        }
       }
       else if (e.tipo === 'nucleoFuerte') this.noticia('El Núcleo se volvió fuerte', `Juntó tanto calor que desborda${e.cargas > 1 ? `, y guarda ${e.cargas} cargas` : ''}. Avivalo y elegí qué nace de ese fuego: algo con candado, un recurso o un poder de dios.`);
       else if (e.tipo === 'hoguera') this.noticia('Hoguera encendida', `Vuelve la luz a la región: ${BIOMAS[e.bioma].nombre}.`);
@@ -570,9 +578,10 @@ export class Interfaz {
   actualizar() {
     const { estado, velocidad } = this.partida;
     const expansion = estado.modo === 'expansion';
-    const novedad = !$('ver-historia').hidden && hayNovedad(estado);
-    $('ver-historia').classList.toggle('nuevo', novedad);
-    this.html('ver-historia', `${LIBRO}<span><b>Historia</b><small>${novedad ? 'Hay algo nuevo' : 'Lo que ya se sabe'}</small></span><kbd>${nombreTecla(teclaDe('historia'))}</kbd>`);
+    const carta = !$('ver-historia').hidden && cartaSinLeer(estado);
+    const novedad = carta || (!$('ver-historia').hidden && hayNovedad(estado));
+    $('ver-historia').classList.toggle('nuevo', Boolean(novedad));
+    this.html('ver-historia', `${LIBRO}<span><b>Historia</b><small>${carta ? 'Una carta sin leer' : novedad ? 'Hay algo nuevo' : 'Lo que ya se sabe'}</small></span><kbd>${nombreTecla(teclaDe('historia'))}</kbd>`);
     this.html('ver-tienda', `${PUESTO}<span><b>Tienda</b><small>Tenés ${perfil.brasas} ${perfil.brasas === 1 ? 'brasa' : 'brasas'}</small></span><kbd>${nombreTecla(teclaDe('tienda'))}</kbd>`);
     document.body.classList.toggle('noche', estado.fase === 'noche' || (expansion && estado.enemigos.some((e) => (estado.huella ? e.sigue : !e.dormida))));
     if (!this.explicoPuertas && estado.tiempo - (estado.heroe?.topoMuro ?? -9) < 1) { // chocó con una muralla: se le cuenta de las puertas, una vez
@@ -807,7 +816,8 @@ export class Interfaz {
     if (estado.portal && aca(estado.portal)) return cruzoPortal(estado) ? 'El portal: siempre se puede viajar hasta acá.' : 'El portal: llevá al héroe para cruzarlo.';
     if (estado.lagrimas?.some((l) => !l.tomada && aca(l))) return 'Una lágrima de sol. Desde arriba no se puede tomar: hay que verla con los ojos del héroe ({camara}).';
     const h = estado.hallazgos?.find(aca);
-    if (h?.visto) return `${HALLAZGOS[h.que].nombre}: ${HALLAZGOS[h.que].texto} Te dio: ${h.texto}.`;
+    if (h?.sinLeer) return 'Una carta: tocala para leerla.';
+    if (h?.visto) return `${queEs(estado, h.que).nombre}. Te dio: ${h.texto}.`;
     if (h && this.partida.capas.oscuridad.destellos.includes(h)) return 'Algo brilla ahí. Acercá la luz para descubrir qué es.';
     const v = conLuz && !construccionEn(estado, x, y) && yacimientoEn(estado, x, y);
     if (!v) return '';

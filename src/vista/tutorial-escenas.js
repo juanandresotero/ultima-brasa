@@ -1,11 +1,11 @@
 // Las escenas animadas del tutorial, hechas con los mismos dibujos del juego. Cada una es { sonidos, pintar }:
 // `sonidos`: [segundo, nombre]. `pintar(c, t, s)`: t son los segundos desde que se abrió la página; (0, 0) es el centro
 // y `s` trae { ancho, arriba, abajo } de lo que se ve, `fotos` y `practica` (lo que hace la persona en la página de moverse).
+import { CAMINO } from './camino-pintado.js';
 import { CRIATURAS, CUADROS, pintarHeroe, pintarZorro } from './criaturas.js';
 import { pintarAltar, pintarCristal, RUINAS_2D } from './hallazgos.js';
 import { fuego } from './pincel.js';
 import { C, luz, orbe, piso, pol, punta } from './plano.js';
-import { pintarSimbolo } from './simbolos.js';
 
 const TAU = Math.PI * 2;
 const entre = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v));
@@ -362,37 +362,7 @@ export const ESCENAS = {
     chispear(c, 0, -90, t, 40);
   } },
 
-  /** El camino de un acto (`s.camino`, datos-camino.js): lo hecho arde, lo de ahora late y lo que falta no se sabe. `s.elegido`: el paso que se está leyendo; si hay uno, solo ese lleva nombre. */
-  camino: { sonidos: [[0.5, 'pagina']], pintar(c, t, s) {
-    const { pasos, van } = s.camino;
-    c.fillStyle = '#070b12'; c.fillRect(-s.ancho, s.arriba, s.ancho * 2, s.abajo - s.arriba);
-    const porFila = pasos.length > 5 ? Math.ceil(pasos.length / 2) : pasos.length;
-    const d = Math.min(s.ancho * 1.8 / porFila, porFila > 4 ? 128 : 165);
-    const lugar = (i) => { const fila = Math.floor(i / porFila); const col = (i % porFila) - (porFila - 1) / 2; return [(fila ? -col : col) * d, pasos.length > porFila ? (fila ? 62 : -68) : -10]; };
-    const cuando = (i) => 0.3 + i * 0.28;
-    c.setLineDash([3, 7]); c.lineWidth = 3;
-    for (let i = 1; i < pasos.length; i++) {
-      const [[ax, ay], [bx, by]] = [lugar(i - 1), lugar(i)];
-      const linea = (color, k) => { if (!k) return; c.strokeStyle = color; c.beginPath(); c.moveTo(ax, ay); c.lineTo(ax + (bx - ax) * k, ay + (by - ay) * k); c.stroke(); };
-      linea('#222a35', 1);
-      if (i <= van) linea('#ff9d3c', tramo(t, cuando(i - 1), cuando(i)));
-    }
-    c.setLineDash([]);
-    pasos.forEach(({ que, corto, como }, i) => {
-      const [x, y] = lugar(i); const k = como === 'falta' ? 0 : tramo(t, cuando(i), cuando(i) + 0.4);
-      const late = como === 'ahora' ? 0.5 + Math.sin(t * 2.6) * 0.5 : 0;
-      c.fillStyle = '#070b12'; c.beginPath(); c.arc(x, y, 30, 0, TAU); c.fill();
-      if (k) luz(c, x, y, como === 'ahora' ? 74 + late * 14 : 54, '255,170,90', (como === 'ahora' ? 0.5 + late * 0.25 : 0.28) * k);
-      c.strokeStyle = !k ? '#2b3440' : como === 'ahora' ? '#ffe2a1' : '#ff9d3c'; c.lineWidth = como === 'ahora' ? 3.5 : 2; c.beginPath(); c.arc(x, y, 30, 0, TAU); c.stroke();
-      if (como === 'ahora') { c.globalAlpha = k * (1 - late) * 0.7; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 32 + late * 12, 0, TAU); c.stroke(); c.globalAlpha = 1; }
-      if (como === 'falta') { texto(c, '?', x, y + 8, { tam: 24, color: '#465264' }); return; }
-      c.globalAlpha = k;
-      poner(c, x, y, (p) => pintarSimbolo(p, que, 0, 0, 18 * salto(t, cuando(i))));
-      if (i === s.elegido) { c.fillStyle = '#ffe2a1'; c.beginPath(); c.moveTo(x, y - 36); c.lineTo(x - 7, y - 46); c.lineTo(x + 7, y - 46); c.fill(); }
-      if (s.elegido === undefined || i === s.elegido) texto(c, corto, x, y + 50, { tam: s.elegido === undefined ? 13 : 16, color: como === 'ahora' ? '#ffe2a1' : '#c9b08c' });
-      c.globalAlpha = 1;
-    });
-  } },
+  camino: CAMINO,
 
   /** La luz llega a una ruina y sale una carta; en el altar, lo aprendido pasa a una torre. */
   cartas: { sonidos: [[1, 'farol'], [2, 'hallazgo'], [3.4, 'pagina'], [5.6, 'hallazgo'], [7.4, 'nivel']], pintar(c, t, s) {
