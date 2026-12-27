@@ -4,7 +4,7 @@ import { AVIVAR, BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEM
 import { atributos, habilidadesDe } from '../reglas/atributos.js';
 import { furia } from '../reglas/enemigos.js';
 import { alcanzaCaido, atributosHeroe, comoSeGana, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, siempreAMano } from '../reglas/heroe.js';
-import { faltaDeCalma } from '../reglas/expansion.js';
+import { faltaDeCalma, ruidoHecho } from '../reglas/expansion.js';
 import { construccionEn, dentro, meteoritoEn, porId, tope, yacimientoEn } from '../reglas/estado.js';
 import { iluminada } from '../reglas/luz.js';
 import { tramoAbierto } from '../reglas/camino.js';
@@ -74,6 +74,9 @@ function htmlCosto(estado, costo) {
 const VENTANAS = ['arbol', 'personaje', 'poderes', 'ventana-avivar', 'viaje']; // las grandes: se ve una sola por vez
 /** Cómo termina la gente de los calabozos. */
 const quedan = (n) => (n ? `${n === 1 ? 'La persona que salvaste se ofrece' : `Las ${n} personas que salvaste se ofrecen`} a hacer la primera guardia.` : 'Por ahora, no hay nadie más que vos para hacer la guardia.');
+
+/** La barrita del ruido que hacen las minas: cuando se llena, los oyeron. */
+const medirRuido = (estado) => `<i class="ruido${estado.oido ? ' alto' : ''}" data-tip="Ruido|Las minas se oyen de lejos. Si la barra se llena, te descubren."><b style="width: ${Math.round(ruidoHecho(estado) * 100)}%"></b></i>`;
 
 /** Botones y paneles en HTML. Lee el estado y manda órdenes; nunca lo modifica. */
 export class Interfaz {
@@ -391,6 +394,7 @@ export class Interfaz {
       else if (e.tipo === 'ellaDespierta') this.noticia('Ella abrió los ojos', 'Si te alejás mucho, se cura.', { mal: true });
       else if (e.tipo === 'ellaLlama') this.noticia('Ella llamó a los suyos', 'Vienen a defenderla.', { mal: true });
       else if (e.tipo === 'cuentaCalma') this.noticia('Tenés 5 minutos', 'Es lo que tardan en encontrarte. Si ponés un farol, vienen enseguida.');
+      else if (e.tipo === 'ruido') this.noticia(e.nivel === 2 ? 'Nos oyeron' : 'Algo se movió en lo oscuro', e.nivel === 2 ? 'Ya vienen.' : 'Nos están escuchando.', { mal: true });
       else if (e.tipo === 'provocada') this.noticia('Te vieron', `${e.porFarol ? 'Fue la luz del primer farol.' : 'Se terminó la calma.'} Desde ahora van a venir por tu luz.`, { mal: true });
       else if (e.tipo === 'hordaAviso') {
         if (e.n === 1) this.hablar('El héroe', `Mirá allá, en lo oscuro… Son ${e.cantidad}, todos juntos. Esto no es como antes: vienen en horda, y vienen por la luz. Tenemos diez segundos.`);
@@ -660,7 +664,7 @@ export class Interfaz {
       this.html('fase', estado.puertas ? `Tramo ${Math.min(tramoAbierto(estado), EPISODIO2.tramos)} de ${EPISODIO2.tramos}` : !v ? `Hogueras ${arden} de ${hogueras.length}` : v.tanda ? `Tanda ${v.tanda} de ${v.de}` : 'Preparate');
       this.html('llamas', hogueras.map((_, i) => `<i class="${i < arden ? 'arde' : ''}"></i>`).join(''));
       const calma = faltaDeCalma(estado);
-      this.html('detalle', v && !v.tanda ? 'Prepará la base: atacan por todos lados' : enemigos.length ? `${enemigos.length} ${enemigos.length === 1 ? 'enemigo' : 'enemigos'} afuera` : estado.calma ? (calma === undefined ? 'Nadie te vio todavía' : `Te encuentran en ${Math.floor(calma / 60)}:${String(calma % 60).padStart(2, '0')}`) : estado.acechan ? `Acechan ${estado.acechan} cerca de tu luz` : estado.amanecio ? 'Volvió el sol' : 'La oscuridad espera');
+      this.html('detalle', v && !v.tanda ? 'Prepará la base: atacan por todos lados' : enemigos.length ? `${enemigos.length} ${enemigos.length === 1 ? 'enemigo' : 'enemigos'} afuera` : estado.calma ? (calma === undefined ? 'Nadie te vio todavía' : `Te encuentran en ${Math.floor(calma / 60)}:${String(calma % 60).padStart(2, '0')}`) + medirRuido(estado) : estado.acechan ? `Acechan ${estado.acechan} cerca de tu luz` : estado.amanecio ? 'Volvió el sol' : 'La oscuridad espera');
     } else {
       const acto = actoDe(estado);
       this.html('llamas', acto ? acto.noches.map((_, n) => `<i class="${n < estado.noche - 1 ? 'arde' : ''}"></i>`).join('') : '');
@@ -805,7 +809,7 @@ export class Interfaz {
     if (estado.modo === 'expansion') {
       const torres = cuantas((t) => t.torre);
       if (estado.calma && torres < 10) return `Rodeá el Núcleo con unas 10 torres antes de que vengan. Llevás ${torres}.`;
-      if (!cuantas((t) => t.familia === 'farol')) return estado.calma ? `Preparate: vienen 5 minutos después de tu primera torre, o apenas pongas un farol (${this.tecla('farol')}).` : `Poné un farol (${this.tecla('farol')}) para llevar tu luz más lejos.`;
+      if (!cuantas((t) => t.familia === 'farol')) return estado.calma ? estado.oido === 2 ? 'Nos oyeron. Ya vienen.' : estado.oido ? 'Algo se movió en lo oscuro. Nos están escuchando.' : 'No hagas ruido: todavía no saben que estamos acá.' : `Poné un farol (${this.tecla('farol')}) para llevar tu luz más lejos.`;
       return '';
     }
     if (!cuantas((t) => t.torre)) return 'Las flechas rojas muestran por dónde atacan. Poné torres de ese lado.';

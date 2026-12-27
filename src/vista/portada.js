@@ -184,6 +184,7 @@ export class Portada {
     const pulso = 1 + Math.sin(t * 2.3) * 0.035 + Math.sin(t * 7.1) * 0.015;
     c.globalCompositeOperation = 'lighter';
     const luz = (x, y, r, a, color = '255,150,62') => {
+      if (r <= 0) return; // el primer cuadro puede venir con el reloj atrasado
       const g = c.createRadialGradient(x, y, 0, x, y, r);
       g.addColorStop(0, `rgba(${color},${a})`);
       g.addColorStop(0.3, `rgba(${color},${a * 0.36})`);

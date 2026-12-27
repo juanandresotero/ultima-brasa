@@ -50,6 +50,7 @@ export function dibujar(capas, estado, v) {
   frente.clear();
   const { ver, reloj } = v;
   modelos.empezar();
+  capas.meteoros.empezar();
   for (const y of estado.yacimientos) {
     if (!ver(y.x, y.y) || construccionEn(estado, y.x, y.y)) continue;
     modelos.hallado(y.tipo, y.x, y.y, { vaiven: y.tipo === 'madera' && !v.lejos ? Math.sin(reloj * 1.3 + y.x * 0.7 + y.y * 0.4) * 0.022 : 0 });
@@ -66,7 +67,7 @@ export function dibujar(capas, estado, v) {
   const visibles = estado.construcciones.filter((c) => ver(c.x, c.y)).sort((a, b) => a.y - b.y);
   ambiente.dibujar(estado, visibles, v);
   for (const s of estado.suelo ?? []) if (ver(s.x, s.y)) dibujarSuelo(bajo, s, estado, reloj);
-  for (const z of estado.zonas ?? []) dibujarZona(frente, z, estado, reloj);
+  for (const z of estado.zonas ?? []) dibujarZona(capas, z, estado, reloj);
   if (v.dios) dibujarMira(frente, v.dios, reloj);
   if (seAviva(estado) && enEsplendor(estado) && ver(estado.nucleo.x, estado.nucleo.y)) dibujarEsplendor(frente, destellos, estado.nucleo, reloj);
   if (seAviva(estado) && cargas(estado) > 0 && ver(estado.nucleo.x, estado.nucleo.y)) dibujarDesborde(frente, destellos, estado.nucleo, reloj);
@@ -80,7 +81,7 @@ export function dibujar(capas, estado, v) {
   dibujarLuces(luces, estado, visibles, v);
   oscuridad.dibujar(frente, v);
   for (const h of estado.hallazgos ?? []) if (h.sinLeer && ver(h.x, h.y)) cartaTirada(frente, h, reloj);
-  for (const m of estado.meteoritos) if (ver(m.x, m.y)) { surcoMeteorito(bajo, m, reloj); dibujarMeteorito(frente, m, reloj); }
+  for (const m of estado.meteoritos) if (ver(m.x, m.y) && !(estado.tiempo < m.cae)) { surcoMeteorito(bajo, m, reloj); dibujarMeteorito(frente, m, reloj); capas.meteoros.clavada(m, reloj); }
   for (const p of estado.puertas ?? []) if (!p.abierta) dibujarPorton(frente, p, reloj, ver);
   dibujarEspejos(capas, estado, v);
   if (estado.cueva && ver(estado.cueva.x, estado.cueva.y)) dibujarBoca(frente, estado.cueva, reloj);
@@ -117,7 +118,8 @@ export function dibujar(capas, estado, v) {
   criaturas.terminar();
   for (const b of estado.bolsas) if (ver(b.x, b.y)) dibujarBolsa(frente, b, reloj);
   for (const c of visibles) { dibujarMedidores(frente, c); if (c.progreso.pendientes.length) (c.progreso.propio ? dibujarSube : dibujarEspera)(frente, c, reloj, v.lejos); }
-  for (const e of v.efectos.lista) if (e.edad >= 0) e.clase === 'poder' ? dibujarPoder(capas, estado, e, v) : EFECTOS[e.clase](e.clase === 'quemadura' ? bajo : frente, e.datos, e.edad / e.dura, destellos);
+  for (const e of v.efectos.lista) if (e.edad >= 0) e.clase === 'poder' ? dibujarPoder(capas, estado, e, v) : e.clase === 'impacto' ? capas.meteoros.impacto(e.datos, e.edad, destellos) : EFECTOS[e.clase](e.clase === 'quemadura' ? bajo : frente, e.datos, e.edad / e.dura, destellos);
+  capas.meteoros.terminar();
   if (estado.fase === 'dia' && !nocheDe(estado)?.aCiegas) dibujarAmenaza(frente, estado, reloj);
   if (estado.heroe) dibujarSimbolos(frente, estado, v);
   if (v.elegida) dibujarSeleccion(frente, estado, v.elegida);
@@ -634,26 +636,7 @@ const EFECTOS = {
       g.fillStyle(i % 3 ? 0x9be04b : 0xe2579f, 0.5 * (1 - t)).fillCircle(x, y - t * 12, (8 - (i % 3) * 2) * (1 - t * 0.5));
     }
   },
-  meteorito(g, d, t) {
-    const cae = Math.min(1, t / 0.55);
-    const [x, y] = [medio(d.x) + (1 - cae) * 300, medio(d.y) - (1 - cae) * 480];
-    if (cae < 1) {
-      // Su sombra en el piso, que se achica y se oscurece: así se entiende que pasa por el aire y no por encima de las torres.
-      g.fillStyle(0x000000, 0.12 + cae * 0.3).fillEllipse(medio(d.x), medio(d.y) + 4, 70 - cae * 34, 36 - cae * 18);
-      for (let i = 22; i >= 0; i--) { // la estela: fuego que se afina y se vuelve humo violeta
-        const k = i / 22;
-        const [px, py] = [x + k * 100 + Math.sin(i * 2.3 + t * 40) * 5 * k, y - k * 160 + Math.cos(i * 1.9 + t * 34) * 4 * k];
-        g.fillStyle(k > 0.55 ? 0x7a5aa8 : k > 0.25 ? 0xc58bff : 0xff9d3c, (1 - k) * 0.42).fillCircle(px, py, 11 * (1 - k * 0.8));
-      }
-      for (let i = 9; i >= 0; i--) g.fillStyle(0xfff3d0, 0.55 * (1 - i / 10)).fillCircle(x + i * 4.2, y - i * 6.7, 5.5 * (1 - i / 11));
-      poligono(g, 0x3a2e48, x, y, 10, 7, t * 30);
-      poligono(g, 0xffb060, x - 1, y + 1, 6, 6, -t * 24);
-    } else {
-      const s = (t - 0.55) / 0.45;
-      g.fillStyle(0xf6e8ff, 0.5 * (1 - s)).fillCircle(x, y, 60 * Math.sqrt(s));
-      g.lineStyle(4, 0xc58bff, 1 - s).strokeCircle(x, y, 3.2 * T * Math.sqrt(s));
-    }
-  },
+  meteorito() {}, // lo dibuja meteoro.js mientras cae
   espada(g, d, t) {
     if (d.tira) { // la flecha, un trazo corto que vuela hasta el blanco; la chispa del bastón, una luz con estela
       if (d.ax === undefined) return;
@@ -976,19 +959,14 @@ function dibujarMira(g, { id, x, y, radio }, reloj) {
   g.fillStyle(0xfff8e6, 0.9).fillCircle(cx, cy, 3);
 }
 
-// Los poderes de dios: el meteoro avisa dónde va a caer y se lo ve venir; la luz del sol y el manantial quedan marcados mientras duran.
+// Los poderes de dios: el meteoro lo pinta meteoro.js; la luz del sol y el manantial quedan marcados mientras duran.
 const COLOR_DIOS = { meteoro: 0xff7a3a, sol: 0xfff3bd, manantial: 0x7ccb6b };
-function dibujarZona(g, z, estado, reloj) {
-  const [x, y, r, color] = [medio(z.x), medio(z.y), z.radio * T, COLOR_DIOS[z.que]];
-  if (estado.tiempo < z.cae) { // todavía cae: el aro se cierra y la piedra baja en diagonal
-    const k = (estado.tiempo - z.desde) / Math.max(0.01, z.cae - z.desde);
-    g.lineStyle(3, color, 0.5 + k * 0.5).strokeCircle(x, y, r * (1.25 - k * 0.25));
-    g.fillStyle(color, 0.08 + k * 0.1).fillCircle(x, y, r);
-    const [px, py] = [x + (1 - k) * 420, y - (1 - k) * 640];
-    g.lineStyle(16, color, 0.3).lineBetween(px, py, px + 70, py - 106).lineStyle(6, 0xfff3bd, 0.9).lineBetween(px, py, px + 40, py - 61);
-    g.fillStyle(0xfff8e6, 1).fillCircle(px, py, 13);
+function dibujarZona({ frente: g, meteoros }, z, estado, reloj) {
+  if (z.que === 'meteoro' || z.que === 'meteorito') { // ya caído, lo que arde es parte del impacto
+    if (estado.tiempo < z.cae) meteoros.caida(g, z, (estado.tiempo - z.desde) / Math.max(0.01, z.cae - z.desde), reloj);
     return;
   }
+  const [x, y, r, color] = [medio(z.x), medio(z.y), z.radio * T, COLOR_DIOS[z.que]];
   const late = 0.5 + Math.sin(reloj * 4) * 0.5;
   g.fillStyle(color, 0.1 + late * 0.07).fillCircle(x, y, r).lineStyle(2.5, color, 0.6 + late * 0.3).strokeCircle(x, y, r);
   for (let i = 0; i < 9; i++) { // la luz cae en rayos; el manantial sube en gotas
@@ -1046,13 +1024,8 @@ function dibujarMeteorito(g, m, reloj) {
   const pulso = (reloj * 0.6 + m.x * 0.37) % 1;
   g.fillStyle(0x0b0908, 0.55).fillEllipse(x, y + 5, 40, 22); // el fondo del cráter
   g.lineStyle(2, 0xc58bff, 0.7 * (1 - pulso)).strokeCircle(x, y, 12 + pulso * 34);
-  // El borde del cráter y la piedra clavada de costado, con las grietas todavía al rojo.
+  // El borde del cráter. La piedra clavada la pone meteoro.js.
   for (let i = 0; i < 7; i++) { const [px, py] = hacia(x, y + 5, 0.5 + i * 0.52, 19); g.fillStyle(i % 2 ? 0x2a2422 : 0x3d322b).fillCircle(px, py * 0.5 + (y + 5) * 0.5 + 3, 5 + (i % 3)); }
-  poligono(g, 0x15111a, x, y + 3, 14, 7, 0.3);
-  poligono(g, 0x3a2e48, x - 1, y, 11, 7, 0.3);
-  const calor = 0.65 + Math.sin(reloj * 3 + m.x) * 0.25;
-  g.lineStyle(2, 0xff7a2c, calor).lineBetween(x - 6, y - 3, x - 1, y + 2).lineBetween(x - 1, y + 2, x + 5, y - 1).lineBetween(x - 1, y + 2, x - 2, y + 8);
-  poligono(g, 0xe9d2ff, x - 2, y - 4, 3.5, 4, reloj * 1.5);
   // El humo sube y se abre.
   for (let i = 0; i < 4; i++) {
     const k = (reloj * 0.33 + i / 4 + m.x * 0.37) % 1;

@@ -611,11 +611,16 @@ export function agarrar(estado, id) {
   if (!alcanzaCaido(estado, c)) return { ok: false, motivo: 'Está lejos: acercá al héroe para agarrarlo' };
   if (!entraPieza(estado, c.pieza)) return { ok: false, motivo: 'No entra: la mochila está llena de piezas bloqueadas' };
   estado.caidos = estado.caidos.filter((o) => o !== c);
-  return { ok: true, texto: entregar(estado, c.pieza) };
+  const texto = entregar(estado, c.pieza);
+  // Lo único que se avisa aparte es lo que no se espera: que se la puso, o que se rompió algo.
+  return { ok: true, texto, nota: /ya puesta/.test(texto) ? 'Ya la lleva puesta' : /Estaba llena/.test(texto) ? `Mochila llena: ${texto.split('dio ')[1]}` : /, en la mochila$/.test(texto) ? '' : texto.slice(rotuloPieza(c.pieza).length + 2).replace(/^./, (l) => l.toUpperCase()) };
 }
 
 /** Aparece una pieza y va directo al héroe. Devuelve cómo contarlo. */
 export const darPieza = (estado, lugar, opciones) => entregarPieza(estado, crearPieza(estado, lugar, opciones));
+
+/** Cómo se nombra una pieza al conseguirla: qué es y qué nivel de magia tiene. "Dije de hierro (Mágico)". */
+export const rotuloPieza = (pieza) => `${nombrePieza(pieza)} (${H.magias[magiaDe(pieza)].nombre})`;
 
 /** Se la da al héroe y cuenta dónde quedó. */
 export function entregarPieza(estado, pieza) {
@@ -623,9 +628,7 @@ export function entregarPieza(estado, pieza) {
 }
 
 function entregar(estado, pieza) {
-  const habilidades = rasgosDe(pieza).map((r) => r.nombre);
-  const nombre = esMagica(pieza) || !habilidades.length ? nombrePieza(pieza) : `${nombrePieza(pieza)} (${habilidades.join(', ').replace(/, ([^,]*)$/, ' y $1')})`;
-  return `${nombre}, ${guardarPieza(estado, estado.heroe, pieza)}`;
+  return `${rotuloPieza(pieza)}, ${guardarPieza(estado, estado.heroe, pieza)}`;
 }
 
 /**
@@ -689,9 +692,9 @@ function guardarPieza(estado, h, pieza) {
   const peor = sueltas.length ? sueltas.reduce((a, b) => (valorPieza(b) < valorPieza(a) ? b : a)) : null;
   if (peor && (pieza.fija || valorPieza(peor) < valorPieza(pieza))) {
     h.mochila[h.mochila.indexOf(peor)] = pieza;
-    return `en la mochila. Estaba llena: se rompió ${nombrePieza(peor)}, la peor (${desarmada(estado, peor)})`;
+    return `en la mochila. Estaba llena: la peor dio ${desarmada(estado, peor)}`;
   }
-  if (!pieza.fija) return `rota: la mochila está llena y todo lo que hay vale más (${desarmada(estado, pieza)})`;
+  if (!pieza.fija) return `rota: mochila llena (${desarmada(estado, pieza)})`;
   dejarCaer(estado, pieza, { x: Math.round(h.x), y: Math.round(h.y) }, []); // lo bloqueado no se rompe nunca: espera en el piso
   return 'en el piso: la mochila está llena';
 }

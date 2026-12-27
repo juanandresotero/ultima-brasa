@@ -174,6 +174,7 @@ function extraer(estado, c, a, dt, eventos) {
     c.extraido -= 1;
     const cantidad = a.suerte && azar(estado) < a.suerte ? 2 : 1;
     estado.recursos[c.recurso] += cantidad;
+    if (estado.calma) estado.ruido = (estado.ruido ?? 0) + cantidad;
     ganarExperiencia(estado, c, cantidad * (c.recurso === 'cristal' ? EXPERIENCIA.puntosCristal : 1), eventos);
     if (rica && (veta.queda -= cantidad / (1 + bono(estado, 'vetas'))) <= 0) {
       estado.yacimientos = estado.yacimientos.filter((v) => v !== veta);

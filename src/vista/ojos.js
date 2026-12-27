@@ -1,6 +1,6 @@
 // El mismo mundo, visto con los ojos del héroe. Solo dibuja: las reglas y la partida siguen siendo las de siempre.
 // Una casilla mide 1. x del mapa es x acá; y del mapa es z; la altura es y.
-import { ARMAS, CONSTRUCCIONES, ENEMIGOS, HEROE, PASO, TRAJES } from '../datos.js';
+import { ARMAS, CONSTRUCCIONES, DIOSES, ENEMIGOS, HEROE, PASO, TRAJES } from '../datos.js';
 import { COLOR_GOLPE } from './semijefes.js';
 import { construccionEn, dentro } from '../reglas/estado.js';
 import { amparado } from '../reglas/combate.js';
@@ -239,7 +239,7 @@ export class Ojos extends Phaser.Scene {
     }
     for (const h of estado.hogueras) if (!h.encendida) suelto('apagada', h);
     for (const s of estado.suelo ?? []) suelto(s.que === 'mina' ? 'minaPuesta' : 'charco', s);
-    for (const m of estado.meteoritos) suelto('meteorito', m, [0xff8a50, 4.5, 1.3, 0.5]);
+    for (const m of estado.meteoritos) if (!(estado.tiempo < m.cae)) suelto('meteorito', m, [0xff8a50, 4.5, 1.3, 0.5]);
     // El humo sale de los tres meteoritos más cercanos.
     const caidos = estado.meteoritos.map((m) => ({ m, d: Math.hypot(m.x - hx, m.y - hy) })).filter((o) => o.d < LEJOS).sort((a, b) => a.d - b.d);
     this.humos.forEach((humo, i) => { const m = caidos[i]?.m; humo.emitting = Boolean(m); if (m) Object.assign(humo, { x: m.x, y: this.terreno.piso(m.x, m.y) + 0.3, z: m.y }); });
@@ -819,6 +819,7 @@ const EFECTOS = {
   espada(o, e, p) { o.golpe = 0; if (e.tira) { if (e.tira === 'flecha') o.tirarFlecha(e, p); else o.tirarChispa(e, p); return; } if (e.pega) { p.sangre.explode(e.vuela ? 18 : 9, e.x + Math.cos(e.angulo) * 1.1, e.vuela ? o.enElAire() : 0.8, e.y + Math.sin(e.angulo) * 1.1); o.sacude = Math.max(o.sacude, 0.35); } },
   poder(o, e) { (PODER_3D[e.id] ?? PODER_3D_RAMAS[e.id])(o, e); },
   meteorito(o, e) { caeMeteorito(o, e); },
+  dios(o, e) { if (e.que === 'meteoro') caeMeteorito(o, e, DIOSES.meteoro); },
   dardo(o, e, p) { (e.que === 'guiverno' ? p.fuego : p.verde).explode(6, e.x, o.enElAire(), e.y); },
   avisa(o, e, p) { p.claro.explode(12, e.x, o.enElAire() + 0.3, e.y); },
   esfuma(o, e, p) { p.sombra.explode(22, e.x, o.enElAire(), e.y); },

@@ -1,7 +1,7 @@
 // Avivar el Núcleo. Junta fuerza con el tiempo, y a partir de la tercera pide avanzar en la partida: cada carga permite avivarlo una vez (hasta que no se usa, no empieza a juntar la que sigue), y cada vez se elige un solo regalo: abrir algo que tiene candado,
 // hacer florecer un recurso cerca de la base, o aprender un poder de dios que después se lanza sobre el mapa.
 // Lo que cuesta (brasas y piedras de meteoro) lo cobra quien llama: no son de la partida.
-import { AVIVAR as A, CONSTRUCCIONES, DIOSES, ENEMIGOS } from '../datos.js';
+import { AVIVAR as A, CONSTRUCCIONES, DIOSES, ENEMIGOS, EXPANSION } from '../datos.js';
 import { atributos } from './atributos.js';
 import { azar } from './azar.js';
 import { daniarEnemigo } from './combate.js';
@@ -147,6 +147,9 @@ export const faltaParaLaHorda = (estado) => { const en = estado.aviva?.hordas?.[
 /** Cuántos atacan si se lo aviva ahora. */
 export const tamanioHorda = (estado) => { const v = avivaDe(estado).veces; return (A.horda.porRumbo[v] ?? 0) * 8 + (A.horda.jefes[v] ?? 0); };
 
+/** Lo que hace una zona: un poder de dios, o un meteorito de los que caen solos. */
+const efectoDe = (z) => DIOSES[z.que] ?? EXPANSION.meteoritos.golpe;
+
 /** El Núcleo junta fuerza, y lo que hacen los poderes de dios mientras duran. */
 export function pasoDioses(estado, dt, eventos) {
   juntarFuerza(estado, dt, eventos);
@@ -154,16 +157,16 @@ export function pasoDioses(estado, dt, eventos) {
   if (!estado.zonas?.length) return;
   const adentro = (algo, z) => distancia(algo, z) <= z.radio;
   for (const z of estado.zonas) {
-    const p = DIOSES[z.que];
+    const p = efectoDe(z);
     if (estado.tiempo < z.cae) continue;
     const enemigos = estado.enemigos.filter((e) => e.vida > 0 && !e.dormida && adentro(e, z));
     if (p.danio && !z.cayo) { // el golpe, una sola vez
       z.cayo = true;
       for (const e of enemigos) {
-        daniarEnemigo(estado, e, p.danio * z.fuerza, eventos, { ignoraBlindaje: true });
+        daniarEnemigo(estado, e, p.danio * z.fuerza * (ENEMIGOS[e.tipo].propia ? p.contraPropios ?? 1 : 1), eventos, { ignoraBlindaje: true });
         if (p.aturde && !ENEMIGOS[e.tipo].jefe) e.quietoHasta = Math.max(e.quietoHasta, estado.tiempo + p.aturde);
       }
-      eventos.push({ tipo: 'explosion', x: z.x, y: z.y, radio: z.radio });
+      eventos.push({ tipo: 'impacto', que: z.que, x: z.x, y: z.y, radio: z.radio, dura: p.dura ?? 0 });
     }
     if (p.quema) for (const e of enemigos) daniarEnemigo(estado, e, p.quema * z.fuerza * dt, eventos, { ignoraBlindaje: true });
     if (p.cura) {
@@ -173,5 +176,5 @@ export function pasoDioses(estado, dt, eventos) {
       if (h && adentro(h, z)) { const { vidaMax } = atributosHeroe(h); h.vida = Math.min(vidaMax, h.vida + vidaMax * p.cura * dt); }
     }
   }
-  estado.zonas = estado.zonas.filter((z) => z.hasta > estado.tiempo || !z.cayo && DIOSES[z.que].danio);
+  estado.zonas = estado.zonas.filter((z) => z.hasta > estado.tiempo || !z.cayo && efectoDe(z).danio);
 }

@@ -252,6 +252,8 @@ const SONIDOS = {
   prende() { golpe(42, 0.8); soplido(1.9, 110, 1900, 0.5); soplido(1.6, 1500, 120, 0.4, { espera: 1.2 }); for (let i = 0; i < 11; i++) soplido(0.04, alAzar(1500, 3400), 700, 0.16, { espera: 0.3 + i * alAzar(0.12, 0.22) }); },
   apaga() { soplido(1.1, 1700, 90, 0.5); golpe(50, 0.45); for (let i = 0; i < 6; i++) soplido(0.04, alAzar(1500, 3000), 700, 0.14, { espera: i * alAzar(0.1, 0.18) }); },
   hoguera() { soplido(2.2, 150, 2800, 0.5); golpe(45, 0.9); acorde([110, 165, 220, 262, 330], 2.4, 0.18, 0.13); },
+  impactoMeteoro() { golpe(34, 1); golpe(52, 0.8, 0.06); soplido(1.6, 1800, 35, 1); [0.25, 0.4, 0.62, 0.85].forEach((t) => soplido(0.12, alAzar(700, 1800), 160, 0.35, { espera: t })); soplido(6, 500, 160, 0.16, { espera: 0.8 }); },
+  ruido() { soplido(1.4, 160, 500, 0.3); golpe(46, 0.4, 0.9); },
   meteorito() { nota(1500, 160, 1, { onda: 'sine', fuerza: 0.12 }); soplido(1, 3500, 500, 0.25, { paso: 'bandpass', q: 2 }); soplido(0.9, 900, 40, 0.8, { espera: 0.95 }); golpe(42, 0.9, 0.95); },
   agotada() { soplido(0.6, 600, 80, 0.4); nota(147, 98, 0.7, { fuerza: 0.15 }); },
   noche() { metal(73, 3, 0.35); nota(147, 98, 1.6, { fuerza: 0.3 }); SONIDOS.aullido(); },
@@ -695,7 +697,7 @@ Object.assign(SONIDOS, {
 });
 
 const PAUSA = { obraLista: 0.25, golpe: 0.16, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, comboHielo: 0.12, comboArde: 0.15, espada: 0.08, tajoGuerrero: 0.3, golpeGuerrero: 0.35, guerreroCae: 0.4, recluta: 0.5, pareja: 0.6, destruida: 0.12, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
-const LEJOS_SE_OYE = new Set(['mania-eclipse', 'eclipseCae', 'parteFaro', 'armador', 'duenoPierde', 'duenoCae', 'guardianLibre', 'nucleoFuerte', 'provocada', 'puerta', 'llavera', 'mano', 'manoSeVa', 'espejoRoto', 'rayoLlega', 'eternaRinde', 'eternaSeSuelta', 'eternaEncerrada', 'eternaEspera', 'eternaDespierta', 'despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'hordaNucleo', 'tandaPiedra', 'mareaAviso', 'mareaSale', 'hordaAviso', 'hordaSale', 'hordaVencida', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'heroeVuelve', 'heroeLibre', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
+const LEJOS_SE_OYE = new Set(['impactoMeteoro', 'mania-eclipse', 'eclipseCae', 'parteFaro', 'armador', 'duenoPierde', 'duenoCae', 'guardianLibre', 'nucleoFuerte', 'provocada', 'puerta', 'llavera', 'mano', 'manoSeVa', 'espejoRoto', 'rayoLlega', 'eternaRinde', 'eternaSeSuelta', 'eternaEncerrada', 'eternaEspera', 'eternaDespierta', 'despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'hordaNucleo', 'tandaPiedra', 'mareaAviso', 'mareaSale', 'hordaAviso', 'hordaSale', 'hordaVencida', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'heroeVuelve', 'heroeLibre', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
 
 function nombrar(e, estado) {
   if (e.tipo === 'fin') return e.fase;
@@ -708,6 +710,8 @@ function nombrar(e, estado) {
   if (e.tipo === 'espada') return `${e.tira === 'flecha' ? 'flecha' : e.tira === 'magia' ? 'chispa' : e.con === 'mazo' || e.con === 'espadon' ? 'mazazo' : 'espada'}${e.pega ? 'Da' : ''}`;
   if (e.tipo === 'golpeHeroe' && e.parado) return 'parado';
   if (e.tipo === 'golpeHeroe' && e.cubierto) return 'escudo';
+  if (e.tipo === 'impacto') return e.que === 'meteoro' ? 'impactoMeteoro' : ''; // el que cae solo ya trae su golpe en 'meteorito'
+  if (e.tipo === 'ruido' && e.nivel === 2) return 'despertar';
   if (e.tipo === 'poder') return `poder-${e.id}`;
   return e.tipo;
 }

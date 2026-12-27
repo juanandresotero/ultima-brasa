@@ -4,6 +4,7 @@ import { equipoInicial } from '../reglas/vocacion.js';
 import { sonar } from './sonido.js';
 import { laminaHeroe } from './lamina-heroe.js';
 import { laminaPieza } from './laminas.js';
+import { tallarVocacion } from './vocacion-talla.js';
 
 /** Para meter un nombre escrito por alguien adentro de la página sin que se lea como código. */
 export const limpio = (texto) => String(texto).replace(/[&<>"]/g, (l) => `&#${l.charCodeAt(0)};`);
@@ -50,6 +51,13 @@ const LUGARES = {
 const lugar = (v) => `<svg class="lugar" viewBox="0 0 300 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${LUGARES[v]()}</svg>`;
 const MARCA = { bien: '<path d="m4 13 6 6L21 5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>', mal: '<path d="M12 3 23 21H1z" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linejoin="round"/><path d="M12 10v5M12 17.500v1" stroke="currentColor" stroke-width="2.800" stroke-linecap="round"/>' };
 const marca = (cual) => `<svg viewBox="0 0 24 24" aria-hidden="true">${MARCA[cual]}</svg>`;
+// La figura toma bulto con una luz de arriba a la izquierda, sin perder sus colores.
+const BULTO = `<svg width="0" height="0" style="position:absolute"><filter id="bulto-clase" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB">
+  <feGaussianBlur in="SourceAlpha" stdDeviation="6" result="bulto"/>
+  <feDiffuseLighting in="bulto" surfaceScale="15" diffuseConstant="1.2" lighting-color="#ffdcae" result="luz"><feDistantLight azimuth="228" elevation="42"/></feDiffuseLighting>
+  <feComposite in="SourceGraphic" in2="luz" operator="arithmetic" k1="0.98" k2=".12" result="prendida"/>
+  <feSpecularLighting in="bulto" surfaceScale="15" specularConstant=".6" specularExponent="18" lighting-color="#ffb56a" result="filo"><feDistantLight azimuth="218" elevation="26"/></feSpecularLighting>
+  <feComposite in="prendida" in2="filo" operator="arithmetic" k2="1" k3=".6" result="todo"/><feComposite in="todo" in2="SourceAlpha" operator="in"/></filter></svg>`;
 /** Las que todavía no salieron se ven a mitad de camino: así se nota de un vistazo de qué material y forma son. */
 const GRADO_MUESTRA = 4;
 
@@ -59,7 +67,7 @@ export class Vocacion {
     Object.assign(this, { caja, elegida: { vocacion: 'caballero', sexo: 'el', nombre: '', ...elegida }, alCambiar });
     caja.classList.add('vocacion');
     caja.innerHTML = `<div class="cartas" role="radiogroup" aria-label="Clase"></div>
-      <div class="cuenta"><div class="quien"><label>Nombre<input maxlength="${HEROE.largoNombre}" autocomplete="off" spellcheck="false" placeholder="El héroe"></label><div class="sexo" role="radiogroup" aria-label="Él o ella"></div></div><div class="hoja"></div></div>`;
+      <div class="cuenta"><div class="quien"><label>Nombre<input maxlength="${HEROE.largoNombre}" autocomplete="off" spellcheck="false" placeholder="El héroe"></label><div class="sexo" role="radiogroup" aria-label="Él o ella"></div></div><div class="hoja"><canvas class="pergamino" aria-hidden="true"></canvas><div class="escrito"></div></div></div>${BULTO}`;
     this.campo = caja.querySelector('input');
     this.campo.value = this.elegida.nombre ?? '';
     this.campo.oninput = () => this.cambiar({ nombre: this.campo.value.replace(/\s+/g, ' ').trim() });
@@ -85,15 +93,16 @@ export class Vocacion {
     const conFoco = this.caja.contains(document.activeElement) && document.activeElement.matches('button') && Object.entries(document.activeElement.dataset)[0];
     poner('.cartas', Object.entries(VOCACIONES).map(([v, d]) => {
       const piezas = Object.fromEntries(equipoInicial(v, GRADO_MUESTRA).map((p) => [p.ranura, p]));
-      return `<button class="carta ${v}${v === vocacion ? ' elegida' : ''}" role="radio" aria-checked="${v === vocacion}" data-vocacion="${v}">${lugar(v)}<span class="figura">${laminaHeroe({ nivel: 1, piezas, vocacion: v, sexo })}</span><span class="cinta"><b>${d.nombres[sexo]}</b></span></button>`;
+      return `<button class="carta ${v}${v === vocacion ? ' elegida' : ''}" role="radio" aria-checked="${v === vocacion}" data-vocacion="${v}"><span class="escena">${lugar(v)}<i class="penumbra"></i><span class="figura">${laminaHeroe({ nivel: 1, piezas, vocacion: v, sexo })}</span><i class="lumbre"></i></span><span class="cinta"><b>${d.nombres[sexo]}</b></span></button>`;
     }).join(''));
     poner('.sexo', ['el', 'ella'].map((s) => `<button role="radio" aria-checked="${s === sexo}" class="${s === sexo ? 'elegida' : ''}" data-sexo="${s}">${s === 'el' ? 'Él' : 'Ella'}</button>`).join(''));
     const d = VOCACIONES[vocacion];
     const armas = Object.entries(ARMAS).filter(([, a]) => a.familia === d.familia);
-    poner('.hoja', `<h3>${d.nombres[sexo]}</h3><p class="lema">${d.lema}</p>
+    poner('.escrito', `<h3>${d.nombres[sexo]}</h3><p class="lema">${d.lema}</p>
       <ul>${d.ventajas.map((t) => `<li>${marca('bien')}<span>${t}</span></li>`).join('')}<li class="contra">${marca('mal')}<span>${d.contra}</span></li></ul>
       <div class="lleva"><small>Sus armas</small>${armas.map(([clase, a]) => `<i title="${a.nombre}: ${a.texto}">${laminaPieza({ ranura: 'arma', grado: GRADO_MUESTRA, clase })}</i>`).join('')}<i class="otra" title="En la otra mano">${laminaPieza({ ranura: 'escudo', grado: GRADO_MUESTRA, ...(d.mano !== 'escudo' && { clase: d.mano }) })}</i></div>
       <p class="todos">Puede usar cualquier arma y cualquier ropa: con lo suyo rinde más.</p>`);
+    requestAnimationFrame(() => tallarVocacion(this.caja));
     if (conFoco) this.caja.querySelector(`button[data-${conFoco[0]}="${conFoco[1]}"]`)?.focus();
   }
 }

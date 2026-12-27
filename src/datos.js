@@ -272,10 +272,11 @@ export const EXPANSION = {
   torres: { alEmpezar: 2 }, // cuántas de las que llevás se pueden construir desde el principio; el resto se abren avivando el Núcleo
   nidos: { separacion: 7, desde: 13, base: 3, porCasilla: 0.16, avisa: 2, espera: 2.5, regreso: 120 },
   // Caen cada tanto, a veces dentro de tu luz y a veces lejos. Quedan ahí hasta que los recogés.
-  // piedras: las de meteoro que deja cada uno, para las mutaciones de la tienda.
+  // piedras: las de meteoro que deja cada uno, para las mutaciones de la tienda. golpe: lo que les hace a los monstruos que agarra abajo; a lo tuyo, nada.
   // Al empezar nadie ataca. Se termina con lo que pase antes: `farol` segundos después del primer farol, o `torre` segundos después de la primera torre.
-  calma: { torre: 300, farol: 8 },
-  meteoritos: { primero: 90, min: 70, max: 130, maximo: 6, cerca: 0.5, lejos: 16, piedras: 1, premios: { materiales: 4, hierro: 3, cristal: 3, brasas: 3, pieza: 2 } },
+  // Minar hace ruido: cada unidad sacada suma. A los `avisa` algo se mueve; a los `oyen` te oyeron y llegan `llegan` segundos después.
+  calma: { torre: 300, farol: 8, ruido: { avisa: 1500, oyen: 2500, llegan: 60 } },
+  meteoritos: { primero: 90, min: 70, max: 130, maximo: 6, cerca: 0.5, lejos: 16, piedras: 1, golpe: { radio: 2.5, danio: 300, aturde: 2, demora: 0.95 }, premios: { materiales: 4, hierro: 3, cristal: 3, brasas: 3, pieza: 2 } },
   peligro: { desde: 10, casillasPorNivel: 12, vidaPorNivel: 1.8, danioPorNivel: 0.5 },
   // Goteo constante: de a uno se cuelan los que acechan dormidos cerca de tu luz, por todos lados.
   // Segundos entre uno y otro = ritmo / cuántos acechan. Depende de cuántos te rodean, nunca del
@@ -516,9 +517,9 @@ export const AVIVAR = {
   esperas: [300, 600, 480], luego: 600, maximo: 10, brasas: 10, piedras: 2, brotes: 3, dondeBrota: [3, 8], crece: 0.3,
 };
 // Los poderes de dios: se aprenden avivando el Núcleo, quedan para toda la partida y se lanzan sobre el mapa. espera: segundos entre un uso y otro.
-// demora: lo que tarda en caer. dura: cuánto queda la zona. quema: daño por segundo. cura: parte de la vida por segundo.
+// contraPropios: qué parte del golpe siente un gran jefe de la historia (a ésos los vence el héroe). demora: lo que tarda en caer. dura: cuánto queda la zona. quema: daño por segundo. cura: parte de la vida por segundo.
 export const DIOSES = {
-  meteoro: { nombre: 'Meteoro', texto: 'Cae un meteorito enorme donde marques: destroza y deja quietos a los que sobreviven.', espera: 150, radio: 4, danio: 900, aturde: 2, demora: 1.3 },
+  meteoro: { nombre: 'Meteoro', texto: 'Cae un meteorito enorme donde marques: destroza, deja quietos a los que sobreviven y el suelo sigue ardiendo 7 segundos.', espera: 120, radio: 5, danio: 1600, aturde: 3, demora: 1.5, dura: 7, quema: 110, contraPropios: 0.55 },
   sol: { nombre: 'Luz del sol', texto: 'Por 10 segundos cae una luz tan fuerte que quema a todo monstruo que pise la zona.', espera: 150, radio: 4.5, dura: 10, quema: 90 },
   manantial: { nombre: 'Manantial', texto: 'Por 12 segundos, todo lo tuyo que esté en la zona se cura: torres, muros, guerreros y el héroe.', espera: 150, radio: 5, dura: 12, cura: 0.06 },
 };

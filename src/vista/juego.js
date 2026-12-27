@@ -7,7 +7,7 @@ import { situacion } from '../reglas/peligro.js';
 import { activo } from '../reglas/cueva.js';
 import { abrirTorres, cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
 import { construccionEn, crearEstado, dentro, distancia, meteoritoEn, porId, ritmoExpansion, tope, yacimientoEn } from '../reglas/estado.js';
-import { actualizarEquipo, actualizarPoderes, alcanzaCaido, caidoEn, entraPieza, magiaDe, poderesDe, vivo } from '../reglas/heroe.js';
+import { actualizarEquipo, actualizarPoderes, alcanzaCaido, caidoEn, entraPieza, magiaDe, nombrePieza, poderesDe, vivo } from '../reglas/heroe.js';
 import { agregarMascota } from '../reglas/mascota.js';
 import { iluminada } from '../reglas/luz.js';
 import { actualizarMisiones, agregarMisiones, venganza } from '../reglas/misiones.js';
@@ -24,6 +24,7 @@ import { CASILLA, medio } from './base.js';
 import { Alarmas } from './alarmas.js';
 import { Ambiente } from './ambiente.js';
 import { Efectos } from './efectos.js';
+import { Meteoros } from './meteoro.js';
 import { Guia } from './guia.js';
 import { borrar, cargarTodas, clave, guardar, LUGARES, modoGuardado, renombrar } from './guardado.js';
 import { aplicarComienzo, ponerLegado, ponerMutaciones, ponerReliquias } from '../reglas/dones.js';
@@ -118,6 +119,7 @@ class Partida extends Phaser.Scene {
       frente: this.add.graphics().setDepth(7),
       destellos: this.add.graphics().setDepth(7.05).setBlendMode(Phaser.BlendModes.ADD), // fogonazos y resplandores: suman luz
       oscuridad: new Oscuridad(this),
+      meteoros: new Meteoros(this),
     };
     this.capas.ambiente = new Ambiente(this);
     this.suelo = new Suelo(this);
@@ -546,8 +548,11 @@ class Partida extends Phaser.Scene {
     }
     sonar('bolsa');
     this.efectos.agregar('recogido', { x, y });
-    this.rotulos.decir(medio(x), medio(y) - 16, r.texto, { color: HEROE.magias[magiaDe(pieza)].color, dura: 3.2, tam: 15 });
-    if (this.enPrimera) this.interfaz.avisar(r.texto, true);
+    const { nombre, color } = HEROE.magias[magiaDe(pieza)];
+    this.rotulos.decir(medio(x), medio(y) - 38, nombrePieza(pieza), { color: '#fff3d6', dura: 2.8, tam: 18 });
+    this.rotulos.decir(medio(x), medio(y) - 20, nombre, { color, dura: 2.8, tam: 15 });
+    if (r.nota) this.rotulos.decir(medio(x), medio(y) - 4, r.nota, { color: '#c9c3b2', dura: 2.8, tam: 12 });
+    if (this.enPrimera) this.interfaz.avisar(`${nombrePieza(pieza)} (${nombre})${r.nota && `. ${r.nota}`}`, true);
   }
 
   elegirObra(que) {
@@ -825,7 +830,8 @@ class Partida extends Phaser.Scene {
     const subidas = eventos.filter((e) => e.tipo === 'nivelHeroe');
     const subida = subidas.findLast((e) => e.evolucion) ?? subidas.at(-1);
     if (subida) this.rotulos.decir(medio(subida.x), medio(subida.y) - 34, subida.evolucion ?? `Nivel ${subida.nivel}`, { color: TINTA.brasas, dura: subida.evolucion ? 3 : 1.5, tam: subida.evolucion ? 20 : 15 });
-    if (eventos.some((e) => e.tipo === 'despertar' || e.tipo === 'meteorito' || e.tipo === 'heroeCae' || e.tipo === 'oleadaPiedra' || e.tipo === 'hordaNucleo' || e.tipo === 'hordaSale' || e.tipo === 'tandaPiedra' || e.tipo === 'piedraRota' || ['puerta', 'rayoLlega', 'eternaRinde', 'eternaSeSuelta', 'eternaEncerrada', 'eternaDespierta', 'mano', 'manoGolpe', 'lluviaCae', 'eclipseCae', 'duenoPierde', 'duenoCae'].includes(e.tipo) || e.tipo === 'dragonDespierta' || e.tipo === 'dragonCae' || e.tipo === 'dragonVencido')) this.cameras.main.shake(500, 0.004);
+    if (eventos.some((e) => e.tipo === 'despertar' || e.tipo === 'heroeCae' || e.tipo === 'oleadaPiedra' || e.tipo === 'hordaNucleo' || e.tipo === 'hordaSale' || e.tipo === 'tandaPiedra' || e.tipo === 'piedraRota' || ['puerta', 'rayoLlega', 'eternaRinde', 'eternaSeSuelta', 'eternaEncerrada', 'eternaDespierta', 'mano', 'manoGolpe', 'lluviaCae', 'eclipseCae', 'duenoPierde', 'duenoCae'].includes(e.tipo) || e.tipo === 'dragonDespierta' || e.tipo === 'dragonCae' || e.tipo === 'dragonVencido')) this.cameras.main.shake(500, 0.004);
+    if (!this.enPrimera) for (const e of eventos) if (e.tipo === 'impacto') this.cameras.main.shake(...(e.que === 'meteoro' ? [900, 0.014] : [350, 0.005]));
     if (eventos.some((e) => ['heroeCae', 'heroeVuelve', 'heroeLibre'].includes(e.tipo))) {
       if (!this.enPrimera) this.cameras.main.shake(520, 0.009);
       this.rumbo = ''; // se vuelve a leer el teclado

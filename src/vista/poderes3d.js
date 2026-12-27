@@ -1,6 +1,6 @@
 // Los poderes del héroe vistos con sus ojos: cada uno tira luz, sacude y deja su marca quemada en el piso.
 // También la caída de un meteorito. `o` es la vista (ojos.js).
-import { PODERES } from '../datos.js';
+import { EXPANSION, PODERES } from '../datos.js';
 import { fijo } from './base.js';
 import { Malla } from './malla.js';
 
@@ -179,23 +179,26 @@ export const PODER_3D = {
 };
 
 /** El meteorito baja de costado con su estela y revienta contra el piso. */
-export function caeMeteorito(o, e) {
+export function caeMeteorito(o, e, { demora, radio, dura = 0 } = EXPANSION.meteoritos.golpe) {
+  const tam = dura ? 3 : 1; // el del poder de dios es enorme y deja el piso ardiendo
   const y = o.terreno.piso(e.x, e.y);
-  const bola = o.mundo.addSphere(0, 0, 0, 0.5, null, null, 10).setTint(0xffe0b0).setLighting(false);
+  const bola = o.mundo.addSphere(0, 0, 0, 0.5 * tam, null, null, 10).setTint(0xffe0b0).setLighting(false);
   const estela = o.mundo.addBox(0, 0, 0, 1, 1, 1).setTint(0xff9a50).setLighting(false).setBlendMode('ADD');
   const [de, a] = [[e.x + 13, y + 26, e.y - 8], [e.x, y + 0.3, e.y]];
   const en = (k) => de.map((v, i) => v + (a[i] - v) * k);
   let pego = false;
-  o.efecto(0.7, [bola, estela], (t) => {
+  o.efecto(demora, [bola, estela], (t) => {
     const [p, cola] = [en(t), en(max(0, t - 0.22))];
     bola.setPosition(...p);
-    estela.setPosition(...p.map((v, i) => (v + cola[i]) / 2)).setScale(0.3, 0.3, hypot(...p.map((v, i) => v - cola[i])) + 0.01).setAlpha(0.7).lookAt(...p);
-    if (t < 0.9 || pego) return;
+    estela.setPosition(...p.map((v, i) => (v + cola[i]) / 2)).setScale(0.3 * tam, 0.3 * tam, hypot(...p.map((v, i) => v - cola[i])) + 0.01).setAlpha(0.7).lookAt(...p);
+    o.polvos.fuego.explode(2 * tam, ...p);
+    if (t < 0.95 || pego) return;
     pego = true;
-    cupula(o, ...a, 0.3, 2.8, 0xff9a40, 0.45, 0.8);
-    o.onda(e.x, e.y, 3.2, 0xffa050, 0.7); o.onda(e.x, e.y, 5, 0xc58bff, 1);
-    o.polvos.fuego.explode(70, ...a); o.polvos.tierra.explode(24, e.x, y + 0.3, e.y);
-    fogonazo(o, e.x, y + 1.5, e.y, 0xff9a50, 3, 16, 0.9);
+    cupula(o, ...a, 0.3, radio * 1.1, 0xff9a40, 0.6, 0.8);
+    quemar(o, e.x, e.y, radio * 2, dura || 6);
+    o.onda(e.x, e.y, radio, 0xffa050, 0.7); o.onda(e.x, e.y, radio * 1.6, 0xffe0b0, 1);
+    o.polvos.fuego.explode(60 * tam, ...a); o.polvos.tierra.explode(24, e.x, y + 0.3, e.y);
+    fogonazo(o, e.x, y + 1.5, e.y, 0xff9a50, 3, 16 * tam ** 0.5, 0.9 + dura / 2);
     o.sacude = max(o.sacude, 1.6 - hypot(o.aca.x - e.x, o.aca.y - e.y) * 0.05);
   });
 }

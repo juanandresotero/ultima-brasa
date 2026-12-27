@@ -24,6 +24,7 @@ function enCalma(estado, eventos) {
     estado.calmaHasta = estado.tiempo + X.calma.torre;
     if (!farol) eventos.push({ tipo: 'cuentaCalma' });
   }
+  escuchar(estado, eventos);
   const seAcabo = estado.tiempo >= estado.calmaHasta;
   if (estado.heroe?.cautivo && !farol && !seAcabo) return true;
   estado.calma = false;
@@ -35,6 +36,19 @@ function enCalma(estado, eventos) {
   eventos.push({ tipo: 'provocada', porFarol: Boolean(farol), x: (farol ?? estado.nucleo).x, y: (farol ?? estado.nucleo).y });
   return false;
 }
+
+/** Con la calma no alcanza con no poner torres: el ruido de las minas también los trae. */
+function escuchar(estado, eventos) {
+  const { avisa, oyen, llegan } = X.calma.ruido;
+  const nivel = estado.ruido >= oyen ? 2 : estado.ruido >= avisa ? 1 : 0;
+  if (nivel <= (estado.oido ?? 0)) return;
+  estado.oido = nivel;
+  if (nivel === 2) estado.calmaHasta = Math.min(estado.calmaHasta ?? Infinity, estado.tiempo + llegan);
+  eventos.push({ tipo: 'ruido', nivel });
+}
+
+/** De 0 a 1, cuánto ruido llevan hecho las minas mientras nadie sabe que estás. */
+export const ruidoHecho = (estado) => Math.min(1, (estado.ruido ?? 0) / X.calma.ruido.oyen);
 
 /** Los segundos que quedan de calma, o undefined si todavía no corren o ya se terminó. */
 export const faltaDeCalma = (estado) => (estado.calma && estado.calmaHasta !== undefined ? Math.max(0, Math.ceil(estado.calmaHasta - estado.tiempo)) : undefined);
@@ -57,7 +71,8 @@ export function pasoExpansion(estado, eventos) {
   }
   if (estado.tiempo >= estado.proximoMeteorito) {
     estado.proximoMeteorito = estado.tiempo + (M.min + azar(estado) * (M.max - M.min)) * (1 - bono(estado, 'cielo'));
-    caerMeteorito(estado, eventos);
+    const m = caerMeteorito(estado, eventos);
+    if (m) golpear(estado, m);
   }
   if (estado.tiempo >= estado.proximaRevision) {
     estado.proximaRevision = estado.tiempo + REVISION;
@@ -239,6 +254,12 @@ function caerMeteorito(estado, eventos, cerca = azar(estado) < M.cerca) {
     eventos.push({ tipo: 'meteorito', x, y, cerca });
     return m;
   }
+}
+
+/** Todavía viene por el aire: cuando pega, lastima a los monstruos que estén abajo. */
+function golpear(estado, m) {
+  m.cae = estado.tiempo + M.golpe.demora;
+  (estado.zonas ??= []).push({ que: 'meteorito', x: m.x, y: m.y, radio: M.golpe.radio, desde: estado.tiempo, cae: m.cae, hasta: m.cae, fuerza: 1 + X.peligro.vidaPorNivel * (nivelEn(estado, m.x, m.y) - 1) }); // lejos los monstruos aguantan más: pega en la misma medida
 }
 
 /** Los que trae un comienzo: caen dentro de la luz. No traen piedra de meteoro: si no, alcanzaría con empezar partidas para juntarlas. */

@@ -55,6 +55,9 @@ body.noche #detalle { color: var(--mal); }
 #llamas i { width: 17px; height: 19px; background: #4d5866; -webkit-mask: var(--m-llama) center / contain no-repeat; mask: var(--m-llama) center / contain no-repeat; }
 #llamas i.arde { background: linear-gradient(#ffd98f, var(--brasa) 45%, #e0541c); }
 #detalle { display: block; font-size: 15px; color: #d9d3c2; }
+#detalle .ruido { display: block; width: 132px; height: 7px; margin-top: 5px; padding: 1px; background: #07090d; border: 1px solid #ffffff2b; border-radius: 4px; }
+#detalle .ruido b { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #6d7683, #d9c9a0); transition: width 0.4s; }
+#detalle .ruido.alto b { background: linear-gradient(90deg, #a8371c, #ff8a3a); }
 #extras { display: flex; gap: 12px; margin-top: 4px; font-size: 13px; color: var(--apagado); white-space: nowrap; }
 #extras b { color: var(--hueso); }
 #nucleo { position: relative; width: 88px; height: 88px; filter: drop-shadow(0 0 16px #ff7a1a66); }
