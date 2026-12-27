@@ -66,6 +66,6 @@ export function finDeActo(estado, gano) {
     texto: '<p>Aguantaste las seis noches. En cada pueblo que quedaba, alguien miró el Faro. Y todo el que lo mira ayuda a sostener el sol: ya no depende de una sola persona.</p><p>Pero también lo vio quien lo había roto.</p><p>El último acto ya está guardado en "Mis partidas".</p><p><b>Se abrió un modo nuevo: Oleadas.</b> Está en "Partida nueva".</p>' };
   return { titulo: 'Alcanza para todos', boton: 'Volver al menú', sigue: false,
     texto: `<p>El Dueño de la Noche no quería el mundo. Tenía frío. El héroe partió la brasa y le dejó un pedazo en las manos: era lo único que había pedido, y nadie se lo había preguntado.</p>
-      <p>Desde entonces hay día, y hay noche. La noche volvió a ser suya, pero ya no lastima: tiene estrellas, que son chispas de esa brasa.</p>
+      <p>En la cárcel, lo que golpeaba dejó de golpear: era su sombra, y también tenía frío. La noche volvió a ser suya, pero ya no lastima. Ahora tiene estrellas, que son chispas de esa brasa.</p><p>Esa tarde el héroe se sentó con Ascua a mirar cómo se iba el sol. Por primera vez nadie tuvo miedo: sabían quién lo cuidaba esa noche, y a quién le tocaba después.</p>
       <p><b>Terminaste la aventura, y se abrió el último modo: Asedio.</b> Quedan los tres para jugar cuando quieras, y tus mundos siguen guardados.</p>` };
 }

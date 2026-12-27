@@ -8,7 +8,7 @@ import { faltaParaMutar, precioMutacion } from './perfil.js';
 const casillas = (n) => `+${n} ${n === '1' ? 'casilla' : 'casillas'}`;
 const parte = (n) => `+${n} %`;
 const ATRIBUTOS = {
-  fuerza: [(c) => (c.recurso ? 'Producción' : 'Daño'), (c) => (c.recurso ? '+15 % de lo que saca' : '+15 % de daño'), (c) => (c.recurso ? 'pico' : 'martillo'), parte],
+  fuerza: [(c) => (c.recurso ? 'Producción' : 'Daño'), (c) => (c.recurso ? '+15 % de lo que saca' : '+15 % de daño'), (c) => (c.recurso ? 'pico' : 'espada'), parte],
   cadencia: ['Cadencia', '+5 % de tiros por segundo', 'rayo', parte],
   alcance: ['Alcance', '+0,2 casillas de alcance', 'mira', casillas],
   suerte: ['Veta doble', '+4 % de probabilidad de sacar el doble', 'gema', parte],

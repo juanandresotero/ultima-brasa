@@ -258,7 +258,7 @@ export class Interfaz {
     // De a uno: si está hablando o se están mostrando los premios, lo nuevo espera su turno.
     if (this.premios.abierta || !$('dialogo').hidden) {
       this.enEspera.push([quien, texto, cara]);
-      if (this.enEspera.length > 3) this.enEspera.shift();
+      if (this.enEspera.length > 5) this.enEspera.shift();
       return;
     }
     $('dialogo-cara').className = `dibujo ${cara ?? this.partida.iconos.heroe(this.partida.estado.heroe)}`;
@@ -309,7 +309,7 @@ export class Interfaz {
       else if (e.tipo === 'nucleoFuerte') this.noticia('El Núcleo se volvió fuerte', `Juntó tanto calor que desborda${e.cargas > 1 ? `, y guarda ${e.cargas} cargas` : ''}. Avivalo y elegí qué nace de ese fuego: algo con candado, un recurso o un poder de dios.`);
       else if (e.tipo === 'hoguera') this.noticia('Hoguera encendida', `Vuelve la luz a la región: ${BIOMAS[e.bioma].nombre}.`);
       else if (e.tipo === 'heroeLibre') this.noticia('Liberaste al héroe', 'Movelo con {arriba}, {izquierda}, {abajo} y {derecha}: la cámara lo sigue. Su ki es su fuerza y su luz; en la oscuridad lo va perdiendo. Pega solo con su arma y tira poderes con {poder1}. Con la {equipo} ves su equipo, y con la {automatico} elegís si los poderes los tira solo o los tirás vos.');
-      else if (e.tipo === 'pideMascota') this.hablar('El héroe', `Gracias por soltarme. Pero no estoy completo: me falta ${MASCOTA.nombre}, mi guardiana, un zorro de fuego. Nos separaron cuando me atraparon. Puedo sentir dónde está: te la marqué en el mapa. Llevame hasta ella.`);
+      else if (e.tipo === 'pideMascota') this.hablar('El héroe', `Gracias por soltarme. Pero no estoy completo: me falta ${MASCOTA.nombre}, mi guardiana, un zorro de fuego. Ella me encontró a mí, con una carta atada al cuello, y por esa carta estoy acá. Nos separaron cuando me atraparon. Puedo sentir dónde está: te la marqué en el mapa. Llevame hasta ella.`);
       else if (e.tipo === 'mascotaLibre') this.hablar('El héroe', `¡${MASCOTA.nombre}! Sabía que seguías viva. Ahora viene con nosotros: cuando me veas perdiendo una pelea, ella me va a dar fuerza. Llevemos la luz hasta una hoguera.`);
       else if (e.tipo === 'guardianLibre') this.liberar(quienCuida(e.quienes), estado);
       else if (e.tipo === 'mision' && e.numero === 4) this.hablar('El héroe', 'Con esa hoguera la oscuridad se asustó: puso una piedra negra para sostenerse. Te la marqué. Solo yo puedo romperla, pero cuando se rompa va a caernos encima todo lo que hay ahí afuera, por todos lados y durante minutos. Reforzá la base entera antes de llevarme.');
@@ -349,7 +349,7 @@ export class Interfaz {
       else if (e.tipo === 'guardia') this.noticia('La lágrima tiene guardia', 'Salieron de la oscuridad. ¡Cubrite!', { mal: true });
       else if (e.tipo === 'lagrima') this.noticia('Lágrima de sol', e.faltan ? `Está tibia. Faltan ${e.faltan}.` : 'Ya tenés las tres. Algo se despertó muy lejos.');
       else if (e.tipo === 'cofre') this.noticia('Abriste un cofre', `${e.texto}.`);
-      else if (e.tipo === 'ellaEspera') this.hablar('El héroe', `Ella ya sabe que vamos. ${estado.hogueras.some((h) => h.vencida && h.guardianes.includes('primero')) ? 'Le voy a decir que leímos sus cartas, pero no creo que me escuche. ' : ''}Los disparos se frenan con el escudo o con un muro. Pero cuando su ojo se ponga rojo, el escudo no alcanza: hay que estar detrás de algo. Y llevemos faroles, que su lugar es pura oscuridad.`);
+      else if (e.tipo === 'ellaEspera') this.hablar('El héroe', `Ella ya sabe que vamos. ${estado.hogueras.some((h) => h.vencida && h.guardianes.includes('primero')) ? 'Le voy a decir que vine a relevarla, pero ya no creo que me escuche. ' : ''}Los disparos se frenan con el escudo o con un muro. Pero cuando su ojo se ponga rojo, el escudo no alcanza: hay que estar detrás de algo. Y llevemos faroles, que su lugar es pura oscuridad.`);
       else if (e.tipo === 'ellaDespierta') this.noticia('Ella abrió los ojos', 'Si te alejás mucho, se cura.', { mal: true });
       else if (e.tipo === 'ellaLlama') this.noticia('Ella llamó a los suyos', 'Vienen a defenderla.', { mal: true });
       else if (e.tipo === 'hordaNucleo') this.noticia('¡Atacan por todos lados!', `Son ${e.cantidad}${e.jefe ? ', y traen un guardián' : ''}. Vienen a apagar el Núcleo.`, { mal: true });
@@ -431,6 +431,7 @@ export class Interfaz {
   liberar({ id, nombre, cae }, estado) {
     if (estado.episodio === 2) return this.noticia('El recuerdo se deshizo', `${nombre}: ya no pelea para la oscuridad. Esto era lo que ella se había quedado.`);
     this.hablar(nombre, cae, this.partida.iconos.criatura(id));
+    if (id === 'primero') this.hablar('El héroe', `Escondió siete. La octava no pudo: Ella se la ató al cuello a ${MASCOTA.nombre}, que nació de su fuego, y ${MASCOTA.nombre} me la trajo a mí. Yo no salí a buscar a quien apagó el sol. Salí a reemplazarla, para que durmiera una noche. Por eso me ataron. Y llegué tarde.`);
     if (recordar(id)) this.noticia('El cuento tiene un capítulo más', 'Está en el menú: "Cómo se juega", en "El mundo".');
   }
 
@@ -467,10 +468,15 @@ export class Interfaz {
     const avisa = `Empieza el tramo ${tramo} de ${EPISODIO2.tramos}. Lo que vive ahí es más fuerte: llevá faroles y torres antes de avanzar.`;
     this.noticia('Se abrió el portón', avisa);
     if (tramo === 2) this.hablar('El héroe', 'Qué raro. La tranca está de este lado… y los golpes, del otro. ¿A quién no querían dejar pasar?');
+    if (tramo === 4) {
+      this.hablar('Una voz, del otro lado', '¿Viniste a relevarme? Al fin… Abrime. Hace tanto frío acá.', this.partida.iconos.criatura('eterna'));
+      this.hablar('El héroe', `Es la voz de Ella. Pero Ella está descansando, allá arriba, y mirá a ${MASCOTA.nombre}: se le achicó el fuego. Lo de acá abajo copia la voz que más querés escuchar. Esto es lo que le contestaba a la Campanera.`);
+    }
+    if (tramo === 5) this.hablar('El héroe', 'Hay algo rayado en este portón, muchas veces: «No importa lo que escuches. No abras». Tarde. Ya no queda ninguno entre ella y la salida: solo nosotros.');
     if (tramo !== 3) return;
     const quien = salvadosDe(estado) ? 'Alguien que salvaste' : 'El héroe';
-    this.hablar(quien, `${salvadosDe(estado) ? 'Pará. ¿Vos abriste esos portones?' : 'Hay algo escrito en el portón. Lo hicieron los mismos que levantaron el Faro.'} Esto es una cárcel, y tiene una sola presa: la Oscuridad Eterna. No pudieron matarla, así que la encerraron en el medio y pusieron una hoguera en cada portón.`);
-    this.hablar('El héroe', 'Los portones no eran para frenarnos a nosotros. Eran para que ella no saliera… y ya abrí dos. No los puedo volver a cerrar. Hay que llegar hasta el medio antes de que se dé cuenta, y encerrarla de nuevo.');
+    this.hablar(quien, `${salvadosDe(estado) ? 'Pará. ¿Vos abriste esos portones?' : 'Hay algo escrito en el portón. Lo hicieron los mismos que levantaron el Faro.'} Esto es una cárcel, y tiene una sola presa: la Oscuridad Eterna. No pudieron matarla, así que la encerraron en el medio, con portones que se abren solo con fuego. Es lo único que ella no tiene.`);
+    this.hablar('El héroe', 'Entonces no eran para frenarnos a nosotros: eran para que ella no saliera. Y yo vine con fuego… ya abrí dos. No los puedo volver a cerrar. Hay que llegar hasta el medio antes de que se dé cuenta, y encerrarla de nuevo.');
   }
   
   /** Qué hay que hacer antes de que esa hoguera encienda. */
@@ -507,7 +513,7 @@ export class Interfaz {
     this.partida.velocidad = 0;
     const seguir = () => { this.partida.velocidad = antes || 1; };
     if (this.partida.mundo.episodio === 2) return this.cartel(...PREGUNTA_FARO, () => { seguir(); this.partida.encenderFaro(); }, ['Todavía no', seguir]);
-    this.cartel('El final de la oscuridad', `<p>Episodio 2. Del otro lado hay un lugar enorme, de piedra, con un solo camino y portones de hierro que lo cierran. Se conquista tramo por tramo. Nadie se acuerda de quién lo hizo, ni para qué.</p>
+    this.cartel('El final de la oscuridad', `<p>Episodio 2. El sol volvió, pero parpadea: algo lo está chupando desde ahí abajo. Del otro lado hay un lugar enorme, de piedra, con un solo camino y portones de hierro que lo cierran. Se conquista tramo por tramo. Nadie se acuerda de quién lo hizo, ni para qué.</p>
       <p>Cruzan el héroe con su nivel, su equipo y sus poderes, Ascua, y lo que aprendieron tus construcciones. La base se empieza de cero.</p>
       <p>Este mundo queda guardado: podés volver cuando quieras desde "Mis partidas".</p>`, 'Cruzar', () => { seguir(); this.partida.cruzarAlFinal(); }, ['Todavía no', seguir]);
   }
@@ -523,14 +529,14 @@ export class Interfaz {
       <p>Enemigos vencidos: ${estado.bajas}. Nivel más alto: ${mejor}.</p>
       <p>Semilla de este mundo: ${estado.semilla}.</p>
       <p>Brasas ganadas en esta sesión: ${this.partida.ganadas}. Tenés ${perfil.brasas} para la tienda.</p>
-      ${sigue ? `<p>Tu mundo quedó guardado: podés seguir ahora o más tarde, desde el menú.${estado.episodio === 2 ? ' Y lo que el héroe se guardó por las dudas empezó a temblar…' : ' Y se abrió algo nuevo cerca del héroe…'}</p>` : ''}`, ...(sigue ? ['Seguir en este mundo', () => this.partida.seguirConSol()] : ['Jugar de nuevo']));
+      ${sigue ? `<p>Tu mundo quedó guardado: podés seguir ahora o más tarde, desde el menú.${estado.episodio === 2 ? ' Y lo que el héroe se guardó por las dudas empezó a temblar…' : ' Pero cada tanto el sol parpadea, como si algo tirara de él desde abajo. Y se abrió algo nuevo cerca del héroe…'}</p>` : ''}`, ...(sigue ? ['Seguir en este mundo', () => this.partida.seguirConSol()] : ['Jugar de nuevo']));
   }
 
   resumen(estado, gano) {
     const minutos = Math.round(estado.tiempo / 60);
     if (estado.modo === 'asedio') return `Aguantaste ${estado.noche - 1} noches. Tu récord: ${perfil.record}.`;
     if (estado.modo === 'oleadas') return gano ? `Aguantaste las ${RITMO.noches} noches.` : `El Núcleo cayó en la noche ${estado.noche}.`;
-    if (gano && estado.episodio === 2) return `La Oscuridad Eterna volvió a su celda, a los ${minutos} minutos. No se la puede matar: alguien va a tener que cuidar que siga cerrada. ${quedan(salvadosDe(estado))}`;
+    if (gano && estado.episodio === 2) return `La Oscuridad Eterna volvió a su celda, a los ${minutos} minutos. No se la puede matar: hay que cuidar que siga cerrada, y esta vez también va a ser por turnos. El sol ya no parpadea. ${quedan(salvadosDe(estado))}`;
     if (gano) return `Después de ${minutos} minutos, Ella por fin puede descansar. El sol se vuelve a prender, despacio, como una brasa que alguien sopla. Esta vez lo van a cuidar por turnos, y el primero es tuyo.`;
     return `Encendiste ${estado.hogueras.filter((h) => h.encendida).length} de ${estado.hogueras.length} hogueras en ${minutos} minutos.`;
   }
@@ -888,7 +894,7 @@ export class Interfaz {
       ...(elegir && { elegir: ['Elegir', elegir] }),
       datos: ['Datos', `${datos ? `<div class="datos">${datos}</div>` : ''}${a.escudoMax ? fila('p-escudo', 'Escudo', 'escudo') : ''}${
         !lista ? '' : p.nivel >= EXPERIENCIA.nivelMax ? '<p>Llegó al nivel máximo.</p>' : fila('p-puntos', 'Exp.', 'puntos')}${sabidas}`],
-      mejorar: ['Mejorar', `<p>Se paga con cristal${p.compartido ? ' y vale para todas las de este tipo' : ''}.</p><div class="mejoras">${mejoras}</div>`],
+      ...(mejoras && { mejorar: ['Mejorar', `<p>Se paga con cristal${p.compartido ? ' y vale para todas las de este tipo' : ''}.</p><div class="mejoras">${mejoras}</div>`] }),
     };
     const activa = solapas[this.solapa] ? this.solapa : Object.keys(solapas)[0];
     return `<button class="cerrar" data-orden="cerrar" aria-label="Cerrar">×</button>

@@ -124,6 +124,7 @@ export function costoMejora(c, atributo) {
 export const rangoMejora = (c, atributo) => c.progreso.mejoras[atributo] ?? 0;
 /** Las mejoras de ese tipo, según su oficio. Rebajar el precio solo tiene sentido si vale para las próximas. */
 export function mejorasDe({ tipo, progreso }) {
+  if (CONSTRUCCIONES[tipo].sinMejoras) return []; // es de la historia, no de la base
   const { familia, aura } = CONSTRUCCIONES[tipo];
   return (aura ? MEJORAS_DE.zona : MEJORAS_DE[familia] ?? MEJORAS_DE.otra).filter((a) => a !== 'precio' || progreso.compartido);
 }

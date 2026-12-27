@@ -269,7 +269,7 @@ class Partida extends Phaser.Scene {
   }
 
   recibirAlFinal() {
-    this.interfaz.noticia('Episodio 2: El final de la oscuridad', 'Hay un solo camino. Lo cierran portones de hierro, y cada hoguera que prendés abre el siguiente. Trajiste lo que aprendieron tus construcciones; la base se empieza de cero.');
+    this.interfaz.noticia('Episodio 2: El final de la oscuridad', 'Lo que hace parpadear al sol está al fondo. Hay un solo camino, y lo cierran portones de hierro: cada hoguera que prendés abre el siguiente. Trajiste lo que aprendieron tus construcciones; la base se empieza de cero.');
     this.interfaz.hablar('El héroe', 'Así que es acá. De acá salió todo. Ella no era la oscuridad: cuidando el sol, la tenía a raya. Cuando cerró los ojos, esto quedó suelto. No hay para dónde ir más que para adelante: ganamos un tramo, lo llenamos de luz, y recién ahí seguimos. Esta vez no venimos con las manos vacías.');
   }
 

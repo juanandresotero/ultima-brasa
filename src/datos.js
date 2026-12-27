@@ -33,7 +33,7 @@ export const RITMO = {
 export const CONSTRUCCIONES = {
   nucleo: { nombre: 'Núcleo', texto: 'Si cae, perdés.', vida: 500, luz: 9, costoReparar: { madera: 50, piedra: 100 } },
   hoguera: { nombre: 'Hoguera', texto: 'Una de las grandes luces del mundo viejo.', costoReparar: { madera: 80, piedra: 80 }, vida: 1500, luz: 11 },
-  espejoLuz: { nombre: 'Espejo', texto: 'Lleva la luz hasta el que sigue. Si lo rompen, hay que volver a girarlo.', costoReparar: { piedra: 40, cristal: 5 }, vida: 2600, luz: 6 },
+  espejoLuz: { nombre: 'Espejo', texto: 'Lleva la luz hasta el que sigue. Si lo rompen, hay que volver a girarlo.', costoReparar: { piedra: 40, cristal: 5 }, vida: 2600, luz: 6, sinMejoras: true },
   santuario: { nombre: 'Santuario', texto: 'Las torres a 4 casillas hacen 30 % más de daño.', costoReparar: { piedra: 60 }, vida: 600, aura: { radio: 4, danio: 0.3 } },
 
   mina: { familia: 'mina', nombre: 'Mina', texto: 'Extrae recursos. Va sobre un yacimiento.', costo: { madera: 25 }, vida: 80, produccion: 1 },
@@ -301,7 +301,7 @@ export const HALLAZGOS = {
   santuario: { nombre: 'Santuario', peso: 2, texto: 'Queda en pie para siempre: las torres a 4 casillas hacen 30 % más de daño.' },
 };
 
-export { RELATOS } from './datos-historia.js';
+export { RELATOS, RELATOS_CARCEL } from './datos-historia.js';
 
 // Cada torre del mismo tipo encarece la siguiente: conviene variar y mejorar, no amontonar.
 export const ENCARECE_TORRE = 0.15;
@@ -711,7 +711,7 @@ export const EPISODIO2 = {
   veterano: { nivel: 19, grado: 5, brasas: 5, obras: 6, cristal: 1500 },
 };
 export const MISIONES2 = [
-  { nombre: 'Encendé la primera hoguera', texto: 'El pasillo va en un solo sentido y está cerrado por portones. Cada hoguera que arde abre el que sigue.' },
+  { nombre: 'Encendé la primera hoguera', texto: 'El pasillo va en un solo sentido y lo cierran portones que solo se abren con fuego: cada hoguera que arde abre el que sigue.' },
   { nombre: 'Salvá a los atrapados', texto: 'La Tejedora los colgó en capullos. Desde que los ves, se van apagando: quedate un momento al lado de cada uno para soltarlo. Los que salves pelean con vos contra ella.' },
   { nombre: 'Encendé la segunda hoguera', texto: 'Sin la Tejedora, ya puede arder. Vencé a su guardián.' },
   { nombre: 'Llevá la luz con los espejos', texto: 'El portón que sigue solo se abre con luz. Quedate al lado de cada espejo hasta que su rayo pegue en el próximo, y defendelos: si rompen uno, se corta.' },

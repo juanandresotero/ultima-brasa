@@ -1,4 +1,4 @@
-import { CONSTRUCCIONES, EXPANSION as X, HEROE, RELATOS } from '../datos.js';
+import { CONSTRUCCIONES, EXPANSION as X, HEROE, RELATOS, RELATOS_CARCEL } from '../datos.js';
 import { bono } from './arbol.js';
 import { azar, entero } from './azar.js';
 import { agregarConstruccion, bloqueada, construccionEn, distancia, meteoritoEn, yacimientoEn } from './estado.js';
@@ -114,7 +114,8 @@ const PREMIOS = {
     estado.recursos.madera += n;
     estado.recursos.piedra += n;
     estado.recursos.cristal += cristal;
-    if (estado.relatos < RELATOS.length) h.relato = RELATOS[estado.relatos++];
+    const relatos = estado.episodio === 2 ? RELATOS_CARCEL : RELATOS;
+    if (estado.relatos < relatos.length) h.relato = relatos[estado.relatos++];
     const pieza = azar(estado) < HEROE.piezaEnRuina ? ` y ${darPieza(estado, h)}` : '';
     return `+${n} madera, +${n} piedra, +${cristal} cristal${pieza}`;
   },

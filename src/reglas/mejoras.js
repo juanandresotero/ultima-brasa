@@ -14,7 +14,7 @@ const lugar = ({ tipo }) => { const i = ORDEN.indexOf(CONSTRUCCIONES[tipo].famil
 export function tiposConstruidos(estado) {
   if (!aprendenJuntas(estado)) return [];
   const unaPorTipo = new Map();
-  for (const c of estado.construcciones) if (!unaPorTipo.has(c.progreso)) unaPorTipo.set(c.progreso, c);
+  for (const c of estado.construcciones) if (!CONSTRUCCIONES[c.tipo].sinMejoras && !unaPorTipo.has(c.progreso)) unaPorTipo.set(c.progreso, c);
   return [...unaPorTipo.values()].sort((a, b) => sinLlevar(estado, a.tipo) - sinLlevar(estado, b.tipo) || lugar(a) - lugar(b));
 }
 
