@@ -184,6 +184,54 @@ class Partida extends Phaser.Scene {
     this.cronica.abrir(this.mundo);
   }
 
+  /** La tienda, en medio de la partida: queda en pausa, y al volver ya vale lo que se compró. */
+  verTienda() {
+    if (this.enCueva) return this.interfaz.avisar('En la cueva el héroe está solo');
+    if (this.ocupada || this.interfaz.charlando) return;
+    const conMouse = this.enPrimera && this.mando.jugando;
+    this.mando.soltar();
+    this.soltar();
+    this.input.keyboard.disableGlobalCapture();
+    this.menu.deCompras(() => {
+      this.input.keyboard.enableGlobalCapture();
+      const equipo = equipoOrdenado();
+      const nuevas = this.seSuman(equipo);
+      this.mundo.equipo = equipo;
+      this.vestir(this.mundo);
+      this.ponerObras();
+      this.contarNuevas(nuevas);
+      if (conMouse) this.mando.agarrar();
+    });
+  }
+
+  /** Lo que se lleva ahora y la partida todavía no tenía. */
+  seSuman(equipo, estado = this.mundo) {
+    return equipo.filter((t) => !estado.equipo.includes(t) && (CONSTRUCCIONES[t].soloEn ?? estado.modo) === estado.modo);
+  }
+
+  contarNuevas(nuevas) {
+    const listas = nuevas.filter((t) => !trabada(this.mundo, t));
+    if (listas.length) this.interfaz.noticia('Nuevo en tu equipo', `Ya podés construir: ${listas.map((t) => CONSTRUCCIONES[t].nombre).join(', ')}.`);
+  }
+
+  /** Le pone a la partida lo que se lleva de la tienda y no se construye. */
+  vestir(estado) {
+    ponerReliquias(estado, llevados('reliquia'));
+    ponerMutaciones(estado, perfil.mutaciones);
+    ponerLegado(estado, perfil.legado);
+    if (estado.heroe) estado.heroe.traje = llevados('traje')[0];
+    if (estado.mascota) estado.mascota.pelaje = llevados('pelaje')[0];
+  }
+
+  /** Lo que se puede construir, en el orden de los botones. */
+  ponerObras() {
+    const { equipo, modo } = this.estado;
+    const orden = Object.values(CATEGORIAS).flatMap((c) => c.familias);
+    this.obras = equipo
+      .filter((t) => (CONSTRUCCIONES[t].soloEn ?? modo) === modo)
+      .sort((a, b) => orden.indexOf(CONSTRUCCIONES[a].familia) - orden.indexOf(CONSTRUCCIONES[b].familia));
+  }
+
   /** Una vuelta de la historia: todo se detiene, se la ve, y recién después se cuenta. */
   detenerse(clave, alSeguir) {
     const conMouse = this.enPrimera && this.mando.jugando;
@@ -230,23 +278,18 @@ class Partida extends Phaser.Scene {
   empezar({ modo, guardada, semilla, lugar = this.mundo.lugar, nombre, episodio, guia, repite }) {
     const opciones = { dificultad: perfil.dificultad, tamanio: perfil.tamanio, laberintos: perfil.laberintos, equipo: equipoOrdenado() };
     // Al continuar vale el equipo de ahora: lo comprado en la tienda ya se puede construir.
-    const nuevas = guardada ? opciones.equipo.filter((t) => !guardada.equipo.includes(t) && (CONSTRUCCIONES[t].soloEn ?? guardada.modo) === guardada.modo) : [];
+    const nuevas = guardada ? this.seSuman(opciones.equipo, guardada) : [];
     if (guardada) guardada.equipo = opciones.equipo;
     const semillaNueva = semilla ?? Date.now() % 1e9;
     const estado = guardada ?? Object.assign(episodio === 2 ? empezarAlFinal(semillaNueva, opciones) : crearEstado(semillaNueva, modo, opciones), { lugar, nombre });
     this.usar(estado);
     if (!guardada && episodio !== 2) aplicarComienzo(estado, llevados('comienzo')[0]);
-    ponerReliquias(estado, llevados('reliquia'));
-    ponerMutaciones(estado, perfil.mutaciones);
-    ponerLegado(estado, perfil.legado);
-    if (estado.heroe) estado.heroe.traje = llevados('traje')[0];
-    if (estado.mascota) estado.mascota.pelaje = llevados('pelaje')[0];
+    this.vestir(estado);
     this.velocidad = 1;
     this.menu.ocultar();
     this.input.keyboard.enableGlobalCapture();
     sonar('farol');
-    const listas = nuevas.filter((t) => !trabada(estado, t));
-    if (listas.length) this.interfaz.noticia('Nuevo en tu equipo', `Ya podés construir: ${listas.map((t) => CONSTRUCCIONES[t].nombre).join(', ')}.`);
+    this.contarNuevas(nuevas);
     const contar = () => {
       if (guia && !guardada && modo === 'expansion' && episodio !== 2) this.guia.empezar(estado);
       if (episodio === 2) this.recibirAlFinal();
@@ -337,10 +380,7 @@ class Partida extends Phaser.Scene {
     const lugar = await this.guardarYBuscarLugar();
     if (lugar === undefined) return;
     this.usar(Object.assign(cruzarAlFinal(viejo, Date.now() % 1e9), { lugar, nombre: viejo.nombre, prueba: viejo.prueba }));
-    ponerReliquias(this.mundo, llevados('reliquia'));
-    ponerMutaciones(this.mundo, perfil.mutaciones);
-    ponerLegado(this.mundo, perfil.legado);
-    this.mundo.mascota.pelaje = llevados('pelaje')[0];
+    this.vestir(this.mundo);
     this.cameras.main.fadeIn(2200, 20, 6, 34);
     this.comienzo.mostrar(2, () => this.recibirAlFinal());
     this.guardarAhora();
@@ -399,10 +439,7 @@ class Partida extends Phaser.Scene {
   mostrarMapa() {
     const estado = this.estado = activo(this.mundo);
     document.body.classList.toggle('en-cueva', this.enCueva);
-    const orden = Object.values(CATEGORIAS).flatMap((c) => c.familias);
-    this.obras = estado.equipo
-      .filter((t) => (CONSTRUCCIONES[t].soloEn ?? estado.modo) === estado.modo)
-      .sort((a, b) => orden.indexOf(CONSTRUCCIONES[a].familia) - orden.indexOf(CONSTRUCCIONES[b].familia));
+    this.ponerObras();
     const LADO = estado.lado * CASILLA;
     this.suelo.armar(estado);
     this.capas.ambiente.armar(estado);
@@ -663,6 +700,7 @@ class Partida extends Phaser.Scene {
       else if (accion === 'reparar' && !this.enCueva) this.ordenar({ tipo: 'repararTodo' });
       else if (accion === 'ocultar') this.interfaz.ocultar();
       else if (accion === 'historia') this.verHistoria();
+      else if (accion === 'tienda') this.verTienda();
       else if (accion === 'equipo') this.interfaz.personaje.alternar();
       else if (accion === 'poderes') this.interfaz.poderes.alternar();
       else if (accion === 'automatico' && vivo(this.estado)) this.ordenar({ tipo: 'automatico' });
@@ -853,7 +891,7 @@ class Partida extends Phaser.Scene {
     tensar(this.menu.abierto ? 0 : Math.max(perdido ? 0.6 : 0, venganza(this.estado) ? (venganza(this.estado).tanda ? 0.8 : 0.5) : 0, Math.min(1, this.enCueva ? this.siguen(this.estado) / 6 : this.estado.enemigos.length / 12)));
     if (tiempo > (this.otraMusica ?? 0)) {
       this.otraMusica = tiempo + 250;
-      ponerTema(this.menu.abierto ? 'portada' : gano(this.estado) ? 'amanecer' : situacion(this.estado));
+      ponerTema(this.menu.abierto && !this.menu.alVolver ? 'portada' : gano(this.estado) ? 'amanecer' : situacion(this.estado));
     }
     apaciguar(this.leyendo);
     const callado = this.menu.abierto || document.hidden;

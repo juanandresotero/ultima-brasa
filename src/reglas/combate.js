@@ -7,6 +7,7 @@ import { bloqueada, construccionEn, dentro, distancia, porId, quitarConstruccion
 import { rendir } from './eterna.js';
 import { ganarExperiencia } from './experiencia.js';
 import { iluminada } from './luz.js';
+import { guardarRencor } from './rutas.js';
 
 const cerca = (a, b, radio) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 <= radio * radio;
 const DURA_VENENO = 3;
@@ -89,7 +90,10 @@ export function daniarEnemigo(estado, e, cantidad, eventos, { fuente, ignoraBlin
   if (e.entereza !== undefined) e.entereza -= real;
   e.vida -= real;
   if (!jefe && e.vida < e.vidaMax * Math.max(remata, bono(estado, 'remate'))) e.vida = 0;
-  if (fuente) ganarExperiencia(estado, fuente, real, eventos);
+  if (fuente) {
+    ganarExperiencia(estado, fuente, real, eventos);
+    guardarRencor(estado, e, fuente);
+  }
   if (e.vida <= 0 && e.tipo === 'eterna') return rendir(estado, e, eventos); // a ella no se la mata
   if (e.vida <= 0) {
     estado.bajas++;

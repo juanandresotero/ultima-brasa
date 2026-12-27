@@ -29,7 +29,7 @@
 @media (prefers-reduced-motion: reduce) { #tutorial *, #tuto-pregunta { animation: none !important; } }
 
 /* La guía que acompaña la primera partida: una tarjeta al costado, con la partida corriendo. */
-#tutor { position: fixed; right: 14px; top: 132px; z-index: 2; width: 318px; padding: 14px 18px 16px; animation: subir .35s both; }
+#tutor { position: fixed; right: 14px; top: clamp(132px, 100vh - 586px, 214px); /* debajo de Historia y Tienda, si entra */ z-index: 2; width: 318px; padding: 14px 18px 16px; animation: subir .35s both; }
 /* Con el panel de una construcción abierto, la guía se corre al lado: los dos iban en la misma esquina. */
 :root:not(.tactil) body:has(#panel:not([hidden])) #tutor { right: 408px; }
 body.en-menu #tutor { display: none; }

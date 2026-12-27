@@ -276,6 +276,7 @@ export class Menu {
   }
 
   ocultar() {
+    this.alVolver = null;
     $('menu-inicio').hidden = true;
     document.body.classList.remove('en-menu');
     this.portada.ocultar();
@@ -311,7 +312,21 @@ export class Menu {
     else empezar();
   }
 
+  /** La tienda en medio de una partida: al salir no va al menú, vuelve a la partida con `alVolver`. */
+  deCompras(alVolver) {
+    this.alVolver = alVolver;
+    $('menu-inicio').hidden = false;
+    document.body.classList.add('en-menu');
+    this.portada.mostrar();
+    this.ver('tienda');
+  }
+
   ver(cual) {
+    if (this.alVolver && cual === 'principal') {
+      const { alVolver } = this;
+      this.ocultar();
+      return alVolver();
+    }
     for (const s of document.querySelectorAll('#menu-inicio [data-seccion]')) s.hidden = s.dataset.seccion !== cual;
     $('presentacion').classList.toggle('ancho', cual === 'tienda' || cual === 'partidas' || cual === 'ayuda' || cual === 'pruebas');
     $('presentacion').classList.toggle('en-tienda', cual === 'tienda');

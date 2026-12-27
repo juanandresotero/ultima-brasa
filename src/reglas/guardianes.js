@@ -10,7 +10,7 @@ import { daniarHeroe, vivo } from './heroe.js';
 import { fuentesDeLuz } from './luz.js';
 import { sortearEnemigo } from './mundo.js';
 import { crearEnemigo } from './oleadas.js';
-import { esBlanco, respetan, rutasAlAndar } from './rutas.js';
+import { esBlanco, pasoSiguiente, rencorDe } from './rutas.js';
 import { daniarSoldado } from './soldados.js';
 
 /** Quiénes cuidan la hoguera número `k` de `n`, contando en el orden en que se las va despertando. */
@@ -72,13 +72,13 @@ const apurado = (estado, e) => e.vida < e.vidaMax / 3
   || (ENEMIGOS[e.tipo].socio && !estado.enemigos.some((o) => o !== e && o.vida > 0 && o.nido === e.nido && ENEMIGOS[o.tipo].socio));
 
 const cercano = (lista, e, alcance) => lista.reduce((m, o) => { const d = distancia(o, e); return d <= (m?.d ?? alcance) ? { o, d } : m; }, null)?.o;
-/** A quién le pega: al héroe si lo tiene cerca y en el piso; si no, a lo que da luz, a lo que quedó a oscuras o a lo que le corta el paso. */
+/** A quién le pega: al héroe si lo tiene cerca y en el piso; si no, a lo que da luz, a lo que quedó a oscuras, a la torre que lo lastimó (si se vengan) o a lo que le corta el paso. */
 function blanco(estado, e, alcance) {
   const h = vivo(estado);
   if (h && !h.volando && distancia(h, e) <= alcance) return h;
-  if (!respetan(estado)) return cercano(estado.construcciones, e, alcance);
-  const sigue = rutasAlAndar(estado)[indice(estado, Math.round(e.x), Math.round(e.y))];
-  return cercano(estado.construcciones.filter((c) => esBlanco(estado, c) || indice(estado, c.x, c.y) === sigue), e, alcance);
+  const sigue = pasoSiguiente(estado, e);
+  const torre = rencorDe(estado, e);
+  return cercano(estado.construcciones.filter((c) => esBlanco(estado, c) || c === torre || indice(estado, c.x, c.y) === sigue), e, alcance);
 }
 
 const VECINAS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];

@@ -32,6 +32,7 @@ import { guardarCarta, guardarPerfil, perfil, recordar } from './perfil.js';
 import { CANDADO, Personaje } from './personaje.js';
 import { PantallaArbol } from './arbol.js';
 import { LIBRO } from './cronica.js';
+import { PUESTO } from './tienda.js';
 import { nombreDe, sumado, verMejora } from './mejoras.js';
 import { Premios } from './premios.js';
 
@@ -106,6 +107,7 @@ export class Interfaz {
     $('habilidades').onclick = () => partida.irAPendiente();
     $('ocultar').onclick = () => this.ocultar();
     $('ver-historia').onclick = () => partida.verHistoria();
+    $('ver-tienda').onclick = () => partida.verTienda();
     $('vender').onclick = () => partida.alternarVenta();
     $('ver-arbol').onclick = () => this.alternarArbol();
     $('arbol').onclick = (e) => {
@@ -571,6 +573,7 @@ export class Interfaz {
     const novedad = !$('ver-historia').hidden && hayNovedad(estado);
     $('ver-historia').classList.toggle('nuevo', novedad);
     this.html('ver-historia', `${LIBRO}<span><b>Historia</b><small>${novedad ? 'Hay algo nuevo' : 'Lo que ya se sabe'}</small></span><kbd>${nombreTecla(teclaDe('historia'))}</kbd>`);
+    this.html('ver-tienda', `${PUESTO}<span><b>Tienda</b><small>Tenés ${perfil.brasas} ${perfil.brasas === 1 ? 'brasa' : 'brasas'}</small></span><kbd>${nombreTecla(teclaDe('tienda'))}</kbd>`);
     document.body.classList.toggle('noche', estado.fase === 'noche' || (expansion && estado.enemigos.some((e) => (estado.huella ? e.sigue : !e.dormida))));
     if (!this.explicoPuertas && estado.tiempo - (estado.heroe?.topoMuro ?? -9) < 1) { // chocó con una muralla: se le cuenta de las puertas, una vez
       this.explicoPuertas = true;

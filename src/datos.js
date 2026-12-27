@@ -332,12 +332,11 @@ export const GUERREROS = { velocidad: 2.7, toque: 0.9, zona: 0.6, desparramo: [0
 export const DISTANCIA_ENEMIGO = 2; // no se construye más cerca que esto de un enemigo
 
 // Cuánto "cuesta" abrirse paso por una construcción: más que el camino más largo que entre en el mapa. Así solo rompen si no hay otra salida.
-// `muro` y `otra`: lo que cuesta si se eligió que no respeten los laberintos. Ahí rompen antes que dar una vuelta larga.
-export const RUTAS = { romper: 1e5, muro: 15, otra: 10 };
-// Si los monstruos respetan los laberintos: se elige al crear la partida.
+export const RUTAS = { romper: 1e5 };
+// A qué atacan los monstruos: se elige al crear la partida. En las dos caminan los laberintos enteros y solo rompen lo que les cierra el único paso.
 export const LABERINTOS = {
-  si: { nombre: 'Sí', texto: 'Los monstruos caminan hasta la luz sin romper nada, si les queda un paso.' },
-  no: { nombre: 'No', texto: 'Los monstruos rompen lo que les estorba, y los más pesados todo lo que tengan al lado.' },
+  si: { nombre: 'Solo la luz', texto: 'Los monstruos van a la luz y no tocan nada más, salvo lo que les cierre el paso.' },
+  no: { nombre: 'La luz y las torres', texto: 'Los monstruos van a la luz, pero si una torre los lastima van por esa torre. Lo demás no lo tocan, salvo lo que les cierre el paso.' },
 };
 
 // Torres, minas y muros eligen un camino, una sola vez, en el nivel 3.
@@ -773,8 +772,8 @@ export const PIEDRA = {
   aviso: 1, radioAviso: 10,
   // Al romperse hay `demora` segundos para prepararse y después llega la venganza: una tanda cada `cada` segundos,
   // siempre por los 8 rumbos de la base. `tandas`: cuántos por rumbo. `guardianes`: jefes que suma cada tanda.
-  // `fuerza`: cuánto más duros que los de siempre. Desde que los monstruos no rompen torres al pasar (la 99), sin esto se aguantaba en Brutal sin nada de la tienda. `fuerzaSinRespeto`: lo mismo si se eligió que no respeten los laberintos.
-  venganza: { demora: 180, cada: 17, fuerza: 1.7, fuerzaSinRespeto: 1.35, tandas: [1, 1, 2, 2, 2, 2, 3, 2, 3, 3], guardianes: [0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
+  // `fuerza`: cuánto más duros que los de siempre. Desde que los monstruos no rompen torres al pasar (la 99), sin esto se aguantaba en Brutal sin nada de la tienda. `fuerzaSiSeVengan`: lo mismo si se eligió que también vayan por las torres que los lastiman: ahí es más, porque ir por las torres los distrae de la luz.
+  venganza: { demora: 180, cada: 17, fuerza: 1.7, fuerzaSiSeVengan: 2.3, tandas: [1, 1, 2, 2, 2, 2, 3, 2, 3, 3], guardianes: [0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
   // La marea: una sola masa que se junta en lo oscuro con la tanda `seJunta` y arranca con la siguiente, toda al mismo
   // paso, derecho a la luz mejor defendida. `cuantos`: cuántos vienen. `partes`: de qué está hecha.
   // Es siempre igual para cada dificultad (cambia solo la fuerza de los enemigos): NO mira qué tan buena es tu defensa, así mejorarla siempre rinde. Viene a apagar luces:

@@ -70,6 +70,7 @@
         <button id="ir-menu">Menú</button>
       </div>
       <button id="ver-historia" data-tip="La historia hasta acá ({historia})|Lo que ya se sabe, y las cartas que encontraste."></button>
+      <button id="ver-tienda" data-tip="Tienda ({tienda})|Comprá con tus brasas y elegí qué torres llevás. La partida te espera en pausa."></button>
     </div>
   </header>
 
@@ -232,7 +233,7 @@
       <nav data-seccion="principal">
         <div id="guardadas"></div>
         <button class="modo" data-ver="nueva"><b>Partida nueva</b><small>Elegí el modo, la dificultad y el tamaño del mundo.</small></button>
-        <button class="modo" data-ver="tienda"><b>Tienda y equipo</b><small id="tienda-detalle"></small></button>
+        <button class="modo" data-ver="tienda"><b>Tienda</b><small id="tienda-detalle"></small></button>
         <div id="ajustes">
           <button id="ver-tutorial">Tutorial</button>
           <button data-ver="ayuda">Cómo se juega</button>
@@ -268,7 +269,7 @@
         <h3>Cómo la querés</h3>
         <div class="opciones"><span>Dificultad</span><div class="grupo" id="op-dificultad"></div></div>
         <div class="opciones" id="fila-tamanio"><span>Tamaño del mundo</span><div class="grupo" id="op-tamanio"></div></div>
-        <div class="opciones"><span>Los monstruos respetan los laberintos</span><div class="grupo" id="op-laberintos"></div></div>
+        <div class="opciones"><span>Los monstruos atacan</span><div class="grupo" id="op-laberintos"></div></div>
         <div class="opciones"><span>Nombre de la partida</span><input id="nombre-nueva" maxlength="28" autocomplete="off" placeholder="opcional" title="Para reconocerla en Mis partidas. Ahí se puede cambiar cuando quieras."></div>
         <div class="opciones"><span>Semilla del mundo</span><input id="semilla" inputmode="numeric" maxlength="9" placeholder="vacía: mundo al azar" title="Cada número arma siempre el mismo mundo. Sirve para repetirlo o pasárselo a alguien."></div>
         <p id="op-nota"></p>
