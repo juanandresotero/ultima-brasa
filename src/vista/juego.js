@@ -20,7 +20,7 @@ import { Alarmas } from './alarmas.js';
 import { Ambiente } from './ambiente.js';
 import { Efectos } from './efectos.js';
 import { Guia } from './guia.js';
-import { borrar, cargarTodas, guardar } from './guardado.js';
+import { borrar, cargarTodas, guardar, LUGARES } from './guardado.js';
 import { aplicarComienzo, ponerMutaciones, ponerReliquias } from '../reglas/dones.js';
 import { Iconos } from './iconos.js';
 import { Interfaz } from './interfaz.js';
@@ -84,7 +84,7 @@ function cambiarFragmentos(estado) {
 
 const SOBRANTE_POR_BRASA = 1000;
 const BRASAS_POR_FRAGMENTO = 20;
-const SUENA = { forjar: 'equipar', cambiarPoder: 'mejorar', arbol: 'mejorar', elegir: 'mejorar', mejorar: 'mejorar', demoler: 'vender', reparar: 'reparar', repararTodo: 'reparar', equipar: 'equipar', fijar: 'equipar', desarmar: 'vender' }; // qué se oye con cada orden
+const SUENA = { forjar: 'equipar', cambiarPoder: 'mejorar', arbol: 'mejorar', elegir: 'mejorar', mejorar: 'mejorar', mejorarTanda: 'mejorar', demoler: 'vender', reparar: 'reparar', repararTodo: 'reparar', equipar: 'equipar', fijar: 'equipar', desarmar: 'vender' }; // qué se oye con cada orden
 const AUTOGUARDADO = 20; // segundos
 const CADA_CUANTO_INTERFAZ = 0.1; // segundos
 const CADA_CUANTO_MINAN = 3; // segundos entre los "+N" que flotan sobre las minas
@@ -253,7 +253,7 @@ class Partida extends Phaser.Scene {
     const viejo = this.mundo;
     await this.guardarAhora();
     const ocupados = new Set((await cargarTodas().catch(() => [])).filter((g) => g.estado.modo === 'expansion').map((g) => g.estado.lugar));
-    const lugar = [0, 1, 2].find((i) => !ocupados.has(i));
+    const lugar = Array.from({ length: LUGARES }, (_, i) => i).find((i) => !ocupados.has(i));
     if (lugar === undefined) return this.interfaz.avisar('Necesitás un lugar libre: borrá una partida de Expansión en "Mis partidas"');
     this.usar(Object.assign(cruzarAlFinal(viejo, Date.now() % 1e9), { lugar }));
     ponerReliquias(this.mundo, llevados('reliquia'));

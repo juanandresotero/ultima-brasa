@@ -1,6 +1,6 @@
-// Guarda las partidas en el navegador (IndexedDB copia el estado tal cual): tres lugares por modo.
+// Guarda las partidas en el navegador (IndexedDB copia el estado tal cual): seis lugares por modo.
 const VERSION = 3; // subir cuando cambie la forma del estado: las partidas viejas se descartan
-export const LUGARES = 3;
+export const LUGARES = 6;
 export const MODOS_GUARDADOS = ['expansion', 'oleadas', 'asedio'];
 const clave = ({ modo, lugar }) => `${modo}-${lugar}`;
 

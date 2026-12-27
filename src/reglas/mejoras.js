@@ -65,6 +65,22 @@ export function cuantasEntran(estado, costos) {
   return [...costos].sort((a, b) => a - b).filter((c) => (queda -= c) >= 0).length;
 }
 
+/**
+ * Las mejoras de cristal, de a muchas. `todas`: un nivel más a cada una. `piso`: solo las más atrasadas, para que ninguna quede
+ * por debajo de `nivel` (el que sigue al más bajo que haya). Cada una: { lista, entran, costo }, con lo que alcanza a pagar, de la más barata a la más cara.
+ */
+export function tandas(estado) {
+  const abiertas = tiposConstruidos(estado).filter((c) => !sinLlevar(estado, c.tipo))
+    .flatMap((c) => mejorasDe(c).map((atributo) => ({ id: c.id, atributo, rango: rangoMejora(c, atributo), costo: costoMejora(c, atributo).cristal })))
+    .filter((m) => m.rango < MEJORAS.rangoMax).sort((a, b) => a.costo - b.costo);
+  const nivel = Math.min(...abiertas.map((m) => m.rango)) + 1;
+  const tanda = (lista) => {
+    const entran = cuantasEntran(estado, lista.map((m) => m.costo));
+    return { lista, entran, costo: lista.slice(0, entran || lista.length).reduce((t, m) => t + m.costo, 0) };
+  };
+  return { nivel, todas: tanda(abiertas), piso: tanda(abiertas.filter((m) => m.rango < nivel)) };
+}
+
 /** Lo que se puede hacer ya mismo. `pendientes`: habilidades por elegir. `construcciones` y cada rama: compras que alcanza a pagar. `total`: cuántas puede hacer de verdad, gastando de a una. No cuenta lo que quedó en pie fuera del equipo. */
 export function disponibles(estado) {
   const tipos = tiposConstruidos(estado).filter((c) => !sinLlevar(estado, c.tipo));

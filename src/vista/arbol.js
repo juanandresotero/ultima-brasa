@@ -61,10 +61,11 @@ export class PantallaArbol {
     };
     for (const cuando of ['pointerover', 'focusin']) $('arbol').addEventListener(cuando, mirar);
     $('arbol').addEventListener('click', (e) => {
-      const { rama, nodo, mejorar, verCamino, verObra, aprender, tipo, nivel, id } = e.target.closest('[data-rama], [data-nodo], [data-mejorar], [data-ver-camino], [data-ver-obra], [data-aprender]')?.dataset ?? {};
+      const { rama, nodo, mejorar, tanda, verCamino, verObra, aprender, tipo, nivel, id } = e.target.closest('[data-rama], [data-nodo], [data-mejorar], [data-tanda], [data-ver-camino], [data-ver-obra], [data-aprender]')?.dataset ?? {};
       if (rama) this.rama = rama;
       else if (verObra) this.obra = verObra;
       else if (nodo) partida.ordenar({ tipo: 'arbol', nodo });
+      else if (tanda) partida.ordenar({ tipo: 'mejorarTanda', cual: tanda });
       else if (mejorar) partida.ordenar({ tipo: 'mejorar', id: Number(id), atributo: mejorar });
       else if (verCamino) this.camino = { tipo: verCamino, confirma: null };
       else if (aprender) this.aprender(aprender, tipo, Number(nivel));

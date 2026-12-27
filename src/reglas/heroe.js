@@ -593,7 +593,7 @@ export function entregarPieza(estado, pieza) {
 function entregar(estado, pieza) {
   const habilidades = rasgosDe(pieza).map((r) => r.nombre);
   const nombre = esMagica(pieza) || !habilidades.length ? nombrePieza(pieza) : `${nombrePieza(pieza)} (${habilidades.join(', ').replace(/, ([^,]*)$/, ' y $1')})`;
-  return { puesta: `${nombre}, ya puesta`, guardada: `${nombre}, en la mochila`, llena: `${nombre}, sin lugar` }[guardarPieza(estado, estado.heroe, pieza)];
+  return `${nombre}, ${guardarPieza(estado, estado.heroe, pieza)}`;
 }
 
 /**
@@ -627,32 +627,31 @@ export function darMagica(estado) {
   return nombrePieza(pieza);
 }
 
-/** Se la pone si no llevaba nada ahí; si no, va a la mochila. Si está llena, la peor de las que no están bloqueadas se vuelve cristal. */
+/** Se la pone si no llevaba nada ahí; si no, va a la mochila. Si está llena, la peor de las que no están bloqueadas se vuelve cristal. Devuelve cómo contarlo. */
 function guardarPieza(estado, h, pieza) {
   const puesta = h.piezas[pieza.ranura];
   if (puesta && esMagica(pieza) && !esMagica(puesta)) { // lo mágico se lo pone siempre; lo que llevaba va a la mochila
     cambiarEquipo(h, () => { h.piezas[pieza.ranura] = pieza; });
     guardarPieza(estado, h, puesta);
-    return 'puesta';
+    return 'ya puesta';
   }
   if (!h.piezas[pieza.ranura]) {
     cambiarEquipo(h, () => { h.piezas[pieza.ranura] = pieza; });
-    return 'puesta';
+    return 'ya puesta';
   }
   if (h.mochila.length < lugaresMochila(h)) {
     h.mochila.push(pieza);
-    return 'guardada';
+    return 'en la mochila';
   }
   const sueltas = h.mochila.filter((p) => !p.fija);
   const peor = sueltas.length ? sueltas.reduce((a, b) => (valorPieza(b) < valorPieza(a) ? b : a)) : null;
   if (peor && (pieza.fija || valorPieza(peor) < valorPieza(pieza))) {
-    desarmada(estado, peor);
     h.mochila[h.mochila.indexOf(peor)] = pieza;
-    return 'guardada';
+    return `en la mochila. Estaba llena: se rompió ${nombrePieza(peor)}, la peor (${desarmada(estado, peor)})`;
   }
-  if (pieza.fija) dejarCaer(estado, pieza, { x: Math.round(h.x), y: Math.round(h.y) }, []); // lo bloqueado no se rompe nunca: espera en el piso
-  else desarmada(estado, pieza);
-  return 'llena';
+  if (!pieza.fija) return `rota: la mochila está llena y todo lo que hay vale más (${desarmada(estado, pieza)})`;
+  dejarCaer(estado, pieza, { x: Math.round(h.x), y: Math.round(h.y) }, []); // lo bloqueado no se rompe nunca: espera en el piso
+  return 'en el piso: la mochila está llena';
 }
 
 /** Si el héroe puede quedarse con esa pieza. Solo no puede con una bloqueada cuando no tiene dónde ponerla ni nada suelto para romper: volvería al piso. */

@@ -113,7 +113,7 @@ export class Menu {
       <button class="modo" data-ver="partidas"><b>Mis partidas</b><small>Tenés ${this.guardadas.length} de ${MODOS_GUARDADOS.length * LUGARES} guardadas.</small></button>`;
   }
 
-  listarPartidas(aviso = 'Hasta tres por modo. Cada una se guarda sola en su lugar y nunca pisa a otra.') {
+  listarPartidas(aviso = 'Hasta seis por modo. Cada una se guarda sola en su lugar y nunca pisa a otra.') {
     $('partidas-aviso').textContent = aviso;
     $('partidas').innerHTML = MODOS_GUARDADOS.map((modo) => `<div><h3>${MODOS[modo][0]}</h3>${
       Array.from({ length: LUGARES }, (_, i) => this.puesto(modo, i)).join('')}</div>`).join('');
@@ -228,12 +228,12 @@ export class Menu {
     this.portada.ocultar();
   }
 
-  /** Va al primer lugar libre de ese modo. Si están los tres ocupados, no pisa nada: manda a elegir cuál borrar. */
+  /** Va al primer lugar libre de ese modo. Si están todos ocupados, no pisa nada: manda a elegir cuál borrar. */
   nueva(modo, episodio) {
     const lugar = this.lugarLibre(modo);
     if (lugar === undefined) {
       this.ver('partidas');
-      this.listarPartidas(`Los tres lugares de ${MODOS[modo][0]} están ocupados. Borrá uno para empezar otra.`);
+      this.listarPartidas(`Los seis lugares de ${MODOS[modo][0]} están ocupados. Borrá uno para empezar otra.`);
       return;
     }
     const digitos = $('semilla').value.replace(/\D/g, '').slice(0, 9);

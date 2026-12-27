@@ -7,6 +7,7 @@ import { agregarConstruccion, bloqueada, construccionEn, dentro, distancia, mete
 import { cuandoSeAbre, trabada } from './desbloqueo.js';
 import { recogerMeteorito } from './expansion.js';
 import { avivar, invocar } from './nucleo.js';
+import { tandas } from './mejoras.js';
 import { reunir } from './soldados.js';
 import { cambiarCamara, viajar } from './final.js';
 import { agarrar, desarmar, desarmarPeores, equipar, fijar, cambiarPoder, elegirPoder, pedirPoder, saltar } from './heroe.js';
@@ -181,6 +182,16 @@ const ORDENES = {
     return bien;
   },
 
+  /** Muchas mejoras de una vez. `cual`: todas o piso (ver `tandas`). Si el cristal no alcanza, sube las más baratas. */
+  mejorarTanda(estado, { cual }) {
+    if (cual !== 'todas' && cual !== 'piso') return mal('Tanda desconocida');
+    const { lista, entran } = tandas(estado)[cual];
+    if (!lista.length) return mal('No queda nada para subir');
+    if (!entran) return mal('No te alcanza el cristal');
+    for (const { id, atributo } of lista.slice(0, entran)) ORDENES.mejorar(estado, { atributo }, porId(estado, id));
+    return { ok: true, texto: entran === 1 ? 'Subiste una mejora' : `Subiste ${entran} mejoras` };
+  },
+
   elegir(estado, { nivel, habilidad }, c) {
     if (!c.progreso.pendientes.includes(nivel)) return mal('No hay habilidad para elegir');
     if (!habilidadesTipo(c.tipo)[nivel].some((h) => h.id === habilidad)) return mal('Esa habilidad no existe');
@@ -255,7 +266,7 @@ const ORDENES = {
   },
 };
 
-const SIN_CONSTRUCCION = ['forjar', 'cambiarPoder', 'avivar', 'invocar', 'construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'volar', 'agarrar'];
+const SIN_CONSTRUCCION = ['mejorarTanda', 'forjar', 'cambiarPoder', 'avivar', 'invocar', 'construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'volar', 'agarrar'];
 
 const DEL_HEROE = ['mover', 'poder', 'elegirPoder', 'automatico', 'volar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'agarrar']; // lo único que vale en la cueva
 

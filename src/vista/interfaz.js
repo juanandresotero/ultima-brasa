@@ -24,7 +24,7 @@ import { alcanza, mejorasDe, rangoMejora, costoConstruir, costoMejora, costoEn, 
 import { guardarPerfil, perfil } from './perfil.js';
 import { CANDADO, Personaje } from './personaje.js';
 import { PantallaArbol } from './arbol.js';
-import { nombreDe, verMejora } from './mejoras.js';
+import { nombreDe, sumado, verMejora } from './mejoras.js';
 import { Premios } from './premios.js';
 
 const $ = (id) => document.getElementById(id);
@@ -814,7 +814,7 @@ export class Interfaz {
       const lleno = rango >= MEJORAS.rangoMax;
       const precio = costoMejora(c, k);
       return `<button class="mejora" data-orden="mejorar" data-atributo="${k}" ${lleno || !alcanza(estado, precio) ? 'disabled' : ''}>
-        <span>${rotulo}</span>${lleno ? 'Máx.' : htmlCosto(estado, precio)}<small>${detalle}</small><i class="rango">${Array.from({ length: MEJORAS.rangoMax }, (_, k2) => `<i class="${k2 < rango ? 'si' : ''}"></i>`).join('')}</i></button>`;
+        <span>${rotulo}</span>${lleno ? 'Máx.' : htmlCosto(estado, precio)}<small>Cada nivel: ${detalle}${rango ? `. Llevás ${sumado(k, rango)}` : ''}</small><i class="rango">${Array.from({ length: MEJORAS.rangoMax }, (_, k2) => `<i class="${k2 < rango ? 'si' : ''}"></i>`).join('')}</i></button>`;
     }).join('');
     const mut = estado.mutaciones?.[c.tipo] ?? 0;
     // Cada tema en su solapa: así la ventana entra entera, sin tener que bajar.
