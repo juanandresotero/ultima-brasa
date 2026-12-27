@@ -5,6 +5,7 @@ import { armaDe, atributosHeroe, comoSeGana, cristalDe, esMagica, esRara, evoluc
 import { esMejor, ventaja } from '../reglas/equipo.js';
 import { costoForja, nivelForja, trabaForja } from '../reglas/forja.js';
 import { costoFusion, parejaDe, piezaEn, seFusiona, trabaFusion } from '../reglas/fusion.js';
+import { placasHeroe } from './datos-heroe.js';
 import { laminaHeroe, laminaPieza } from './laminas.js';
 import { CANDADO as CANDADO_PODER, emblema, tinte } from './poderes-dibujos.js';
 
@@ -179,7 +180,6 @@ export class Personaje {
   }
 
   quien(estado, h) {
-    const a = atributosHeroe(h);
     this.html('per-lamina', laminaHeroe(h));
     this.html('per-nombre', evolucion(h).nombre);
     const sigue = EVOLUCIONES.find((e) => e.nivel > h.nivel);
@@ -187,11 +187,7 @@ export class Personaje {
     const trabada = evolucionTrabada(estado, h);
     this.html('per-nivel', trabada && h.puntos >= paraSubirHeroe(h) ? `Nivel ${h.nivel}. Para ser ${trabada.nombre}: ${trabada.pide.texto}.` : tope ? `Nivel ${h.nivel}, el máximo` : `Nivel ${h.nivel}. Le faltan ${Math.ceil(paraSubirHeroe(h) - h.puntos)} de experiencia.${sigue ? ` Evoluciona a ${sigue.nombre} en el ${sigue.nivel}.` : ''}`);
     $('per-exp').style.width = `${tope ? 100 : (h.puntos / (paraSubirHeroe(h))) * 100}%`;
-    const datos = [
-      [Math.round(a.vidaMax), 'vida'], [Math.round(a.kiMax), 'ki'], [Math.round(a.golpe * a.fuerza), 'daño'],
-      [a.cadencia.toFixed(1), 'golpes por s'], [a.velocidad.toFixed(1), 'velocidad'], [a.luzMax.toFixed(1), 'luz'],
-    ];
-    this.html('per-datos', datos.map(([n, que]) => `<span><b>${n}</b>${que}</span>`).join(''));
+    this.html('per-datos', placasHeroe(h));
     const { libre } = estado.mascota;
     this.html('per-mascota', libre ? `${MASCOTA.nombre} lo acompaña. Si va perdiendo, le da +${Math.round(MASCOTA.fuerza * 100)} % de daño.` : `Le falta encontrar a ${MASCOTA.nombre}, su guardiana.`);
     const guardado = estado.modo === 'expansion' && loGuardado(h);

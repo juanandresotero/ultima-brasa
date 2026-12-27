@@ -18,8 +18,8 @@ const DIAGONAL = Math.SQRT2;
 
 /** Para cada casilla, cuál es la siguiente en el camino más barato a su meta: lo más cercano que vengan a romper (ver esBlanco). */
 export function rutas(estado) {
-  if (estado.rutas?.version !== estado.versionMapa) {
-    estado.rutas = { version: estado.versionMapa, en: estado.tiempo, siguiente: calcular(estado).siguiente };
+  if (!estado.rutas?.origen || estado.rutas.version !== estado.versionMapa) { // sin `origen` es de una versión anterior
+    estado.rutas = { version: estado.versionMapa, en: estado.tiempo, ...calcular(estado) };
   }
   return estado.rutas.siguiente;
 }
@@ -29,7 +29,7 @@ const DEMORA = 0.5; // segundos
 const sirve = (r, estado) => r && (r.version === estado.versionMapa || estado.tiempo - r.en < DEMORA);
 
 /** Las mismas, para los que caminan. */
-export const rutasAlAndar = (estado) => (sirve(estado.rutas, estado) ? estado.rutas.siguiente : rutas(estado));
+export const rutasAlAndar = (estado) => (estado.rutas?.origen && sirve(estado.rutas, estado) ? estado.rutas.siguiente : rutas(estado));
 
 /** Lo mismo, pero hacia un punto cualquiera. Se guarda en el propio punto. */
 export function rutasHacia(estado, punto) {
@@ -45,28 +45,46 @@ export function guardarRencor(estado, e, c) {
 /** La torre por la que va, si sigue en pie. */
 export const rencorDe = (estado, e) => (e.rencor && enPie(estado, e.rencor) ? e.rencor : null);
 
-// Los caminos a cada torre con la que hay cuentas pendientes. Pueden ser muchas a la vez: cada uno se calcula solo hasta donde está quien
-// lo pide, no se rehace antes de REPIENSA segundos, y en cada paso del juego se hace uno solo; los demás esperan yendo hacia la luz.
+// Los caminos a cada torre con la que hay cuentas pendientes, y a cada luz a la que alguien ya iba cuando apareció otra más cerca. Pueden ser muchas a la vez: cada uno se calcula solo hasta donde está quien
+// lo pide, no se rehace antes de REPIENSA segundos, y en cada paso del juego se hace uno solo; los demás esperan su turno.
 const REPIENSA = 1.5;
-const aTorres = new WeakMap();
+const aUna = new WeakMap();
 const ultimo = new WeakMap(); // en qué instante de cada partida se hizo el último
-function rutasATorre(estado, torre, aca) {
-  const r = aTorres.get(torre);
+function rutasAUna(estado, c, aca) {
+  const r = aUna.get(c);
   const alcanza = r?.estado === estado && r.costo[aca] <= r.llego;
-  if (alcanza && (r.version === estado.versionMapa || estado.tiempo - r.en < REPIENSA)) return r.siguiente;
-  if (ultimo.get(estado) === estado.tiempo) return alcanza ? r.siguiente : null;
+  if (alcanza && (r.version === estado.versionMapa || estado.tiempo - r.en < REPIENSA)) return r;
+  if (ultimo.get(estado) === estado.tiempo) return alcanza ? r : null;
   ultimo.set(estado, estado.tiempo);
-  const nueva = { estado, version: estado.versionMapa, en: estado.tiempo, ...calcular(estado, torre, aca) };
-  aTorres.set(torre, nueva);
-  return nueva.siguiente;
+  const nueva = { estado, version: estado.versionMapa, en: estado.tiempo, ...calcular(estado, c, aca) };
+  aUna.set(c, nueva);
+  return nueva;
+}
+
+/**
+ * Hacia la luz: el que ya iba a una sigue hasta romperla. Otra más cercana lo desvía solo si la tiene a la vista (RUTAS.vista), o si a la
+ * suya ya no se llega sin romper algo. Así, poner un farol no hace volver a los que se fueron.
+ */
+function haciaLaLuz(estado, e, aca) {
+  const siguiente = rutasAlAndar(estado);
+  if (estado.modo !== 'expansion') return siguiente[aca];
+  const { origen, costo } = estado.rutas;
+  const cerca = origen[aca] < 0 ? null : estado.casillas[origen[aca]];
+  if (e.va && e.va !== cerca && costo[aca] > RUTAS.vista && enPie(estado, e.va) && esBlanco(estado, e.va)) {
+    const r = rutasAUna(estado, e.va, aca);
+    if (!r) return -1; // le toca en un instante: mejor quieto que dar un paso para el otro lado
+    if (r.costo[aca] < RUTAS.romper || (costo[aca] >= RUTAS.romper && r.siguiente[aca] >= 0)) return r.siguiente[aca];
+  }
+  e.va = cerca;
+  return siguiente[aca];
 }
 
 /** La casilla que le sigue a un monstruo que va a lo suyo: a la torre que lo lastimó, si se vengan y se puede llegar, o a la luz. */
 export function pasoSiguiente(estado, e) {
   const aca = indice(estado, Math.round(e.x), Math.round(e.y));
   const torre = rencorDe(estado, e);
-  const sig = torre ? rutasATorre(estado, torre, aca)?.[aca] ?? -1 : -1;
-  return sig >= 0 ? sig : rutasAlAndar(estado)[aca];
+  const sig = torre ? rutasAUna(estado, torre, aca)?.siguiente[aca] ?? -1 : -1;
+  return sig >= 0 ? sig : haciaLaLuz(estado, e, aca);
 }
 
 // Cola de prioridad (montículo binario) sobre arreglos fijos que se reutilizan: en mundos grandes
@@ -74,7 +92,7 @@ export function pasoSiguiente(estado, e) {
 let claves = new Float64Array(0);
 let casillasEnCola = new Int32Array(0);
 
-/** `hasta`: se puede dejar de buscar al llegar a esa casilla. `costo` vale para las que cuestan hasta `llego`. */
+/** `hasta`: se puede dejar de buscar al llegar a esa casilla. `costo` vale para las que cuestan hasta `llego`. `origen`: a cuál de todas las metas lleva. */
 function calcular(estado, punto, hasta = -1) {
   const { terreno, construcciones, lado: N } = estado;
   const total = N * N;
@@ -86,6 +104,7 @@ function calcular(estado, punto, hasta = -1) {
   const ids = casillasEnCola;
   const costo = new Float64Array(total).fill(Infinity);
   const siguiente = new Int32Array(total).fill(-1);
+  const origen = punto ? null : new Int32Array(total).fill(-1);
   const ocupada = new Uint8Array(total);
   const romper = new Float32Array(total); // lo que cuesta abrirse paso por cada construcción
   let n = 0;
@@ -130,6 +149,7 @@ function calcular(estado, punto, hasta = -1) {
     ocupada[i] = 1;
     if (!punto && esBlanco(estado, c)) {
       costo[i] = 0;
+      origen[i] = i;
       meter(0, i);
     } else romper[i] = i === (punto && punto.y * N + punto.x) ? 0 : RUTAS.romper;
   }
@@ -154,9 +174,10 @@ function calcular(estado, punto, hasta = -1) {
       if (nuevo < costo[j]) {
         costo[j] = nuevo;
         siguiente[j] = i;
+        if (origen) origen[j] = origen[i];
         meter(nuevo, j);
       }
     }
   }
-  return { siguiente, costo, llego: Infinity };
+  return { siguiente, costo, origen, llego: Infinity };
 }

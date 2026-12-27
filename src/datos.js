@@ -332,7 +332,8 @@ export const GUERREROS = { velocidad: 2.7, toque: 0.9, zona: 0.6, desparramo: [0
 export const DISTANCIA_ENEMIGO = 2; // no se construye más cerca que esto de un enemigo
 
 // Cuánto "cuesta" abrirse paso por una construcción: más que el camino más largo que entre en el mapa. Así solo rompen si no hay otra salida.
-export const RUTAS = { romper: 1e5 };
+// vista: a cuántas casillas de camino una luz más cercana desvía al que ya iba hacia otra. Más lejos ni la ve.
+export const RUTAS = { romper: 1e5, vista: 8 };
 // A qué atacan los monstruos: se elige al crear la partida. En las dos caminan los laberintos enteros y solo rompen lo que les cierra el único paso.
 export const LABERINTOS = {
   si: { nombre: 'Solo la luz', texto: 'Los monstruos van a la luz y no tocan nada más, salvo lo que les cierre el paso.' },
