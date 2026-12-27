@@ -34,6 +34,7 @@ const TEMAS = {
     [{ obra: 'flechas', nivel: 6 }, 'Torres', 'Pelean solas. Llevás hasta seis: empezás con dos y las demás tienen candado. Todo tarda en construirse, de 1 a 10 segundos: cuanto más caro, más tarda.'],
     [{ obra: 'cuartel', nivel: 3 }, 'Guerreros', 'El Cuartel saca guerreros que traban a lo que entra en su zona, mientras tus torres disparan. Tocalo para decirles dónde pararse.'],
     [{ obra: 'puerta' }, 'Murallas y puertas', 'Ni el héroe ni tus guerreros atraviesan una muralla: dejales puertas. Los monstruos no pasan por ellas.'],
+    [{ obra: 'muro' }, 'Laberintos', 'Los monstruos van a la luz y no rompen nada más si les queda un camino, por largo que sea. Si los encerrás, rompen lo que les corta el paso. Lo que queda a oscuras también lo rompen.'],
     [{ svg: 'llave' }, 'Reparar y vender', 'Con la R se arregla todo lo dañado, si te alcanzan los recursos. Con la X vendés: una torre que casi no disparó o un muro sin golpes te devuelven todo lo que pagaste.'],
     [{ svg: 'meteoro' }, 'Meteoritos', 'Caen cada tanto y traen regalos. Tocalos cuando estén en tu luz: además, cada uno deja una piedra de meteoro.'],
   ]],

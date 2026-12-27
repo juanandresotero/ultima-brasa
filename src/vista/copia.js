@@ -6,15 +6,26 @@ import { VERSION } from '../version.js';
 
 const pasar = async (datos, por) => new Uint8Array(await new Response(new Blob([datos]).stream().pipeThrough(por)).arrayBuffer());
 
-/** Baja el archivo. Devuelve cuántas partidas lleva. */
+/** De qué partida toma el nombre el archivo: la que tenga nombre y, si hay varias o ninguna, la más jugada. */
+export function nombreDeCopia(estados, hoy = new Date()) {
+  const [e] = estados.toSorted((a, b) => Boolean(b.nombre?.trim()) - Boolean(a.nombre?.trim()) || b.tiempo - a.tiempo);
+  const limpio = e?.nombre?.replace(/[\\/:*?"<>|\p{Cc}]/gu, ' ').replace(/\s+/g, ' ').replace(/^ |[. ]+$/g, '');
+  const minutos = Math.round((e?.tiempo ?? 0) / 60);
+  const quien = limpio || (e ? `partida de ${minutos < 60 ? `${minutos} min` : `${Math.floor(minutos / 60)} h ${minutos % 60} min`}` : 'sin partidas');
+  const dia = [hoy.getFullYear(), hoy.getMonth() + 1, hoy.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+  return `Última Brasa - ${quien} - ${dia}.brasa`;
+}
+
+/** Baja el archivo. Devuelve cuántas partidas lleva y cómo se llama. */
 export async function bajarCopia() {
   const partidas = await cargarTodas();
   const texto = JSON.stringify({ juego: 'ultima-brasa', version: VERSION, fecha: Date.now(), perfil, partidas: partidas.map(({ version, fecha, estado }) => ({ version, fecha, estado: empacar(estado) })) });
   const archivo = new Blob([await pasar(texto, new CompressionStream('gzip'))], { type: 'application/octet-stream' });
-  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(archivo), download: `ultima-brasa-${new Date().toISOString().slice(0, 10)}.brasa` });
+  const nombre = nombreDeCopia(partidas.map((p) => p.estado));
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(archivo), download: nombre });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-  return partidas.length;
+  return { cuantas: partidas.length, nombre };
 }
 
 /** Lee el archivo sin tocar nada todavía. Tira un error si no es una copia del juego. */

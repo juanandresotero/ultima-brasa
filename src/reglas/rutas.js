@@ -1,12 +1,18 @@
-import { CONSTRUCCIONES, RUTAS } from '../datos.js';
+import { RUTAS } from '../datos.js';
 import { atributos } from './atributos.js';
 import { daLuz } from './luz.js';
+
+/**
+ * Lo que los monstruos vienen a romper: en Expansión, lo que da luz y lo que quedó a oscuras; en los otros modos, el Núcleo.
+ * Lo demás no lo tocan, salvo que les corte el único paso: un laberinto, por largo que sea, lo caminan entero.
+ */
+export const esBlanco = (estado, c) => (estado.modo === 'expansion' ? daLuz(c) || !estado.luzBase[c.y * estado.lado + c.x] : c === estado.nucleo);
 
 const DX = [1, -1, 0, 0, 1, 1, -1, -1]; // los cuatro últimos son diagonales
 const DY = [0, 0, 1, -1, 1, -1, 1, -1];
 const DIAGONAL = Math.SQRT2;
 
-/** Para cada casilla, cuál es la siguiente en el camino más barato a su meta: el Núcleo o, en Expansión, la luz más cercana. */
+/** Para cada casilla, cuál es la siguiente en el camino más barato a su meta: lo más cercano que vengan a romper (ver esBlanco). */
 export function rutas(estado) {
   if (estado.rutas?.version !== estado.versionMapa) {
     estado.rutas = { version: estado.versionMapa, en: estado.tiempo, siguiente: calcular(estado) };
@@ -32,7 +38,8 @@ export function rutasHacia(estado, punto) {
 let claves = new Float64Array(0);
 let casillasEnCola = new Int32Array(0);
 
-function calcular({ nucleo, terreno, construcciones, modo, lado: N }, punto) {
+function calcular(estado, punto) {
+  const { terreno, construcciones, lado: N } = estado;
   const total = N * N;
   if (claves.length < total * 8) {
     claves = new Float64Array(total * 8);
@@ -44,7 +51,6 @@ function calcular({ nucleo, terreno, construcciones, modo, lado: N }, punto) {
   const siguiente = new Int32Array(total).fill(-1);
   const ocupada = new Uint8Array(total);
   const romper = new Float32Array(total); // lo que cuesta abrirse paso por cada construcción
-  const esMeta = (c) => (punto ? false : modo === 'expansion' ? daLuz(c) : c === nucleo);
   let n = 0;
   const meter = (clave, id) => {
     let i = n++;
@@ -85,10 +91,10 @@ function calcular({ nucleo, terreno, construcciones, modo, lado: N }, punto) {
     const i = c.y * N + c.x;
     if (atributos(c).ignorado) continue; // para los monstruos es como si no estuviera
     ocupada[i] = 1;
-    if (esMeta(c)) {
+    if (!punto && esBlanco(estado, c)) {
       costo[i] = 0;
       meter(0, i);
-    } else romper[i] = CONSTRUCCIONES[c.tipo].familia === 'muro' ? RUTAS.costoMuro : RUTAS.costoOtra;
+    } else romper[i] = RUTAS.romper;
   }
   while (n) {
     const d = cola[0];

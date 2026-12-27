@@ -16,7 +16,7 @@ import { Tutorial } from './tutorial.js';
 const $ = (id) => document.getElementById(id);
 const MODOS = {
   expansion: ['Expansión', 'Encendé un mundo a oscuras, a tu ritmo. Lo que vive ahí va a venir por tu luz.'],
-  oleadas: ['Oleadas', `${RITMO.noches} noches, un jefe, tu héroe y un fuerte que tiene que aguantar. Unos 20 minutos.`],
+  oleadas: ['Oleadas', `${RITMO.noches} noches con el castillo a la espalda y la oscuridad enfrente. Unos 20 minutos.`],
   asedio: ['Asedio', 'Oleadas sin final, con tu héroe: cada noche es peor. ¿Cuántas aguantás?'],
 };
 const LARGO_NOMBRE = 28;
@@ -144,8 +144,8 @@ export class Menu {
 
   async bajarCopia() {
     try {
-      const n = await bajarCopia();
-      this.listarPartidas(`Copia hecha con ${n} ${n === 1 ? 'partida' : 'partidas'} y ${perfil.brasas} brasas. Está en tus descargas: guardala en otro lado, por las dudas.`);
+      const { cuantas: n, nombre } = await bajarCopia();
+      this.listarPartidas(`Copia hecha con ${n} ${n === 1 ? 'partida' : 'partidas'} y ${perfil.brasas} brasas. Está en tus descargas como «${nombre}»: guardala en otro lado, por las dudas.`);
     } catch {
       this.listarPartidas('No se pudo hacer la copia en este navegador.');
     }

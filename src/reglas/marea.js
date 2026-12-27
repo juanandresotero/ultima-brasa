@@ -1,8 +1,9 @@
-// La marea: lo peor de la venganza de la piedra. Una masa que se junta en lo oscuro y va derecho a la defensa más fuerte.
+// La marea: lo peor de la venganza de la piedra. Una masa que se junta en lo oscuro y va derecho a la luz mejor defendida.
 import { CONSTRUCCIONES, PIEDRA } from '../datos.js';
 import { azar } from './azar.js';
 import { atributos } from './atributos.js';
 import { bloqueada, construccionEn, distancia, indice, porId } from './estado.js';
+import { fuentesDeLuz } from './luz.js';
 import { nivelEn } from './mundo.js';
 import { crearEnemigo } from './oleadas.js';
 import { rutasHacia } from './rutas.js';
@@ -12,24 +13,26 @@ const M = PIEDRA.marea;
 /** Daño por segundo contra una multitud: cuenta a cuántos alcanza cada tiro. */
 const fuerza = (a) => 1 + a.danio * a.cadencia * ((a.blancos || 1) + (a.radio || 0) + (a.perfora || 0) + (a.saltos || 0) / 2);
 
-/** La torre que tiene más fuerza alrededor. */
-function defensaMasFuerte(estado) {
+const otrasLuces = (estado) => fuentesDeLuz(estado).filter((c) => c !== estado.nucleo);
+
+/** La luz, sin contar el Núcleo, que tiene más fuerza alrededor. */
+function luzMejorDefendida(estado) {
   const torres = estado.construcciones.filter((c) => CONSTRUCCIONES[c.tipo].torre)
     .map((c) => ({ c, fuerza: fuerza(atributos(c)) }));
   let mejor = null;
-  for (const { c } of torres) {
+  for (const c of otrasLuces(estado)) {
     const suma = torres.reduce((s, o) => (distancia(o.c, c) <= M.vecinas ? s + o.fuerza : s), 0);
-    if (suma > (mejor?.suma ?? 0)) mejor = { c, suma };
+    if (suma > (mejor?.suma ?? -1)) mejor = { c, suma };
   }
   return mejor?.c;
 }
 
-/** Hacia dónde va la marea: una torre atrás de otra, hasta que no queda ninguna en esa defensa. Después, null: sigue hacia tu luz como los demás. */
+/** Hacia dónde va la marea: una luz atrás de otra, hasta que no queda ninguna ahí. Después, null: sigue como los demás. */
 export function blancoDeMarea(estado) {
   const { marea } = estado.piedra;
   if (!marea.blanco || porId(estado, marea.blanco.id)) return marea.blanco;
   const { blanco } = marea;
-  const quedan = estado.construcciones.filter((c) => CONSTRUCCIONES[c.tipo].torre && distancia(c, marea.centro) <= M.vecinas);
+  const quedan = otrasLuces(estado).filter((c) => distancia(c, marea.centro) <= M.vecinas);
   const otra = quedan.sort((a, b) => distancia(a, blanco) - distancia(b, blanco))[0];
   marea.blanco = otra ? { x: otra.x, y: otra.y, id: otra.id } : null;
   return marea.blanco;
@@ -94,7 +97,7 @@ function mancha(estado, desde, cuantas) {
 
 /** Aparece entera y quieta: hay `espera` segundos para ver los ojos en la oscuridad y reforzar ese lado. */
 export function juntarMarea(estado, espera, eventos) {
-  const defensa = defensaMasFuerte(estado);
+  const defensa = luzMejorDefendida(estado);
   if (!defensa) return;
   const { x, y, id } = defensa;
   const blanco = { x, y, id };

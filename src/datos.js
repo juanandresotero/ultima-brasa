@@ -10,6 +10,7 @@ export const PASO = 1 / 30;
 
 export const MAPA = {
   lado: 48,
+  castillo: 3, // en Oleadas, cuántas columnas ocupa la muralla del castillo, a la izquierda del mapa
   alcanceConstruir: 6,
   yacimientos: [
     { tipo: 'madera', cantidad: 8, min: 3, max: 10, cercanos: 2 },
@@ -192,11 +193,11 @@ export const HABILIDADES = {};
 export const ENEMIGOS = {
   comun: { nombre: 'Común', vida: 40, danio: 8, velocidad: 1.2, desde: 1, peso: 5 },
   rapido: { nombre: 'Rápido', vida: 25, danio: 5, velocidad: 2.4, desde: 2, peso: 3 },
-  blindado: { nombre: 'Blindado', vida: 120, danio: 12, velocidad: 0.8, blindaje: 5, desde: 4, peso: 2, agresivo: true },
+  blindado: { nombre: 'Blindado', vida: 120, danio: 12, velocidad: 0.8, blindaje: 5, desde: 4, peso: 2 },
   explosivo: { nombre: 'Explosivo', vida: 50, danio: 80, velocidad: 1.4, radio: 1.5, desde: 5, peso: 1.5, explota: true },
   // Solo en la cueva del dragón (reglas/crias.js). `ve`: descubre al héroe de más lejos. `tiro.aviso`: cuánto tiene la boca encendida antes de escupir.
   cria: { nombre: 'Cría del dragón', vida: 45, danio: 7, velocidad: 1.7, ve: 7, distancia: 5.5, tiro: { danio: 15, desde: 7.5, velocidad: 6.5, dura: 1.6, aviso: 0.6, cada: 2.6 } },
-  jefe: { nombre: 'Jefe', vida: 2500, danio: 50, velocidad: 0.6, agresivo: true, llama: 3, cadaCuanto: 10, jefe: true },
+  jefe: { nombre: 'Jefe', vida: 2500, danio: 50, velocidad: 0.6, llama: 3, cadaCuanto: 10, jefe: true },
   ...GUARDIANES, // los que cuidan cada hoguera
   dueno: DUENO,
   // Los del cielo: solo salen cuando el héroe vuela (reglas/cielo.js). grupo: de cuántos a cuántos vienen. cada: segundos entre golpes.
@@ -254,6 +255,7 @@ export const OLEADAS = {
   base: 6,
   porNoche: 6,
   vidaPorNoche: 0.9,
+  deFrente: 1.4, // contra el castillo vienen todos de un solo lado y es más fácil pararlos: por eso son más fuertes
   conHeroe: 2, // cuántos más vienen porque ahora está el héroe; las partidas de antes, sin él, siguen igual
   bordes: (noche) => (noche <= 3 ? 1 : noche <= 7 ? 2 : 4),
 };
@@ -327,7 +329,8 @@ export const GUERREROS = { velocidad: 2.7, toque: 0.9, zona: 0.6, desparramo: [0
 
 export const DISTANCIA_ENEMIGO = 2; // no se construye más cerca que esto de un enemigo
 
-export const RUTAS = { costoMuro: 15, costoOtra: 10 };
+// Cuánto "cuesta" abrirse paso por una construcción: más que el camino más largo que entre en el mapa. Así solo rompen si no hay otra salida.
+export const RUTAS = { romper: 1e5 };
 
 // Torres, minas y muros eligen un camino, una sola vez, en el nivel 3.
 for (const [tipo, caminos] of Object.entries(CAMINOS)) HABILIDADES[tipo] = { 3: caminos };
@@ -747,16 +750,17 @@ export const PIEDRA = {
   aviso: 1, radioAviso: 10,
   // Al romperse hay `demora` segundos para prepararse y después llega la venganza: una tanda cada `cada` segundos,
   // siempre por los 8 rumbos de la base. `tandas`: cuántos por rumbo. `guardianes`: jefes que suma cada tanda.
-  venganza: { demora: 180, cada: 17, tandas: [1, 1, 2, 2, 2, 2, 3, 2, 3, 3], guardianes: [0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
+  // `fuerza`: cuánto más duros que los de siempre. Desde que los monstruos no rompen torres al pasar (la 99), sin esto se aguantaba en Brutal sin nada de la tienda.
+  venganza: { demora: 180, cada: 17, fuerza: 1.7, tandas: [1, 1, 2, 2, 2, 2, 3, 2, 3, 3], guardianes: [0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
   // La marea: una sola masa que se junta en lo oscuro con la tanda `seJunta` y arranca con la siguiente, toda al mismo
-  // paso, derecho a las torres más juntas y fuertes. `cuantos`: cuántos vienen. `partes`: de qué está hecha.
-  // Es siempre igual para cada dificultad (cambia solo la fuerza de los enemigos): NO mira qué tan buena es tu defensa, así mejorarla siempre rinde. Viene a romper torres:
-  // al Núcleo le pega solo esa parte (`alNucleo`), y cuando no le quedan torres ahí, lo que sobrevivió pierde `seDeshace` de su
+  // paso, derecho a la luz mejor defendida. `cuantos`: cuántos vienen. `partes`: de qué está hecha.
+  // Es siempre igual para cada dificultad (cambia solo la fuerza de los enemigos): NO mira qué tan buena es tu defensa, así mejorarla siempre rinde. Viene a apagar luces:
+  // al Núcleo le pega solo esa parte (`alNucleo`), y cuando no le quedan luces ahí, lo que sobrevivió pierde `seDeshace` de su
   // vida por segundo. Se la puede aturdir, pero cada uno aguanta `firme` segundos hasta que se lo pueda aturdir de nuevo.
   marea: {
     seJunta: 9, cuantos: 70, partes: { blindado: 0.3, explosivo: 0.35, comun: 0.35 },
     velocidad: 1.1, lejos: 12, desdeLaLuz: 3, porCasilla: 3, vecinas: 5, ve: 1.5,
-    vida: 2.5, firme: 3, alNucleo: 0.015, seDeshace: 0.05,
+    vida: 4.2, firme: 3, alNucleo: 0.015, seDeshace: 0.05,
   },
 };
 

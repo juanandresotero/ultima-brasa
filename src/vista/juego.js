@@ -251,12 +251,6 @@ class Partida extends Phaser.Scene {
       if (guia && !guardada && modo === 'expansion' && episodio !== 2) this.guia.empezar(estado);
       if (episodio === 2) this.recibirAlFinal();
       else if (actoDe(estado)) { if (!estado.tiempo) recibirActo(this.interfaz, estado); }
-      else if (!guardada && modo !== 'expansion') this.interfaz.noticia('Tu héroe pelea con vos', 'Movelo con {arriba}, {izquierda}, {abajo} y {derecha}. Se queda con el equipo que sueltan los que vence, y aprende un poder al pasar la primera noche y otro cada dos.');
-      else if (!guardada && modo === 'expansion') {
-        const faltan = estado.equipo.filter((t) => trabada(estado, t)).length;
-        if (faltan) this.interfaz.noticia('Torres por desbloquear', `Empezás con ${estado.abiertas.map((t) => CONSTRUCCIONES[t].nombre).join(' y ')}. ${faltan === 1 ? 'Lo otro' : `Lo demás (${faltan})`} tiene candado: se abre avivando el Núcleo cuando junta fuerza (la primera vez, a los 5 minutos), con el botón Avivar el Núcleo, abajo a la derecha.`);
-        this.interfaz.noticia('Última Brasa', `Las ${this.estado.hogueras.length} hogueras mantenían vivo al mundo. Encontralas y volvé a encenderlas. Dicen que alguien sigue vivo, atado en la oscuridad, lejos de todas ellas. Semilla de este mundo: ${this.estado.semilla}.`);
-      }
     };
     const acto = guardada ? !repite && !estado.tiempo && actoDe(estado) && estado.episodio : modo === 'expansion' && (episodio ?? 1);
     if (guardada && estado.tiempo && this.conCuento && !terminada(estado)) this.interfaz.noticia('Dónde quedaste', `${loUltimo(estado)} Todo lo demás está en Historia ({historia}).`);

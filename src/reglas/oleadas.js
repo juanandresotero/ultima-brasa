@@ -2,7 +2,10 @@ import { DIFICULTADES, ENEMIGOS, EPISODIO2, EXPANSION, MAPA, OLEADAS, RESISTENCI
 import { actoDe, nocheDe, repartoDe } from './actos.js';
 import { azar, entero } from './azar.js';
 
+const ENFRENTE = 1; // el lado derecho: el castillo está a la izquierda
+
 export function sortearBordes(estado) {
+  if (estado.frente) return void (estado.bordes = [ENFRENTE]);
   const libres = [0, 1, 2, 3]; // arriba, derecha, abajo, izquierda
   estado.bordes = [];
   for (let i = 0; i < (nocheDe(estado)?.bordes ?? OLEADAS.bordes(estado.noche)); i++) {
@@ -26,9 +29,9 @@ export function prepararOleada(estado) {
   for (const tipo of jefes) estado.porAparecer.push(aparicion(estado, tipo, RITMO.duracionAparicion));
 }
 
-/** Refuerzos en medio de la noche, repartidos entre los cuatro lados. */
+/** Refuerzos en medio de la noche, repartidos entre los cuatro lados o, contra el castillo, de enfrente. */
 export function sumarOleada(estado, cantidad) {
-  for (let i = 0; i < cantidad; i++) estado.porAparecer.push({ tipo: i % 2 ? 'rapido' : 'comun', borde: i % 4, en: estado.tiempo + i * 0.4 });
+  for (let i = 0; i < cantidad; i++) estado.porAparecer.push({ tipo: i % 2 ? 'rapido' : 'comun', borde: estado.frente ? ENFRENTE : i % 4, en: estado.tiempo + i * 0.4 });
 }
 
 function aparicion(estado, tipo, espera) {
@@ -58,6 +61,7 @@ export function dureza(estado, tipo) {
   const { enemigos, crece, cueva } = DIFICULTADES[estado.dificultad];
   if (estado.huella) return enemigos * cueva;
   if (actoDe(estado)) return enemigos * actoDe(estado).fuerza;
+  if (estado.frente) return enemigos * OLEADAS.deFrente;
   const segundo = estado.episodio === 2;
   const [desde, hasta] = segundo ? EPISODIO2.crecio : [0, 1];
   const crecido = tipo === 'ella' || tipo === 'eterna' ? 1 : 1 + crece * (desde + (hasta - desde) * avance(estado)); // las del final ya están medidas

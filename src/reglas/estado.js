@@ -62,7 +62,8 @@ export const crearMapaVacio = (lado) => ({
 export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'facil', tamanio = 'chico', equipo = EQUIPO_BASE, episodio } = {}) {
   const expansion = modo === 'expansion';
   const lado = episodio === 2 ? EPISODIO2.lado : expansion ? MUNDOS[tamanio].lado : MAPA.lado;
-  const inicio = episodio === 2 ? inicioDelCamino : { x: lado / 2, y: lado / 2 };
+  const frente = modo === 'oleadas' && !episodio; // el castillo a la espalda y los monstruos, todos de enfrente
+  const inicio = episodio === 2 ? inicioDelCamino : { x: frente ? MAPA.castillo + 1 : lado / 2, y: lado / 2 };
   const estado = {
     ...crearMapaVacio(lado),
     semilla,
@@ -86,6 +87,10 @@ export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'facil
     progresos: {}, // los que comparten todas las construcciones de un tipo
   };
   if (episodio) estado.episodio = episodio;
+  if (frente) {
+    estado.frente = true;
+    for (let i = 0; i < lado * lado; i++) if (i % lado < MAPA.castillo) estado.terreno[i] = 1;
+  }
   estado.nucleo = agregarConstruccion(estado, 'nucleo', inicio.x, inicio.y);
   if (expansion) {
     (episodio === 2 ? crearCamino : crearMundo)(estado);
@@ -127,7 +132,7 @@ function crearYacimientos(estado) {
 
 function lugarValido(estado, lugar, min, max) {
   const d = distancia(lugar, estado.nucleo);
-  return d >= min && d <= max && estado.yacimientos.every((v) => distancia(v, lugar) >= 2);
+  return d >= min && d <= max && !bloqueada(estado, lugar.x, lugar.y) && estado.yacimientos.every((v) => distancia(v, lugar) >= 2);
 }
 
 /** Qué tan rápido aprende un tipo en Expansión, y cuánto cuestan sus mejoras. */

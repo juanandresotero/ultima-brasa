@@ -1,3 +1,4 @@
+import { MAPA } from '../datos.js';
 import { biomaEn } from '../reglas/mundo.js';
 import { BIOMA_COLOR, CASILLA as T, fijo } from './base.js';
 import { adornoDeCarcel, crearTexturasCarcel, esCarcel, muroEn, pintarMamposteria } from './carcel.js';
@@ -12,6 +13,8 @@ const LOSAS = 4;
 const ROCA = { pradera: 0xeef4e6, bosque: 0xe6d6c2, montania: 0xffffff, pantano: 0xc8dcd2, abismo: 0xb8a2cc, desierto: 0xf0c08a };
 /** Dónde vale la pena dibujar monte: no en las puntas del mundo redondo ni lejos del camino del episodio 2. */
 const tieneMonte = ({ recorrido, lado }, x, y) => (recorrido ? recorrido[y * lado + x] >= 0 : Math.hypot(x - lado / 2, y - lado / 2) < lado / 2);
+/** Las filas de la muralla del castillo donde se planta un torreón: el Núcleo queda en el medio de dos. */
+const hayTorreon = (y) => y % 8 === 4;
 const PIEDRAS_DE_PAISAJE = new Set(['roca', 'piedrita', 'hueso']);
 
 /** La roca toma el tono de su región, más clara o más oscura por zonas. */
@@ -78,7 +81,7 @@ export class Suelo {
   armar(estado) {
     const { lado } = estado;
     const carcel = esCarcel(estado);
-    if (carcel) crearTexturasCarcel(this.escena);
+    if (carcel || estado.frente) crearTexturasCarcel(this.escena); // el castillo de Oleadas es de los mismos bloques
     this.pasto.setTexture(carcel ? 'losas' : 'pasto').setSize(lado * T, lado * T).setTint(carcel ? 0xc4bcd2 : 0xffffff);
     this.tinte?.destroy();
     this.tinte = null;
@@ -94,12 +97,13 @@ export class Suelo {
     this.pintarTinte(estado, expansion, caminos);
     const ocupadas = new Set([...estado.yacimientos, ...(estado.hallazgos ?? []), ...(estado.hogueras ?? []), estado.nucleo].map((v) => v.y * lado + v.x));
     if (!estado.huella) this.ponerObras(estado, caminos, ocupadas);
-    const enBloque = estado.huella && !carcel ? new Set() : this.ponerCumbres(estado, carcel);
+    const enBloque = (estado.huella && !carcel) || estado.frente ? new Set() : this.ponerCumbres(estado, carcel);
     for (let y = 0; y < lado; y++) {
       for (let x = 0; x < lado; x++) {
         const i = y * lado + x;
         if (enBloque.has(i)) continue;
-        if (carcel && estado.terreno[i] === 1) {
+        if ((carcel || estado.frente) && estado.terreno[i] === 1) {
+          if (estado.frente && x === 1 && hayTorreon(y)) this.poner(x, y, 'torreon', 1, 2.01, { px: 1.5 * T, py: (y + 1) * T - 56 });
           const m = muroEn(estado, x, y);
           if (m) this.poner(x, y, 'carcel', m.escala, 2, m);
         } else if (carcel && !estado.terreno[i]) {
@@ -241,9 +245,18 @@ export class Suelo {
       if (!p.roto) difusa((p.x + 0.5) * PX, (p.y + 0.5) * PX, PX * 0.5, '168,146,108,0.14');
     }
     // Al pie de los montes el suelo se oscurece de a poco.
-    manchas(1, 'rgba(8,11,14,0.16)', PX * 1.9);
-    manchas(1, 'rgba(8,11,14,0.24)', PX * 1.35);
-    manchas(1, 'rgba(14,17,20,0.6)', PX * 0.85);
+    if (estado.frente) { // la sombra larga de la muralla
+      const [desde, hasta] = [MAPA.castillo * PX, (MAPA.castillo + 4) * PX];
+      const g = ctx.createLinearGradient(desde, 0, hasta, 0);
+      g.addColorStop(0, 'rgba(6,9,14,0.55)');
+      g.addColorStop(1, 'rgba(6,9,14,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, hasta, lado * PX);
+    } else {
+      manchas(1, 'rgba(8,11,14,0.16)', PX * 1.9);
+      manchas(1, 'rgba(8,11,14,0.24)', PX * 1.35);
+      manchas(1, 'rgba(14,17,20,0.6)', PX * 0.85);
+    }
     // Agua: barro, orilla clara, y más oscura hacia el fondo.
     manchas(2, 'rgba(34,30,20,0.35)', PX * 1.25);
     manchas(2, '#6b7a5a', PX * 1.0);
@@ -262,7 +275,7 @@ export class Suelo {
     }
     // El mundo se apaga hacia sus bordes en vez de cortarse.
     const total = lado * PX;
-    for (const [x0, y0, x1, y1] of [[0, 0, PX * 4, 0], [total, 0, total - PX * 4, 0], [0, 0, 0, PX * 4], [0, total, 0, total - PX * 4]]) {
+    for (const [x0, y0, x1, y1] of [...(estado.frente ? [] : [[0, 0, PX * 4, 0]]), [total, 0, total - PX * 4, 0], [0, 0, 0, PX * 4], [0, total, 0, total - PX * 4]]) {
       const g = ctx.createLinearGradient(x0, y0, x1, y1);
       g.addColorStop(0, 'rgba(4,6,10,0.95)');
       g.addColorStop(1, 'rgba(4,6,10,0)');
@@ -274,11 +287,11 @@ export class Suelo {
   }
 }
 
-/** Caminos del núcleo a cada hoguera (o a los cuatro bordes en Oleadas): serpentean y están cortados a trechos. */
+/** Caminos del núcleo a cada hoguera (en Oleadas, a los bordes de donde vienen): serpentean y están cortados a trechos. */
 export function trazarCaminos(estado) {
   if (estado.recorrido) return []; // en el episodio 2 el mapa ya es un camino
   const { lado, nucleo: a, terreno } = estado;
-  const destinos = estado.modo === 'expansion' ? estado.hogueras ?? [] : [[a.x, 1], [a.x, lado - 2], [1, a.y], [lado - 2, a.y]].map(([x, y]) => ({ x, y }));
+  const destinos = estado.modo === 'expansion' ? estado.hogueras ?? [] : estado.frente ? [-14, 0, 14].map((dy) => ({ x: lado - 2, y: a.y + dy })) : [[a.x, 1], [a.x, lado - 2], [1, a.y], [lado - 2, a.y]].map(([x, y]) => ({ x, y }));
   return destinos.map((b, k) => {
     const largo = Math.hypot(b.x - a.x, b.y - a.y);
     const [ux, uy] = [(b.x - a.x) / largo, (b.y - a.y) / largo];
@@ -309,7 +322,7 @@ function pintarRelieve(estado) {
     }
     return m;
   };
-  const [monte, agua] = [borroso(1), borroso(2)];
+  const [monte, agua] = [borroso(estado.frente ? -1 : 1), borroso(2)]; // la muralla del castillo no es una loma
   const en = (m, x, y) => {
     const [fx, fy] = [Math.min(lado - 1.001, Math.max(0, x - 0.5)), Math.min(lado - 1.001, Math.max(0, y - 0.5))];
     const [i, j] = [Math.floor(fx), Math.floor(fy)];
