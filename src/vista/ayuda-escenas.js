@@ -191,7 +191,7 @@ function laUltimaBrasa() {
     ${ojos(214, 176, 2.5, '#ff543a', op([[0, 0], [15.6, 0], [16, 1]]))}${blancos.map(tiro).join('')}`);
 }
 
-// --- Capítulo V: el que salió a buscar a quien apagó el sol, y quedó atado lejos ---
+// --- Capítulo V: quien leyó la carta, salió esa noche y quedó atado lejos ---
 function elAtado(heroe) {
   const T = 22, { op, va, es } = reloj(T);
   const acechan = [[250, 330, 3, '#ffc45c', 5.2], [330, 380, 3.5, '#ff543a', 5.7], [368, 300, 3, '#ffc45c', 6.2], [300, 250, 2.5, '#ff543a', 6.6], [200, 290, 2.5, '#ffc45c', 7], [384, 420, 3, '#ff543a', 7.3]];
@@ -218,7 +218,7 @@ function elAtado(heroe) {
       <g transform="translate(6 446)"><g>${es([[0, 0], [17.5, 0], [20.6, 1]])}<circle r="130" fill="url(#es-calor)"/><circle r="6" fill="#fff0c0"/></g></g></g>`);
 }
 
-// --- Capítulo VI: las hogueras vuelven a arder y se abre el camino hacia la que apagó el sol ---
+// --- Capítulo VI: las hogueras vuelven a arder y se abre el camino hacia donde estaba el sol ---
 function volverAEncender(heroe) {
   const T = 22, { op, va, es, pinta } = reloj(T);
   const sitios = [[64, 394, 2.5], [338, 388, 4.5], [104, 306, 6.5], [332, 294, 8.5], [190, 258, 10.5]];

@@ -4,6 +4,7 @@ import { CONSTRUCCIONES } from '../datos.js';
 import { construccionEn } from '../reglas/estado.js';
 import { avanceObra } from '../reglas/obra.js';
 import { fijo, medio } from './base.js';
+import { pintarAltar, pintarCristal, RUINAS_2D } from './hallazgos.js';
 import { apoyo, aro, brillo, caja, cara, esfera, fuego, gema, hiladas, lineal, linea, M, ovalo, penasco, radial, remache, tambor, viga } from './pincel.js';
 import { C, cap, cil, piso, pol } from './plano.js';
 import { arcoGiro, forma, GENERICAS, OFICIOS, TORRES } from './torres.js';
@@ -165,12 +166,7 @@ const HALLADO = {
     for (const [x, y, r] of [[1, -4, 13.500], [-11, 6, 10], [11, 8, 9.500]]) { penasco(c, x, y, r, oscura, sal + x); for (let k = 0; k < 4; k++) { const [u, v] = [(fijo(sal + k, x + 20) - 0.6) * r, (fijo(sal + k, y + 40) - 0.6) * r]; cara(c, [[x + u - 3, y + v], [x + u, y + v - 3], [x + u + 3.500, y + v], [x + u + 0.500, y + v + 3]], lineal(c, x + u - 3, y + v - 3, x + u + 3, y + v + 3, M.hierro[0], M.hierro[1], M.hierro[2]), '#371a0d', 0.7); } }
   },
   cristal(c, sal) { apoyo(c, 0, 9, 24, 12, 0.6); brillo(c, 0, -6, 34, '80,225,225', 0.400); penasco(c, -9, 10, 7, M.roca, sal); penasco(c, 9, 11, 7, M.roca, sal + 1); gema(c, -11, 9, 10, 23, M.cristal, -5); gema(c, 11, 10, 10, 25, M.cristal, 5); gema(c, 0, 12, 14, 42, M.cristal, sal % 2 ? 2 : -2); gema(c, -4, 15, 7, 13, M.cristal, -3); gema(c, 6, 16, 6, 11, M.cristal, 3); },
-  ruina(c) {
-    apoyo(c, 0, 10, 28, 14, 0.6); caja(c, 0, 16, 42, 22, 3, M.piedra); hiladas(c, -21, -9, 42, 22, 8, 13);
-    for (const [x, y, h] of [[-14, 0, 32], [13, -1, 15], [-13, 13, 11], [14, 13, 25]]) { tambor(c, x, y, 5.500, 3, M.piedra); tambor(c, x, y - 2, 4.200, h, M.hueso); for (const u of [-1.800, 0.600]) linea(c, 'rgba(0,0,0,0.250)', 0.8, [x + u, y - 3], [x + u, y - h]); if (h > 30) caja(c, x, y - h - 1, 13, 5, 4, M.piedra); }
-    viga(c, [-6, 12], [7, 6], 7, M.hueso); for (const [x, y] of [[2, -4], [-3, 17], [8, 17]]) penasco(c, x, y, 3.200, M.piedra, x);
-  },
-  altar(c) { apoyo(c, 0, 9, 26, 14, 0.6); tambor(c, 0, 14, 21, 4, M.piedra); tambor(c, 0, 10, 15, 4, M.roca); tambor(c, 0, 7, 8, 9, M.hueso, 11); brillo(c, 0, -14, 26, '175,140,255', 0.550); gema(c, 0, -5, 12, 21, ['#f4ecff', '#b89cff', '#6b4fc0', '#2d1f66']); },
+  ruina(c, cual) { RUINAS_2D[cual](c); }, altar: pintarAltar, cristalAltar: pintarCristal,
   apagada(c) {
     apoyo(c, 0, 6, 36, 20, 0.7); ovalo(c, 0, 5, 22, 14, radial(c, 0, 4, 22, '#2d2a2c', '#17151a', '#0c0b0e')); const p = (i) => { const a = (i / 11) * Math.PI * 2; penasco(c, Math.cos(a) * 25, 5 + Math.sin(a) * 17, 7, M.roca, i); };
     for (let i = 6; i < 11; i++) p(i); const quemado = ['#4a4548', '#2b272a', '#161317']; viga(c, [-15, 13], [13, -3], 7, quemado); viga(c, [15, 13], [-13, -3], 7, quemado); viga(c, [0, 17], [1, -6], 6, quemado); for (let i = 0; i < 6; i++) p(i); brillo(c, 0, 0, 24, '110,150,255', 0.250);
@@ -257,10 +253,10 @@ export class Modelos {
     if (giro && avanceObra(estado, c) > 0.65) this.poner(this.textura(`${clave}-g`, (x) => giro.pintar(x), true), medio(c.x) + (giro.x ?? 0) - Math.cos(angulo) * culatazo * 5, medio(c.y) - giro.alto - Math.sin(angulo) * culatazo * 5, capa + 0.1, angulo);
   }
 
-  /** Yacimientos, ruinas y demás. \`que\`: una clave de HALLADO. */
-  hallado(que, x, y, vaiven = 0) {
-    const sal = Math.floor(fijo(x, y, 31) * 3);
-    this.poner(this.textura(`h-${que}-${sal}`, (c) => HALLADO[que](c, sal)), medio(x), medio(y), y, null, 1, 1, vaiven ? { vuelco: vaiven } : null);
+  /** Yacimientos, ruinas y demás. `que`: una clave de HALLADO. `sube`: pixeles que flota. */
+  hallado(que, x, y, { vaiven = 0, sube = 0 } = {}) {
+    const sal = que === 'ruina' ? (x + y * 2) % 3 : Math.floor(fijo(x, y, 31) * 3); // la ruina tiene la misma forma en primera persona
+    this.poner(this.textura(`h-${que}-${sal}`, (c) => HALLADO[que](c, sal)), medio(x), medio(y) - sube, y + (sube ? 0.01 : 0), null, 1, 1, vaiven ? { vuelco: vaiven } : null);
   }
 
   /** Retrato quieto para botones y paneles. */

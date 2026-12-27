@@ -12,6 +12,7 @@ import { GUARDIANES } from '../datos-guardianes.js';
 import { amparado } from '../reglas/combate.js';
 import { dibujarCelda, dibujarEspejos, dibujarPorton } from './carcel.js';
 import { dibujarBoca, dibujarCueva, dibujarSalida, efectoAliento, enElAire, marcarLugares } from './cueva.js';
+import { descubrimiento, respirar } from './hallazgos.js';
 import { animarConstruccion, animarYacimiento } from './dibujos.js';
 import { dibujarLlavera, dibujarMano } from './encuentros.js';
 import { alasSueltas } from '../reglas/vuelo.js';
@@ -49,10 +50,16 @@ export function dibujar(capas, estado, v) {
   modelos.empezar();
   for (const y of estado.yacimientos) {
     if (!ver(y.x, y.y) || construccionEn(estado, y.x, y.y)) continue;
-    modelos.hallado(y.tipo, y.x, y.y, y.tipo === 'madera' && !v.lejos ? Math.sin(reloj * 1.3 + y.x * 0.7 + y.y * 0.4) * 0.022 : 0);
+    modelos.hallado(y.tipo, y.x, y.y, { vaiven: y.tipo === 'madera' && !v.lejos ? Math.sin(reloj * 1.3 + y.x * 0.7 + y.y * 0.4) * 0.022 : 0 });
     animarYacimiento(obras, y, reloj, !v.lejos && iluminada(estado, y.x, y.y));
   }
-  for (const h of estado.hallazgos ?? []) if (h.visto && ver(h.x, h.y) && !construccionEn(estado, h.x, h.y)) modelos.hallado(h.que === 'altar' ? 'altar' : 'ruina', h.x, h.y);
+  for (const h of estado.hallazgos ?? []) {
+    if (!h.visto || !ver(h.x, h.y) || construccionEn(estado, h.x, h.y)) continue;
+    const altar = h.que === 'altar';
+    modelos.hallado(altar ? 'altar' : 'ruina', h.x, h.y);
+    if (altar) modelos.hallado('cristalAltar', h.x, h.y, { sube: 10 + Math.sin(reloj * 1.7 + h.x) * 2.5 });
+    if (!v.lejos) respirar(destellos, h, reloj);
+  }
   for (const h of estado.hogueras ?? []) if (!h.encendida && ver(h.x, h.y)) modelos.hallado('apagada', h.x, h.y);
   const visibles = estado.construcciones.filter((c) => ver(c.x, c.y)).sort((a, b) => a.y - b.y);
   ambiente.dibujar(estado, visibles, v);
@@ -773,7 +780,7 @@ const EFECTOS = {
   alasTomadas: anillo(COLOR.brasa, 4),
   nivel: anillo(COLOR.brasa, 0.95),
   despertar: anillo(COLOR.mal, 4),
-  hallazgo: anillo(COLOR.oro, 2.5),
+  hallazgo: descubrimiento,
   hoguera: anillo(COLOR.brasa, 11),
   agotada: anillo(COLOR.oro, 1),
   destruida(g, d, t) {

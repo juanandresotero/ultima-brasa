@@ -100,7 +100,7 @@ function descubrir(estado, eventos) {
     if (estado.amanecio && !(vivo(estado) && distancia(estado.heroe, h) < 6)) continue; // con sol se ve todo: hay que ir hasta ahí
     h.visto = true;
     h.texto = PREMIOS[h.que](estado, h, eventos);
-    eventos.push({ tipo: 'hallazgo', que: h.que, x: h.x, y: h.y, texto: h.texto, relato: h.relato });
+    eventos.push({ tipo: 'hallazgo', que: h.que, x: h.x, y: h.y, texto: h.texto, relato: h.relato, para: h.para });
   }
 }
 
@@ -131,6 +131,7 @@ const PREMIOS = {
       return '+25 cristal';
     }
     const c = conocidas[entero(estado, 0, conocidas.length - 1)];
+    h.para = { x: c.x, y: c.y };
     const puntos = botin(estado, h, 300);
     ganarExperiencia(estado, c, puntos, eventos);
     return `+${puntos} de experiencia para: ${CONSTRUCCIONES[c.tipo].nombre}`;

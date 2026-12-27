@@ -1,4 +1,5 @@
-// La lámina con la que empieza cada acto: una pintura hecha en el momento, el número y el nombre. Un toque y se juega.
+// Las láminas del cuento: una al empezar cada acto, pintada en el momento, y una en cada vuelta de la historia, con las artes de src/arte.
+// Título, una frase, y un toque para seguir. Encima se mueven las brasas, la luz de los fuegos y la bruma.
 // Comparte decorado con la apertura; las medidas son las mismas: 1600 x 900, con el cero en el medio. No cuenta nada que no se sepa al llegar.
 import { BRASA, entre, pintarCielo, pintarDisco, pintarFuerte, pintarHeroe, pintarLejos, pintarRayos, seco, sorteo } from './apertura-pinturas.js';
 
@@ -145,12 +146,20 @@ const PINTURAS = {
   },
 };
 
-const ACTOS = {
-  1: ['Acto uno', 'La última brasa', 'El sol se apagó. Quedó una sola luz.'],
-  2: ['Acto dos', 'El final de la oscuridad', 'Un solo camino. Y todos los portones, cerrados.'],
-  3: ['Acto tres', 'El Faro', 'Una luz así se ve desde cualquier parte.'],
-  4: ['Acto cuatro', 'El Dueño de la Noche', 'Del otro lado del mundo, algo se levantó.'],
+const [FUEGO, SOMBRA, CELESTE] = ['255,140,50', '140,90,255', '143,180,255'];
+// Lo que dice cada una y sus luces, que laten: [x, y, radio, color]. `arte`: el nombre de su pintura; sin él, la pinta PINTURAS.
+const LAMINAS = {
+  1: { dice: ['Acto uno', 'La última brasa', 'El sol se apagó. Quedó una sola luz.'], luces: [[-205, 175, 300, FUEGO]] },
+  2: { dice: ['Acto dos', 'El final de la oscuridad', 'Un solo camino. Y todos los portones, cerrados.'], luces: [[-232, 190, 300, FUEGO], [150, -135, 110, '255,60,40']] },
+  3: { dice: ['Acto tres', 'El Faro', 'Una luz así se ve desde cualquier parte.'], luces: [[250, -265, 380, '255,214,140']] },
+  4: { dice: ['Acto cuatro', 'El Dueño de la Noche', 'Del otro lado del mundo, algo se levantó.'], luces: [[BRASA.x, BRASA.y - SUBE, 320, FUEGO], [0, -390, 200, CELESTE]] },
+  venganza: { arte: 'venganza', dice: ['Se rompió la piedra', 'La venganza', 'Todo lo que dormía en lo oscuro viene a cobrarla.'], luces: [[-540, 50, 300, FUEGO], [620, -150, 380, SOMBRA]] },
+  dragon: { arte: 'dragon', dice: ['La última hoguera', 'El que se tragó el fuego', 'Se llevó las chispas a lo más hondo, y se durmió con ellas.'], luces: [[-330, 250, 300, FUEGO], [190, -350, 260, '255,226,180']] },
+  ella: { arte: 'ella', dice: ['El relevo', 'La que cuidaba el sol', 'Nadie había ido a reemplazarla. Hasta hoy.'], luces: [[-520, 210, 260, FUEGO], [250, 60, 170, '255,200,110'], [560, 130, 280, FUEGO]] },
+  eterna: { arte: 'eterna', dice: ['La celda del medio', 'La Oscuridad Eterna', 'La encerraron porque no la pudieron matar.'], luces: [[-560, -80, 320, FUEGO], [620, -190, 380, SOMBRA]] },
 };
+const BRASAS = 54;
+const CALMA = matchMedia('(prefers-reduced-motion: reduce)');
 
 export class Comienzo {
   abierto = false;
@@ -168,25 +177,71 @@ export class Comienzo {
     addEventListener('resize', () => this.abierto && this.pintar());
   }
 
-  /** `alSeguir()`: lo que se cuenta recién cuando se va. */
+  /** `acto`: su número, o la clave de una vuelta de la historia. `alSeguir()`: lo que se cuenta recién cuando se va. */
   mostrar(acto, alSeguir) {
-    Object.assign(this, { acto, alSeguir, abierto: true, desde: performance.now() });
-    const [numero, nombre, dice] = ACTOS[acto];
+    Object.assign(this, { acto, alSeguir, abierto: true, desde: performance.now(), imagen: null });
+    const { arte, dice: [numero, nombre, dice] } = LAMINAS[acto];
     for (const [que, texto] of [['small', numero], ['h2', nombre], ['p', dice]]) this.caja.querySelector(que).textContent = texto;
     this.caja.dataset.acto = acto;
     this.caja.hidden = false;
     this.pintar();
+    this.animar();
+    if (!arte) return;
+    const imagen = new Image();
+    imagen.onload = () => { if (this.abierto && this.acto === acto) { this.imagen = imagen; this.pintar(); } }; // si no llega, queda el nombre sobre negro y se sigue igual
+    imagen.src = new URL(`../arte/${arte}.webp`, import.meta.url).href;
   }
 
   pintar() {
-    const lienzo = this.caja.querySelector('canvas');
-    const esc = Math.min(devicePixelRatio || 1, 1.5);
-    [lienzo.width, lienzo.height] = [innerWidth * esc, innerHeight * esc];
+    const { c, a, b } = this.preparar('.pintura', Math.min(devicePixelRatio || 1, 1.5));
+    if (LAMINAS[this.acto].arte) { if (this.imagen) c.drawImage(this.imagen, -800, -450, 1600, 900); return; }
+    c.translate(0, -SUBE);
+    PINTURAS[this.acto](c, a, b + SUBE);
+  }
+
+  /** Un lienzo del tamaño de la pantalla, con las medidas de siempre. `a` y `b`: cuánto se ve a cada lado y hacia arriba. */
+  preparar(cual, esc) {
+    const lienzo = this.caja.querySelector(cual);
+    const [w, h] = [Math.round(innerWidth * esc), Math.round(innerHeight * esc)];
+    if (lienzo.width !== w || lienzo.height !== h) [lienzo.width, lienzo.height] = [w, h];
     const u = Math.max(innerWidth / 1600, innerHeight / 900); // llena la pantalla
     const c = lienzo.getContext('2d');
-    c.setTransform(esc * u, 0, 0, esc * u, lienzo.width / 2, lienzo.height / 2);
-    c.translate(0, -SUBE);
-    PINTURAS[this.acto](c, innerWidth / 2 / u, innerHeight / 2 / u + SUBE);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, w, h);
+    c.setTransform(esc * u, 0, 0, esc * u, w / 2, h / 2);
+    return { c, a: innerWidth / 2 / u, b: innerHeight / 2 / u };
+  }
+
+  /** Lo que se mueve sobre la pintura. Va borroso a propósito: es luz y humo. */
+  animar() {
+    cancelAnimationFrame(this.pedido);
+    if (CALMA.matches) return;
+    const paso = (ahora) => {
+      if (!this.abierto) return;
+      this.pedido = requestAnimationFrame(paso);
+      const t = (ahora - this.desde) / 1000;
+      const { luces, arte } = LAMINAS[this.acto];
+      const { c, a, b } = this.preparar('.vivo', 0.6);
+      if (arte && !this.imagen) return;
+      luces.forEach(([x, y, r, rgb], i) => resplandor(c, x, y, r * (1 + sin(t * 1.3 + i) * 0.08), rgb, 0.17 + sin(t * 7 + i * 2) * 0.04 + sin(t * 11.3 + i) * 0.03));
+      for (let i = 0; i < 5; i++) { // bruma que cruza despacio
+        const ancho = 620 + i * 90;
+        const x = ((i * 530 + t * (16 + i * 7)) % (a * 2 + ancho * 2)) - a - ancho;
+        c.save(); c.translate(x, b * (0.25 + i * 0.13)); c.scale(1, 0.22);
+        const g = c.createRadialGradient(0, 0, 0, 0, 0, ancho); g.addColorStop(0, 'rgba(120,132,165,.085)'); g.addColorStop(1, 'rgba(120,132,165,0)');
+        c.fillStyle = g; c.fillRect(-ancho, -ancho, ancho * 2, ancho * 2); c.restore();
+      }
+      c.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < BRASAS; i++) { // suben desde los fuegos, y algunas desde el piso
+        const [x0, y0, r, rgb] = luces[i % (luces.length + 1)] ?? [sin(i * 91.7) * a, b * 0.8, 200, FUEGO];
+        const k = (t * (0.07 + (i % 7) * 0.012) + i * 0.618) % 1;
+        const x = x0 + sin(i * 37.3) * r * 0.55 + sin(t * 0.9 + i) * 26 * k + k * 70;
+        c.fillStyle = `rgba(${rgb},${sin(k * Math.PI) * 0.95})`;
+        c.beginPath(); c.arc(x, y0 + 40 - k * 460, 1.3 + (i % 4) * 0.75, 0, TAU); c.fill();
+      }
+      c.globalCompositeOperation = 'source-over';
+    };
+    this.pedido = requestAnimationFrame(paso);
   }
 
   cerrar() {

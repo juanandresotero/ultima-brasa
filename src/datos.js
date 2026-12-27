@@ -295,10 +295,10 @@ export const BIOMAS = {
 export const ENEMIGO_DESDE = { blindado: 20, explosivo: 20, rapido: 14 }; // distancia al Núcleo
 
 export const HALLAZGOS = {
-  ruina: { nombre: 'Ruina', peso: 5, texto: 'Restos del mundo viejo: te deja materiales y un pedazo de la historia.' },
-  torre: { nombre: 'Torre abandonada', peso: 3, texto: 'Todavía funciona: ahora dispara para vos.' },
-  altar: { nombre: 'Altar del saber', peso: 2, texto: 'Le da experiencia de golpe a uno de tus tipos de torre.' },
-  santuario: { nombre: 'Santuario', peso: 2, texto: 'Queda en pie para siempre: las torres a 4 casillas hacen 30 % más de daño.' },
+  ruina: { nombre: 'Ruina', peso: 5, texto: 'Restos del mundo viejo. Entre las piedras quedaron materiales y algo escrito.' },
+  torre: { nombre: 'Torre abandonada', peso: 3, texto: 'Quien la cuidaba no volvió, pero la dejó cargada: ahora dispara para vos.' },
+  altar: { nombre: 'Altar del saber', peso: 2, texto: 'Quienes cuidaban el fuego dejaban acá lo que habían aprendido. Se lo enseña de golpe a uno de tus tipos de torre.' },
+  santuario: { nombre: 'Santuario', peso: 2, texto: 'Acá se pasaban la guardia, de mano en mano. Queda en pie para siempre: las torres a 4 casillas hacen 30 % más de daño.' },
 };
 
 export { RELATOS, RELATOS_CARCEL } from './datos-historia.js';
@@ -696,11 +696,11 @@ export const MISIONES = [
   { nombre: 'Encendé una hoguera', texto: 'Llevá tu luz hasta una y vencé a su guardián. Cada una que encendés le enseña un poder al héroe.' },
   { nombre: 'Rompé la piedra oscura', texto: 'Solo el héroe puede. Al romperse hay 3 minutos para prepararse, y después llega la oleada más grande de todas, por todos lados.' },
   { nombre: 'Encendé las hogueras, menos la última', texto: 'Cada una le enseña al héroe un poder nuevo. La última necesita algo más que luz.' },
-  { nombre: 'Vencé al dragón de las tinieblas', texto: 'Duerme al fondo de una cueva, detrás de un bosque lleno de monstruos. El héroe va solo, sin torres. Sus chispas encienden la última hoguera.' },
+  { nombre: 'Vencé al dragón de las tinieblas', texto: 'Se tragó las chispas de la última hoguera y duerme al fondo de una cueva, detrás de un bosque lleno de monstruos. El héroe va solo, sin torres.' },
   { nombre: 'Encendé la última hoguera', texto: 'El héroe ya tiene las chispas del dragón. Llevá tu luz hasta ella y vencé a su guardián.' },
   { nombre: 'Cruzá el portal', texto: 'La última hoguera abrió algo. No se va a cerrar. Que el héroe lo atraviese.' },
-  { nombre: 'Juntá las tres lágrimas de sol', texto: 'Están escondidas y custodiadas. Miralo con los ojos del héroe: hay cofres que desde arriba no se ven.' },
-  { nombre: 'Vencé a Ella', texto: 'Es la que apagó el sol. Plantá un farol cerca para no quedarte sin ki. Cuando te mire, poné algo entre los dos: un muro alcanza.' },
+  { nombre: 'Juntá las tres lágrimas de sol', texto: 'Son las últimas gotas de su luz. Están escondidas y custodiadas. Miralo con los ojos del héroe: hay cofres que desde arriba no se ven.' },
+  { nombre: 'Vencé a Ella', texto: 'Cuidaba el sol y se le apagó. Ya no reconoce a nadie: solo si la vencés va a poder descansar. Plantá un farol cerca para no quedarte sin ki. Cuando te mire, poné algo entre los dos: un muro alcanza.' },
 ];
 
 // Lo que pasa después de la última hoguera.

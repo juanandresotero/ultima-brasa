@@ -296,7 +296,13 @@ export class Menu {
     // `guia`: vio la historia y quiere que le enseñen a jugar jugando.
     const empezar = (guia = false) => this.alElegir({ modo, lugar, episodio, semilla: digitos ? Number(digitos) : undefined, nombre: nombreDe($('nombre-nueva').value), guia });
     // La guía paso a paso es de la Expansión: en los otros modos no se promete lo que no hay.
-    if (modo === 'expansion' && episodio !== 2) this.tutorial.preguntar(empezar);
+    // La primera vez la historia se cuenta sin preguntar (se puede saltar); después se ofrece.
+    if (modo === 'expansion' && episodio !== 2) {
+      if (perfil.conHistoria) return this.tutorial.preguntar(empezar);
+      perfil.conHistoria = true;
+      guardarPerfil();
+      this.tutorial.abrir(empezar);
+    }
     else empezar();
   }
 

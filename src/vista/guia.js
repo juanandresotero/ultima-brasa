@@ -3,46 +3,50 @@
 import { conTeclas } from './controles.js';
 import { CONSTRUCCIONES } from '../datos.js';
 import { sonar } from './sonido.js';
+import { Fotos, pintarEscena } from './tutorial.js';
+import { ESCENAS } from './tutorial-escenas.js';
 
 const $ = (id) => document.getElementById(id);
+const VUELTA = 11; // segundos que dura cada dibujito antes de volver a empezar
+const ENTRE_CUADROS = 40; // milisegundos: es chiquito, no hace falta más
 const ESPERA_PELEA = 75; // segundos: si nadie vino a atacar, sigue igual
 const cuantos = (estado, cuales) => estado.construcciones.filter((c) => cuales(CONSTRUCCIONES[c.tipo])).length;
 
-// `marca`: qué botón se resalta. `listo(estado, guia)`: cuándo está hecho. `bien`: lo que se explica al hacerlo.
+// `dibujo`: la escena del tutorial que se ve en la tarjeta. `marca`: qué botón se resalta. `listo(estado, guia)`: cuándo está hecho. `bien`: lo que se explica al hacerlo.
 const PASOS = [
   {
-    marca: 'mina', titulo: 'Poné una mina',
+    dibujo: 'base', marca: 'mina', titulo: 'Poné una mina',
     texto: 'Tocá el botón de la <b>Mina</b>, abajo, y después un árbol o una roca dentro de tu luz. Con la rueda del mouse te acercás.',
     listo: (e) => e.construcciones.some((c) => c.recurso),
     bien: 'Esa mina ya junta sola y <b>no se agota nunca</b>. Arriba ves cuánto tenés de cada cosa: con madera y piedra se construye casi todo. Poné otra cuando puedas.',
   },
   {
-    marca: 'torre', titulo: 'Poné una torre',
+    dibujo: 'pelea', marca: 'torre', titulo: 'Poné una torre',
     texto: 'Elegí una <b>torre</b> y ponela hacia el borde de tu luz, del lado que quieras cuidar.',
     listo: (e) => cuantos(e, (c) => c.torre) > 0,
     bien: 'Las torres <b>pelean solas</b>. Cada una tiene lo suyo: unas pegan fuerte, otras frenan o le dan a varios. Empezás con dos; las que tienen candado se abren avivando el Núcleo.',
   },
   {
-    marca: 'farol', titulo: 'Llevá la luz más lejos',
+    dibujo: 'oscuridad', marca: 'farol', titulo: 'Llevá la luz más lejos',
     texto: 'Solo se construye donde hay luz. Poné un <b>Farol</b> cerca del borde para agrandarla.',
     listo: (e, g) => cuantos(e, (c) => c.familia === 'farol') > g.faroles,
     bien: 'Ojo: la luz nueva <b>despierta a todo lo que dormía ahí</b>. Por eso el orden es siempre el mismo: primero las torres, después el farol.',
   },
   {
-    titulo: 'Aguantá lo que viene',
-    texto: 'Lo que despertaste va a venir por tu luz. Dejá trabajar a las torres. Si te supera, <kbd>{pausa}</kbd> pone pausa, y en pausa también se construye.',
+    dibujo: 'nucleo', titulo: 'Aguantá lo que viene',
+    texto: 'Lo que despertaste va a venir por tu luz: es la última que queda. Dejá trabajar a las torres. Si te supera, <kbd>{pausa}</kbd> pone pausa, y en pausa también se construye.',
     listo: (e, g) => g.caidos > 0 || g.enPaso > ESPERA_PELEA,
     bien: 'Así se gana terreno: torres, farol y aguantar. Lo que cae les da experiencia a tus construcciones, que <b>suben de nivel</b> con el uso. <kbd>{reparar}</kbd> repara todo lo dañado.',
   },
   {
-    marca: 'mejoras', titulo: 'Abrí Mejoras',
+    dibujo: 'arbol', marca: 'mejoras', titulo: 'Abrí Mejoras',
     texto: 'Tocá el botón de <b>Mejoras</b>, abajo a la derecha, o la tecla <kbd>{mejoras}</kbd>.',
     listo: () => !$('arbol').hidden,
     bien: 'Acá está todo lo que sube: tus construcciones y las tres ramas del árbol. Se paga con <b>cristal</b> y vale para toda la base. El número del botón avisa cuando hay algo para subir.',
   },
   {
-    titulo: 'Ahora, tu misión',
-    texto: 'Arriba está tu misión, con su símbolo de luz: lo vas a ver también en el mapa y en la oscuridad. La primera es llevar tu luz hasta el <b>héroe</b> que está atado, lejos. A tu ritmo: lo demás te lo cuento cuando pase.',
+    dibujo: 'atado', titulo: 'Ahora, tu misión',
+    texto: 'Arriba está tu misión, con su símbolo de luz: lo vas a ver también en el mapa y en la oscuridad. La primera es llevar tu luz hasta <b>quien leyó la carta</b>: está atado, lejos. En el camino vas a encontrar ruinas con cartas y altares. Lo que se sepa queda en <b>Historia</b> (<kbd>{historia}</kbd>).',
   },
 ];
 
@@ -55,8 +59,9 @@ const CUANDO_PASE = {
 
 /** `contar(titulo, texto)` muestra una noticia en la partida. */
 export class Guia {
-  constructor(contar) {
+  constructor(contar, modelos) {
     this.contar = contar;
+    this.fotos = new Fotos(modelos);
     this.n = null;
     $('tutor-seguir').onclick = () => this.seguir();
     $('tutor-saltar').onclick = () => this.terminar();
@@ -93,11 +98,19 @@ export class Guia {
 
   avanzar(estado, segundos) {
     if (this.n === null) return;
+    this.dibujar();
     this.enPaso += segundos;
     if (this.hecho || !PASOS[this.n].listo?.(estado, this)) return;
     this.hecho = true;
     sonar('mision');
     this.mostrar();
+  }
+
+  dibujar() {
+    const ahora = performance.now();
+    if (ahora - (this.dibujado ?? 0) < ENTRE_CUADROS) return;
+    this.dibujado = ahora;
+    pintarEscena($('tutor-escena'), ESCENAS[PASOS[this.n].dibujo], ((ahora - this.desde) / 1000) % VUELTA, { fotos: this.fotos }, { cerca: 1.5 });
   }
 
   seguir() {
@@ -109,6 +122,7 @@ export class Guia {
   mostrar() {
     const { marca, titulo, texto, listo, bien } = PASOS[this.n];
     const ultimo = this.n === PASOS.length - 1;
+    if (!this.hecho) this.desde = performance.now();
     $('tutor').hidden = false;
     $('tutor').classList.toggle('hecho', this.hecho);
     $('tutor-paso').textContent = `Paso ${this.n + 1} de ${PASOS.length}`;

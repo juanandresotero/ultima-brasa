@@ -2,6 +2,7 @@
 // `sonidos`: [segundo, nombre]. `pintar(c, t, s)`: t son los segundos desde que se abrió la página; (0, 0) es el centro
 // y `s` trae { ancho, arriba, abajo } de lo que se ve, `fotos` y `practica` (lo que hace la persona en la página de moverse).
 import { CRIATURAS, CUADROS, pintarHeroe, pintarZorro } from './criaturas.js';
+import { pintarAltar, pintarCristal, RUINAS_2D } from './hallazgos.js';
 import { fuego } from './pincel.js';
 import { C, luz, orbe, piso, pol, punta } from './plano.js';
 import { pintarSimbolo } from './simbolos.js';
@@ -97,38 +98,83 @@ const chispear = (c, x, y, t, alto = 70) => { for (let i = 0; i < 9; i++) { cons
 const tiro = (c, a, b, t, cada, color) => { const v = (t % cada) / 0.22; if (v > 1) return; const [x, y] = [a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v]; luz(c, x, y, 13, color, 0.8); c.fillStyle = `rgb(${color})`; c.beginPath(); c.arc(x, y, 3, 0, TAU); c.fill(); };
 
 const CASAS = [[-150, 78], [-112, 86], [-72, 76], [66, 84], [104, 76], [150, 86]];
-const CAMINO = [['heroe', 'Encontrar al héroe'], ['mascota', 'Su guardiana'], ['hoguera', 'Primera hoguera'], ['piedra', 'La piedra oscura'], ['hoguera', 'Más hogueras'], ['dragon', 'La cueva'], ['hoguera', 'La última hoguera'], ['portal', 'El portal'], ['ella', 'La que apagó el sol']];
+const CAMINO = [['heroe', 'Encontrar al héroe'], ['mascota', 'Su guardiana'], ['hoguera', 'Primera hoguera'], ['piedra', 'La piedra oscura'], ['hoguera', 'Más hogueras'], ['dragon', 'La cueva'], ['hoguera', 'La última hoguera'], ['portal', 'El portal'], ['ella', 'Donde estaba el sol']];
 export const META = { radio: 26, brasas: [[-175, -62], [185, -78], [150, 82]] }; // la práctica de moverse
 export const LUZ_BASE = 105;
 
+/** El cielo y los cerros. `n`: 0 es de día y 1 es noche cerrada. */
+function valle(c, s, n) {
+  const cielo = c.createLinearGradient(0, s.arriba, 0, 100);
+  cielo.addColorStop(0, mezclar([92, 150, 190], [3, 5, 11], n)); cielo.addColorStop(1, mezclar([255, 214, 150], [12, 14, 28], n));
+  c.fillStyle = cielo; c.fillRect(-s.ancho, s.arriba, s.ancho * 2, s.abajo - s.arriba);
+  for (const [y, alto, dia, noche, k] of [[34, 34, [128, 158, 128], [10, 13, 24], 0.011], [62, 24, [92, 134, 88], [8, 11, 19], 0.017], [92, 12, [62, 104, 66], [6, 9, 15], 0.026]]) {
+    c.fillStyle = mezclar(dia, noche, n);
+    c.beginPath(); c.moveTo(-s.ancho, s.abajo);
+    for (let x = -s.ancho; x <= s.ancho + 12; x += 12) c.lineTo(x, y + Math.sin(x * k + y) * alto);
+    c.lineTo(s.ancho, s.abajo); c.fill();
+  }
+}
+function casa(c, x, y, n, prendida) {
+  c.fillStyle = mezclar([222, 200, 164], [14, 15, 24], n); c.fillRect(x - 12, y - 15, 24, 20);
+  c.fillStyle = mezclar([168, 72, 48], [9, 9, 16], n); c.beginPath(); c.moveTo(x - 16, y - 14); c.lineTo(x, y - 29); c.lineTo(x + 16, y - 14); c.fill();
+  if (prendida) { luz(c, x, y - 6, 22, '255,180,80', 0.7); c.fillStyle = '#ffd98f'; c.fillRect(x - 3, y - 10, 6, 7); }
+}
+/** Una carta. `abre`: 0 es un rollito y 1 está abierta. */
+function papel(c, x, y, tam, abre) {
+  luz(c, x, y, 62 * tam, '255,205,120', 0.45);
+  poner(c, x, y, (k) => {
+    const h = 5 + abre * 25;
+    k.fillStyle = '#f0dcae'; k.fillRect(-21, -h, 42, h * 2);
+    k.fillStyle = '#6b4a2a'; for (let i = 0; i < 7; i++) if (6 + i * 7 < h * 2 - 3) k.fillRect(-15, -h + 6 + i * 7, 30 - azar(i + 5) * 12, 2);
+    k.fillStyle = '#b98d52'; k.fillRect(-24, -h - 3, 48, 6); k.fillRect(-24, h - 3, 48, 6);
+    if (abre < 0.1) { k.fillStyle = '#b3402e'; k.fillRect(-3, -8, 6, 16); }
+  }, { tam });
+}
+
 export const ESCENAS = {
-  /** El valle, de día. Algo tapa el sol y se apaga todo. */
-  sol: { sonidos: [[0.3, 'dia'], [3, 'eternaCarga'], [5.3, 'ellaMira'], [7.2, 'aullido']], pintar(c, t, s) {
-    const n = tramo(t, 3, 6);
-    const cielo = c.createLinearGradient(0, s.arriba, 0, 100);
-    cielo.addColorStop(0, mezclar([92, 150, 190], [3, 5, 11], n));
-    cielo.addColorStop(1, mezclar([255, 214, 150], [12, 14, 28], n));
-    c.fillStyle = cielo;
-    c.fillRect(-s.ancho, s.arriba, s.ancho * 2, s.abajo - s.arriba);
-    const late = 1 + Math.sin(t * 2) * 0.03;
-    luz(c, 0, -70, 230 * late, '255,200,100', 0.75 * (1 - n));
-    c.fillStyle = mezclar([255, 236, 178], [150, 40, 20], n);
-    c.beginPath(); c.arc(0, -70, 44, 0, TAU); c.fill();
-    c.fillStyle = '#04050b';
-    c.beginPath(); c.arc(120 * (1 - n) ** 0.7, -70 - 40 * (1 - n), 43.5 * tramo(t, 2.8, 3.6), 0, TAU); c.fill();
-    if (n > 0.5) luz(c, 0, -70, 80, '255,90,40', (1 - tramo(t, 6, 9)) * 0.5 * n);
-    for (const [y, alto, dia, noche, k] of [[34, 34, [128, 158, 128], [10, 13, 24], 0.011], [62, 24, [92, 134, 88], [8, 11, 19], 0.017], [92, 12, [62, 104, 66], [6, 9, 15], 0.026]]) {
-      c.fillStyle = mezclar(dia, noche, n);
-      c.beginPath(); c.moveTo(-s.ancho, s.abajo);
-      for (let x = -s.ancho; x <= s.ancho + 12; x += 12) c.lineTo(x, y + Math.sin(x * k + y) * alto);
-      c.lineTo(s.ancho, s.abajo); c.fill();
+  /** El valle, de día. El sol se queda sin fuego, como una brasa, y se apaga todo. */
+  sol: { sonidos: [[0.3, 'dia'], [3, 'agotada'], [5.6, 'susurro'], [7.4, 'agotada'], [9, 'aullido']], pintar(c, t, s) {
+    const n = tramo(t, 2.4, 6.8);
+    const chispa = tramo(t, 7, 7.3) * (1 - tramo(t, 7.4, 8.4)); // quiere volver a prender, y no puede
+    valle(c, s, n);
+    const vivo = (1 - n) * (1 + Math.sin(t * 2) * 0.03 + Math.sin(t * 13) * 0.05 * n) + chispa * 0.4;
+    luz(c, 0, -70, 90 + 150 * vivo, n < 0.5 ? '255,200,100' : '255,110,45', 0.12 + 0.65 * Math.min(1, vivo));
+    c.fillStyle = n < 0.45 ? mezclar([255, 240, 186], [255, 138, 46], n / 0.45) : mezclar([255, 138, 46], [44, 24, 24], (n - 0.45) / 0.55);
+    c.beginPath(); c.arc(0, -70, 44 - n * 5, 0, TAU); c.fill();
+    if (n > 0.25) { // se cubre de ceniza, y por las grietas todavía se ve fuego
+      c.save(); c.beginPath(); c.arc(0, -70, 44 - n * 5, 0, TAU); c.clip();
+      for (let i = 0; i < 26; i++) { const [a, d] = [azar(i) * TAU, azar(i + 40) * 42]; c.fillStyle = `rgba(22,17,21,${tramo(n, 0.25 + azar(i + 9) * 0.45, 0.5 + azar(i + 9) * 0.5) * 0.85})`; c.beginPath(); c.arc(Math.cos(a) * d, -70 + Math.sin(a) * d, 6 + azar(i + 20) * 9, 0, TAU); c.fill(); }
+      const arde = (1 - tramo(t, 8, 11)) * (0.65 + Math.sin(t * 5) * 0.2) + chispa;
+      c.strokeStyle = `rgba(255,120,46,${Math.min(1, arde) * tramo(n, 0.3, 0.7)})`; c.lineWidth = 1.8;
+      for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3; c.beginPath(); c.moveTo(Math.cos(a) * 6, -70 + Math.sin(a) * 6); c.lineTo(Math.cos(a + 0.3) * 20, -70 + Math.sin(a + 0.3) * 20); c.lineTo(Math.cos(a - 0.1) * 42, -70 + Math.sin(a - 0.1) * 42); c.stroke(); }
+      c.restore();
     }
-    CASAS.forEach(([x, y], i) => {
-      c.fillStyle = mezclar([222, 200, 164], [14, 15, 24], n); c.fillRect(x - 12, y - 15, 24, 20);
-      c.fillStyle = mezclar([168, 72, 48], [9, 9, 16], n); c.beginPath(); c.moveTo(x - 16, y - 14); c.lineTo(x, y - 29); c.lineTo(x + 16, y - 14); c.fill();
-      if (t > 4.5 && t < 6.6 + i * 0.55) { luz(c, x, y - 6, 22, '255,180,80', 0.7); c.fillStyle = '#ffd98f'; c.fillRect(x - 3, y - 10, 6, 7); }
-    });
-    for (let i = 0; i < 9; i++) ojos(c, (azar(i + 3) - 0.5) * s.ancho * 1.8, 40 + azar(i + 70) * 60, t + i, { abre: tramo(t, 8 + i * 0.3, 9 + i * 0.3) });
+    for (let i = 0; i < 16; i++) { const k = (t * 0.13 + i / 16) % 1; const v = n * Math.sin(k * Math.PI); if (v > 0.02) { c.fillStyle = i % 3 ? `rgba(130,122,124,${v * 0.6})` : `rgba(255,140,60,${v})`; c.beginPath(); c.arc((azar(i) - 0.5) * 110 + Math.sin(t + i) * 9, -48 + k * 130, 1.5, 0, TAU); c.fill(); } }
+    CASAS.forEach(([x, y], i) => casa(c, x, y, n, t > 4.5 && t < 8.4 + i * 0.5));
+    for (let i = 0; i < 9; i++) ojos(c, (azar(i + 3) - 0.5) * s.ancho * 1.8, 40 + azar(i + 70) * 60, t + i, { abre: tramo(t, 10 + i * 0.3, 11 + i * 0.3) });
+  } },
+
+  /** Unos días antes: Ascua llega con la carta, y quien la lee sale esa misma noche. */
+  carta: { sonidos: [[0.5, 'pasos'], [3.4, 'tocar'], [4.6, 'pagina'], [7.4, 'pasos']], pintar(c, t, s) {
+    const n = 0.28 + tramo(t, 5.6, 9) * 0.6; // cae la tarde
+    valle(c, s, n);
+    luz(c, -150, -30 + n * 30, 130, '255,150,80', 0.55 * (1 - n)); c.fillStyle = mezclar([255, 226, 160], [190, 66, 34], n); c.beginPath(); c.arc(-150, -30 + n * 30, 21, 0, TAU); c.fill();
+    c.fillStyle = mezclar([62, 104, 66], [6, 9, 15], n * 0.8); c.fillRect(-s.ancho, 78, s.ancho * 2, s.abajo);
+    // La casa.
+    c.fillStyle = mezclar([206, 180, 142], [22, 21, 30], n * 0.8); c.fillRect(76, -6, 116, 92);
+    c.fillStyle = mezclar([150, 66, 46], [16, 12, 20], n * 0.8); c.beginPath(); c.moveTo(60, 0); c.lineTo(134, -66); c.lineTo(208, 0); c.fill();
+    const prendida = 1 - tramo(t, 7.2, 7.8);
+    for (const [x, y, w, h] of [[156, 18, 24, 24], [92, 26, 34, 60]]) { if (prendida) luz(c, x + w / 2, y + h / 2, 60, '255,180,90', 0.5 * prendida); c.fillStyle = mezclar([26, 20, 22], [255, 214, 140], prendida); c.fillRect(x, y, w, h); }
+    c.fillStyle = '#2a1a12'; c.fillRect(166.5, 18, 3, 24); c.fillRect(156, 28.5, 24, 3);
+    const seVan = tramo(t, 7.4, 11);
+    const px = 104 - tramo(t, 3.5, 4.4) * 52 - seVan * (s.ancho + 110);
+    const zx = -s.ancho - 40 + tramo(t, 0.2, 3.2) * (s.ancho + 40) - seVan * (s.ancho + 60);
+    if (t > 3.5) heroe(c, px, 66, t, { tam: 1.7, lado: -1, camina: (t < 4.4) || seVan > 0, alfa: Math.min(1, (t - 3.5) * 4) });
+    luz(c, zx, 80, 70, '255,140,50', 0.45);
+    poner(c, zx, 80, (k) => pintarZorro(k, cuadro(t, 13), t > 3.2 && t < 7.4 ? 'sentado' : 'paso'), { tam: 1.5, lado: seVan ? -1 : 1 });
+    if (t < 4.4) papel(c, zx + 13, 74, 0.3, 0);
+    else { const k = tramo(t, 4.4, 5.3) * (1 - tramo(t, 7, 7.6)); if (k) papel(c, px + (zx + 13 - px) * (1 - k), 70 - 108 * k, 0.3 + k * 1.15, tramo(t, 5, 5.7)); }
+    chispear(c, zx - 6, 74, t, 34);
   } },
 
   /** Las hogueras se apagan una por una. */
@@ -340,6 +386,22 @@ export const ESCENAS = {
       texto(c, `${i + 1}. ${nombre}`, x, y + 48, { tam: 12.5 });
       c.globalAlpha = 1;
     });
+  } },
+
+  /** La luz llega a una ruina y sale una carta; en el altar, lo aprendido pasa a una torre. */
+  cartas: { sonidos: [[1, 'farol'], [2, 'hallazgo'], [3.4, 'pagina'], [5.6, 'hallazgo'], [7.4, 'nivel']], pintar(c, t, s) {
+    const [r1, r2] = [tramo(t, 1, 1.8), tramo(t, 5, 5.8)];
+    suelo(c, s);
+    arbol(c, -246, -40); roca(c, -30, 78); arbol(c, 262, -58);
+    poner(c, -150, 34, (k) => RUINAS_2D[2](k), { tam: 1.9 });
+    poner(c, 72, 40, pintarAltar, { tam: 1.7 }); poner(c, 72, 24 + Math.sin(t * 2) * 4, pintarCristal, { tam: 1.7 });
+    construccion(c, s, 'flechas', 196, 40, { tam: 1.6, nivel: t > 7.4 ? 4 : 1 });
+    if (r1) construccion(c, s, 'farol', -62, 58, { tam: 1.2 * salto(t, 1) });
+    oscuridad(c, s, [[-130, 20, 118 * r1], [128, 22, 150 * r2]]);
+    const k = tramo(t, 2.4, 3.6); if (k) papel(c, -150, 10 - k * 74, 0.4 + k * 0.7, tramo(t, 3.3, 4.2));
+    if (r2) luz(c, 72, -10, 60, '184,156,255', 0.4 + Math.sin(t * 3) * 0.1);
+    for (let i = 0; i < 6; i++) { const v = tramo(t, 6 + i * 0.12, 7.2 + i * 0.12); if (v > 0 && v < 1) { const [x, y] = [72 + 124 * v, 0 + 10 * v - Math.sin(v * Math.PI) * (50 + (i % 3) * 16)]; luz(c, x, y, 20, '184,156,255', 0.8); c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 2.6, 0, TAU); c.fill(); } }
+    if (t > 7.4) { luz(c, 196, 4, 80, '184,156,255', 0.5 * (1 - tramo(t, 8.4, 10))); texto(c, 'Nivel 4', 196, -58 - tramo(t, 7.4, 8.4) * 12, { tam: 17, color: '#e4d8ff' }); }
   } },
 
   /** Las hogueras encendidas y el sol que vuelve. */

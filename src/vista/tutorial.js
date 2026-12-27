@@ -10,10 +10,11 @@ const VELOCIDAD = 105; // de la práctica, en puntos por segundo
 const NITIDEZ_MAX = 1.5;
 
 const PAGINAS = [
-  ['La historia', 'sol', 'El sol no se puso. Se apagó.', 'Fue una tarde cualquiera. Algo tapó el sol, y la noche que cayó no terminó nunca más.'],
-  ['La historia', 'hogueras', 'Las hogueras se apagaron', 'Eran las grandes luces que mantenían vivo al mundo. Se fueron apagando una por una, y de la oscuridad salieron cosas que la luz no dejaba entrar.'],
+  ['La historia', 'sol', 'El sol no se puso. Se apagó.', 'Fue una tarde cualquiera. Nadie lo tapó ni lo rompió: se fue quedando sin fuego, como una brasa a la que nadie sopla. La noche que cayó no terminó nunca más.'],
+  ['La historia', 'carta', 'Unos días antes, llegó una carta', 'La trajo un zorro de fuego, atada al cuello. Quien la leyó salió esa misma noche, sin decir adónde iba, y no volvió. <b>Nadie más sabe qué decía.</b>'],
+  ['La historia', 'hogueras', 'Después se apagaron las hogueras', 'Eran las grandes luces que mantenían vivo al mundo. Se apagaron una por una, y de la oscuridad salieron cosas que la luz no dejaba entrar.'],
   ['La historia', 'nucleo', 'Queda una sola brasa', 'Se llama Núcleo y está a tu cuidado. Alrededor vas a construir tu base. <b>Si el Núcleo cae, perdés.</b>'],
-  ['La historia', 'atado', 'Alguien sigue vivo', 'Hay un héroe atado en la oscuridad. Tu primera misión es llevar la luz hasta él y vencer a sus guardias. Desde ahí, lo manejás vos.'],
+  ['La historia', 'atado', 'Alguien sigue vivo', 'Dicen que a quien leyó la carta lo ataron en lo más oscuro, y que todavía respira. Tu primera misión es llevar la luz hasta ahí y vencer a sus guardias. Desde ese momento lo manejás vos.'],
   ['La oscuridad', 'oscuridad', 'La oscuridad está habitada', 'Solo podés construir donde hay luz. Un farol ilumina una zona nueva, pero <b>despierta a todo lo que dormía ahí</b>. Por eso, primero las torres y después el farol.'],
   ['La oscuridad', 'moverse', 'Probá: mové al héroe', () => `${tactil() ? 'Arrastrá el dedo hacia donde quieras ir' : 'Usá las teclas <kbd>{arriba}</kbd> <kbd>{izquierda}</kbd> <kbd>{abajo}</kbd> <kbd>{derecha}</kbd>'} y juntá las tres brasas. La barra celeste es su <b>ki</b>, que es su fuerza y su luz: en lo oscuro se gasta y camina más lento; en la luz de tu base se recarga.`],
   ['La oscuridad', 'mirar', 'Mirar el mundo', () => `${tactil() ? 'Arrastrá para recorrer el mapa y usá dos dedos para acercar.' : 'Arrastrá con el mouse o usá las flechas para recorrer el mapa.'} El mapita de la esquina muestra hacia dónde ir. Si algo te supera, poné pausa: con el juego quieto también se construye.`],
@@ -23,12 +24,13 @@ const PAGINAS = [
   ['Crecer', 'arbol', '2. El árbol de Mejoras', () => `Se paga con cristal y vale para toda la base. Tiene tres ramas: Luz, Recursos y Pelea. ${tactil() ? 'Se abre con el botón de abajo a la derecha' : 'Se abre con la tecla <kbd>{mejoras}</kbd>'}, y el número te dice cuántas cosas ya podés subir.`],
   ['Crecer', 'brasas', '3. Lo que queda para siempre', 'Jugando ganás brasas, aunque pierdas. En la tienda del menú comprás torres nuevas, mutaciones, reliquias y ropa que sirven en todas las partidas.'],
   ['La misión', 'camino', 'Tu camino', 'Vas de una misión a la otra, a tu ritmo. Cada una tiene su símbolo de luz: lo vas a ver en la oscuridad, en el mapa y arriba a la izquierda, con lo que hay que hacer.'],
-  ['La misión', 'vuelve', 'Volvé a encender el mundo', 'Encendé todas las hogueras, cruzá el portal y encontrá a la que apagó el sol. Empezá con una mina sobre los árboles más cercanos: el juego te va guiando.'],
+  ['La misión', 'cartas', 'El cuento se arma jugando', 'Cuando tu luz llega a una ruina, te da materiales y a veces una carta. Los altares le enseñan a una de tus torres. Todo lo que se va sabiendo queda en <b>Historia</b> ({historia}): lo que pasó, y cada carta para volver a leerla.'],
+  ['La misión', 'vuelve', 'Volvé a encender el mundo', 'Encendé todas las hogueras, cruzá el portal y averiguá qué pasó con el sol. Empezá con una mina sobre los árboles más cercanos: el juego te va guiando.'],
 ];
 const TECLAS = { w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0], arrowup: [0, -1], arrowdown: [0, 1], arrowleft: [-1, 0], arrowright: [1, 0] };
 
 /** Guarda cada construcción ya dibujada: hacerlas de cero en cada cuadro es lento. */
-class Fotos {
+export class Fotos {
   constructor(modelos) {
     this.modelos = modelos;
     this.listas = new Map();
@@ -47,6 +49,21 @@ class Fotos {
     }
     c.drawImage(this.listas.get(clave), -60, -90, 120, 120);
   }
+}
+
+/** Dibuja un cuadro de una escena en su lienzo. Entran siempre 600 x 290 puntos; lo que sobra a los costados muestra más mundo. `cerca`: cuánto se acerca. */
+export function pintarEscena(lienzo, escena, t, mas, { antes, cerca = 1 } = {}) {
+  const nitidez = Math.min(NITIDEZ_MAX, devicePixelRatio || 1);
+  const [w, h] = [lienzo.clientWidth, lienzo.clientHeight];
+  if (!w || !h) return;
+  const [an, al] = [Math.round(w * nitidez), Math.round(h * nitidez)];
+  if (lienzo.width !== an || lienzo.height !== al) [lienzo.width, lienzo.height] = [an, al];
+  const u = Math.min(w / 600, h / 290) * cerca;
+  const s = { ancho: w / u / 2, arriba: -h / u / 2, abajo: h / u / 2, ...mas };
+  antes?.(s);
+  const c = lienzo.getContext('2d');
+  c.setTransform(u * nitidez, 0, 0, u * nitidez, w * nitidez / 2, h * nitidez / 2);
+  escena.pintar(c, t, s);
 }
 
 export class Tutorial {
@@ -177,18 +194,6 @@ export class Tutorial {
     this.antes = ahora;
     this.t += dt;
     while (this.sonidos[0]?.[0] <= this.t) sonar(this.sonidos.shift()[1]);
-    const nitidez = Math.min(NITIDEZ_MAX, devicePixelRatio || 1);
-    const [w, h] = [this.lienzo.clientWidth, this.lienzo.clientHeight];
-    if (this.lienzo.width !== Math.round(w * nitidez) || this.lienzo.height !== Math.round(h * nitidez)) {
-      this.lienzo.width = Math.round(w * nitidez);
-      this.lienzo.height = Math.round(h * nitidez);
-    }
-    // Entran siempre 600 x 290 puntos; lo que sobra a los costados muestra más mundo.
-    const u = Math.min(w / 600, h / 290);
-    const s = { ancho: w / u / 2, arriba: -h / u / 2, abajo: h / u / 2, fotos: this.fotos, practica: this.practica };
-    if (this.escena === ESCENAS.moverse) this.practicar(dt, s.ancho);
-    const c = this.lienzo.getContext('2d');
-    c.setTransform(u * nitidez, 0, 0, u * nitidez, w * nitidez / 2, h * nitidez / 2);
-    this.escena.pintar(c, this.t, s);
+    pintarEscena(this.lienzo, this.escena, this.t, { fotos: this.fotos, practica: this.practica }, { antes: (s) => { if (this.escena === ESCENAS.moverse) this.practicar(dt, s.ancho); } });
   }
 }

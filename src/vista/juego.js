@@ -17,6 +17,7 @@ import { actoDe, crearActo, despuesDe, equipaje, ponerPartes } from '../reglas/a
 import { cruzarAlFinal, empezarAlFinal } from '../reglas/episodio2.js';
 import { recibirActo } from './actos.js';
 import { Comienzo } from './comienzo.js';
+import { Cronica, loUltimo } from './cronica.js';
 import { avanzar, terminada } from '../reglas/simulacion.js';
 import { CASILLA, medio } from './base.js';
 import { Alarmas } from './alarmas.js';
@@ -35,7 +36,7 @@ import { Minimapa } from './minimapa.js';
 import { Ojos } from './ojos.js';
 import { nivelMusica, ponerTema, temaActual, tensar } from './musica.js';
 import { Oscuridad } from './oscuridad.js';
-import { brasasDe, ensayar, equipoOrdenado, ganar, guardarPerfil, guardarPiedras, llevados, perfil, recordar } from './perfil.js';
+import { brasasDe, ensayar, equipoOrdenado, ganar, guardarCarta, guardarPerfil, guardarPiedras, llevados, perfil, recordar } from './perfil.js';
 import { Rotulos } from './rotulos.js';
 import { Paisaje } from './paisaje.js';
 import { ambientar, sonar, sonarEventos, vocear } from './sonido.js';
@@ -89,6 +90,8 @@ const SOBRANTE_POR_BRASA = 1000;
 const BRASAS_POR_FRAGMENTO = 20;
 const SUENA = { forjar: 'equipar', cambiarPoder: 'mejorar', arbol: 'mejorar', elegir: 'mejorar', mejorar: 'mejorar', mejorarTanda: 'mejorar', demoler: 'vender', reparar: 'reparar', repararTodo: 'reparar', equipar: 'equipar', fijar: 'equipar', desarmar: 'vender' }; // qué se oye con cada orden
 const AUTOGUARDADO = 20; // segundos
+/** ¿Con esto da una vuelta la historia? Devuelve la lámina que le toca (comienzo.js). La cuarta, la de Ella, sale al ganar. */
+const vueltaDe = (e) => ({ piedraRota: 'venganza', eternaEspera: 'eterna', cueva: !['raices', 'foso'].includes(e.cual) && 'dragon' })[e.tipo];
 const CADA_CUANTO_INTERFAZ = 0.1; // segundos
 const CADA_CUANTO_MINAN = 3; // segundos entre los "+N" que flotan sobre las minas
 const VELOCIDAD_CAMARA = 700;
@@ -127,9 +130,10 @@ class Partida extends Phaser.Scene {
     this.mando = new Mando(this);
     this.paisaje = new Paisaje();
     this.tactil = new Tactil((que, apretado) => this.accionTactil(que, apretado));
-    this.guia = new Guia((titulo, texto) => this.interfaz.noticia(titulo, texto));
+    this.guia = new Guia((titulo, texto) => this.interfaz.noticia(titulo, texto), this.capas.modelos);
     // La partida que quedó abierta detrás del menú se vuelve a guardar al cerrar: si se borra o se le cambia el nombre, tiene que enterarse.
     this.comienzo = new Comienzo();
+    this.cronica = new Cronica(() => { if (this.enPrimera) this.mando.agarrar(); });
     this.menu = new Menu({
       alElegir: (eleccion) => this.empezar(eleccion),
       alBorrar: async (estado) => { await borrar(estado); if (this.esLaAbierta(estado)) this.usar(crearEstado(1)); },
@@ -151,7 +155,7 @@ class Partida extends Phaser.Scene {
   }
 
   get ocupada() {
-    return this.menu.abierto || this.comienzo.abierto || this.interfaz.cartelAbierto || this.interfaz.premios.abierta;
+    return this.menu.abierto || this.comienzo.abierto || this.cronica.abierta || this.interfaz.cartelAbierto || this.interfaz.premios.abierta;
   }
 
   /** ¿Se está jugando adentro de la cueva? */
@@ -161,6 +165,25 @@ class Partida extends Phaser.Scene {
 
   get enPrimera() {
     return Boolean(this.estado.heroe?.primera);
+  }
+
+  /** ¿Esta partida es parte del cuento? Oleadas y Asedio sueltos no tienen historia. */
+  get conCuento() {
+    return this.mundo.modo === 'expansion' || Boolean(actoDe(this.mundo));
+  }
+
+  /** La historia hasta acá, en medio de la partida. */
+  verHistoria() {
+    if (!this.conCuento || this.ocupada || this.interfaz.charlando) return;
+    this.mando.soltar();
+    this.cronica.abrir(this.mundo);
+  }
+
+  /** Una vuelta de la historia: todo se detiene, se la ve, y recién después se cuenta. */
+  detenerse(clave, alSeguir) {
+    const conMouse = this.enPrimera && this.mando.jugando;
+    this.mando.soltar();
+    this.comienzo.mostrar(clave, () => { alSeguir(); if (conMouse) this.mando.agarrar(); });
   }
 
   /** Pasa de ver el mapa desde arriba a ver con los ojos del héroe, y al revés. */
@@ -230,6 +253,8 @@ class Partida extends Phaser.Scene {
       }
     };
     const acto = guardada ? !repite && !estado.tiempo && actoDe(estado) && estado.episodio : modo === 'expansion' && (episodio ?? 1);
+    if (guardada && estado.tiempo && this.conCuento && !terminada(estado)) this.interfaz.noticia('Dónde quedaste', `${loUltimo(estado)} Todo lo demás está en Historia ({historia}).`);
+    if (guardada) guardarCarta(estado);
     if (acto) this.comienzo.mostrar(acto, contar);
     else contar();
   }
@@ -323,6 +348,7 @@ class Partida extends Phaser.Scene {
   usar(estado) {
     ensayar(Boolean(estado.prueba));
     this.guia.olvidar();
+    document.getElementById('ver-historia').hidden = !(estado.modo === 'expansion' || actoDe(estado));
     this.vida = new Vida();
     if (gano(estado)) amanecer(estado); // la cerró después de ganar
     loDeDespues(estado);
@@ -635,6 +661,7 @@ class Partida extends Phaser.Scene {
       else if (accion === 'adelantar') this.estado.modo === 'expansion' ? this.interfaz.avivar.pedir() : this.ordenar({ tipo: 'adelantar' });
       else if (accion === 'reparar' && !this.enCueva) this.ordenar({ tipo: 'repararTodo' });
       else if (accion === 'ocultar') this.interfaz.ocultar();
+      else if (accion === 'historia') this.verHistoria();
       else if (accion === 'equipo') this.interfaz.personaje.alternar();
       else if (accion === 'poderes') this.interfaz.poderes.alternar();
       else if (accion === 'automatico' && vivo(this.estado)) this.ordenar({ tipo: 'automatico' });
@@ -705,8 +732,10 @@ class Partida extends Phaser.Scene {
     sonarEventos(eventos, estado, this.oido());
     ambientar(segundos, estado);
     vocear(segundos, estado, this.oido());
-    this.interfaz.contar(eventos, estado);
-    this.premiar(eventos);
+    const contar = () => { this.interfaz.contar(eventos, estado); this.premiar(eventos); };
+    const vuelta = eventos.map(vueltaDe).find(Boolean);
+    if (vuelta) this.detenerse(vuelta, contar);
+    else contar();
     for (const e of eventos) {
       if (e.tipo === 'nucleoFuerte' && !this.enPrimera) { // el estallido llega recién después de cargarse
         this.time.delayedCall(800, () => this.cameras.main.shake(420, 0.004));
@@ -737,6 +766,8 @@ class Partida extends Phaser.Scene {
       this.guardarAhora();
       // Primero se lo ve irse al Dueño de la Noche, o cerrarse la celda; el cartel del final viene después.
       if (eventos.some((e) => e.tipo === 'duenoCae' || e.tipo === 'eternaEncerrada')) this.time.delayedCall(5000, () => { if (this.mundo === estado && !this.menu.abierto) this.interfaz.fin(estado); });
+      // Ella se apaga a la vista; después su lámina, y recién ahí el cartel.
+      else if (gano(estado) && estado.episodio !== 2) this.time.delayedCall(2600, () => { if (this.mundo === estado && !this.menu.abierto) this.detenerse('ella', () => this.interfaz.fin(estado)); });
       else this.interfaz.fin(estado);
     } else if (this.sinGuardar > AUTOGUARDADO) this.guardarAhora();
   }
@@ -826,7 +857,7 @@ class Partida extends Phaser.Scene {
     const callado = this.menu.abierto || document.hidden;
     this.paisaje.avanzar(delta / 1000, callado ? null : this.estado, callado ? null : this.oido());
     this.sys.setVisible(!this.menu.tapa); // la portada tapa todo: el motor tampoco tiene que dibujar el mapa detrás
-    if (this.menu.abierto || this.comienzo.abierto) return;
+    if (this.menu.abierto || this.comienzo.abierto || this.cronica.abierta) return;
     const segundos = Math.min(delta / 1000, 0.1);
     this.guia.avanzar(this.mundo, this.interfaz.charlando ? 0 : segundos * (this.enPrimera ? 1 : this.velocidad));
     if (this.enPrimera) return this.verConSusOjos(segundos, tiempo / 1000);

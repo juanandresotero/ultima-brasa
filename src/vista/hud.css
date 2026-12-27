@@ -439,7 +439,7 @@ body.en-sombra #juego::before { opacity: 1; animation: cerrarse 3.4s infinite ea
 @media (prefers-reduced-motion: reduce) { body.en-sombra #juego::before { animation: none; } }
 @media (max-width: 1130px) { .categoria { --t: 32px; gap: 2px; } .categoria h4 { width: 20px; } #acciones button { width: 34px; height: 38px; } #acciones button::before { inset: 11px 9px; } }
 /* Modo limpio: queda solo el botón para volver. */
-body.limpio :is(#recursos, #centro, #tiempo, #guia, #noticias, #heroe, #mando, #minimapa, #menu, #guardar, #ir-menu, #panel) { display: none !important; } body.limpio #barra::before { display: none; } body.limpio #controles { grid-column: 3; }
+body.limpio :is(#recursos, #centro, #tiempo, #guia, #noticias, #heroe, #mando, #minimapa, #menu, #guardar, #ver-historia, #ir-menu, #panel) { display: none !important; } body.limpio #barra::before { display: none; } body.limpio #controles { grid-column: 3; }
 
 /* --- Celular y tableta --- */
 #tactil, #girar { display: none; }
@@ -666,7 +666,7 @@ body.con-ojos #mando { display: contents; } :root:not(.tactil) body.con-ojos #po
 /* --- La lámina con la que empieza cada acto (comienzo.js) --- */
 #acto { position: fixed; inset: 0; z-index: 15; overflow: hidden; background: #020307; cursor: pointer; animation: aparecer .7s; }
 #acto[hidden] { display: none; }
-#acto canvas { position: absolute; inset: 0; width: 100%; height: 100%; animation: acto-acerca 24s ease-out both; }
+#acto canvas { position: absolute; inset: 0; width: 100%; height: 100%; } #acto .pintura { animation: acto-acerca 24s ease-out both; }
 #acto::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 42%, transparent 45%, #020307c4 100%), linear-gradient(transparent 58%, #020307e6 88%); }
 #acto div { position: absolute; z-index: 1; left: 0; right: 0; bottom: 9vh; text-align: center; padding: 0 24px; }
 #acto small { display: block; font-size: clamp(14px, 2vh, 20px); letter-spacing: .34em; margin-right: -.34em; text-transform: uppercase; color: #d8b98a; animation: acto-sube .9s .35s both; }
@@ -676,3 +676,18 @@ body.con-ojos #mando { display: contents; } :root:not(.tactil) body.con-ojos #po
 #acto span { position: absolute; z-index: 1; left: 0; right: 0; bottom: 3.5vh; text-align: center; font-size: 14px; color: #a9a08f; animation: aparecer 1s 1.8s both; }
 @keyframes acto-acerca { from { transform: scale(1.07); } } @keyframes acto-sube { from { opacity: 0; transform: translateY(14px); } }
 @media (prefers-reduced-motion: reduce) { #acto, #acto * { animation: none !important; } }
+#acto:is([data-acto="venganza"], [data-acto="eterna"]) h2 { color: #efe6ff; text-shadow: 0 0 34px #8a5bff99, 0 3px 0 #10061c; } #acto:is([data-acto="venganza"], [data-acto="eterna"]) small { color: #c3aef0; }
+
+/* --- La historia hasta acá (cronica.js): un libro abierto, del mismo tamaño siempre --- */
+#cronica { position: fixed; inset: 0; z-index: 14; display: grid; place-items: center; padding: 14px; background: #020307c7; animation: aparecer .25s; }
+#cronica[hidden] { display: none; }
+#cronica article { display: grid; grid-template: auto minmax(0, 1fr) / 1.35fr 1fr; width: min(1060px, 100%); height: min(700px, 100%); background: linear-gradient(90deg, #17120e, #0e1016 58%); box-shadow: inset 0 0 0 1px #ffd27a2e, 0 24px 80px #000; }
+#cronica header { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 24px 14px; border-bottom: 1px solid #ffd27a24; }
+#cronica h2 { margin: 0; font: 700 38px/1 var(--gotica); color: #ffe9bd; }
+#cronica-cerrar { padding: 9px 20px; font-size: 15px; font-weight: 600; color: #22150a; background: var(--brasa); border: 0; border-radius: 0; } #cronica-cerrar:hover { background: #ffc46b; }
+#cronica-actos, #cronica-cartas { overflow-y: auto; overscroll-behavior: contain; padding: 18px 24px 26px; outline: 0; } #cronica-cartas { border-left: 1px solid #ffd27a24; }
+#cronica section + section { margin-top: 26px; }
+#cronica small { font-size: 14px; color: #c9a878; } #cronica h3 { margin: 0 0 8px; font: 700 27px/1.1 var(--gotica); color: #ffe2a1; }
+#cronica p { margin: 0 0 9px; font-size: 16.5px; line-height: 1.45; color: #cfc6b4; } #cronica .ultimo { padding: 9px 12px; color: #fff0d2; background: #ff9d3c1f; box-shadow: inset 3px 0 var(--brasa); } #cronica .vacio { color: #a59c8b; }
+#cronica blockquote { margin: 0 0 9px; padding: 10px 13px; font-size: 15px; line-height: 1.4; color: #3b2814; background: linear-gradient(160deg, #f0dcae, #dcc08a); box-shadow: 0 2px 8px #0008; }
+@media (max-width: 760px) { #cronica article { grid-template: auto 1.4fr 1fr / 1fr; } #cronica article > * { min-height: 0; } #cronica h2 { font-size: 28px; } #cronica header { padding: 12px 14px; } #cronica-actos, #cronica-cartas { padding: 12px 14px; } #cronica-cartas { border-left: 0; border-top: 1px solid #ffd27a24; } }

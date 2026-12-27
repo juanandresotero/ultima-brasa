@@ -19,6 +19,7 @@ import { colorDe, pintarSimbolo, simboloDe } from './simbolos.js';
 import { fijo } from './base.js';
 import { GRADO_COLOR } from './heroe.js';
 import { salto } from './cueva.js';
+import { DESCUBRIR_3D } from './hallazgos.js';
 import { Malla, tono, ver } from './malla.js';
 import { crearMonstruo, MONSTRUOS_3D, posar, zorro3D } from './monstruos3d.js';
 import { ELLA_3D, HALLADO_3D, RECETAS_3D, registrar } from './modelos3d.js';
@@ -227,7 +228,7 @@ export class Ojos extends Phaser.Scene {
     const suelto = (que, lugar, luz, id = que, zona) => poner(`${id}-${lugar.x}-${lugar.y}`, zona ? `${que}-${zona}` : que, HALLADO_3D[que], lugar, { luz, quemado: que === 'meteorito', d: { zona }, giro: id === 'meteorito' || id === 'cofre' ? 0 : fijo(lugar.x, lugar.y) * 6 });
     for (const v of estado.yacimientos) if (!construccionEn(estado, v.x, v.y)) suelto(v.tipo, v, v.tipo === 'cristal' && [0x6fe3e1, 3, 0.8, 0.7], v.tipo, biomaEn(estado, v.x, v.y));
     for (const h of estado.hallazgos) if (h.visto && !construccionEn(estado, h.x, h.y)) {
-      if (h.que === 'altar') { suelto('altar', h); continue; }
+      if (h.que === 'altar') { suelto('altar', h, [0xb89cff, 4, 1.1, 1.1]); continue; }
       const [zona, forma3d] = [biomaEn(estado, h.x, h.y), (h.x + h.y * 2) % 3];
       poner(`ruina-${h.x}-${h.y}`, `ruina-${zona}-${forma3d}`, HALLADO_3D.ruina, h, { d: { zona, forma: forma3d }, giro: fijo(h.x, h.y) * 6 });
     }
@@ -265,6 +266,7 @@ export class Ojos extends Phaser.Scene {
     if (g.cuerpo) { poner(g.cuerpo); mallas.push(w.addDecal(x, base + 0.035, y, 0, 1, 0, 1.9, 'sombra-3d')); }
     if (g.brillo) poner(g.brillo).setLighting(false).setGlow(0.6);
     const gira = g.giro && poner(g.giro, g.alto);
+    if (gira && !torre) gira.setLighting(false).setGlow(0.6); // un cristal que flota, no un arma
     // El resplandor es una mancha de luz: el del motor obligaba a dibujar todo dos veces.
     if (luz) mallas.push(w.addBillboard(x, base + luz[3], y, 'luz').setOrigin(0.5, 0.5).setUpright(false).setSize(1.7, 1.7).setTint(luz[0]).setAlpha(0.4).setLighting(false).setBlendMode('ADD'));
 
@@ -385,6 +387,7 @@ export class Ojos extends Phaser.Scene {
       this.verAcecho(estado);
     }
     for (const p of this.piezas.values()) {
+      if (p.gira && !p.torre) { p.gira.rotationY = reloj * 0.8; p.gira.y = p.alto + Math.sin(reloj * 1.7) * 0.06; }
       if (p.gira && apuntado.has(p.torre)) p.gira.rotationY = -apuntado.get(p.torre);
     }
     this.terreno.correr(reloj);
@@ -750,6 +753,7 @@ const EFECTOS = {
   disparo(o, e, p) { tiro3D(o, e, p); },
   explosion(o, e, p) { if (e.desde) return bombita3D(o, e, p); p.fuego.explode(40, e.x, 0.5, e.y); o.onda(e.x, e.y, e.radio, 0xff9d3c); o.sacude = Math.max(o.sacude, 0.8); },
   lluviaCae(o, e, p) { for (const q of e.puntos) { (e.apagon ? p.sombra : p.fuego).explode(16, q.x, 0.4, q.y); o.onda(q.x, q.y, e.radio, e.apagon ? 0xb48cff : 0xff9d3c, 0.5); } o.sacude = Math.max(o.sacude, 0.7); },
+  hallazgo(o, e, p) { DESCUBRIR_3D[e.que](o, e, p); },
   puerta(o, e, p) { p.sombra.explode(90, e.x, 1.2, e.y); o.sacude = 1; },
   espejoGira(o, e, p) { p.sombra.explode(30, e.x, 0.6, e.y); o.onda(e.x, e.y, 4, 0xff6a4a, 0.9); },
   espejoPuesto(o, e, p) { p.claro.explode(50, e.x, 1.2, e.y); o.onda(e.x, e.y, 5, 0xffe2a1, 1.1); },

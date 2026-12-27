@@ -239,6 +239,8 @@ const SONIDOS = {
 
   // El mundo
   hallazgo() { golpe(73, 0.4); acorde([294, 349, 466, 587], 0.8, 0.13, 0.1); },
+  // Una hoja que se da vuelta: solo aire.
+  pagina() { soplido(0.2, 900, 2600, 0.18); soplido(0.12, 2400, 700, 0.12, { espera: 0.16 }); },
   mision() { golpe(65, 0.4); acorde([220, 330, 349], 0.9, 0.15, 0.16); },
   // El Núcleo junta una carga: toma aire, estalla grave y queda crepitando. Todo ruido, sin notas.
   nucleoFuerte() { soplido(0.85, 90, 1500, 0.5); soplido(2.6, 2400, 90, 0.75, { espera: 0.8 }); golpe(40, 0.9, 0.8); [1.1, 1.35, 1.7, 2, 2.4, 2.9].forEach((e) => soplido(0.05, alAzar(2500, 5200), 900, 0.22, { espera: e, paso: 'bandpass', q: 2 })); },

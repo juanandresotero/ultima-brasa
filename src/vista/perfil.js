@@ -5,7 +5,7 @@ const CLAVE = 'perfil';
 const FIJOS = ['mina', 'muro', 'puerta', 'farol']; // sin esto no se puede jugar: van siempre
 /** Lo que no se construye, por clase. Sus cupos están en CUPOS, igual que los de las familias. */
 export const EXTRAS = { reliquia: RELIQUIAS, comienzo: COMIENZOS, traje: TRAJES, pelaje: PELAJES };
-const nuevo = () => ({ brasas: BRASAS.inicial, meteoros: 0, conCuartel: true, comprados: [], equipo: [...EQUIPO_BASE], puesto: [], mutaciones: {}, dificultad: 'normal', tamanio: 'chico', record: 0, gano: false, recuerdos: [], apagoPoderes: 0 }) /* apagoPoderes: cuántas veces se le explicó qué cambia al apagar los automáticos */;
+const nuevo = () => ({ brasas: BRASAS.inicial, meteoros: 0, conCuartel: true, comprados: [], equipo: [...EQUIPO_BASE], puesto: [], mutaciones: {}, dificultad: 'normal', tamanio: 'chico', record: 0, gano: false, recuerdos: [], cartas: [0, 0], conHistoria: false, apagoPoderes: 0 }) /* apagoPoderes: cuántas veces se le explicó qué cambia al apagar los automáticos */;
 
 const claseDe = (id) => CONSTRUCCIONES[id]?.familia ?? Object.keys(EXTRAS).find((k) => EXTRAS[k][id]);
 export const articulo = (id) => { const clase = claseDe(id); return { id, clase, ...(CONSTRUCCIONES[id] ?? EXTRAS[clase]?.[id]) }; };
@@ -117,6 +117,15 @@ export function alternar(id) {
   }
   guardarPerfil();
   return null;
+}
+
+/** Cuántas cartas de las ruinas se leyeron alguna vez: en el mundo y en la cárcel. Salen siempre en el mismo orden. Devuelve cuántas van. */
+export function guardarCarta(estado) {
+  const i = estado.episodio === 2 ? 1 : 0;
+  if (!((estado.relatos ?? 0) > perfil.cartas[i])) return 0;
+  perfil.cartas = perfil.cartas.map((n, k) => (k === i ? estado.relatos : n));
+  guardarPerfil();
+  return perfil.cartas[0] + perfil.cartas[1];
 }
 
 /** Alguien contó su parte de la historia: queda para siempre en el cuento. Devuelve true si es la primera vez. */

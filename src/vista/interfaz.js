@@ -26,7 +26,7 @@ import { aguante, alasSueltas, aliento, descansado } from '../reglas/vuelo.js';
 import { disponibles } from '../reglas/mejoras.js';
 import { paraSubir } from '../reglas/experiencia.js';
 import { alcanza, mejorasDe, rangoMejora, costoConstruir, costoMejora, costoEn, costoReparar, reemplaza } from '../reglas/ordenes.js';
-import { guardarPerfil, perfil, recordar } from './perfil.js';
+import { guardarCarta, guardarPerfil, perfil, recordar } from './perfil.js';
 import { CANDADO, Personaje } from './personaje.js';
 import { PantallaArbol } from './arbol.js';
 import { nombreDe, sumado, verMejora } from './mejoras.js';
@@ -102,6 +102,7 @@ export class Interfaz {
     $('adelantar').onclick = () => partida.ordenar({ tipo: 'adelantar' });
     $('habilidades').onclick = () => partida.irAPendiente();
     $('ocultar').onclick = () => this.ocultar();
+    $('ver-historia').onclick = () => partida.verHistoria();
     $('vender').onclick = () => partida.alternarVenta();
     $('ver-arbol').onclick = () => this.alternarArbol();
     $('arbol').onclick = (e) => {
@@ -305,7 +306,11 @@ export class Interfaz {
     if (premia) this.premiarHoguera(estado, hoguera, eventos.some((e) => e.tipo === 'poderNuevo'));
     for (const e of eventos) {
       if (premia && (e === hoguera || e.tipo === 'poderNuevo')) continue;
-      if (e.tipo === 'hallazgo') this.noticia(`Encontraste: ${HALLAZGOS[e.que].nombre}`, `${HALLAZGOS[e.que].texto} Te dio: ${e.texto}.`, { relato: e.relato });
+      if (e.tipo === 'hallazgo') {
+        const carcel = estado.episodio === 2 && e.que === 'ruina'; // ahí no hay mundo viejo: hay puestos de guardia
+        this.noticia(`Encontraste: ${carcel ? 'Puesto de guardia' : HALLAZGOS[e.que].nombre}`, `${carcel ? 'Hace mucho que no lo cuida nadie. Quedaron materiales, y algo rayado en la piedra.' : HALLAZGOS[e.que].texto} Te dio: ${e.texto}.`, { relato: e.relato });
+        if (e.relato && guardarCarta(estado) === 1) this.noticia('Tu primera carta', 'Todo lo que encuentres escrito queda guardado en Historia ({historia}), junto con lo que ya se sabe. Podés leerlo cuando quieras.');
+      }
       else if (e.tipo === 'nucleoFuerte') this.noticia('El Núcleo se volvió fuerte', `Juntó tanto calor que desborda${e.cargas > 1 ? `, y guarda ${e.cargas} cargas` : ''}. Avivalo y elegí qué nace de ese fuego: algo con candado, un recurso o un poder de dios.`);
       else if (e.tipo === 'hoguera') this.noticia('Hoguera encendida', `Vuelve la luz a la región: ${BIOMAS[e.bioma].nombre}.`);
       else if (e.tipo === 'heroeLibre') this.noticia('Liberaste al héroe', 'Movelo con {arriba}, {izquierda}, {abajo} y {derecha}: la cámara lo sigue. Su ki es su fuerza y su luz; en la oscuridad lo va perdiendo. Pega solo con su arma y tira poderes con {poder1}. Con la {equipo} ves su equipo, y con la {automatico} elegís si los poderes los tira solo o los tirás vos.');
@@ -345,7 +350,7 @@ export class Interfaz {
       else if (e.tipo === 'parteFaro') contarParte(this, e);
       else if (e.tipo === 'armador') contarArmador(this);
       else if (e.tipo === 'fogon') this.noticia('Prendiste un fogón', 'El héroe recuperó toda su vida y su ki. Si cae, vuelve a entrar desde acá.');
-      else if (e.tipo === 'cueva') this.hablar('El héroe', 'La última hoguera es distinta: no le alcanza con tu luz. Necesita las chispas de un dragón, y sé dónde duerme uno. Te marqué la entrada de la cueva. Ahí tus torres no llegan: tengo que ir yo. Mientras esté adentro, afuera no pasa nada.');
+      else if (e.tipo === 'cueva') this.hablar('El héroe', 'La última hoguera es distinta: no le alcanza con tu luz. Cuando la apagaron, un dragón se tragó sus chispas y se fue a dormir con ellas. Te marqué la entrada de la cueva. Ahí tus torres no llegan: tengo que ir yo. Mientras esté adentro, afuera no pasa nada.');
       else if (e.tipo === 'faltanChispas') this.noticia('Esta hoguera no enciende', this.porQueNo(estado, e), { mal: true });
       else if (e.tipo === 'entraCueva') this.noticia(CUEVAS[e.cual].nombre, e.sigue ? 'Volvés desde el último fogón.' : 'Por donde pasás queda luz, y se apaga muy despacio. Los monstruos solo te ven si te acercás. Sueltan mucho equipo: tocalo de cerca para agarrarlo. Los cofres guardan piezas mágicas. En los fogones se descansa.');
       else if (e.tipo === 'dragonDespierta') this.noticia(`Despertó: ${ENEMIGOS[e.que].nombre}`, 'Lo que se pinta en el piso es donde va a pegar: salí de ahí antes de que se llene. Si te alejás mucho, vuelve a dormirse y se cura.', { mal: true });
@@ -358,7 +363,7 @@ export class Interfaz {
       else if (e.tipo === 'saleCueva' && !e.vencida) this.noticia(e.cayo ? 'La cueva te escupió' : 'Saliste de la cueva', e.cayo ? 'El héroe vuelve al Núcleo en unos segundos. Su equipo lo espera en la entrada de la cueva. Los monstruos que venció no vuelven.' : 'Podés volver a entrar cuando quieras: los monstruos que venciste no vuelven.');
       else if (e.tipo === 'salida') this.preguntarSalida();
       else if (e.tipo === 'portal') this.hablar('El héroe', 'Todas arden… y se abrió algo al lado de la última. Un portal. No se cierra. Creo que me está esperando a mí: llevame.');
-      else if (e.tipo === 'portalCruzado') this.hablar('El héroe', 'Es el mismo mundo, pero ahora lo veo con mis ojos. Puedo viajar entre tus luces con la {viajar}. Siento tres lágrimas de sol escondidas, y cofres que desde arriba no se veían. Con la {camara} volvés a ver desde el cielo.');
+      else if (e.tipo === 'portalCruzado') this.hablar('El héroe', 'Es el mismo mundo, pero ahora lo veo con mis ojos. Puedo viajar entre tus luces con la {viajar}. Siento tres lágrimas de sol escondidas: son las últimas gotas de su luz. Si las juntamos, Ella nos va a sentir llegar. También hay cofres que desde arriba no se veían. Con la {camara} volvés a ver desde el cielo.');
       else if (e.tipo === 'guardia') this.noticia('La lágrima tiene guardia', 'Salieron de la oscuridad. ¡Cubrite!', { mal: true });
       else if (e.tipo === 'lagrima') this.noticia('Lágrima de sol', e.faltan ? `Está tibia. Faltan ${e.faltan}.` : 'Ya tenés las tres. Algo se despertó muy lejos.');
       else if (e.tipo === 'cofre') this.noticia('Abriste un cofre', `${e.texto}.`);
@@ -445,7 +450,7 @@ export class Interfaz {
     if (estado.episodio === 2) return this.noticia('El recuerdo se deshizo', `${nombre}: ya no pelea para la oscuridad. Esto era lo que ella se había quedado.`);
     this.hablar(nombre, cae, this.partida.iconos.criatura(id));
     if (id === 'primero') this.hablar('El héroe', `Escondió siete. La octava no pudo: Ella se la ató al cuello a ${MASCOTA.nombre}, que nació de su fuego, y ${MASCOTA.nombre} me la trajo a mí. Yo no salí a buscar a quien apagó el sol. Salí a reemplazarla, para que durmiera una noche. Por eso me ataron. Y llegué tarde.`);
-    if (recordar(id)) this.noticia('El cuento tiene un capítulo más', 'Está en el menú: "Cómo se juega", en "El mundo".');
+    if (recordar(id)) this.noticia('El cuento tiene un capítulo más', 'Está en Historia ({historia}) y, con dibujos, en el menú: "Cómo se juega", en "El mundo".');
   }
 
   premiarHoguera(estado, hoguera, poder) {
@@ -488,7 +493,7 @@ export class Interfaz {
     if (tramo === 5) this.hablar('El héroe', 'Hay algo rayado en este portón, muchas veces: «No importa lo que escuches. No abras». Tarde. Ya no queda ninguno entre ella y la salida: solo nosotros.');
     if (tramo !== 3) return;
     const quien = salvadosDe(estado) ? 'Alguien que salvaste' : 'El héroe';
-    this.hablar(quien, `${salvadosDe(estado) ? 'Pará. ¿Vos abriste esos portones?' : 'Hay algo escrito en el portón. Lo hicieron los mismos que levantaron el Faro.'} Esto es una cárcel, y tiene una sola presa: la Oscuridad Eterna. No pudieron matarla, así que la encerraron en el medio, con portones que se abren solo con fuego. Es lo único que ella no tiene.`);
+    this.hablar(quien, `${salvadosDe(estado) ? 'Pará. ¿Vos abriste esos portones?' : 'Hay algo escrito en el portón. Lo hicieron los mismos que cuidaban las hogueras.'} Esto es una cárcel, y tiene una sola presa: la Oscuridad Eterna. No pudieron matarla, así que la encerraron en el medio, con portones que se abren solo con fuego. Es lo único que ella no tiene.`);
     this.hablar('El héroe', 'Entonces no eran para frenarnos a nosotros: eran para que ella no saliera. Y yo vine con fuego… ya abrí dos. No los puedo volver a cerrar. Hay que llegar hasta el medio antes de que se dé cuenta, y encerrarla de nuevo.');
   }
   
@@ -496,7 +501,7 @@ export class Interfaz {
   porQueNo(estado, { x, y }) {
     const falta = estado.episodio === 2 && leFalta(estado, estado.hogueras.find((h) => h.x === x && h.y === y));
     if (falta === 'llave') return 'Está bajo llave. La tiene alguien que espera en este mismo pasillo: buscá el símbolo de la llave y acompañala hasta acá.';
-    if (!falta) return 'Le faltan las chispas del dragón de las tinieblas. Primero hay que vencerlo en su cueva.';
+    if (!falta) return 'Sus chispas se las tragó el dragón de las tinieblas. Primero hay que vencerlo en su cueva.';
     return falta === 'raices' ? 'Solo la prende la luz de otra hoguera: hay que girar los espejos de este tramo.' : 'Primero hay que entrar a la cueva de este tramo y vencer a lo que vive ahí.';
   }
 

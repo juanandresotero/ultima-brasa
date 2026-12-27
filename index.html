@@ -67,6 +67,7 @@
       <div id="partida">
         <button id="guardar" data-tip="Guardar la partida|También se guarda sola cada 20 segundos.">Guardar</button>
         <button id="ocultar" data-tip="Ocultar o mostrar la interfaz ({ocultar})">Ocultar</button>
+        <button id="ver-historia" data-tip="La historia hasta acá ({historia})|Lo que ya se sabe, y las cartas que encontraste.">Historia</button>
         <button id="ir-menu">Menú</button>
       </div>
     </div>
@@ -80,6 +81,7 @@
   <div id="noticias" role="status"></div>
   <aside id="tutor" class="placa" aria-live="polite" hidden>
     <small id="tutor-paso"></small>
+    <canvas id="tutor-escena" aria-hidden="true"></canvas>
     <h3 id="tutor-titulo"></h3>
     <p id="tutor-texto"></p>
     <div><button id="tutor-seguir">Seguir</button><button id="tutor-saltar">Saltar la guía</button></div>
@@ -194,8 +196,17 @@
     </div>
   </main>
 
+  <div id="cronica" role="dialog" aria-labelledby="cronica-titulo" hidden>
+    <article>
+      <header><h2 id="cronica-titulo">La historia hasta acá</h2><button id="cronica-cerrar">Volver al juego</button></header>
+      <div id="cronica-actos" tabindex="0"></div>
+      <div id="cronica-cartas" tabindex="0"></div>
+    </article>
+  </div>
+
   <main id="acto" hidden>
-    <canvas aria-hidden="true"></canvas>
+    <canvas class="pintura" aria-hidden="true"></canvas>
+    <canvas class="vivo" aria-hidden="true"></canvas>
     <div><small></small><h2></h2><p></p></div>
     <span>Tocá para seguir</span>
   </main>
