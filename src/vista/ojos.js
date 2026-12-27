@@ -20,6 +20,7 @@ import { ELLA_3D, HALLADO_3D, RECETAS_3D, registrar } from './modelos3d.js';
 import { ARMAS_3D, BRAZO_3D, ESCUDO_3D, FLECHA_3D, LARGO_FLECHA, MANO_3D, MUNECA, PUNTAS_ARCO } from './manos3d.js';
 import { C } from './plano.js';
 import { caeMeteorito, PODER_3D } from './poderes3d.js';
+import { PODER_3D_RAMAS } from './poderes3d-ramas.js';
 import { Portal3D } from './portal3d.js';
 import { Terreno3D } from './terreno3d.js';
 import { bombita3D, tiro3D } from './tiros3d.js';
@@ -724,7 +725,7 @@ const EFECTOS = {
   muerte(o, e, p) { if (e.que === 'ella' || e.que === 'eterna') { p.claro.explode(200, e.x, 2, e.y); p.fuego.explode(200, e.x, 2, e.y); o.onda(e.x, e.y, 25, 0xffe2a1, 3); o.sacude = 2; } else p.sombra.explode(14, e.x, ENEMIGOS[e.que]?.vuela ? o.enElAire() : 0.6, e.y); },
   destruida(o, e, p) { p.claro.explode(16, e.x, 0.6, e.y); },
   espada(o, e, p) { o.golpe = 0; if (e.con === 'arco') { o.tirarFlecha(e, p); return; } if (e.pega) { p.sangre.explode(e.vuela ? 18 : 9, e.x + Math.cos(e.angulo) * 1.1, e.vuela ? o.enElAire() : 0.8, e.y + Math.sin(e.angulo) * 1.1); o.sacude = Math.max(o.sacude, 0.35); } },
-  poder(o, e) { PODER_3D[e.id]?.(o, e); },
+  poder(o, e) { (PODER_3D[e.id] ?? PODER_3D_RAMAS[e.id])(o, e); },
   meteorito(o, e) { caeMeteorito(o, e); },
   dardo(o, e, p) { (e.que === 'guiverno' ? p.fuego : p.verde).explode(6, e.x, o.enElAire(), e.y); },
   avisa(o, e, p) { p.claro.explode(12, e.x, o.enElAire() + 0.3, e.y); },

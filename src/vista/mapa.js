@@ -1,4 +1,4 @@
-import { CONSTRUCCIONES, ENEMIGOS, GUERREROS, HEROE, MAPA, PODERES } from '../datos.js';
+import { CONSTRUCCIONES, ENEMIGOS, GUERREROS, HEROE, MAPA } from '../datos.js';
 import { atributos } from '../reglas/atributos.js';
 import { construccionEn } from '../reglas/estado.js';
 import { avanceObra } from '../reglas/obra.js';
@@ -11,7 +11,8 @@ import { alDescubierto } from '../reglas/eterna.js';
 import { dibujarBoca, dibujarCueva, dibujarPuerta, dibujarSalida, efectoAliento, enElAire, marcarLugares } from './cueva.js';
 import { animarConstruccion, animarYacimiento } from './dibujos.js';
 import { alasSueltas } from '../reglas/vuelo.js';
-import { dibujarAlas, dibujarBolsa, dibujarHeroe, dibujarMascota } from './heroe.js';
+import { dibujarAlas, dibujarBolsa, dibujarHeroe, dibujarMascota, lugar } from './heroe.js';
+import { PODER_MAPA } from './poderes-mapa.js';
 import { dibujarOjos } from './oscuridad.js';
 import { dibujarAire, dibujarVida } from './vida-mapa.js';
 import { dibujarSimbolos } from './simbolos.js';
@@ -91,7 +92,7 @@ export function dibujar(capas, estado, v) {
   criaturas.terminar();
   for (const b of estado.bolsas) if (ver(b.x, b.y)) dibujarBolsa(frente, b, reloj);
   for (const c of visibles) { dibujarMedidores(frente, c); if (c.progreso.pendientes.length) dibujarEspera(frente, c, reloj); }
-  for (const e of v.efectos.lista) if (e.edad >= 0) EFECTOS[e.clase](e.clase === 'quemadura' ? bajo : frente, e.datos, e.edad / e.dura, destellos);
+  for (const e of v.efectos.lista) if (e.edad >= 0) e.clase === 'poder' ? dibujarPoder(capas, estado, e, v) : EFECTOS[e.clase](e.clase === 'quemadura' ? bajo : frente, e.datos, e.edad / e.dura, destellos);
   if (estado.fase === 'dia') dibujarAmenaza(frente, estado, reloj);
   if (estado.heroe) dibujarSimbolos(frente, estado, v);
   if (v.elegida) dibujarSeleccion(frente, estado, v.elegida);
@@ -100,6 +101,14 @@ export function dibujar(capas, estado, v) {
     frente.lineStyle(2, COLOR.mal).strokeRect(v.venta.x * T, v.venta.y * T, T, T);
   }
   if (v.vistaPrevia) dibujarVistaPrevia(frente, estado, v.vistaPrevia);
+}
+
+/** Un poder del héroe, con el dibujo suyo. Los que lo envuelven van con él. */
+function dibujarPoder({ frente, destellos, bajo }, estado, { datos: d, edad, dura }, v) {
+  const { ver, sigue } = PODER_MAPA[d.id];
+  const enPuntos = (p) => ({ x: medio(p.x), y: medio(p.y) });
+  const [x, y] = sigue && estado.heroe ? lugar(estado.heroe, v.mezcla) : [medio(d.x), medio(d.y)];
+  ver({ g: frente, luz: destellos, bajo, x, y, r: (d.radio ?? 0) * T }, { ...d, de: enPuntos(d.de), blancos: d.blancos.map(enPuntos) }, edad / dura);
 }
 
 // Color del resplandor. En Expansión solo brilla lo que da luz; en las noches de Oleadas, también las torres.
@@ -591,24 +600,6 @@ const EFECTOS = {
     g.lineStyle(5 * (1 - t) + 1, 0xfff1cf, 1 - t).beginPath();
     g.arc(medio(d.x), medio(d.y), Math.max(24, (d.alcance ?? 1.7) * 20), d.angulo - 1.1 + t * 0.5, d.angulo + 1.1);
     g.strokePath();
-  },
-  poder(g, d, t) {
-    const [x, y] = [medio(d.x), medio(d.y)];
-    const color = { destello: COLOR.claro, lanza: 0xffd27a, desafio: COLOR.mal, paso: 0xc58bff, amanecer: COLOR.brasa }[d.id];
-    if (d.id === 'lanza') {
-      // Una punta de luz que sale del héroe y se afina mientras se apaga.
-      const largo = d.largo ?? PODERES.lanza.largo;
-      const [ux, uy] = [Math.cos(d.angulo), Math.sin(d.angulo)];
-      const punta = largo * T * Math.min(1, t * 5);
-      for (const [grueso, tono, fuerza] of [[24, color, 0.3], [13, color, 0.6], [5, 0xffffff, 1]]) {
-        const medioAncho = grueso * (1 - t);
-        g.fillStyle(tono, fuerza * (1 - t)).fillTriangle(x - uy * medioAncho, y + ux * medioAncho, x + uy * medioAncho, y - ux * medioAncho, x + ux * punta, y + uy * punta);
-      }
-      return;
-    }
-    const r = (d.radio ?? 1.6) * T * Math.sqrt(t);
-    g.fillStyle(color, 0.3 * (1 - t)).fillCircle(x, y, r);
-    g.lineStyle(5 * (1 - t) + 1, color, 1 - t).strokeCircle(x, y, r);
   },
   heroeCae: caeRayo(0xff4a52, 0xffd2c8, 5),
   heroeLibre: caeRayo(0xffb658, 0xfff8e6, 6),

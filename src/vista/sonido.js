@@ -218,7 +218,6 @@ const SONIDOS = {
   cansado() { soplido(0.5, 900, 300, 0.3, { paso: 'bandpass', q: 2 }); soplido(0.6, 500, 250, 0.25, { paso: 'bandpass', q: 2, espera: 0.55 }); },
   aterrizar() { soplido(0.5, 1400, 120, 0.3); golpe(60, 0.5, 0.25); },
   respira() { soplido(0.7, 500, 1100, 0.13, { paso: 'bandpass', q: 2 }); soplido(0.9, 900, 350, 0.11, { paso: 'bandpass', q: 2, espera: 0.85 }); },
-  poder() { soplido(0.4, 400, 3200, 0.35); golpe(70, 0.5); nota(110, 440, 0.35, { onda: 'sawtooth', fuerza: 0.1 }); },
   nivelHeroe() { golpe(73, 0.5); acorde([294, 349, 440], 0.7, 0.13, 0.1); },
   // Le pegan: el mordisco del que pega, el golpe en el cuerpo y el quejido de él.
   golpeHeroe() { garganta(alAzar(100, 140), 62, 0.2, { boca: 520, ronca: 30, fuerza: 0.5 }); golpe(alAzar(52, 62), 0.95, 0.05); soplido(0.2, 1300, 110, 0.65, { espera: 0.05 }); garganta(alAzar(170, 200), 120, 0.22, { boca: 780, ronca: 34, fuerza: 0.38, espera: 0.16 }); },
@@ -506,6 +505,42 @@ function trueno(espera, fuerza) {
 }
 
 const EN_TODOS_LADOS = 1e6;
+// Los poderes del héroe, uno por uno. Hechos de aire, golpes y voces: nada de notas limpias, que suenan a pitido.
+const aire = (dura, desde, hasta, fuerza, espera = 0, q = 2) => soplido(dura, desde, hasta, fuerza, { espera, paso: 'bandpass', q });
+const chispas = (n, desde, cada, fuerza = 0.2) => { for (let i = 0; i < n; i++) soplido(0.05, alAzar(2200, 5200), 900, fuerza, { espera: desde + i * cada + alAzar(0, cada / 2) }); };
+Object.assign(SONIDOS, {
+  // Brasa: fuego
+  'poder-destello'() { golpe(75, 0.6); soplido(0.35, 5200, 300, 0.45); chispas(4, 0.08, 0.05); },
+  'poder-llamarada'() { soplido(1.1, 180, 1500, 0.6); aire(0.9, 300, 900, 0.4, 0.1, 1); chispas(9, 0.2, 0.09, 0.16); golpe(55, 0.5); },
+  'poder-onda'() { [0, 0.13, 0.26].forEach((e, i) => { golpe(62 - i * 8, 0.7 - i * 0.12, e); soplido(0.35, 900 - i * 200, 70, 0.5, { espera: e }); }); },
+  'poder-lluvia'() { for (let i = 0; i < 6; i++) { const e = i * 0.15; aire(0.16, 2600, 500, 0.16, e, 3); soplido(0.16, 1300, 90, 0.42, { espera: e + 0.15 }); golpe(alAzar(60, 90), 0.35, e + 0.15); } },
+  'poder-amanecer'() { soplido(0.4, 150, 2600, 0.3); golpe(40, 1, 0.3); soplido(1.6, 2600, 60, 0.75, { espera: 0.3 }); chispas(8, 0.6, 0.11, 0.14); },
+  // Lanza: filo y trueno
+  'poder-lanza'() { aire(0.3, 700, 4200, 0.45); golpe(85, 0.45, 0.12); soplido(0.2, 2400, 200, 0.35, { espera: 0.14 }); },
+  'poder-dardo'() { aire(0.12, 5200, 1500, 0.4, 0, 4); soplido(0.05, 1500, 400, 0.3, { espera: 0.1 }); },
+  'poder-abanico'() { [0, 0.07, 0.14].forEach((e, i) => aire(0.24, 1400 + i * 500, 4200, 0.32, e, 3)); golpe(90, 0.4, 0.2); },
+  'poder-clavo'() { aire(0.16, 900, 3600, 0.35); [0.16, 0.24, 0.32].forEach((e) => { golpe(alAzar(95, 125), 0.6, e); soplido(0.07, 1800, 250, 0.45, { espera: e }); }); metal(118, 0.5, 0.12, 0.18); },
+  'poder-juicio'() { aire(0.25, 250, 3000, 0.35); golpe(34, 1, 0.2); golpe(52, 0.8, 0.24); soplido(1.5, 4200, 50, 0.85, { espera: 0.2 }); aire(0.9, 1800, 400, 0.4, 0.25, 1); },
+  // Guardián: voz, piedra y acero
+  'poder-desafio'() { garganta(150, 82, 0.85, { boca: 760, ronca: 32, fuerza: 0.55 }); garganta(98, 60, 0.95, { boca: 420, ronca: 22, fuerza: 0.45, espera: 0.04 }); golpe(60, 0.6); },
+  'poder-piel'() { [0, 0.11, 0.2, 0.28].forEach((e, i) => { golpe(100 - i * 12, 0.5, e); soplido(0.1, 700, 120, 0.5, { espera: e }); }); soplido(0.4, 400, 70, 0.4, { espera: 0.36 }); },
+  'poder-espinas'() { for (let i = 0; i < 6; i++) aire(0.08, alAzar(2400, 4200), 1300, 0.3, i * 0.035, 5); soplido(0.18, 1100, 200, 0.35); golpe(110, 0.35, 0.1); },
+  'poder-muralla'() { golpe(38, 1); soplido(0.7, 420, 45, 0.85); garganta(120, 70, 0.6, { boca: 560, ronca: 26, fuerza: 0.4 }); [0.16, 0.25, 0.36].forEach((e) => { golpe(alAzar(65, 85), 0.5, e); soplido(0.09, 900, 150, 0.35, { espera: e }); }); },
+  'poder-firme'() { soplido(0.35, 300, 5200, 0.25); golpe(50, 0.8, 0.32); metal(74, 1.5, 0.22, 0.32); soplido(0.12, 6000, 1800, 0.3, { espera: 0.32 }); },
+  // Sombra: susurros
+  'poder-paso'() { aire(1, 900, 180, 0.5, 0, 2); garganta(70, 48, 0.9, { boca: 260, ronca: 14, fuerza: 0.25 }); },
+  'poder-zancada'() { aire(0.16, 300, 2600, 0.5, 0, 1.5); aire(0.22, 2600, 250, 0.45, 0.14, 1.5); golpe(70, 0.4, 0.3); },
+  'poder-velo'() { for (let i = 0; i < 4; i++) aire(0.35, alAzar(1500, 2600), 700, 0.22, i * 0.16, 4); soplido(0.9, 500, 120, 0.25); },
+  'poder-sed'() { golpe(58, 0.6); golpe(52, 0.45, 0.18); aire(0.7, 350, 1700, 0.4, 0.12, 3); garganta(88, 52, 0.7, { boca: 380, ronca: 18, fuerza: 0.35, espera: 0.15 }); },
+  'poder-noche'() { golpe(32, 1); soplido(1.8, 700, 45, 0.65); aire(1.5, 260, 1300, 0.3, 0.2, 4); garganta(54, 40, 1.4, { boca: 220, ronca: 10, fuerza: 0.35, espera: 0.1 }); },
+  // Vida: respirar, agua y hojas
+  'poder-aliento'() { golpe(56, 0.55); golpe(50, 0.4, 0.16); golpe(56, 0.45, 0.6); golpe(50, 0.35, 0.76); aire(0.9, 400, 1300, 0.25, 0.05, 1.5); },
+  'poder-respiro'() { aire(0.65, 300, 1500, 0.4, 0, 1.5); aire(0.8, 1300, 250, 0.35, 0.65, 1.5); for (let i = 0; i < 4; i++) aire(0.06, alAzar(700, 1200), 1700, 0.18, 0.2 + i * 0.17, 8); },
+  'poder-serena'() { soplido(1.4, 350, 1100, 0.22); for (let i = 0; i < 7; i++) aire(0.07, alAzar(2600, 4200), 2200, 0.1, 0.1 + i * 0.16, 6); },
+  'poder-bendicion'() { acorde([98, 147, 196], 1.6, 0.13, 0.12); soplido(1.3, 250, 3200, 0.25); [0.35, 0.6, 0.85].forEach((e) => golpe(130, 0.22, e)); },
+  'poder-sol'() { golpe(45, 0.8); soplido(1.5, 160, 3600, 0.45); acorde([110, 165, 220], 2, 0.14, 0.1); golpe(56, 0.5, 0.5); golpe(56, 0.45, 0.9); },
+});
+
 const PAUSA = { obraLista: 0.25, golpe: 0.16, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, comboHielo: 0.12, comboArde: 0.15, espada: 0.08, tajoGuerrero: 0.3, golpeGuerrero: 0.35, guerreroCae: 0.4, recluta: 0.5, pareja: 0.6, destruida: 0.12, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
 const LEJOS_SE_OYE = new Set(['nucleoFuerte', 'puerta', 'raices', 'eternaEspera', 'eternaDespierta', 'despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'hordaNucleo', 'tandaPiedra', 'mareaAviso', 'mareaSale', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'heroeVuelve', 'heroeLibre', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
 
@@ -515,6 +550,7 @@ function nombrar(e, estado) {
   if (e.tipo === 'golpe') return e.x === estado.nucleo.x && e.y === estado.nucleo.y ? 'golpeNucleo' : e.escudo ? 'golpeEscudo' : 'golpe';
   if (e.tipo === 'espada') return `${{ arco: 'flecha', mazo: 'mazazo' }[e.con] ?? 'espada'}${e.pega ? 'Da' : ''}`;
   if (e.tipo === 'golpeHeroe' && e.cubierto) return 'escudo';
+  if (e.tipo === 'poder') return `poder-${e.id}`;
   return e.tipo;
 }
 
@@ -535,7 +571,7 @@ export function sonarEventos(eventos, estado, oido) {
   }
   for (const [nombre, { d, dx }] of clases) {
     ubicar(d, dx, oido, LEJOS_SE_OYE.has(nombre) ? 0.6 : 0);
-    if (nivel < 0.05 || (lento && voces > VOCES_LENTO && !LEJOS_SE_OYE.has(nombre))) continue;
+    if (nivel < 0.05 || (lento && voces > VOCES_LENTO && !LEJOS_SE_OYE.has(nombre) && !nombre.startsWith('poder-'))) continue; // el poder que tiró quien juega se oye siempre
     if (nombre.startsWith('tiro-')) uno(nombre, TIROS[nombre.slice(5)], 0.14);
     else uno(nombre, SONIDOS[nombre], PAUSA[nombre] ?? (nombre.startsWith('muerte') ? 0.14 : 0.05));
   }

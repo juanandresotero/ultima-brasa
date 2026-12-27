@@ -3,6 +3,7 @@ import { EVOLUCIONES, HEROE } from '../datos.js';
 import { atributosHeroe, evolucion } from '../reglas/heroe.js';
 import { barra, COLOR, medio } from './base.js';
 import { CUADROS, pintarAlas, pintarHeroe, pintarZorro } from './criaturas.js';
+import { ESTADO_MAPA, losQueDuran } from './poderes-mapa.js';
 
 const KI = 0x7fd4ff;
 /** Color de cada nivel de equipo, de la madera a la luz celestial. */
@@ -13,9 +14,9 @@ export const comoSeVe = ({ nivel, piezas, traje }) => ({
   traje, clase: piezas.arma?.clase ?? 'espada',
   etapa: EVOLUCIONES.indexOf(evolucion({ nivel })), arma: piezas.arma?.grado ?? 0, armadura: piezas.armadura?.grado ?? 0,
 });
-const lugar = (o, mezcla) => [medio(o.antesX + (o.x - o.antesX) * mezcla), medio(o.antesY + (o.y - o.antesY) * mezcla)];
+export const lugar = (o, mezcla) => [medio(o.antesX + (o.x - o.antesX) * mezcla), medio(o.antesY + (o.y - o.antesY) * mezcla)];
 
-export function dibujarHeroe({ bichos, criaturas, frente }, estado, { mezcla, reloj, efectos }) {
+export function dibujarHeroe({ bajo, bichos, criaturas, frente, destellos }, estado, { mezcla, reloj, efectos }) {
   const h = estado.heroe;
   if (!h || h.muertoHasta) return;
   const [x, y] = lugar(h, mezcla);
@@ -42,9 +43,11 @@ export function dibujarHeroe({ bichos, criaturas, frente }, estado, { mezcla, re
     const batir = h.volando ? Math.floor(reloj * 10) % 4 : -1;
     criaturas.criatura(`c-alas-${batir}`, (c) => pintarAlas(c, batir), x, y - alto - 0.1, lado, 1 + d.etapa * 0.05);
   }
-  criaturas.criatura(...modelo(h.volando ? 'vuelo' : pega ? 'golpe' : 'paso', !h.volando && !pega && camina ? Math.floor(reloj * 18) % CUADROS : 0), x, y - alto, lado, 1 + d.etapa * 0.05);
-  if (h.desafioHasta > estado.tiempo) frente.lineStyle(2.5, COLOR.mal, 0.85).strokeCircle(x, y - 6, 26 + Math.sin(reloj * 8) * 2);
-  if (h.pasoHasta > estado.tiempo) frente.lineStyle(2.5, 0xc58bff, 0.85).strokeCircle(x, y - 6, 26);
+  const duran = losQueDuran(h, estado.tiempo);
+  const velado = duran.some(([id]) => id === 'velo') ? { alfa: 0.45 } : null;
+  criaturas.criatura(...modelo(h.volando ? 'vuelo' : pega ? 'golpe' : 'paso', !h.volando && !pega && camina ? Math.floor(reloj * 18) % CUADROS : 0), x, y - alto, lado, 1 + d.etapa * 0.05, velado);
+  // Lo que lo envuelve mientras le dura un poder. En el último segundo parpadea: avisa que se termina.
+  for (const [id, queda] of duran) ESTADO_MAPA[id]({ g: frente, luz: destellos, bajo }, x, y - alto, reloj, queda < 1 ? 0.35 + 0.4 * Math.abs(Math.sin(queda * 9)) : 1);
   const arriba = y - alto - (d.etapa === 4 ? 50 : 40);
   barra(frente, x, arriba, 30, h.vida / vidaMax, COLOR.vida);
   barra(frente, x, arriba + 6, 30, h.ki / kiMax, KI);

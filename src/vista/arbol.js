@@ -40,6 +40,7 @@ const SIMBOLOS = {
 export const simbolo = (cual) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${SIMBOLOS[cual]}"/></svg>`;
 
 const FILA_MAESTROS = 1;
+const POR_RENGLON = 6;
 const DE_PESTANIA = { caminos: 'bandera', construcciones: 'gema', luz: 'sol', recursos: 'pico', pelea: 'mira' }; // el símbolo de cada una
 const DE_EXPANSION = ['caminos', 'construcciones']; // en Oleadas cada torre crece por su lado y se ve en su panel
 
@@ -118,7 +119,7 @@ export class PantallaArbol {
     const visibles = filas.flatMap(([, ids]) => ids);
     if (!visibles.includes(this.mirado)) this.mirado = visibles.find((id) => estadoNodo(estado, id).es === 'libre') ?? visibles[0];
     this.html('arbol-ramas', filas.map(([fila, ids]) =>
-      `<section class="carril"><h3>${RAMAS[rama].caminos[fila]}</h3><div class="camino">${ids.map((id) => this.nodo(estado, id)).join('')}</div></section>`).join(''));
+      `<section class="carril${ids.length > POR_RENGLON ? ' doble' : ''}"><h3>${RAMAS[rama].caminos[fila]}</h3><div class="camino">${ids.map((id) => this.nodo(estado, id)).join('')}</div></section>`).join(''));
     const faltan = RANGOS_PARA_FINAL - rangosEn(estado, rama);
     const elegido = finalDe(estado, rama);
     this.html('arbol-detalle', this.detalle(estado, this.mirado, elegido ? `Tu final en esta rama es ${ARBOL[elegido].nombre}. Entra uno solo.`
@@ -152,17 +153,15 @@ export class PantallaArbol {
     return lleva >= total ? 'Completa' : `${lleva} de ${total}`;
   }
 
-  /** Los caminos que tienen algo. Los maestros, de la torre que sean, van juntos de a seis; el final, a la derecha de la primera fila. */
+  /** Los caminos que tienen algo. Los maestros, de la torre que sean, van juntos, en los renglones que hagan falta; el final cierra el primero. */
   filas(estado, rama) {
     const ids = alcanzables(estado, rama);
     const esMaestro = (id) => Boolean(ARBOL[id].torre);
     const filas = Map.groupBy(ids.filter((id) => !esMaestro(id)), (id) => ARBOL[id].lugar[1]);
     const maestros = ids.filter(esMaestro);
     const final = filas.get(FILA_MAESTROS) ?? [];
-    const primera = maestros.splice(0, 6 - final.length);
-    if (primera.length + final.length) filas.set(FILA_MAESTROS, [...primera, ...final]);
-    if (maestros.length) filas.set(FILA_MAESTROS + 1, maestros);
     for (const ids of filas.values()) ids.sort((a, b) => Boolean(ARBOL[a].final) - Boolean(ARBOL[b].final));
+    if (maestros.length) filas.set(FILA_MAESTROS, [...maestros.slice(0, POR_RENGLON - final.length), ...final, ...maestros.slice(POR_RENGLON - final.length)]);
     return [...filas].sort(([a], [b]) => a - b);
   }
 

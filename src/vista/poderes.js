@@ -4,6 +4,8 @@
 import { PODERES, RAMAS_PODER, TECLAS_PODER } from '../datos.js';
 import { comoSeAprende, costoResetear, deBrasa, poderesDe, porElegir } from '../reglas/heroe.js';
 import { nombreTecla, teclaDe } from './controles.js';
+import { comoSeVe } from './heroe.js';
+import { lienzoMuestra, pintarMuestra } from './poderes-muestra.js';
 import { CANDADO, emblema, glifo, GOTA_KI, RELOJ, tinte } from './poderes-dibujos.js';
 
 const $ = (id) => document.getElementById(id);
@@ -47,7 +49,21 @@ export class Poderes {
     $('poderes').hidden = !abrir;
     if (abrir) this.partida.interfaz.soloUna('poderes');
     this.confirma = this.resetea = null;
+    if (abrir) this.animar();
     if (abrir && h) this.brasa = Math.min(BRASAS.length, poderesDe(h).length + 1); // abre en la brasa que toca elegir
+    if (abrir) this.actualizar(this.partida.estado); // que nunca se vea vacía
+  }
+
+  /** Mueve las muestras mientras la ventana está abierta. */
+  animar() {
+    cancelAnimationFrame(this.cuadro);
+    const mover = (ahora) => {
+      const h = this.partida.estado?.heroe;
+      if (!this.abierta || !h) return;
+      for (const lienzo of $('pod-cuerpo').querySelectorAll('canvas')) pintarMuestra(lienzo.getContext('2d'), lienzo.dataset.muestra, comoSeVe(h), ahora / 1000);
+      this.cuadro = requestAnimationFrame(mover);
+    };
+    this.cuadro = requestAnimationFrame(mover);
   }
 
   actualizar(estado) {
@@ -85,8 +101,8 @@ export class Poderes {
     const pie = lugar >= 0 ? `<button class="resetear" data-resetear="${id}" data-tip="Resetear|Lo cambiás por otro de este nivel. Los demás quedan igual. Cuesta ${costoResetear(id)} de cristal.">${this.resetea === id ? 'Dejarlo' : `Resetear <i class="punto cristal"></i>${costoResetear(id)}`}</button>`
       : cambia ? elegible : perdido ? '<em>No elegido</em>' : motivo ? `<em>${CANDADO}${motivo}</em>`
       : elegible;
-    // Arriba, su emblema: encendido y con su tecla si lo sabe, latiendo si se puede elegir, apagado y con candado si todavía no.
+    // Arriba, el poder en acción y su emblema: encendido y con su tecla si lo sabe, latiendo si se puede elegir, apagado y con candado si todavía no.
     const insignia = lugar >= 0 ? `<kbd>${tecla(lugar)}</kbd>` : cambia ? '' : perdido ? '<kbd>×</kbd>' : motivo ? `<kbd>${CANDADO}</kbd>` : '';
-    return `<li class="${clase}" style="${tinte(p.rama)}"><small class="de">${RAMAS_PODER[p.rama][0]}</small>${emblema(id, lugar >= 0 ? '' : motivo && !cambia ? 'apagado' : 'llama', insignia)}<h4>${p.nombre}</h4><p>${p.texto}</p>${fichas(p)}${pie}</li>`;
+    return `<li class="${clase}" style="${tinte(p.rama)}"><small class="de">${RAMAS_PODER[p.rama][0]}</small><div class="escena">${lienzoMuestra(id)}${emblema(id, `chico ${lugar >= 0 ? '' : motivo && !cambia ? 'apagado' : 'llama'}`, insignia)}</div><h4>${p.nombre}</h4><p>${p.texto}</p>${fichas(p)}${pie}</li>`;
   }
 }

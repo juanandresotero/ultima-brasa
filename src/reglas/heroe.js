@@ -451,6 +451,7 @@ function lanzar(estado, h, eventos) {
   h.ki -= p.ki;
   h.listo[id] = estado.tiempo + p.espera * espera;
   h.ultimoPoder = estado.tiempo;
+  const de = { x: h.x, y: h.y };
   // A quiénes toca: a los de una línea (o tres), o a los que rodean al héroe o al enemigo más cercano.
   let centro = h;
   let tocados = [];
@@ -479,11 +480,14 @@ function lanzar(estado, h, eventos) {
   if (p.sinGasto) h.pasoHasta = estado.tiempo + p.dura;
   if (p.don) h.dones = [...(h.dones ?? []).filter((d) => d.id !== id), { id, hasta: estado.tiempo + p.dura, ...p.don }];
   if (p.salto) zancada(estado, h, p.salto);
+  let blancos = p.provoca ? alrededor(estado, h, p.radio) : tocados; // sobre quiénes se dibuja
   if (p.repara) {
-    for (const c of estado.construcciones) if (distancia(c, h) <= p.radio) c.vida = Math.min(atributos(c).vidaMax, c.vida + atributos(c).vidaMax * p.repara);
+    blancos = estado.construcciones.filter((c) => distancia(c, h) <= p.radio && c.vida < atributos(c).vidaMax);
+    for (const c of blancos) c.vida = Math.min(atributos(c).vidaMax, c.vida + atributos(c).vidaMax * p.repara);
     for (const g of estado.soldados ?? []) if (distancia(g, h) <= p.radio) g.vida = g.vidaMax;
   }
-  eventos.push({ tipo: 'poder', id: p.ve, cual: id, x: centro.x, y: centro.y, angulo: h.mirando, radio: p.radio, largo: p.largo });
+  blancos = [...new Set(blancos)].slice(0, 12).map(({ x, y }) => ({ x, y }));
+  eventos.push({ tipo: 'poder', id, x: centro.x, y: centro.y, de, blancos, angulo: h.mirando, radio: p.radio, largo: p.largo, abanico: p.abanico });
 }
 
 const QUEMA = 4; // segundos que arde lo que prende un poder

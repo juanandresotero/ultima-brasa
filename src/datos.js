@@ -344,7 +344,7 @@ export const RANGOS_PARA_FINAL = 12; // mejoras que hay que tener en la rama ant
 export const RAMAS = {
   luz: { nombre: 'Luz', caminos: ['El faro', 'El Núcleo', 'La sombra'] },
   recursos: { nombre: 'Recursos', caminos: ['La mina', 'El oficio', 'La fortuna'] },
-  pelea: { nombre: 'Pelea', caminos: ['La guerra', 'Maestros', 'Más maestros', 'La muralla'] },
+  pelea: { nombre: 'Pelea', caminos: { 0: 'La guerra', 1: 'Maestros', 3: 'La muralla' } },
 };
 const X = 'expansion';
 export const ARBOL = {
@@ -759,7 +759,7 @@ export const EVOLUCIONES = [
 
 // El árbol de poderes del héroe: 25, en cinco ramas de cinco. Cada brasa (una hoguera encendida o, después, una lágrima de sol) le deja
 // elegir uno de los cinco de su fila: a lo sumo va a tener cinco. Cada uno se puede resetear por separado, pagando cristal.
-// ki: lo que gasta. espera: segundos entre un uso y otro. ve: con qué efecto se dibuja y suena (el de uno de los cinco de siempre).
+// ki: lo que gasta. espera: segundos entre un uso y otro. Cómo se ve cada uno está en vista/poderes-mapa.js y vista/poderes3d*.js, y cómo suena en vista/sonido.js.
 // Lo que hace, según lo que traiga: radio + danio (golpea alrededor; con `lejos`, alrededor del enemigo más cercano a esa distancia),
 // largo + ancho + danio (una línea; con `abanico`, tres), aturde (segundos quietos), quema (por segundo, 4 segundos), empuja (casillas),
 // cura y respira (parte de la vida y del ki que devuelve), salto (casillas), repara (parte de la vida de lo construido alrededor),
@@ -771,34 +771,34 @@ export const PODERES_CLASICOS = ['destello', 'lanza', 'desafio', 'paso', 'amanec
 const rama = (cual, ...poderes) => Object.fromEntries(poderes.map(([id, datos], i) => [id, { rama: cual, fila: i + 1, ...datos }]));
 export const PODERES = {
   ...rama('brasa',
-    ['destello', { nombre: 'Destello', texto: 'Golpea a todo lo que tenés alrededor.', ki: 20, espera: 6, radio: 2.5, danio: 60, ve: 'destello' }],
-    ['llamarada', { nombre: 'Llamarada', texto: 'Una ola de fuego: golpea alrededor y deja ardiendo 4 segundos.', ki: 25, espera: 10, radio: 3, danio: 45, quema: 14, ve: 'destello' }],
-    ['onda', { nombre: 'Onda de ascuas', texto: 'Golpea más lejos y empuja a todos hacia atrás.', ki: 30, espera: 12, radio: 4, danio: 80, empuja: 2, ve: 'amanecer' }],
-    ['lluvia', { nombre: 'Lluvia de brasas', texto: 'Cae sobre el enemigo más cercano y quema todo lo que tiene alrededor.', ki: 40, espera: 16, lejos: 8, radio: 3, danio: 150, ve: 'amanecer' }],
-    ['amanecer', { nombre: 'Amanecer', texto: 'Estallás en luz: quema y aturde a todo lo que tenés cerca.', ki: 60, espera: 45, radio: 6, danio: 250, aturde: 2, ve: 'amanecer' }]),
+    ['destello', { nombre: 'Destello', texto: 'Golpea a todo lo que tenés alrededor.', ki: 20, espera: 6, radio: 2.5, danio: 60 }],
+    ['llamarada', { nombre: 'Llamarada', texto: 'Una ola de fuego: golpea alrededor y deja ardiendo 4 segundos.', ki: 25, espera: 10, radio: 3, danio: 45, quema: 14 }],
+    ['onda', { nombre: 'Onda de ascuas', texto: 'Golpea más lejos y empuja a todos hacia atrás.', ki: 30, espera: 12, radio: 4, danio: 80, empuja: 2 }],
+    ['lluvia', { nombre: 'Lluvia de brasas', texto: 'Cae sobre el enemigo más cercano y quema todo lo que tiene alrededor.', ki: 40, espera: 16, lejos: 8, radio: 3, danio: 150 }],
+    ['amanecer', { nombre: 'Amanecer', texto: 'Estallás en luz: quema y aturde a todo lo que tenés cerca.', ki: 60, espera: 45, radio: 6, danio: 250, aturde: 2 }]),
   ...rama('lanza',
-    ['lanza', { nombre: 'Lanza de luz', texto: 'Un rayo hacia el enemigo más cercano, que atraviesa a todos los que estén en línea. Siempre la tirás vos: en automático no sale.', ki: 25, espera: 8, largo: 7, ancho: 0.9, danio: 90, ve: 'lanza' }],
-    ['dardo', { nombre: 'Dardo de luz', texto: 'Fino, llega lejos y casi no tiene espera.', ki: 10, espera: 3, largo: 9, ancho: 0.5, danio: 55, ve: 'lanza' }],
-    ['abanico', { nombre: 'Abanico', texto: 'Tres lanzas a la vez, abiertas.', ki: 30, espera: 10, largo: 6, ancho: 0.8, danio: 75, abanico: 0.4, ve: 'lanza' }],
-    ['clavo', { nombre: 'Lanza que clava', texto: 'Deja quietos un segundo y medio a los que atraviesa.', ki: 35, espera: 14, largo: 8, ancho: 0.9, danio: 130, aturde: 1.5, ve: 'lanza' }],
-    ['juicio', { nombre: 'Juicio', texto: 'Un rayo enorme que atraviesa todo lo que tenés adelante.', ki: 60, espera: 30, largo: 12, ancho: 1.6, danio: 340, ve: 'lanza' }]),
+    ['lanza', { nombre: 'Lanza de luz', texto: 'Un rayo hacia el enemigo más cercano, que atraviesa a todos los que estén en línea. Siempre la tirás vos: en automático no sale.', ki: 25, espera: 8, largo: 7, ancho: 0.9, danio: 90 }],
+    ['dardo', { nombre: 'Dardo de luz', texto: 'Fino, llega lejos y casi no tiene espera.', ki: 10, espera: 3, largo: 9, ancho: 0.5, danio: 55 }],
+    ['abanico', { nombre: 'Abanico', texto: 'Tres lanzas a la vez, abiertas.', ki: 30, espera: 10, largo: 6, ancho: 0.8, danio: 75, abanico: 0.4 }],
+    ['clavo', { nombre: 'Lanza que clava', texto: 'Deja quietos un segundo y medio a los que atraviesa.', ki: 35, espera: 14, largo: 8, ancho: 0.9, danio: 130, aturde: 1.5 }],
+    ['juicio', { nombre: 'Juicio', texto: 'Un rayo enorme que atraviesa todo lo que tenés adelante.', ki: 60, espera: 30, largo: 12, ancho: 1.6, danio: 340 }]),
   ...rama('guardia',
-    ['desafio', { nombre: 'Desafío', texto: 'Los enemigos de más lejos vienen por vos, y recibís la mitad de daño.', ki: 30, espera: 20, radio: 8, dura: 6, provoca: true, ve: 'desafio' }],
-    ['piel', { nombre: 'Piel de piedra', texto: 'Por 10 segundos recibís 40 % menos de daño.', ki: 20, espera: 25, dura: 10, don: { aguante: 0.4 }, ve: 'desafio' }],
-    ['espinas', { nombre: 'Espinas vivas', texto: 'Por 10 segundos devolvés entero cada golpe que te dan.', ki: 25, espera: 25, dura: 10, don: { espinas: 1 }, ve: 'desafio' }],
-    ['muralla', { nombre: 'Grito de muralla', texto: 'Deja quietos 2,5 segundos a todos los que tenés cerca, y los empuja.', ki: 35, espera: 28, radio: 4, aturde: 2.5, empuja: 1.5, ve: 'desafio' }],
-    ['firme', { nombre: 'Inquebrantable', texto: 'Por 6 segundos nada te lastima.', ki: 60, espera: 60, dura: 6, don: { aguante: 1 }, ve: 'desafio' }]),
+    ['desafio', { nombre: 'Desafío', texto: 'Los enemigos de más lejos vienen por vos, y recibís la mitad de daño.', ki: 30, espera: 20, radio: 8, dura: 6, provoca: true }],
+    ['piel', { nombre: 'Piel de piedra', texto: 'Por 10 segundos recibís 40 % menos de daño.', ki: 20, espera: 25, dura: 10, don: { aguante: 0.4 } }],
+    ['espinas', { nombre: 'Espinas vivas', texto: 'Por 10 segundos devolvés entero cada golpe que te dan.', ki: 25, espera: 25, dura: 10, don: { espinas: 1 } }],
+    ['muralla', { nombre: 'Grito de muralla', texto: 'Deja quietos 2,5 segundos a todos los que tenés cerca, y los empuja.', ki: 35, espera: 28, radio: 4, aturde: 2.5, empuja: 1.5 }],
+    ['firme', { nombre: 'Inquebrantable', texto: 'Por 6 segundos nada te lastima.', ki: 60, espera: 60, dura: 6, don: { aguante: 1 } }]),
   ...rama('sombra',
-    ['paso', { nombre: 'Paso oscuro', texto: 'Por un rato la oscuridad no te gasta ki.', ki: 20, espera: 25, dura: 12, sinGasto: true, ve: 'paso' }],
-    ['zancada', { nombre: 'Zancada', texto: 'Saltás 5 casillas hacia donde mirás.', ki: 15, espera: 8, salto: 5, ve: 'paso' }],
-    ['velo', { nombre: 'Velo', texto: 'Por 8 segundos casi no te ven, y corrés 30 % más.', ki: 25, espera: 25, dura: 8, don: { sigilo: 0.8, velocidad: 0.3 }, ve: 'paso' }],
-    ['sed', { nombre: 'Sed de sombra', texto: 'Por 10 segundos te curás un cuarto del daño que hacés.', ki: 30, espera: 30, dura: 10, don: { robo: 0.25 }, ve: 'paso' }],
-    ['noche', { nombre: 'Noche propia', texto: 'Por 12 segundos pegás 60 % más y corrés 30 % más.', ki: 60, espera: 60, dura: 12, don: { fuerza: 0.6, velocidad: 0.3 }, ve: 'paso' }]),
+    ['paso', { nombre: 'Paso oscuro', texto: 'Por un rato la oscuridad no te gasta ki.', ki: 20, espera: 25, dura: 12, sinGasto: true }],
+    ['zancada', { nombre: 'Zancada', texto: 'Saltás 5 casillas hacia donde mirás.', ki: 15, espera: 8, salto: 5 }],
+    ['velo', { nombre: 'Velo', texto: 'Por 8 segundos casi no te ven, y corrés 30 % más.', ki: 25, espera: 25, dura: 8, don: { sigilo: 0.8, velocidad: 0.3 } }],
+    ['sed', { nombre: 'Sed de sombra', texto: 'Por 10 segundos te curás un cuarto del daño que hacés.', ki: 30, espera: 30, dura: 10, don: { robo: 0.25 } }],
+    ['noche', { nombre: 'Noche propia', texto: 'Por 12 segundos pegás 60 % más y corrés 30 % más.', ki: 60, espera: 60, dura: 12, don: { fuerza: 0.6, velocidad: 0.3 } }]),
   ...rama('vida',
-    ['aliento', { nombre: 'Aliento', texto: 'Recuperás un cuarto de tu vida.', ki: 25, espera: 20, cura: 0.25, ve: 'destello' }],
-    ['respiro', { nombre: 'Respiro', texto: 'Recuperás la mitad del ki. No cuesta nada.', ki: 0, espera: 40, respira: 0.5, ve: 'destello' }],
-    ['serena', { nombre: 'Luz serena', texto: 'Por 8 segundos te curás solo y alumbrás 2 casillas más.', ki: 30, espera: 30, dura: 8, don: { regenera: 0.05, luz: 2 }, ve: 'destello' }],
-    ['bendicion', { nombre: 'Bendición', texto: 'Repara un 30 % a todo lo construido a 5 casillas y cura a tus guerreros.', ki: 40, espera: 40, radio: 5, repara: 0.3, ve: 'amanecer' }],
-    ['sol', { nombre: 'Sol interior', texto: 'Vida y ki llenos de golpe. Tarda dos minutos en volver.', ki: 0, espera: 120, cura: 1, respira: 1, ve: 'amanecer' }]),
+    ['aliento', { nombre: 'Aliento', texto: 'Recuperás un cuarto de tu vida.', ki: 25, espera: 20, cura: 0.25 }],
+    ['respiro', { nombre: 'Respiro', texto: 'Recuperás la mitad del ki. No cuesta nada.', ki: 0, espera: 40, respira: 0.5 }],
+    ['serena', { nombre: 'Luz serena', texto: 'Por 8 segundos te curás solo y alumbrás 2 casillas más.', ki: 30, espera: 30, dura: 8, don: { regenera: 0.05, luz: 2 } }],
+    ['bendicion', { nombre: 'Bendición', texto: 'Repara un 30 % a todo lo construido a 5 casillas y cura a tus guerreros.', ki: 40, espera: 40, radio: 5, repara: 0.3 }],
+    ['sol', { nombre: 'Sol interior', texto: 'Vida y ki llenos de golpe. Tarda dos minutos en volver.', ki: 0, espera: 120, cura: 1, respira: 1 }]),
 };
 

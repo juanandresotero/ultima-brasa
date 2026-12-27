@@ -250,8 +250,8 @@ body:has(#construir .activo, #vender.activo) #dialogo { pointer-events: none; op
 #arbol-detalle .nota { margin: 0; padding-left: 16px; font-size: 12.5px; line-height: 1.25; color: #a9a290; box-shadow: inset 1px 0 #ffffff1f; }
 #arbol .nodo.mirado { background: radial-gradient(ellipse at 50% 40%, #ffffff24, transparent 68%); } .nodo.mirado b { color: #fff; }
 @media (max-width: 1100px) { #arbol-detalle { grid-template-columns: 58px minmax(0, 1fr) 130px; } #arbol-detalle .nota { display: none; } }
-/* Cada fila del árbol, una placa: se reparten el alto entre las que haya. Con cuatro filas van un poco más chicas, para que entren. */
-.carril:nth-child(4), .carril:has(~ .carril:nth-child(4)) { zoom: .86; }
+/* Cada fila del árbol, una placa: se reparten el alto entre las que haya. Si una tiene dos renglones van un poco más chicas, para que entren. */
+#arbol-ramas:has(.doble) .carril { zoom: .86; } .carril.doble .camino { row-gap: 14px; padding: 8px 0; }
 .carril { flex: 1 0 auto; display: grid; grid-template-columns: 118px 1fr; align-items: center; min-height: 118px; padding: 0 10px 0 18px; background: linear-gradient(#1b222b, #10151c); border-radius: 10px; box-shadow: inset 3px 0 var(--tono), inset 0 1px 0 #ffffff1f, 0 3px 6px #000a, 0 0 0 1px #000; }
 .camino { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); } #arbol > #arbol-final[hidden] { display: none; } #arbol > #arbol-final { flex: none; display: grid; align-items: center; min-height: 36px; margin: 0; padding: 0 6px; font-size: 14px; line-height: 1.25; color: #c9c3b2; }
 #arbol .nodo { position: relative; display: grid; justify-items: center; gap: 3px; padding: 5px 2px 7px; background: none; box-shadow: none; } .nodo b { font-size: 14px; line-height: 1.1; text-align: center; }
@@ -386,7 +386,7 @@ body.venganza #juego::after { background: radial-gradient(ellipse at center, tra
 .emblema .glifo { width: 62%; height: 62%; overflow: visible; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--tono) 65%, transparent)); }
 .emblema kbd { position: absolute; right: -5px; bottom: -3px; display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; font: 700 13px/1 inherit; color: #1a120a; background: linear-gradient(#fff3d6, var(--tono)); border: 0; border-radius: 13px; box-shadow: 0 0 0 3px #07090e; } .emblema kbd svg { width: 13px; height: 13px; }
 .emblema.chico { width: 48px; height: 48px; box-shadow: 0 0 0 2px var(--tono), 0 0 12px color-mix(in srgb, var(--tono) 45%, transparent); } .emblema.chico kbd { right: -7px; bottom: -5px; min-width: 20px; height: 20px; padding: 0 4px; font-size: 11px; box-shadow: 0 0 0 2px #07090e; }
-.emblema.apagado { background: radial-gradient(circle at 50% 30%, #161c25, #07090e 84%); box-shadow: 0 0 0 3px #2c343e; } .emblema.apagado .glifo { filter: grayscale(1) brightness(.55); opacity: .75; } .emblema.apagado kbd { color: #aab2bb; background: #2c343e; }
+.emblema.apagado { box-shadow: 0 0 0 3px color-mix(in srgb, var(--tono) 45%, #1a2028); } .emblema.apagado .glifo { filter: brightness(.8); } .emblema.apagado kbd { color: #aab2bb; background: #2c343e; }
 .emblema.llama { animation: emblema-llama 1.4s ease-in-out infinite; } @keyframes emblema-llama { 50% { box-shadow: 0 0 0 3px var(--claro), 0 0 38px var(--tono); } }
 .emblema.vacio { font: 600 24px/1 var(--gotica); color: #55606c; background: none; border: 2px dashed #36404b; box-shadow: none; } .emblema.vacio > svg { width: 16px; height: 16px; } .emblema.vacio kbd { color: #aab2bb; background: #2c343e; }
 /* Los cinco lugares del héroe, en su ficha y a la izquierda del árbol. */
@@ -405,8 +405,11 @@ body.venganza #juego::after { background: radial-gradient(ellipse at center, tra
 #pod-ramas button:hover { color: #fff; } #pod-ramas .activo { color: var(--claro); background: linear-gradient(color-mix(in srgb, var(--oscuro) 75%, #0d1319), #0d1319); box-shadow: inset 0 -3px var(--tono); } #pod-ramas .activo .glifo { opacity: 1; filter: drop-shadow(0 0 6px var(--tono)); }
 #pod-ramas .puede:not(.activo) { box-shadow: inset 0 -3px var(--tono); animation: late-lugar 1.4s ease-in-out infinite; }
 #poderes .lema { display: flex; align-items: baseline; gap: 14px; margin: 2px 0 12px; padding: 11px 16px; background: linear-gradient(90deg, color-mix(in srgb, var(--oscuro) 60%, transparent), transparent 75%); box-shadow: inset 4px 0 var(--tono); } #poderes .lema b { font: 600 30px/1 var(--gotica); color: var(--claro); } #poderes .lema span { font-size: 14px; color: #c9c3b2; }
+/* Cada poder en acción: una escena chiquita, con su emblema montado en el borde de abajo. */
+.camino-poder .escena { position: relative; align-self: stretch; height: 126px; margin: 0 -12px 20px; background: radial-gradient(ellipse at 50% 60%, color-mix(in srgb, var(--oscuro) 45%, #1a2129), #090d12 85%); box-shadow: inset 0 0 0 1px #000, inset 0 -2px color-mix(in srgb, var(--tono) 60%, transparent); }
+.camino-poder .escena canvas { display: block; width: 100%; height: 100%; object-fit: cover; } .camino-poder .escena .emblema { position: absolute; left: 50%; bottom: -22px; margin-left: -24px; } .camino-poder .perdido .escena { opacity: .45; }
 /* El camino de la rama: cinco tarjetas con su emblema, unidas por una línea que se enciende hasta donde llegó. */
-.camino-poder { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 0; padding: 0; list-style: none; }
+#poderes > * { min-width: 0; } .camino-poder { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .camino-poder li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 12px 14px; text-align: center; background: linear-gradient(#121820, #0a0e14 60%); box-shadow: inset 0 0 0 1px #ffffff12; }
 .camino-poder .de { margin-bottom: 2px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--tono); } .camino-poder .cerrado .de { opacity: .6; }
 .camino-poder .perdido { background: #090c11; box-shadow: inset 0 0 0 1px #ffffff0a; } .camino-poder .perdido :is(h4, p, .fichas, .de, .emblema) { opacity: .38; }  .camino-poder .perdido em { font-weight: 700; color: #c46a5c; }
@@ -628,7 +631,7 @@ body.con-ojos #mando { display: contents; } :root:not(.tactil) body.con-ojos #po
 #heroe-poderes button:has(.glifo) small { z-index: 2; font-weight: 700; color: #fff; text-shadow: 0 0 4px #000, 0 0 4px #000; } #heroe-poderes .espera:has(small) .glifo { opacity: .22; }
 /* Qué hacer: la misión y el consejo son una sola cosa. Con un consejo a la vista, la misión se queda en su título. */
 #guia:has(#consejo:not(:empty)) #mision small { display: none; }
-@media (max-height: 760px) { #poderes .camino-poder .emblema { zoom: .8; } #poderes .camino-poder p { min-height: 0; } }
+@media (max-height: 760px) { #poderes .camino-poder .escena { height: 96px; } #poderes .camino-poder li { padding-top: 10px; gap: 5px; } #poderes .camino-poder p { min-height: 0; } }
 /* Resetear un poder: en el mismo lugar donde estaba "Elegir", pero sin gritar. */
 #poderes .camino-poder .resetear { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; font-size: 13px; color: #e9e4d6; background: linear-gradient(#3b4755, #171d25 60%); box-shadow: inset 0 1px 0 #ffffff47, 0 2px 4px #000c, 0 0 0 1px #000; } #poderes .camino-poder .resetear:hover { color: #fff; background: linear-gradient(#4a5869, #222a34 60%); }
 /* La ficha de una pieza: nivel, magia y tipo, cada cosa en su bandeja. */

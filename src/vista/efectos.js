@@ -1,10 +1,12 @@
+import { PODER_MAPA } from './poderes-mapa.js';
+
 const DURACION = {
   flechas: 0.26, canon: 0.3, hielo: 0.42, rayo: 0.24, fuego: 0.4, esporas: 0.6,
   bala: 0.16, tajo: 0.25, viento: 0.45, campana: 0.9, rebote: 0.6, cohetes: 0.55, prisma: 0.22, haz: 0.1, arpon: 0.35, filo: 0.25, cuervo: 0.35, drena: 0.35, marca: 0.4, pocion: 0.25, brea: 0.35, siembra: 0.4,
   bombita: 0.2, explosion: 0.5, quemadura: 5, muerte: 0.7, golpe: 0.18, nivel: 1.2, destruida: 0.6,
   despertar: 1.4, hallazgo: 1.6, hoguera: 2.5, agotada: 1, meteorito: 1.1, regreso: 1.6, recogido: 0.9,
   tajoGuerrero: 0.16, guerreroCae: 0.55, recluta: 0.6, obraLista: 0.5, pareja: 0.45, nucleoFuerte: 3.6,
-  espada: 0.16, poder: 0.6, heroeCae: 1.3, heroeLibre: 1.8, heroeVuelve: 1.2,
+  espada: 0.16, heroeCae: 1.3, heroeLibre: 1.8, heroeVuelve: 1.2,
   poderNuevo: 1.6, portal: 2.5, portalCruzado: 2, viaje: 1, lagrima: 1.5, cofre: 1, guardia: 1.2, ellaDespierta: 1.8, ellaLlama: 1, ellaMira: 0.6,
   pideMascota: 2.5, mascotaLibre: 1.8, animo: 1, oleadaPiedra: 2, hordaNucleo: 2, tandaPiedra: 1.4, comboHielo: 0.5, comboArde: 0.45, mareaAviso: 2.5, mareaSale: 2, oleadaVencida: 2.5, piedraAviso: 1.2, piedraRota: 2,
   puerta: 2.2, fogon: 1.4, raices: 2, eternaDespierta: 2.5, eternaLlama: 1.4, eternaCarga: 1, lluviaCae: 0.55,
@@ -69,13 +71,14 @@ export class Efectos {
         if (this.lista.at(-1)?.clase === 'bombita') this.lista.at(-1).dura = vuelo;
         this.estallar(e, cae + vuelo);
       } else if (e.tipo === 'explosion') this.estallar(e);
+      else if (e.tipo === 'poder') this.agregar('poder', e, 0, PODER_MAPA[e.id].dura);
       else if (DURACION[e.tipo]) this.agregar(e.tipo, e);
     }
   }
 
   /** `espera`: segundos hasta que empieza a verse. */
-  agregar(clase, datos, espera = 0) {
-    if (this.lista.length < MAXIMO) this.lista.push({ clase, datos, edad: -espera, dura: DURACION[clase] });
+  agregar(clase, datos, espera = 0, dura = DURACION[clase]) {
+    if (this.lista.length < MAXIMO) this.lista.push({ clase, datos, edad: -espera, dura });
   }
 
   estallar(datos, espera = 0) {

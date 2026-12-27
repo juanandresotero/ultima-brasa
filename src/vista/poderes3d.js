@@ -8,7 +8,7 @@ const { sin, cos, PI, min, max, hypot } = Math;
 const TAU = PI * 2;
 
 /** Una astilla de luz de alto 1, parada en el origen. */
-function astilla(o, tinte) {
+export function astilla(o, tinte) {
   if (!o.modelos.has('astilla')) o.modelos.set('astilla', new Malla().cristal(0, 0, 0, 0.16, 1, '#ffffff').crear(o.mundo, 'astilla', { apaga: 0 }));
   return o.mundo.addMesh(0, 0, 0, 'astilla').setTint(tinte).setLighting(false).setBlendMode('ADD').setAlpha(0.7);
 }
@@ -20,13 +20,13 @@ export function luego(o, espera, hacer) {
 }
 
 /** Una pared de luz que crece (o se cierra) alrededor de un punto. Vista desde adentro, encandila. */
-function cupula(o, x, y, z, desde, hasta, tinte, dura, fuerza = 0.6) {
+export function cupula(o, x, y, z, desde, hasta, tinte, dura, fuerza = 0.6) {
   const m = o.mundo.addSphere(x, y, z, 1, null, null, 16).setTint(tinte).setLighting(false).setBlendMode('ADD').setDoubleSided();
   o.efecto(dura, [m], (t) => { const r = desde + (hasta - desde) * (1 - (1 - t) ** 2); m.setScale(r, r * 0.8, r).setAlpha(fuerza * (1 - t) ** 1.5); });
 }
 
 /** La luz de un estallido, que se apaga sola. Hay una sola: el último estallido se la queda. */
-function fogonazo(o, x, y, z, tinte, fuerza, radio, dura) {
+export function fogonazo(o, x, y, z, tinte, fuerza, radio, dura) {
   o.fogonazo.setPosition(x, y, z).setColor(tinte).setRadius(radio);
   o.efecto(dura, [], (t) => o.fogonazo.setIntensity(t > 0.92 ? 0 : fuerza * (1 - t) ** 2));
 }
@@ -40,7 +40,7 @@ export function quemar(o, x, z, tam, dura, tinte = 0xff7a2a) {
 }
 
 /** Púas de luz que revientan el piso en ronda, inclinadas hacia afuera, y se hunden. */
-function puas(o, x, z, n, radio, alto, tinte, dura, giro = 0) {
+export function puas(o, x, z, n, radio, alto, tinte, dura, giro = 0) {
   const v = Array.from({ length: n }, () => astilla(o, tinte));
   o.efecto(dura, v, (t) => v.forEach((m, i) => {
     const a = giro + (i / n) * TAU;
@@ -52,6 +52,18 @@ function puas(o, x, z, n, radio, alto, tinte, dura, giro = 0) {
   }));
 }
 
+/** Por dónde va lo que sale derecho del héroe: `en(k)` es el punto a k casillas, y `fin`, hasta donde llega. */
+export function recta(o, e, giro = 0) {
+  const largo = e.largo ?? PODERES.lanza.largo;
+  const [ux, uz] = [cos(e.angulo + giro), sin(e.angulo + giro)];
+  const volando = o.vuelo > 1;
+  const desde = volando ? o.aca.alto - 0.25 : o.terreno.piso(e.x, e.y) + 0.75;
+  const hasta = volando ? max(0.4, desde + sin(o.mira.alto) * largo) : o.terreno.piso(e.x + ux * largo, e.y + uz * largo) + 0.75;
+  const en = (k) => [e.x + ux * k, desde + (hasta - desde) * (k / largo), e.y + uz * k];
+  return { largo, volando, en, fin: en(largo) };
+}
+
+/** Los cinco de siempre. Los otros veinte están en poderes3d-ramas.js. */
 export const PODER_3D = {
   /** Un estallido corto alrededor: la pared de luz, púas que saltan del piso y la tierra quemada. */
   destello(o, e) {
@@ -68,13 +80,7 @@ export const PODER_3D = {
 
   /** Una lanza que cruza el aire: el haz, la punta que vuela, el surco quemado que deja y el estallido donde termina. */
   lanza(o, e) {
-    const largo = e.largo ?? PODERES.lanza.largo;
-    const [ux, uz] = [cos(e.angulo), sin(e.angulo)];
-    const volando = o.vuelo > 1;
-    const desde = volando ? o.aca.alto - 0.25 : o.terreno.piso(e.x, e.y) + 0.75;
-    const hasta = volando ? max(0.4, desde + sin(o.mira.alto) * largo) : o.terreno.piso(e.x + ux * largo, e.y + uz * largo) + 0.75;
-    const en = (k) => [e.x + ux * k, desde + (hasta - desde) * (k / largo), e.y + uz * k];
-    const fin = en(largo);
+    const { largo, volando, en, fin } = recta(o, e);
     const haz = [[0.07, 0xffffff, 1], [0.32, 0xffb84a, 0.45]].map(([g, tinte, alfa]) => ({ g, alfa, m: o.mundo.addBox(...en((largo + 0.7) / 2), 1, 1, 1).setTint(tinte).setLighting(false).setBlendMode('ADD') }));
     for (const { m } of haz) m.lookAt(...fin);
     const punta = o.mundo.addContainer(...en(0.7));
