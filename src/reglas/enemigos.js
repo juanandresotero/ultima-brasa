@@ -109,6 +109,7 @@ function perseguir(estado, e, tipo, avance, eventos) {
   const ve = e.acosa ? EMBOSCADA.ve : h.desafioHasta > estado.tiempo ? PODERES.desafio.radio : e.marea ? PIEDRA.marea.ve : h.vista ?? HEROE.vista;
   if (d > (estado.huella && e.sigue ? CUEVA.pierde : ve)) return e.sigue = false;
   e.sigue = true;
+  if (tipo.distancia && d < tipo.distancia) return true; // pelea de lejos: no se arrima
   if (d > CUERPO_A_CUERPO) {
     const f = Math.min(1, avance / d);
     const [x, y] = [Math.round(e.x + (h.x - e.x) * f), Math.round(e.y + (h.y - e.y) * f)];

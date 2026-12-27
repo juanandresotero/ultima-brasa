@@ -8,6 +8,7 @@ import { ganarExperiencia } from './experiencia.js';
 import { abrirTorres } from './desbloqueo.js';
 import { aprenderPoder, crearPieza, darPieza, entregarPieza, vivo } from './heroe.js';
 import { fuentesDeLuz, iluminada, radioLuz } from './luz.js';
+import { repartirGuardianes } from './guardianes.js';
 import { lejania, nivelEn, sortear } from './mundo.js';
 import { crearEnemigo, multitud } from './oleadas.js';
 
@@ -53,13 +54,16 @@ function despertarNidos(estado, eventos) {
     if (nido.despierto || (nido.tramo && nido.tramo > tramoAbierto(estado)) || !visto(estado, luces, nido, X.nidos.avisa)) continue;
     nido.despierto = true;
     nido.oscuroDesde = null;
-    const salen = [...nido.miembros, ...refuerzos(estado, nido)];
+    // En las hogueras, el lugar del guardián lo ocupa quien la cuidaba; si son varios, se reparten alrededor.
+    const h = estado.hogueras.find((o) => o.nido === nido.id);
+    const guardianes = h && repartirGuardianes(estado, h).map((tipo, i) => ({ ...(nido.miembros[i] ?? nido.miembros[0]), tipo }));
+    const salen = [...(guardianes ?? []), ...(guardianes ? nido.miembros.slice(1) : nido.miembros), ...refuerzos(estado, nido)];
     for (const m of salen) {
       const e = crearEnemigo(estado, m.tipo, m.x, m.y, nivelEn(estado, m.x, m.y));
       e.nido = nido.id;
       e.quietoHasta = estado.tiempo + X.nidos.espera;
     }
-    eventos.push({ tipo: 'despertar', x: nido.x, y: nido.y, cantidad: salen.length, jefe: nido.miembros[0].tipo === 'jefe' });
+    eventos.push({ tipo: 'despertar', x: nido.x, y: nido.y, cantidad: salen.length, jefe: nido.miembros[0].tipo === 'jefe', guardianes: h?.vencida || h?.encendidaEn !== undefined ? undefined : h?.guardianes });
   }
 }
 

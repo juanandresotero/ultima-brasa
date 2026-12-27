@@ -243,5 +243,49 @@ function volverAEncender(heroe) {
     <g transform="translate(200 430)"><ellipse cy="6" rx="84" ry="40" fill="url(#es-prado)"/><circle r="74" fill="url(#es-calor)">${late('1;.84;1', 2.6)}</circle><path d="M-18 6h36l4 10h-44z" fill="#737b85"/>${brasa(15)}</g>`);
 }
 
+// --- Los capítulos que se ganan: el que cuidaba la hoguera, solo en la oscuridad, hasta que alguien lo libera ---
+/** `anda` y `golpe`: el dibujo del guardián en cada pose. `cosas(reloj)`: lo que cuenta su historia, atrás de él. */
+function elGuardian({ anda, golpe }, cosas) {
+  const T = 20, r = reloj(T), { op, va, es } = r;
+  const LIBRE = 13; // cuándo se le va la sombra
+  const quien = (img, adentro) => `<image href="${img}" x="-141" y="-224" width="282" height="324">${adentro}</image>`;
+  const jiron = Array.from({ length: 12 }, (_, i) => { const t = LIBRE - 0.4 + (i % 6) * 0.25; return `<circle cx="${(i * 47) % 130 - 65}" cy="${-20 - (i * 31) % 120}" r="${15 + (i % 4) * 6}" fill="#0b0714">${op([[0, 0.75], [t, 0.75], [t + 2, 0]])}${va([[t, '0 0'], [t + 2, `${(i % 5 - 2) * 26} -190`]])}</circle>`; }).join('');
+  return escena(T, 17, `<rect width="400" height="480" fill="url(#es-noche)"/>${solMuerto(330, 70, 20)}
+    ${[[36, 13], [118, 9], [300, 10], [372, 15]].map(([x, ancho]) => arbolSeco(x, 420, 400, ancho, '#090e16')).join('')}
+    <path d="M0 412Q200 392 400 412V480H0z" fill="#070b11"/>${cosas(r)}
+    <g transform="translate(200 390)"><g>${es([[0, 0], [LIBRE, 0], [LIBRE + 1.6, 1]])}<ellipse cy="40" rx="230" ry="60" fill="url(#es-tierra)"/><circle cy="-40" r="230" fill="url(#es-calor)">${late('1;.86;1', 1.8)}</circle></g></g>
+    <g transform="translate(200 412)"><g>${op([[0, 0.55], [LIBRE, 0.55], [LIBRE + 1.4, 1]])}
+      <g>${va([[0, '-46 0'], [4, '16 0'], [8, '-16 0'], [9, '0 0']])}${vaiven('translate', '0 0;0 -4;0 0', 1.1)}${quien(anda, op([[4, 1], [4.05, 0], [5.6, 0], [5.65, 1], [9.6, 1], [9.65, 0], [11.4, 0], [11.45, 1]]))}${quien(golpe, op([[0, 0], [4, 0], [4.05, 1], [5.6, 1], [5.65, 0], [9.6, 0], [9.65, 1], [11.4, 1], [11.45, 0]]))}${jiron}</g></g></g>
+    ${ojos(52, 300, 3.5, '#ff543a', op([[0, 1], [LIBRE + 0.6, 1], [LIBRE + 1, 0]]))}${ojos(352, 326, 3.5, '#ffc45c', op([[0, 1], [LIBRE + 0.9, 1], [LIBRE + 1.3, 0]]), 1)}${ojos(300, 250, 2.5, '#ff543a', op([[0, 1], [LIBRE + 1.2, 1], [LIBRE + 1.6, 0]]), 2)}
+    ${hoguera(66, 446, 1.15, es([[0, 0], [LIBRE + 1.4, 0], [LIBRE + 1.9, 1.3], [LIBRE + 2.4, 1]]))}`);
+}
+// Lo que rodea a cada uno.
+const HISTORIAS = {
+  lenador: () => [[96, 410, 1], [320, 416, 1.2], [270, 398, 0.8]].map(([x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-15 0-12-22h24l3 22z" fill="#2a1d14"/><ellipse cy="-22" rx="12" ry="5" fill="#5a3f28"/><ellipse cy="-22" rx="6" ry="2.4" fill="none" stroke="#3a281a"/></g>`).join(''),
+  campanera: ({ pinta, op }) => [4.1, 4.9, 9.7, 10.5].map((t) => `<circle cx="232" cy="230" r="10" fill="none" stroke="#ffd27a" stroke-width="3">${pinta('r', [[t, 10], [t + 2.2, 230]])}${op([[0, 0], [t - 0.01, 0], [t, 0.8], [t + 2.2, 0]])}</circle>`).join(''),
+  farolero: ({ op }) => [[60, 340, 0.8, 3], [122, 352, 0.95, 4.6], [292, 352, 0.95, 7], [350, 338, 0.8, 10]].map(([x, y, k, t]) => `<g><circle cx="${x}" cy="${y - 45}" r="60" fill="url(#es-calor)">${op([[t, 0.9], [t + 0.4, 0], [15, 0], [16, 0.9]])}</circle>${farol(x, y, k)}<rect x="${x - 8}" y="${n(y - 66 * k)}" width="16" height="${n(20 * k)}" fill="#0b0f16">${op([[0, 0], [t, 0], [t + 0.4, 0.9], [15, 0.9], [16, 0]])}</rect></g>`).join(''),
+  yunque: ({ va, op }) => `<g transform="translate(200 400)"><path d="M-98 0v-230h196V0z" fill="#1c222c"/><path d="M-80 0v-212H80V0z" fill="#ffb35c">${op([[0, 0], [13.4, 0], [14.6, 0.75]])}</path>${[-1, 1].map((l) => `<g>${va([[13, '0 0'], [15, `${l * 66} 0`]])}<path d="M0 0v-212h${l * 80}V0z" fill="#33261b"/><path d="M${l * 14}-206V-6M${l * 40}-206V-6M${l * 66}-206V-6" stroke="#231910" stroke-width="3"/></g>`).join('')}<path d="M-86-120H86v16H-86z" fill="#59616b">${op([[12.6, 1], [13, 0]])}</path></g>`,
+  primero: ({ va, op }) => Array.from({ length: 11 }, (_, i) => { const t = 0.8 + i * 1.05; return `<g transform="translate(${38 + (i * 83) % 330} 60)"><g>${op([[0, 0], [t, 0], [t + 0.4, 1], [t + 5, 1], [t + 6, 0]])}${va([[t, '0 -40'], [t + 5, `${i % 2 ? 26 : -26} 330`]])}<g>${vaiven('rotate', '-24;24;-24', 1.6, i * 0.3)}<path d="M-15-10h30v20h-30z" fill="#e9dcc0"/><path d="M-15-10 0 3 15-10" fill="none" stroke="#8a7550" stroke-width="1.6"/><circle cy="3" r="3.6" fill="#b3214a"/></g></g></g>`; }).join(''),
+};
+
+// --- El último: quien cuidaba el sol, sola, hasta que cerró los ojos; y la fila de gente que esta vez sí fue ---
+function laQueCuidabaElSol() {
+  const T = 22, { op, va, es, pinta } = reloj(T);
+  const [FIN, VUELVE] = [9, 17.6];
+  const fila = [[70, 13], [106, 13.4], [142, 13.8], [300, 13.2], [336, 13.6]];
+  return escena(T, 20, `<rect width="400" height="480" fill="url(#es-noche)"/><rect width="400" height="480" fill="url(#es-tarde)">${op([[0, 0.9], [7, 0.8], [FIN, 0], [VUELVE, 0], [19, 1]])}</rect>
+    <circle cx="200" cy="190" r="210" fill="url(#es-dia)">${op([[0, 0.9], [6.5, 0.8], [7, 0.4], [7.6, 0.6], [FIN, 0], [VUELVE, 0], [19, 1]])}</circle>
+    <g transform="translate(200 190)"><g>${es([[6, 1], [FIN, 0.86], [VUELVE, 0.86], [18.6, 1.08], [19.4, 1]])}<g stroke="#fff3c4" stroke-width="4" stroke-linecap="round">${op([[6, 1], [FIN - 0.6, 0], [VUELVE, 0], [18.8, 1]])}${gira(44)}${Array.from({ length: 14 }, (_, i) => `<path d="M0-102V-${i % 2 ? 118 : 130}" transform="rotate(${n(i * 25.714)})"/>`).join('')}</g>
+      <circle r="88" fill="#fff3c4">${pinta('fill', [[5, '#fff3c4'], [6.6, '#ffb04a'], [7.6, '#d8421c'], [FIN, '#04050a'], [VUELVE, '#04050a'], [18.2, '#d8421c'], [18.8, '#ffb04a'], [19.4, '#fff3c4']])}</circle></g></g>
+    ${solMuerto(200, 190, 76, op([[0, 0], [FIN - 0.2, 0], [FIN + 0.3, 1], [VUELVE, 1], [VUELVE + 0.4, 0]]))}
+    ${ojos(200, 186, 9, '#ff543a', op([[0, 0], [10.2, 0], [10.8, 1], [15.6, 1], [16.6, 0]]))}
+    ${[1.4, 3, 4.6].map((t, i) => `<g transform="translate(222 330)"><g>${op([[0, 0], [t, 0], [t + 0.3, 1], [t + 2.4, 0]])}${va([[t, '0 0'], [t + 2.4, `${150 + i * 20} ${40 - i * 30}`]])}<path d="M-11-7h22v14h-22z" fill="#fffaf0"/><path d="M-11-7 0 2 11-7" fill="none" stroke="#8a7550" stroke-width="1.4"/></g></g>`).join('')}
+    <path d="M0 402Q200 330 400 402V480H0z" fill="#0c1119"/><path d="M0 402Q200 330 400 402V480H0z" fill="#5d6d3c">${op([[0, 0.9], [7, 0.8], [FIN, 0], [VUELVE, 0], [19, 0.95]])}</path>
+    <g>${op([[8, 1], [FIN + 0.6, 0], [16.4, 0], [17.2, 1]])}${persona(200, 368, 2.3, '#b3214a', es([[5.6, '1 1'], [7.4, '1.05 .84'], [16.4, '1.05 .84'], [17.6, '1 1']]) + `<path d="M8-14 18-44" stroke="#8a6a44" stroke-width="2" stroke-linecap="round"/>`)}</g>
+    ${fila.map(([x, t], i) => `<g>${op([[0, 0], [t, 0], [t + 0.5, 1]])}${va([[t, `${x < 200 ? -120 : 120} 26`], [t + 3, '0 0']])}<circle cx="${x + 12}" cy="${n(386 - Math.abs(200 - x) * -0.12 - 44)}" r="34" fill="url(#es-calor)"/>${persona(x, n(390 + Math.abs(200 - x) * 0.12), 1.8, ['#7a5436', '#5e3f27', '#6b4a36'][i % 3], paso)}${llama(x + 14, n(352 + Math.abs(200 - x) * 0.12), 0.34)}</g>`).join('')}`);
+}
+
 /** Una por capítulo, en el orden del cuento. Reciben el dibujo del héroe, para las que lo muestran. */
 export const ESCENAS = [elSolSeApaga, lasHogueras, loOscuro, laUltimaBrasa, elAtado, volverAEncender];
+/** La de cada capítulo que se gana. `dibujos`: el guardián en sus dos poses. */
+export const escenaRecuerdo = (de, dibujos) => (de === 'ella' ? laQueCuidabaElSol() : elGuardian(dibujos, HISTORIAS[de]));

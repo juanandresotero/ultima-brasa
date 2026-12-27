@@ -1,8 +1,18 @@
-import { pintarHeroe, pintarZorro } from './criaturas.js';
+import { CRIATURAS, pintarHeroe, pintarZorro } from './criaturas.js';
 import { comoSeVe } from './heroe.js';
 
 const ALTAS = ['farolVigia', 'estandarte']; // necesitan más cielo
 const DETALLE = 2; // puntos por pixel: con más, cada subida de nivel daba un tirón
+
+/** Pinta en una hoja nueva, agrandado y corrido, y la devuelve como imagen. */
+function foto(ancho, alto, escala, x, y, pintar) {
+  const lienzo = Object.assign(document.createElement('canvas'), { width: ancho, height: alto });
+  const c = lienzo.getContext('2d');
+  c.scale(escala, escala);
+  c.translate(x, y);
+  pintar(c);
+  return lienzo.toDataURL();
+}
 
 /** Fotos de las construcciones y del héroe, hechas con sus propios dibujos, para usar en botones y paneles. */
 export class Iconos {
@@ -50,6 +60,19 @@ export class Iconos {
     c.translate(24, 31);
     pintarZorro(c, 0, 'sentado', pelaje);
     return this.publicar(clase, lienzo.toDataURL());
+  }
+
+  /** La cara de uno de los que hablan. */
+  criatura(tipo) {
+    const clase = `dib-criatura-${tipo}`;
+    if (this.listos.has(clase)) return clase;
+    const { pintar, mirada: [x, y] } = CRIATURAS[tipo];
+    return this.publicar(clase, foto(240, 240, 4.6, 25 - x, 26 - y, (c) => pintar(c, 0)));
+  }
+
+  /** De cuerpo entero, como imagen suelta para meter en otro dibujo. `pose`: 'paso' o 'carga'. */
+  figura(tipo, pose) {
+    return foto(324, 372, 3, 54, 86, (c) => CRIATURAS[tipo].pintar(c, 1, pose));
   }
 
   publicar(clase, imagen) {

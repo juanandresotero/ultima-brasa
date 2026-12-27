@@ -1,5 +1,6 @@
 // Todos los números ajustables del juego viven acá; los de las torres, en datos-torres.js.
 import { CAMINOS } from './datos-caminos.js';
+import { GUARDIANES } from './datos-guardianes.js';
 import { TORRES } from './datos-torres.js';
 
 export { CAMINOS, COMBINACIONES, parejasDe } from './datos-caminos.js';
@@ -185,6 +186,7 @@ export const ENEMIGOS = {
   blindado: { nombre: 'Blindado', vida: 120, danio: 12, velocidad: 0.8, blindaje: 5, desde: 4, peso: 2, agresivo: true },
   explosivo: { nombre: 'Explosivo', vida: 50, danio: 80, velocidad: 1.4, radio: 1.5, desde: 5, peso: 1.5, explota: true },
   jefe: { nombre: 'Jefe', vida: 2500, danio: 50, velocidad: 0.6, agresivo: true, llama: 3, cadaCuanto: 10, jefe: true },
+  ...GUARDIANES, // los que cuidan cada hoguera
   // Los del cielo: solo salen cuando el héroe vuela (reglas/cielo.js). grupo: de cuántos a cuántos vienen. cada: segundos entre golpes.
   murcielago: { nombre: 'Murciélago de ceniza', vuela: true, vida: 22, danio: 6, velocidad: 4.6, grupo: [3, 5], cada: 1, aparta: 1.1 },
   avispon: { nombre: 'Avispón del pantano', vuela: true, vida: 36, danio: 9, velocidad: 3.4, grupo: [2, 3], cada: 2.4, lejos: 4.6, tiro: { desde: 9, velocidad: 7, dura: 2 } },
@@ -292,18 +294,7 @@ export const HALLAZGOS = {
   santuario: { nombre: 'Santuario', peso: 2, texto: 'Queda en pie para siempre: las torres a 4 casillas hacen 30 % más de daño.' },
 };
 
-// La historia se arma con lo que encontrás. Se leen en orden, sea cual sea la ruina.
-export const RELATOS = [
-  'Una carta quemada: "El sol no se puso. Se apagó, como una vela".',
-  'En la pared, rayado con una uña: "No les gusta la luz. Les duele".',
-  'Un diario: "Los que salieron a buscar leña volvieron. Pero ya no eran ellos".',
-  'Un mapa viejo marca tres hogueras. Al lado dice: "Las encendimos para que Ella no viera el camino".',
-  'Una puerta trabada desde afuera. Alguien no quería que algo saliera.',
-  'Un dibujo de chico: una familia, una casa y ojos en todas las ventanas.',
-  'Órdenes selladas: "Apaguen las hogueras. Es la única forma de que deje de mirarnos".',
-  'Una carta sin mandar: "Las apagamos nosotros. Nosotros hicimos esto".',
-  'Una losa: "Quien vuelva a encender las tres, que sepa que lo van a ver desde lejos".',
-];
+export { RELATOS } from './datos-historia.js';
 
 // Cada torre del mismo tipo encarece la siguiente: conviene variar y mejorar, no amontonar.
 export const ENCARECE_TORRE = 0.15;
@@ -505,7 +496,7 @@ export const HEROE = {
   costoNivel: 30, curvaNivel: 1.5, // para subir desde el nivel n hacen falta costoNivel * n^curvaNivel puntos
   // Experiencia por vencer a cada uno, repartida según el daño que hizo él. No depende de cuánta vida
   // tengan: si no, lejos de la base subiría cada vez más rápido.
-  experiencia: { comun: 10, rapido: 8, blindado: 22, explosivo: 14, murcielago: 8, avispon: 14, gargola: 24, espectro: 20, guiverno: 70, jefe: 250, ella: 0, dragon: 400, tejedora: 700, coloso: 1100, raiz: 250, eterna: 0 },
+  experiencia: { comun: 10, rapido: 8, blindado: 22, explosivo: 14, murcielago: 8, avispon: 14, gargola: 24, espectro: 20, guiverno: 70, jefe: 250, lenador: 250, campanera: 250, farolero: 250, yunque: 150, honda: 150, primero: 400, ella: 0, dragon: 400, tejedora: 700, coloso: 1100, raiz: 250, eterna: 0 },
   experienciaPorNivel: 0.2, // cuánto más vale cada nivel del enemigo
   // Equipo: nombre y cuánto suma cada grado (al daño, a la vida y al ki).
   piezas: { arma: ['Espada', 0.25], armadura: ['Armadura', 0.3], amuleto: ['Amuleto', 0.3], casco: ['Casco', 0.12], guantes: ['Guantes', 0.1], rodilleras: ['Rodilleras', 0.05], botas: ['Botas', 0.05], escudo: ['Escudo', 0.07] },
@@ -513,7 +504,7 @@ export const HEROE = {
   // Lo que deja cada enemigo al que él lastimó, lo remate quien lo remate. pieza: probabilidad de equipo, que se multiplica
   // por `ayudo` si apenas lo tocó y sube hasta `solo` si le sacó toda la vida. mejor: de que salga un grado más alto.
   botin: {
-    pieza: { comun: 0.09, rapido: 0.08, blindado: 0.24, explosivo: 0.16, murcielago: 0.07, avispon: 0.12, gargola: 0.24, espectro: 0.18, guiverno: 0.8, jefe: 1, ella: 0, dragon: 0, tejedora: 0, coloso: 0, raiz: 1, eterna: 0 }, mejor: 0.2, piezasDeJefe: 3,
+    pieza: { comun: 0.09, rapido: 0.08, blindado: 0.24, explosivo: 0.16, murcielago: 0.07, avispon: 0.12, gargola: 0.24, espectro: 0.18, guiverno: 0.8, jefe: 1, lenador: 1, campanera: 1, farolero: 1, yunque: 1, honda: 1, primero: 1, ella: 0, dragon: 0, tejedora: 0, coloso: 0, raiz: 1, eterna: 0 }, mejor: 0.2, piezasDeJefe: 3,
     ayudo: 1.35, solo: 2, alcanza: 2.2, enPiso: 40, // desde cuántas casillas lo agarra, y cuántas piezas quedan tiradas a la vez
     esencia: 0.3, cura: 0.1, ki: 0.15, // vida y ki que devuelve, como parte del máximo
     cristal: 0.25, cuantoCristal: 4,

@@ -1,6 +1,7 @@
 // El diario de cada partida: qué pasó y en qué minuto, para ajustar el juego con partidas de verdad.
 // Queda solo en este navegador. Sobrevive aunque la partida se gane, se pierda o se borre.
 import { CONSTRUCCIONES, DIFICULTADES, MUNDOS } from '../datos.js';
+import { quienCuida } from '../datos-guardianes.js';
 import { distancia } from '../reglas/estado.js';
 
 const CLAVE = 'diario';
@@ -22,6 +23,7 @@ const QUE_PASO = {
   saleCueva: (e) => (e.vencida ? 'Salió de la cueva con las chispas' : e.cayo ? 'Cayó en la cueva' : 'Salió de la cueva sin terminarla'),
   dragonVencido: () => 'Venció al dragón',
   portalCruzado: () => 'Cruzó el portal',
+  guardianLibre: (e) => `Liberó a ${quienCuida(e.quienes).nombre}`,
   lagrima: (e) => `Juntó una lágrima (faltan ${e.faltan})`,
   heroeCae: (e, m) => (m.cueva?.adentro ? null : `Cayó el héroe ${lejos(m, e)}`),
   nivelHeroe: (e) => (e.evolucion ? `El héroe es ${e.evolucion} (nivel ${e.nivel})` : null),

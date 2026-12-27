@@ -2,6 +2,7 @@
 // Una casilla mide 1. x del mapa es x acá; y del mapa es z; la altura es y.
 import { CONSTRUCCIONES, ENEMIGOS, HEROE, PASO, TRAJES } from '../datos.js';
 import { construccionEn, dentro } from '../reglas/estado.js';
+import { amparado } from '../reglas/combate.js';
 import { eterna } from '../reglas/eterna.js';
 import { ella } from '../reglas/final.js';
 import { magiaDe } from '../reglas/heroe.js';
@@ -14,6 +15,7 @@ import { biomaEn } from '../reglas/mundo.js';
 import { colorDe, pintarSimbolo, simboloDe } from './simbolos.js';
 import { fijo } from './base.js';
 import { GRADO_COLOR } from './heroe.js';
+import { salto } from './cueva.js';
 import { Malla, tono, ver } from './malla.js';
 import { crearMonstruo, MONSTRUOS_3D, posar, zorro3D } from './monstruos3d.js';
 import { ELLA_3D, HALLADO_3D, RECETAS_3D, registrar } from './modelos3d.js';
@@ -134,7 +136,7 @@ export class Ojos extends Phaser.Scene {
     this.humos = Array.from({ length: 3 }, () => w.addParticles(0, 0, 0, 'luz', { emitting: false, frequency: 150, lifespan: { min: 2600, max: 4400 }, direction: { x: 0.12, y: 1, z: 0.05 }, speed: { min: 0.55, max: 1.15 }, spread: 13, zone: { x: 0.35, y: 0.1, z: 0.35 }, size: { start: 0.55, end: 2.4 }, alpha: { start: 0.5, end: 0 }, tint: { start: 0x4c4444, end: 0x1c1a1e }, maxParticles: 36 }));
     this.balas = Array.from({ length: 16 }, () => ({ malla: w.addSphere(0, 0, 0, 0.2, null, null, 8).setTint(0xff7a4a).setLighting(false).setGlow(1).setVisible(false), luz: w.addLight(0, 0, 0, 4, 0xff6a3a, 0) }));
     this.zorro = null;
-    this.marcas = Array.from({ length: 8 }, () => w.addDecal(0, 0.03, 0, 0, 1, 0, 1, 'luz').setLighting(false).setVisible(false));
+    this.marcas = Array.from({ length: 14 }, () => w.addDecal(0, 0.03, 0, 0, 1, 0, 1, 'luz').setLighting(false).setVisible(false));
     this.luzZorro = w.addLight(0, 0.6, 0, 3.5, 0xff8a30, 0);
     this.fantasma = w.addBox(0, 0.5, 0, 1.02, 1, 1.02).setLighting(false).setTransparent().setAlpha(0.35).setVisible(false);
     this.guia = w.addBox(0, 20, 0, 0.35, 40, 0.35).setTint(0xffa040).setLighting(false).setTransparent().setAlpha(0.3).setVisible(false);
@@ -384,7 +386,7 @@ export class Ojos extends Phaser.Scene {
     this.moverManos(h, segundos, mira, caido);
     this.moverBichos(estado, pos, reloj, { x, z }, segundos);
     this.moverElla(estado, h, pos, reloj);
-    this.marcar(eterna(estado)?.carga, estado.tiempo);
+    this.marcar([eterna(estado)?.carga, ...estado.enemigos.map((e) => ENEMIGOS[e.tipo].guardian && e.carga)].filter(Boolean), estado.tiempo);
     this.moverPortales(estado, reloj);
     this.tiniebla.avanzar(x, z, reloj, this.detalle ** 1.5, mira.giro);
     this.cerrarAire(h, segundos);
@@ -506,7 +508,8 @@ export class Ojos extends Phaser.Scene {
       if (!this.bichos.has(e.id) && nacen++ >= NACEN) continue;
       vistos.add(e.id);
       const receta = MONSTRUOS_3D[e.tipo];
-      const [x, z] = pos(e);
+      const aire = ENEMIGOS[e.tipo]?.guardian ? salto(e, estado.tiempo) : null;
+      const [x, z] = aire ? [aire.x, aire.y] : pos(e);
       let b = this.bichos.get(e.id);
       if (!b) {
         b = { ...crearMonstruo(w, e.tipo, receta, this.formas), vida: null, fase: e.id % 6.3, anda: 0, x, z, tenia: e.vida, dolor: 0, giro: Math.atan2(aca.z - z, aca.x - x), tinte: 0xffffff, nace: 0, alto: this.enElAire() + 1.5 };
@@ -515,7 +518,7 @@ export class Ojos extends Phaser.Scene {
       const avance = Math.hypot(x - b.x, z - b.z);
       // El paso sale de lo que avanzó: los pies no patinan.
       const { aleteo } = receta;
-      b.fase += aleteo ? segundos * aleteo : Math.min(1, avance) * PASOS_POR_CASILLA[e.tipo];
+      b.fase += aleteo ? segundos * aleteo : Math.min(1, avance) * (PASOS_POR_CASILLA[e.tipo] ?? 4.5);
       b.anda += ((aleteo || avance > 0.001 ? 1 : 0) - b.anda) * Math.min(1, segundos * 8);
       // En el aire no pierde de vista al héroe aunque lo rodee de costado.
       const hacia = aleteo && e.sigue ? Math.atan2(aca.z - z, aca.x - x) : avance > 0.004 ? Math.atan2(z - b.z, x - b.x) : d < 2.5 ? Math.atan2(aca.z - z, aca.x - x) : b.giro;
@@ -529,13 +532,14 @@ export class Ojos extends Phaser.Scene {
       // Cada uno sube y baja a su ritmo; si el héroe aterrizó, se van para arriba.
       if (aleteo) b.alto += (this.enElAire() + Math.sin(reloj * 1.3 + e.id * 1.9) * Math.min(0.45, d * 0.12) + (e.seVa ? 3 : 0) - b.alto) * Math.min(1, segundos * 3);
       const suelo = this.terreno.piso(x, z);
-      const base = aleteo ? b.alto : suelo + (b.nace - 1) * 1.1;
+      const base = aleteo ? b.alto : suelo + (b.nace - 1) * 1.1 + (aire?.alto ?? 0) * 3.2;
+      b.alza = (b.alza ?? 0) + ((receta.alza && e.carga ? 1 : 0) - (b.alza ?? 0)) * Math.min(1, segundos * 7);
       const [cx, cz] = [Math.cos(b.giro), Math.sin(b.giro)];
       const k = 1 - b.dolor * 0.12;
       b.caja.setPosition(x + cx * (ataca * 0.25 - b.dolor * 0.1), base, z + cz * (ataca * 0.25 - b.dolor * 0.1)).setRotation(0, -b.giro, 0).setScale(1 + b.dolor * 0.1, k, 1 + b.dolor * 0.1);
       b.sombra.setPosition(x, suelo + 0.035, z);
-      if (d < 9 || this.turno % (d < 20 ? 2 : 4) === e.id % (d < 20 ? 2 : 4)) posar(b, b.fase + (b.anda < 0.1 ? reloj * 1.5 : 0), Math.max(b.anda, ataca * 0.6));
-      const tinte = b.dolor > 0.4 || e.embiste?.sale > estado.tiempo ? 0xff9a88 : e.frenadoHasta > estado.tiempo ? 0x9fdcff : e.veneno ? 0xc0ffb0 : 0xffffff;
+      if (d < 9 || this.turno % (d < 20 ? 2 : 4) === e.id % (d < 20 ? 2 : 4)) posar(b, b.fase + (b.anda < 0.1 ? reloj * 1.5 : 0), Math.max(b.anda, ataca * 0.6), b.alza);
+      const tinte = b.dolor > 0.4 || e.embiste?.sale > estado.tiempo ? 0xff9a88 : e.frenadoHasta > estado.tiempo ? 0x9fdcff : e.veneno ? 0xc0ffb0 : ENEMIGOS[e.tipo]?.amparo && amparado(estado, e) ? 0xc9a0ff : 0xffffff;
       if (tinte !== b.tinte) { b.tinte = tinte; for (const m of b.pieles) m.setTint(tinte); }
       const herido = e.vida < e.vidaMax && d < 16;
       if (herido) {
@@ -618,12 +622,13 @@ export class Ojos extends Phaser.Scene {
     this.luzElla.setPosition(x, 2.8, z).setColor(carga ? 0xff3020 : 0xff8040).setIntensity(e.dormida ? 0.5 : 1.3 + carga * 3);
   }
 
-  /** Los lugares donde va a pegar la Oscuridad Eterna, marcados en el piso. */
-  marcar(carga, tiempo) {
+  /** Los lugares donde van a pegar los guardianes y la Oscuridad Eterna, marcados en el piso. */
+  marcar(cargas, tiempo) {
+    const lugares = cargas.flatMap((carga) => carga.puntos.map((p) => ({ p, carga })));
     this.marcas.forEach((m, i) => {
-      const p = carga?.puntos[i];
-      ver(m, Boolean(p));
-      if (!p) return;
+      ver(m, i < lugares.length);
+      if (i >= lugares.length) return;
+      const { p, carga } = lugares[i];
       const listo = Math.min(1, (tiempo - carga.desde) / (carga.hasta - carga.desde));
       m.setPosition(p.x, this.terreno.piso(p.x, p.y) + 0.06, p.y).setScale(carga.radio * 2.6, carga.radio * 2.6, 1).setTint(carga.que === 'apagon' ? 0xb48cff : 0xff5a2a).setAlpha(0.35 + listo * 0.6);
     });
@@ -734,6 +739,7 @@ const EFECTOS = {
   obraLista(o, e, p) { p.claro.explode(14, e.x, 0.6, e.y); },
   heroeCae(o, e, p) { p.fuego.explode(70, e.x, 0.8, e.y); o.onda(e.x, e.y, 6, 0xff4a52, 1.1); o.sacude = 1.4; },
   heroeVuelve(o, e, p) { p.claro.explode(90, e.x, 1, e.y); o.onda(e.x, e.y, 6, 0xffd27a, 1.1); o.sacude = 1.2; },
+  guardianLibre(o, e, p) { p.sombra.explode(60, e.x, 1, e.y); p.claro.explode(90, e.x, 1, e.y); o.onda(e.x, e.y, 7, 0xffd27a, 1.6); },
   hoguera(o, e, p) { p.fuego.explode(80, e.x, 1, e.y); },
   nucleoFuerte(o, e, p) { p.fuego.explode(150, e.x, 1.4, e.y); p.claro.explode(60, e.x, 1.8, e.y); o.onda(e.x, e.y, 9, 0xff9d3c, 1.6); },
   lagrima(o, e, p) { p.claro.explode(90, e.x, 1, e.y); o.onda(e.x, e.y, 5, 0xffe27a, 1.2); },

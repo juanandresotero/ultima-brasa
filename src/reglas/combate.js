@@ -69,6 +69,9 @@ function renacer(estado, nucleo, { vidaMax, escudoMax }, eventos) {
   eventos.push({ tipo: 'renace', x: nucleo.x, y: nucleo.y });
 }
 
+/** Sus socios lo cuidan: mientras quede uno de pie, casi no le entra el daño. */
+export const amparado = (estado, e) => Boolean(ENEMIGOS[e.tipo].amparo) && estado.enemigos.some((o) => o.vida > 0 && o.nido === e.nido && ENEMIGOS[o.tipo].socio);
+
 export function daniarEnemigo(estado, e, cantidad, eventos, { fuente, ignoraBlindaje, remata = 0, botin = 0, gemas = 0, contraJefes = 0 } = {}) {
   const { jefe, propia, desdeTorres } = ENEMIGOS[e.tipo];
   if (e.vida <= 0 || e.dormida) return;
@@ -76,6 +79,7 @@ export function daniarEnemigo(estado, e, cantidad, eventos, { fuente, ignoraBlin
   cantidad *= propia || iluminada(estado, Math.round(e.x), Math.round(e.y)) ? 1 + bono(estado, 'claridad') : EXPANSION.oscuridad.danioRecibido;
   if (e.tipo === 'eterna' && !estado.luzBase[Math.round(e.y) * estado.lado + Math.round(e.x)]) cantidad *= ENEMIGOS.eterna.aOscuras;
   if (jefe) cantidad *= 1 + bono(estado, 'cazajefes') + contraJefes;
+  if (amparado(estado, e)) cantidad *= 1 - ENEMIGOS[e.tipo].amparo;
   const blindaje = ignoraBlindaje ? 0 : ENEMIGOS[e.tipo].blindaje ?? 0;
   let danio = Math.max(Math.min(1, cantidad), cantidad - blindaje);
   if (e.fragil && e.frenadoHasta > estado.tiempo) danio *= 1 + e.fragil;

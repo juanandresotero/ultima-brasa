@@ -5,6 +5,7 @@ import { alcanzaCaido, atributosHeroe, evolucion, evolucionTrabada, nombrePieza,
 import { construccionEn, dentro, meteoritoEn, porId, tope, yacimientoEn } from '../reglas/estado.js';
 import { iluminada } from '../reglas/luz.js';
 import { tramoAbierto } from '../reglas/camino.js';
+import { quienCuida } from '../datos-guardianes.js';
 import { amoDe, faltanChispas, leFalta } from '../reglas/cueva.js';
 import { cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
 import { faltaParaLaHorda } from '../reglas/nucleo.js';
@@ -21,7 +22,7 @@ import { aguante, alasSueltas, aliento, descansado } from '../reglas/vuelo.js';
 import { disponibles } from '../reglas/mejoras.js';
 import { paraSubir } from '../reglas/experiencia.js';
 import { alcanza, mejorasDe, rangoMejora, costoConstruir, costoMejora, costoEn, costoReparar, reemplaza } from '../reglas/ordenes.js';
-import { guardarPerfil, perfil } from './perfil.js';
+import { guardarPerfil, perfil, recordar } from './perfil.js';
 import { CANDADO, Personaje } from './personaje.js';
 import { PantallaArbol } from './arbol.js';
 import { nombreDe, sumado, verMejora } from './mejoras.js';
@@ -246,16 +247,16 @@ export class Interfaz {
     setTimeout(() => caja.remove(), Math.min(26000, Math.max(relato ? DURA_NOTICIA * 1.6 : DURA_NOTICIA, 3500 + letras * 55)));
   }
 
-  /** Alguien le habla a la persona: recuadro al centro, bien visible. */
-  hablar(quien, texto) {
+  /** Alguien le habla a la persona: recuadro al centro, bien visible. `cara`: su retrato; si falta, es la del héroe. */
+  hablar(quien, texto, cara) {
     // De a uno: si está hablando o se están mostrando los premios, lo nuevo espera su turno y lo de ahora se apura.
     if (this.premios.abierta || !$('dialogo').hidden) {
-      this.enEspera.push([quien, texto]);
+      this.enEspera.push([quien, texto, cara]);
       if (this.enEspera.length > 3) this.enEspera.shift();
       if (!this.premios.abierta) this.charlaHasta(Math.min(this.charlaFin, performance.now() + APURA_CHARLA));
       return;
     }
-    $('dialogo-cara').className = `dibujo ${this.partida.iconos.heroe(this.partida.estado.heroe)}`;
+    $('dialogo-cara').className = `dibujo ${cara ?? this.partida.iconos.heroe(this.partida.estado.heroe)}`;
     $('dialogo-quien').textContent = quien;
     $('dialogo-texto').textContent = conTeclas(texto);
     $('dialogo').hidden = false;
@@ -279,12 +280,6 @@ export class Interfaz {
   contar(eventos, estado) {
     if (eventos.some((e) => e.tipo === 'renace')) this.noticia('Segunda brasa', 'El Núcleo cayó y volvió a encenderse. No va a pasar otra vez.', { mal: true });
     if (estado.modo !== 'expansion') return;
-    const despiertan = eventos.filter((e) => e.tipo === 'despertar');
-    if (despiertan.length) {
-      const total = despiertan.reduce((n, e) => n + e.cantidad, 0);
-      const jefe = despiertan.some((e) => e.jefe);
-      this.noticia(jefe ? 'Despertaste a un guardián' : 'Algo despertó', `${total} criaturas vienen hacia tu luz.`, { mal: true });
-    }
     const hoguera = eventos.find((e) => e.tipo === 'hoguera' && e.nueva);
     const premia = hoguera && !this.partida.enPrimera && estado.fase === 'expansion';
     if (premia) this.premiarHoguera(estado, hoguera, eventos.some((e) => e.tipo === 'poderNuevo'));
@@ -296,6 +291,7 @@ export class Interfaz {
       else if (e.tipo === 'heroeLibre') this.noticia('Liberaste al héroe', 'Movelo con {arriba}, {izquierda}, {abajo} y {derecha}: la cámara lo sigue. Su ki es su fuerza y su luz; en la oscuridad lo va perdiendo. Pega solo con su arma y tira poderes con {poder1}. Con la {equipo} ves su equipo, y con la {automatico} elegís si los poderes los tira solo o los tirás vos.');
       else if (e.tipo === 'pideMascota') this.hablar('El héroe', `Gracias por soltarme. Pero no estoy completo: me falta ${MASCOTA.nombre}, mi guardiana, un zorro de fuego. Nos separaron cuando me atraparon. Puedo sentir dónde está: te la marqué en el mapa. Llevame hasta ella.`);
       else if (e.tipo === 'mascotaLibre') this.hablar('El héroe', `¡${MASCOTA.nombre}! Sabía que seguías viva. Ahora viene con nosotros: cuando me veas perdiendo una pelea, ella me va a dar fuerza. Llevemos la luz hasta una hoguera.`);
+      else if (e.tipo === 'guardianLibre') this.liberar(quienCuida(e.quienes), estado);
       else if (e.tipo === 'mision' && e.numero === 4) this.hablar('El héroe', 'Con esa hoguera la oscuridad se asustó: puso una piedra negra para sostenerse. Te la marqué. Solo yo puedo romperla, pero cuando se rompa va a caernos encima todo lo que hay ahí afuera, por todos lados y durante minutos. Reforzá la base entera antes de llevarme.');
       else if (e.tipo === 'mision' && e.numero === 5) this.hablar('El héroe', `Se rompió… y la oscuridad lo sintió. Tenemos ${PIEDRA.venganza.demora / 60} minutos antes de que lleguen, por todos lados. ¡Volvamos a la base! Repará todo y poné torres donde falten.`);
       else if (e.tipo === 'cueva' && e.cual === 'raices') this.hablar('El héroe', 'La luz no prende: algo teje la oscuridad más rápido de lo que la quemamos. Vive en esa cueva. Voy a entrar solo. Si encuentro un fogón, ahí descanso, y si caigo vuelvo desde ese lugar.');
@@ -322,7 +318,7 @@ export class Interfaz {
       else if (e.tipo === 'guardia') this.noticia('La lágrima tiene guardia', 'Salieron de la oscuridad. ¡Cubrite!', { mal: true });
       else if (e.tipo === 'lagrima') this.noticia('Lágrima de sol', e.faltan ? `Está tibia. Faltan ${e.faltan}.` : 'Ya tenés las tres. Algo se despertó muy lejos.');
       else if (e.tipo === 'cofre') this.noticia('Abriste un cofre', `${e.texto}.`);
-      else if (e.tipo === 'ellaEspera') this.hablar('El héroe', 'Ella ya sabe que vamos. Los disparos se frenan con el escudo o con un muro. Pero cuando su ojo se ponga rojo, el escudo no alcanza: hay que estar detrás de algo. Y llevemos faroles, que su lugar es pura oscuridad.');
+      else if (e.tipo === 'ellaEspera') this.hablar('El héroe', `Ella ya sabe que vamos. ${estado.hogueras.some((h) => h.vencida && h.guardianes.includes('primero')) ? 'Le voy a decir que leímos sus cartas, pero no creo que me escuche. ' : ''}Los disparos se frenan con el escudo o con un muro. Pero cuando su ojo se ponga rojo, el escudo no alcanza: hay que estar detrás de algo. Y llevemos faroles, que su lugar es pura oscuridad.`);
       else if (e.tipo === 'ellaDespierta') this.noticia('Ella abrió los ojos', 'Si te alejás mucho, se cura.', { mal: true });
       else if (e.tipo === 'ellaLlama') this.noticia('Ella llamó a los suyos', 'Vienen a defenderla.', { mal: true });
       else if (e.tipo === 'hordaNucleo') this.noticia('¡Atacan por todos lados!', `Son ${e.cantidad}${e.jefe ? ', y traen un guardián' : ''}. Vienen a apagar el Núcleo.`, { mal: true });
@@ -383,6 +379,24 @@ export class Interfaz {
         if (c && habilidadesTipo(c.tipo)?.[e.nivel] && this.partida.enPrimera) this.noticia(`${CONSTRUCCIONES[c.tipo].nombre}: nivel ${e.nivel}`, 'Hay una habilidad para elegir en Mejoras. Vale para todas las de su tipo.');
       }
     }
+    this.contarDespertar(eventos.filter((e) => e.tipo === 'despertar'), estado); // al final, así queda arriba de todo
+  }
+
+  /** Lo que se despertó con la luz nueva y, si cuidaba una hoguera, quién es y cómo se lo enfrenta. */
+  contarDespertar(despiertan, estado) {
+    if (!despiertan.length) return;
+    const vienen = `${despiertan.reduce((n, e) => n + e.cantidad, 0)} criaturas vienen hacia tu luz.`;
+    const guardianes = despiertan.find((e) => e.guardianes)?.guardianes;
+    if (!guardianes) return this.noticia(despiertan.some((e) => e.jefe) ? 'Despertaste a un guardián' : 'Algo despertó', vienen, { mal: true });
+    const { nombre, truco, aparece } = quienCuida(guardianes);
+    this.noticia(estado.episodio === 2 ? `Un recuerdo: ${nombre}` : nombre, `Cuida esta hoguera. ${truco} ${vienen}`, { mal: true, relato: aparece });
+  }
+
+  /** Vencer a quien cuidaba la hoguera lo libera: cuenta lo que recuerda, y su parte se suma al cuento. Del otro lado del portal son solo recuerdos. */
+  liberar({ id, nombre, cae }, estado) {
+    if (estado.episodio === 2) return this.noticia('El recuerdo se deshizo', `${nombre} ya está libre: esto era lo que la oscuridad se había quedado.`);
+    this.hablar(nombre, cae, this.partida.iconos.criatura(id));
+    if (recordar(id)) this.noticia('El cuento tiene un capítulo más', 'Está en el menú: "Cómo se juega", en "El mundo".');
   }
 
   premiarHoguera(estado, hoguera, poder) {
@@ -468,7 +482,7 @@ export class Interfaz {
     if (estado.modo === 'asedio') return `Aguantaste ${estado.noche - 1} noches. Tu récord: ${perfil.record}.`;
     if (estado.modo === 'oleadas') return gano ? `Aguantaste las ${RITMO.noches} noches.` : `El Núcleo cayó en la noche ${estado.noche}.`;
     if (gano && estado.episodio === 2) return `Venciste a la Oscuridad Eterna después de ${minutos} minutos. No queda nada que pueda apagar esta luz.`;
-    if (gano) return `Venciste a Ella después de ${minutos} minutos. El sol se vuelve a prender, despacio, como una brasa que alguien sopla.`;
+    if (gano) return `Después de ${minutos} minutos, Ella por fin puede descansar. El sol se vuelve a prender, despacio, como una brasa que alguien sopla. Esta vez lo van a cuidar por turnos, y el primero es tuyo.`;
     return `Encendiste ${estado.hogueras.filter((h) => h.encendida).length} de ${estado.hogueras.length} hogueras en ${minutos} minutos.`;
   }
 

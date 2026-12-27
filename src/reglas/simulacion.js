@@ -13,6 +13,7 @@ import { pasoExpansion } from './expansion.js';
 import { ganarExperiencia } from './experiencia.js';
 import { pasoFinal } from './final.js';
 import { dejarBotin, pasoHeroe } from './heroe.js';
+import { pasoGuardianes } from './guardianes.js';
 import { iluminada } from './luz.js';
 import { pasoMascota } from './mascota.js';
 import { pasoObra } from './obra.js';
@@ -71,6 +72,7 @@ function paso(estado, dt, eventos) {
     pasoMisiones(estado, eventos);
     pasoMarea(estado, dt);
     pasoExpansion(estado, eventos);
+    pasoGuardianes(estado, eventos);
     pasoEmboscada(estado, dt, eventos);
     pasoCielo(estado, dt, eventos);
     pasoFinal(estado, dt, eventos);

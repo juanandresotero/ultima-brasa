@@ -1,11 +1,11 @@
 // Lo que queda entre partidas: brasas, piedras de meteoro, lo comprado en la tienda, lo que se lleva puesto y las opciones.
-import { BRASAS, COMIENZOS, CONSTRUCCIONES, CUPOS, DIFICULTADES, EQUIPO_BASE, MUTACIONES, PELAJES, PRECIO_MUTACION, RELIQUIAS, TRAJES } from '../datos.js';
+import { BRASAS, COMIENZOS, CONSTRUCCIONES, CUPOS, DIFICULTADES, ENEMIGOS, EQUIPO_BASE, MUTACIONES, PELAJES, PRECIO_MUTACION, RELIQUIAS, TRAJES } from '../datos.js';
 
 const CLAVE = 'perfil';
 const FIJOS = ['mina', 'muro', 'puerta', 'farol']; // sin esto no se puede jugar: van siempre
 /** Lo que no se construye, por clase. Sus cupos están en CUPOS, igual que los de las familias. */
 export const EXTRAS = { reliquia: RELIQUIAS, comienzo: COMIENZOS, traje: TRAJES, pelaje: PELAJES };
-const nuevo = () => ({ brasas: BRASAS.inicial, meteoros: 0, conCuartel: true, comprados: [], equipo: [...EQUIPO_BASE], puesto: [], mutaciones: {}, dificultad: 'normal', tamanio: 'chico', record: 0, gano: false, apagoPoderes: 0 }) /* apagoPoderes: cuántas veces se le explicó qué cambia al apagar los automáticos */;
+const nuevo = () => ({ brasas: BRASAS.inicial, meteoros: 0, conCuartel: true, comprados: [], equipo: [...EQUIPO_BASE], puesto: [], mutaciones: {}, dificultad: 'normal', tamanio: 'chico', record: 0, gano: false, recuerdos: [], apagoPoderes: 0 }) /* apagoPoderes: cuántas veces se le explicó qué cambia al apagar los automáticos */;
 
 const claseDe = (id) => CONSTRUCCIONES[id]?.familia ?? Object.keys(EXTRAS).find((k) => EXTRAS[k][id]);
 export const articulo = (id) => { const clase = claseDe(id); return { id, clase, ...(CONSTRUCCIONES[id] ?? EXTRAS[clase]?.[id]) }; };
@@ -109,6 +109,14 @@ export function alternar(id) {
   return null;
 }
 
+/** Alguien contó su parte de la historia: queda para siempre en el cuento. Devuelve true si es la primera vez. */
+export function recordar(quien) {
+  if (perfil.recuerdos.includes(quien)) return false;
+  perfil.recuerdos.push(quien);
+  guardarPerfil();
+  return true;
+}
+
 /** Guarda las piedras de meteoro que se recogieron en la partida. */
 export function guardarPiedras(cantidad) {
   perfil.meteoros += cantidad;
@@ -131,7 +139,7 @@ export function brasasDe(eventos, estado) {
     else if (e.tipo === 'piedraRota') n += BRASAS.piedra;
     else if (e.tipo === 'oleadaVencida') n += BRASAS.venganza;
     else if (e.tipo === 'hallazgo') n += BRASAS.hallazgo;
-    else if (e.tipo === 'muerte' && e.que === 'jefe') n += BRASAS.jefe;
+    else if (e.tipo === 'muerte' && (e.que === 'jefe' || ENEMIGOS[e.que].guardian)) n += BRASAS.jefe;
     else if (e.tipo === 'muerte' && e.que === 'ella') n += BRASAS.ella;
     else if (e.tipo === 'muerte' && ['dragon', 'tejedora', 'coloso', 'eterna'].includes(e.que)) n += BRASAS[e.que];
     else if (e.tipo === 'lagrima') n += BRASAS.lagrima;

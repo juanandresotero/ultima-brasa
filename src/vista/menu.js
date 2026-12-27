@@ -17,21 +17,24 @@ const MODOS = {
   oleadas: ['Oleadas', `${RITMO.noches} noches, un jefe y un fuerte que tiene que aguantar. Unos 20 minutos.`],
   asedio: ['Asedio', 'Oleadas sin final: cada noche es peor. ¿Cuántas aguantás?'],
 };
+const LARGO_NOMBRE = 28;
+/** Lo que se escribió, sin espacios de más; undefined si no quedó nada. */
+const nombreDe = (texto) => texto.replace(/\s+/g, ' ').trim().slice(0, LARGO_NOMBRE) || undefined;
+/** Para mostrar lo que escribió la persona sin que se lea como código de la página. */
+const limpio = (texto) => texto.replace(/[&<>"]/g, (l) => `&#${l.charCodeAt(0)};`);
 const OPCIONES = { dificultad: DIFICULTADES, tamanio: MUNDOS };
 
 /**
  * Menú de inicio: la apertura (solo al entrar al juego), partidas guardadas, partida nueva con sus opciones, tienda y ayuda.
- * Avisa con `alElegir({ modo, guardada, lugar, semilla, guia })`; `alBorrar(estado)` borra una guardada.
+ * Avisa con `alElegir({ modo, guardada, lugar, semilla, nombre, guia })`; `alBorrar(estado)` borra una guardada; `alNombrar({ estado, fecha })` guarda su nombre.
  * `alVaciar()`: se está por borrar todo, y la partida que quedó abierta no tiene que volver a guardarse.
  */
 export class Menu {
-  constructor(alElegir, alBorrar, iconos, alVaciar) {
-    this.alVaciar = alVaciar;
+  constructor({ alElegir, alBorrar, alNombrar, alVaciar }, iconos) {
+    Object.assign(this, { alElegir, alBorrar, alNombrar, alVaciar });
     this.tienda = new Tienda(iconos);
     this.ayuda = new Ayuda(iconos);
     this.tutorial = new Tutorial(iconos.modelos);
-    this.alElegir = alElegir;
-    this.alBorrar = alBorrar;
     this.guardadas = [];
     this.modo = 'expansion'; // el que está elegido en Partida nueva
     this.portada = new Portada($('portada'));
@@ -50,6 +53,7 @@ export class Menu {
       const d = b.dataset;
       if (d.continuar) this.alElegir({ guardada: this.guardada(d.continuar).estado });
       else if (d.borrar) this.borrar(d.borrar);
+      else if (d.nombrar) this.editarNombre(d.nombrar);
       else if (d.ayuda || d.cambiar || d.restaurar || d.pagina !== undefined) this.ayuda.tocar(d);
       else if (d.jugar) { this.modo = d.jugar; if (b.closest('[data-seccion="nueva"]')) this.opciones(); else this.ver('nueva'); }
       else if (b.id === 'empezar-partida') this.modo === 'episodio2' ? this.nueva('expansion', 2) : this.nueva(this.modo);
@@ -64,6 +68,9 @@ export class Menu {
       else if (b.id === 'ajuste-musica') { alternarMusica(); this.rotulos(); }
       else if (b.id === 'ajuste-pantalla') this.pantalla();
     });
+    menu.addEventListener('submit', (e) => { e.preventDefault(); this.nombrar(e.target.dataset.partida, new FormData(e.target).get('nombre')); });
+    // Mientras se escribe un nombre, Escape deja el que estaba en vez de salir de la lista.
+    menu.addEventListener('keydown', (e) => { if (e.key === 'Escape' && e.target.closest('.poner-nombre')) { e.stopPropagation(); this.editarNombre(null); } });
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.abierto) this.ver('principal'); });
     document.addEventListener('fullscreenchange', () => this.rotulos());
     $('archivo-copia').onchange = (e) => { const [archivo] = e.target.files; e.target.value = ''; if (archivo) this.revisarCopia(archivo); };
@@ -109,7 +116,7 @@ export class Menu {
   /** En la entrada va la última que jugaste; el resto está en "Mis partidas". */
   resumirGuardadas() {
     const e = this.guardadas[0]?.estado;
-    $('guardadas').innerHTML = !e ? '' : `<button class="modo" data-continuar="${e.modo}-${e.lugar}"><b>Continuar ${MODOS[e.modo][0]}</b><small>${this.resumen(e)}</small></button>
+    $('guardadas').innerHTML = !e ? '' : `<button class="modo" data-continuar="${e.modo}-${e.lugar}"><b>Continuar ${e.nombre ? limpio(e.nombre) : MODOS[e.modo][0]}</b><small>${e.nombre ? `${MODOS[e.modo][0]}. ` : ''}${this.resumen(e)}</small></button>
       <button class="modo" data-ver="partidas"><b>Mis partidas</b><small>Tenés ${this.guardadas.length} de ${MODOS_GUARDADOS.length * LUGARES} guardadas.</small></button>`;
   }
 
@@ -201,13 +208,41 @@ export class Menu {
     if (!g) return `<button class="puesto vacio" data-jugar="${modo}"><b>Lugar libre</b><small>Empezar una nueva</small></button>`;
     const cuando = new Date(g.fecha).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     const seguro = this.confirmar === id;
-    return `<div class="puesto"><button data-continuar="${id}"><b>Partida ${i + 1}</b><small>${this.resumen(g.estado)}</small><i>${cuando}</i></button>
-      <button class="borrar${seguro ? ' seguro' : ''}" data-borrar="${id}">${seguro ? '¿Seguro? Tocá otra vez' : 'Borrar'}</button></div>`;
+    const { nombre } = g.estado;
+    if (this.nombrando === id) return `<form class="puesto poner-nombre" data-partida="${id}"><label>Nombre de la partida<input name="nombre" maxlength="${LARGO_NOMBRE}" value="${limpio(nombre ?? '')}" placeholder="Partida ${i + 1}" autocomplete="off"></label>
+      <div><button class="guardar">Guardar</button><button type="button" data-nombrar="no">Cancelar</button></div></form>`;
+    return `<div class="puesto"><button data-continuar="${id}"><b>${nombre ? limpio(nombre) : `Partida ${i + 1}`}</b><small>${this.resumen(g.estado)}</small><i>${cuando}</i></button>
+      <div class="acciones">${seguro ? '' : `<button data-nombrar="${id}">${nombre ? 'Cambiar nombre' : 'Ponerle nombre'}</button>`}<button class="borrar${seguro ? ' seguro' : ''}" data-borrar="${id}">${seguro ? '¿Seguro? Tocá otra vez' : 'Borrar'}</button></div></div>`;
+  }
+
+  /** Abre el renglón para escribir el nombre de esa partida; con otra cosa, lo cierra. */
+  editarNombre(id) {
+    this.nombrando = this.guardada(id) ? id : null;
+    this.confirmar = null;
+    this.listarPartidas();
+    $('partidas').querySelector('.poner-nombre input')?.select();
+  }
+
+  /** Vacío vuelve a llamarse "Partida N". */
+  async nombrar(id, texto) {
+    const g = this.guardada(id);
+    const antes = g.estado.nombre;
+    g.estado.nombre = nombreDe(texto);
+    this.nombrando = null;
+    try {
+      await this.alNombrar(g);
+    } catch {
+      g.estado.nombre = antes;
+      return this.listarPartidas('No se pudo guardar el nombre. Probá de nuevo.');
+    }
+    this.resumirGuardadas();
+    this.listarPartidas(g.estado.nombre ? `Listo: ahora se llama "${g.estado.nombre}".` : undefined);
   }
 
   async borrar(id) {
     if (this.confirmar !== id) {
       this.confirmar = id;
+      this.nombrando = null;
       return this.listarPartidas();
     }
     this.confirmar = null;
@@ -238,7 +273,7 @@ export class Menu {
     }
     const digitos = $('semilla').value.replace(/\D/g, '').slice(0, 9);
     // `guia`: vio la historia y quiere que le enseñen a jugar jugando.
-    const empezar = (guia = false) => this.alElegir({ modo, lugar, episodio, semilla: digitos ? Number(digitos) : undefined, guia });
+    const empezar = (guia = false) => this.alElegir({ modo, lugar, episodio, semilla: digitos ? Number(digitos) : undefined, nombre: nombreDe($('nombre-nueva').value), guia });
     // La guía paso a paso es de la Expansión: en los otros modos no se promete lo que no hay.
     if (modo === 'expansion' && episodio !== 2) this.tutorial.preguntar(empezar);
     else empezar();
@@ -251,7 +286,8 @@ export class Menu {
     $('presentacion').classList.toggle('en-ayuda', cual === 'ayuda');
     if (cual !== 'principal') $('presentacion').classList.add('sub'); // ya pasó la presentación: título chico y sin esperas
     $('menu-inicio').scrollTop = 0;
-    this.confirmar = null;
+    this.confirmar = this.nombrando = null;
+    $('nombre-nueva').value = '';
     this.olvidarCopia();
     this.olvidarVaciado();
     for (const [modo, [, texto]] of Object.entries(MODOS)) $(`detalle-${modo}`).textContent = modo === 'asedio' && perfil.record ? `${texto} Tu récord: ${perfil.record} noches.` : texto;

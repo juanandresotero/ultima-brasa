@@ -34,7 +34,7 @@ export function peligro(estado) {
 
 const enElCielo = ({ enemigos }) => enemigos.some((e) => e.vida > 0 && e.sigue && ENEMIGOS[e.tipo].vuela);
 // En la cueva el amo persigue (`sigue`); Ella y la Oscuridad Eterna, afuera, pelean desde su lugar.
-const jefeDespierto = ({ enemigos, huella }) => enemigos.some((e) => e.vida > 0 && ENEMIGOS[e.tipo].propia && !e.dormida && (e.sigue || !huella));
+const jefeDespierto = ({ enemigos, huella }) => enemigos.some((e) => e.vida > 0 && (ENEMIGOS[e.tipo].propia || ENEMIGOS[e.tipo].guardian) && !e.dormida && (e.sigue || !huella));
 
 /** El nombre de lo que está pasando: el mismo que lleva la pieza que lo acompaña en temas.js. */
 export function situacion(estado) {

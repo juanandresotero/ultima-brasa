@@ -146,6 +146,67 @@ Object.assign(MONSTRUOS_3D, {
     piezas: alas([0.18, 0.18, 0.18], [[0.35, 0.35, 1.25], [-0.1, 0.2, 1.75], [-0.5, 0.05, 1.45], [-0.68, -0.05, 0.85], [-0.55, -0.1, 0.25]], '#b4583a', '#5a1f1c', 0.5, 0.15, 0.06) },
 });
 
+// Los que cuidaban las hogueras: gente grande, con jirones de oscuridad en la ropa y una brasa en el pecho.
+const jirones = (m, r, alto) => { for (let i = 0; i < 14; i++) { const a = i * 0.449; m.viga([cos(a) * r * 1.08, 0.06, sin(a) * r * 1.08], [cos(a) * r * 0.86, alto * (0.6 + ((i * 7) % 5) / 8), sin(a) * r * 0.86], 0.2, tono(T.noche, i % 2 ? 0.6 : 0.9), 0.01); } };
+const cabeza = (m, x, y, r) => { m.bola(x, y, 0, r, T.piel, 12, 1.05); m.bola(x + r * 0.95, y - r * 0.1, 0, r * 0.2, tono(T.piel, 0.9), 6); for (const l of [-1, 1]) m.bola(x - r * 0.05, y, l * r * 0.95, r * 0.22, tono(T.piel, 0.85), 6); };
+const brazo = (tela, mano = T.piel, w = 0.11) => (m) => { m.rollo([0, 0, 0], [0.1, -0.34, 0], w, w * 0.85, tela); m.rollo([0.1, -0.33, 0], [0.36, -0.5, 0], w * 0.85, w * 0.7, tono(tela, 0.88)); m.bola(0.41, -0.52, 0, w * 0.85, mano, 8); };
+const brasa3D = (x, y) => (m) => m.bola(x, y, 0, 0.075, '#ff9d3c', 8);
+const andarDeGente = (f) => [abs(cos(f)) * 0.04, sin(f) * 0.05, -0.05];
+// `antes`: lo que lleva en la mano derecha. Al preparar el golpe, esa mano se levanta (ojos.js mueve la primera pieza).
+const persona = ({ hombro, cadera, tela, arma, manos, w, pie = 0.1, piernas: tienePiernas = true }) => [
+  [[0.05, hombro, 0.42], (m) => { brazo(tela, manos, w)(m); arma(m); }, vaiven(0.16, 0, 0.05)],
+  [[0.05, hombro, -0.42], brazo(tela, manos, w), vaiven(0.3, PI)],
+  ...(tienePiernas ? [-1, 1].map((l) => [[0, cadera, l * 0.17], pierna(cadera, pie, T.carbon), vaiven(0.5, l > 0 ? 0 : PI)]) : []),
+];
+const GENTE = { sombra: 2, alto: 2.3, barra: 1.4, anda: andarDeGente, alza: 1.9 };
+Object.assign(MONSTRUOS_3D, {
+  lenador: { ...GENTE, ojos: [0.3, 1.78, 0.09, 0.034, 0xffb04a],
+    cuerpo(m) {
+      m.tronco(0, 0.5, 0, 0.4, 0.44, 0.82, T.rojo, 14); m.bola(0, 1.32, 0, 0.44, T.rojo, 12, 0.5); for (const y of [0.72, 0.94, 1.16]) m.tronco(0, y, 0, 0.445, 0.445, 0.045, tono(T.rojo, 0.45), 14); m.tronco(0, 0.48, 0, 0.42, 0.42, 0.12, T.marron, 14); m.caja(0.42, 0.49, 0, 0.05, 0.1, 0.14, T.oro);
+      jirones(m, 0.44, 0.6); cabeza(m, 0.08, 1.72, 0.22); m.bola(0.17, 1.54, 0, 0.21, T.oxido, 11, 0.95); m.viga([0.2, 1.5, 0], [0.33, 1.14, 0], 0.26, T.oxido, 0.02); m.bola(0.04, 1.84, 0, 0.235, T.carbon, 10, 0.75); m.tronco(0.04, 1.8, 0, 0.245, 0.245, 0.07, tono(T.carbon, 0.7), 12);
+    },
+    brillo: brasa3D(0.42, 1.24),
+    piezas: persona({ hombro: 1.34, cadera: 0.52, tela: T.rojo, w: 0.13, pie: 0.12, arma(m) { m.rollo([0.41, -0.95, 0], [0.41, 0.62, 0], 0.035, 0.035, T.marron); m.prisma([[0.43, 0.24, -0.04], [0.43, 0.56, -0.04], [0.43, 0.56, 0.04], [0.43, 0.24, 0.04]], [[0.86, 0.12, -0.006], [0.86, 0.68, -0.006], [0.86, 0.68, 0.006], [0.86, 0.12, 0.006]], T.acero); m.viga([0.4, 0.42, 0], [0.18, 0.42, 0], 0.12, tono(T.acero, 0.8), 0.01); } }) },
+  campanera: { ...GENTE, ojos: [0.29, 1.68, 0.08, 0.034, 0xffe07a],
+    cuerpo(m) {
+      m.tronco(0, 0.04, 0, 0.62, 0.3, 1.3, T.vino, 16); m.bola(0, 1.33, 0, 0.36, T.vino, 12, 0.6); m.viga([0.3, 1.3, 0], [0.6, 0.12, 0], 0.26, T.crema, 0.36); jirones(m, 0.6, 0.75);
+      m.bola(0.02, 1.68, 0, 0.29, T.vino, 13, 1.12); m.bola(0.12, 1.66, 0, 0.225, '#16060e', 11, 1.05); m.viga([-0.05, 1.92, 0], [-0.3, 2.12, 0], 0.2, tono(T.vino, 0.85), 0.01); m.bola(0.25, 1.54, 0, 0.09, T.piel, 8);
+    },
+    brillo: brasa3D(0.36, 1.32),
+    piezas: persona({ hombro: 1.3, cadera: 0.4, tela: T.vino, piernas: false, arma(m) { m.rollo([0.41, -0.5, 0], [0.41, -0.62, 0], 0.03, 0.03, T.marron); m.tronco(0.41, -0.98, 0, 0.25, 0.1, 0.34, T.oro, 14); m.tronco(0.41, -1.01, 0, 0.27, 0.25, 0.05, tono(T.oro, 0.75), 14); m.bola(0.41, -1.03, 0, 0.07, T.bronce, 8); } }) },
+  farolero: { ...GENTE, alza: 0.6, sombra: 1.7, alto: 2.8, ojos: [0.25, 2.06, 0.07, 0.03, 0xc58bff],
+    cuerpo(m) {
+      m.tronco(0, 0.42, 0, 0.42, 0.25, 1.36, T.carbon, 12); m.bola(0, 1.76, 0, 0.29, T.carbon, 11, 0.5); m.viga([0.24, 1.8, 0], [0.36, 1.1, 0], 0.13, T.violeta, 0.08); jirones(m, 0.42, 0.95);
+      cabeza(m, 0.05, 2.04, 0.17); for (const l of [-1, 1]) curva(m, [[0.2, 1.96, l * 0.02], [0.22, 1.94, l * 0.12], [0.18, 1.99, l * 0.2]], 0.035, T.crema);
+      m.tronco(0.03, 2.13, 0, 0.29, 0.29, 0.045, T.carbon, 14); m.tronco(0.03, 2.16, 0, 0.18, 0.2, 0.4, T.carbon, 14); m.tronco(0.03, 2.17, 0, 0.19, 0.19, 0.08, T.violeta, 14);
+    },
+    brillo: brasa3D(0.31, 1.5),
+    piezas: persona({ hombro: 1.68, cadera: 0.5, tela: T.carbon, w: 0.09, arma(m) { m.rollo([0.41, -1.15, 0], [0.41, 0.5, 0], 0.028, 0.028, T.marron); m.caja(0.41, 0.5, 0, 0.2, 0.05, 0.2, T.carbon); m.caja(0.41, 0.55, 0, 0.13, 0.22, 0.13, '#b678ff'); m.tronco(0.41, 0.77, 0, 0.16, 0.01, 0.16, T.carbon, 4); } }) },
+  yunque: { ...GENTE, sombra: 2.5, alto: 2.2, ojos: [0.31, 1.56, 0.08, 0.034, 0xffa03a],
+    cuerpo(m) {
+      m.tronco(0, 0.42, 0, 0.46, 0.56, 0.8, T.acero, 14); m.bola(0, 1.22, 0, 0.56, T.acero, 13, 0.45); m.caja(0.42, 0.4, 0, 0.16, 0.76, 0.62, T.marron); jirones(m, 0.54, 0.5);
+      for (const l of [-1, 1]) { m.bola(0, 1.28, l * 0.52, 0.24, T.acero, 11, 0.9); m.bola(0.14, 1.36, l * 0.6, 0.05, T.oro, 7); }
+      m.tronco(0.08, 1.38, 0, 0.22, 0.21, 0.3, T.acero, 12); m.bola(0.08, 1.68, 0, 0.21, T.acero, 11, 0.6); m.caja(0.24, 1.51, 0, 0.12, 0.09, 0.3, '#0c0f13'); curva(m, [[0.1, 1.78, 0], [-0.06, 1.98, 0], [-0.28, 1.96, 0], [-0.44, 1.8, 0]], 0.11, T.naranja);
+    },
+    brillo: brasa3D(0.52, 0.98),
+    piezas: persona({ hombro: 1.24, cadera: 0.44, tela: T.acero, manos: T.carbon, w: 0.17, pie: 0.15, arma(m) { m.rollo([0.41, -0.8, 0.02], [0.41, 0.2, 0.02], 0.045, 0.045, T.marron); m.caja(0.41, 0.2, 0.02, 0.56, 0.32, 0.32, T.carbon); m.caja(0.41, 0.19, 0.02, 0.12, 0.34, 0.34, T.oro); } }) },
+  honda: { ...GENTE, sombra: 1.4, alto: 1.95, ojos: [0.26, 1.55, 0.075, 0.03, 0xffa03a],
+    cuerpo(m) {
+      m.tronco(0, 0.52, 0, 0.26, 0.24, 0.74, T.malva, 12); m.bola(0, 1.26, 0, 0.27, T.malva, 11, 0.5); m.tronco(0, 0.54, 0, 0.28, 0.27, 0.1, T.marron, 12); m.bola(-0.06, 0.56, 0.28, 0.13, T.gris, 8); jirones(m, 0.27, 0.6);
+      cabeza(m, 0.07, 1.53, 0.17); m.bola(0.0, 1.6, 0, 0.205, T.malva, 11, 1); m.bola(0.12, 1.45, 0, 0.165, T.carbon, 9, 0.7); for (const l of [-1, 1]) curva(m, [[-0.1, 1.32, l * 0.06], [-0.36, 1.2, l * 0.12], [-0.56, 0.86, l * 0.16]], 0.09, T.malva);
+    },
+    brillo: brasa3D(0.27, 1.12),
+    piezas: persona({ hombro: 1.24, cadera: 0.54, tela: T.marron, w: 0.075, pie: 0.075, arma(m) { m.rollo([0.41, -0.52, 0], [0.62, -0.9, 0], 0.014, 0.014, T.crema); m.bola(0.64, -0.95, 0, 0.1, T.gris, 6); } }) },
+  primero: { ...GENTE, alza: 0.6, sombra: 3, alto: 2.95, barra: 1.9, ojos: [0.33, 2.24, 0.09, 0.038, 0xfff0a0],
+    cuerpo(m) {
+      m.tronco(0, 0.04, 0, 0.8, 0.4, 1.78, T.noche, 18); m.bola(0, 1.8, 0, 0.47, T.noche, 13, 0.55); m.viga([0.4, 1.78, 0], [0.8, 0.1, 0], 0.34, T.azul, 0.44); for (const l of [-1, 1]) { m.viga([0.4, 1.8, l * 0.2], [0.8, 0.1, l * 0.27], 0.06, T.oro, 0.06); m.bola(0, 1.84, l * 0.4, 0.22, T.oro, 11, 0.6); } jirones(m, 0.78, 0.9);
+      cabeza(m, 0.08, 2.22, 0.22); m.bola(0.17, 2.04, 0, 0.2, T.perla, 11, 0.95); m.viga([0.22, 2.0, 0], [0.42, 1.34, 0], 0.27, T.perla, 0.02); m.tronco(0.05, 2.34, 0, 0.24, 0.26, 0.1, T.oro, 16);
+      for (let i = 0; i < 7; i++) { const a = i * 0.8976; m.rollo([0.05 + cos(a) * 0.21, 2.42, sin(a) * 0.21], [0.05 + cos(a) * 0.21, 2.6 + (i % 3) * 0.05, sin(a) * 0.21], 0.04, 0.036, T.crema); m.viga([0.05 + cos(a) * 0.21, 2.6 + (i % 3) * 0.05, sin(a) * 0.21], [0.05 + cos(a) * 0.21, 2.65 + (i % 3) * 0.05, sin(a) * 0.21], 0.014, '#0c0a08'); }
+    },
+    brillo: brasa3D(0.5, 1.36),
+    piezas: persona({ hombro: 1.78, cadera: 0.4, tela: T.noche, w: 0.12, piernas: false, arma(m) { m.rollo([0.41, -1.7, 0], [0.41, 0.62, 0], 0.036, 0.036, T.marron); m.bola(0.41, 0.72, 0, 0.12, '#b678ff', 10); for (const l of [-1, 1]) curva(m, [[0.41, 0.56, l * 0.03], [0.41, 0.68, l * 0.22], [0.41, 0.92, l * 0.18]], 0.05, T.oro); } }) },
+});
+
 /** El zorro de fuego, con su pelaje. */
 export const zorro3D = (pelaje) => {
   const { pelo, llama } = PELAJES[pelaje] ?? { pelo: 'naranja', llama: 'fuego' };
@@ -179,10 +240,14 @@ export function crearMonstruo(mundo, clave, receta, formas) {
   return { caja, tronco, partes, sombra, receta, pieles: [cuerpo, ...partes.map((p) => p.malla)], destruir() { caja.destroy(); sombra.destroy(); } };
 }
 
-/** Pone al monstruo en la pose de ese momento del paso. `anda`: de 0 (quieto) a 1. */
-export function posar({ tronco, partes, receta }, fase, anda) {
+/** Pone al monstruo en la pose de ese momento del paso. `anda`: de 0 (quieto) a 1. `alza`: cuánto levantó la mano para pegar. */
+export function posar({ tronco, partes, receta }, fase, anda, alza = 0) {
   const [sube, hamaca, inclina] = receta.anda(fase);
   tronco.setPosition(0, sube * anda, 0).setRotation(hamaca * anda, 0, inclina * (0.4 + 0.6 * anda));
   if (receta.late) { const k = 1 + sin(fase * 2) * receta.late; tronco.setScale(k, k, k); }
-  for (const { malla, gira, bate } of partes) if (bate) malla.setRotation(gira(fase), 0, 0); else malla.setRotation(0, 0, gira(fase) * (0.25 + 0.75 * anda));
+  if (alza > 0.01) anda *= 1 - alza;
+  partes.forEach(({ malla, gira, bate }, i) => {
+    if (bate) malla.setRotation(gira(fase), 0, 0);
+    else malla.setRotation(0, 0, gira(fase) * (0.25 + 0.75 * anda) + (i ? 0 : alza * (receta.alza ?? 0)));
+  });
 }

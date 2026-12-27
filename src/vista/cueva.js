@@ -146,12 +146,17 @@ export function efectoAliento(g, d, t) {
   }
 }
 
-/** Dónde se lo ve mientras salta: despega, viaja y cae justo sobre la marca. Devuelve { x, y, alto } en puntos, o null. */
-export function enElAire(e, tiempo) {
+/** Por dónde va mientras salta: despega, viaja y cae justo sobre la marca. En casillas, y `alto` de 0 a 1; null si no está saltando. */
+export function salto(e, tiempo) {
   if (e.carga?.que !== 'salto') return null;
   const t = Math.min(1, (tiempo - e.carga.desde) / (e.carga.hasta - e.carga.desde));
   const f = Math.max(0, (t - 0.25) / 0.75);
-  return { x: medio(e.x + (e.carga.x - e.x) * f), y: medio(e.y + (e.carga.y - e.y) * f), alto: Math.sin(f * Math.PI) * 130 };
+  return { x: e.x + (e.carga.x - e.x) * f, y: e.y + (e.carga.y - e.y) * f, alto: Math.sin(f * Math.PI) };
+}
+/** Lo mismo, en puntos del mapa. */
+export function enElAire(e, tiempo) {
+  const s = salto(e, tiempo);
+  return s && { x: medio(s.x), y: medio(s.y), alto: s.alto * 130 };
 }
 
 /** Cuánta luz queda en cada casilla recorrida: de 1, recién pasó, a 0, se apagó. */

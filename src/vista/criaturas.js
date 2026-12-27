@@ -196,6 +196,71 @@ CRIATURAS.eterna = { r: 44, tam: 2.5, color: 0x1a0c26, ojos: 0xff3a2a, mirada: [
 CRIATURAS.tejedora = { r: 38, tam: 1.7, color: 0x553680, ojos: 0xff7ac8, mirada: [25, -18], pintar: pintarTejedora };
 CRIATURAS.coloso = { r: 48, tam: 1.9, color: 0x616b72, ojos: 0xffb04a, mirada: [19, -55], pintar: pintarColoso };
 
+// Los que cuidaban las hogueras: gente, no bichos. La oscuridad se les trepa por la ropa y les queda una brasa en el pecho.
+// `pose`: 'paso', o 'carga' mientras preparan el golpe.
+/** Lo que los une: jirones negros que les suben desde los pies, y la brasa que todavía no se les apagó. */
+const jirones = (c, ancho, alto, f) => { for (let i = 0; i < 6; i++) { const x = -ancho + (i * ancho * 2) / 5; punta(c, C.noche, x, 13, (i % 2 ? 3 : -3) + Math.sin(fase(f) + i) * 1.5, -alto * (0.6 + ((i * 7) % 5) / 8), 5, i % 2 ? 0.2 : -0.2); } };
+const brasaPecho = (c, x, y, f, r = 13) => { luz(c, x, y, r + late(f) * 3, '255,130,40', 0.75); orbe(c, C.fuego, x, y, 2.6 + late(f) * 0.5, 1.2); };
+const guardian = (r, color, ojos, mirada, pintar, mas) => ({ r, color, ojos, mirada, zancada: 1.1, ...mas, pintar(c, f, pose = 'paso') { const anda = pose === 'paso'; pintar(c, f, !anda, anda ? paso(f) : 0); } });
+const piernas = (c, T, f, carga, x, y, vaiven, largo, w) => { if (carga) { pata(c, T, -x, y, -3, largo, w); pata(c, T, x, y, 3, largo, w); } else { pierna(c, T, -x, y, f, 0, vaiven, largo, w); pierna(c, T, x, y, f, Math.PI, vaiven, largo, w); } };
+Object.assign(CRIATURAS, {
+  // Rojo: el leñador. Ancho, barbudo, con un hacha que pesa más que él.
+  lenador: guardian(30, 0xdb4230, 0xffb04a, [5, -37], (c, f, carga, p) => {
+    const hacha = (giro) => { c.save(); c.translate(carga ? 7 : 15, carga ? -36 : -8); c.rotate(giro); barra(c, C.marron, [0, 14], [0, -36], 4.5); pol(c, C.acero, [[2, -38], [17, -46], [24, -31], [17, -16], [2, -23]]); punta(c, C.acero, -2, -30, -11, 0, 5); c.restore(); };
+    piso(c, 26, 9, 15); piernas(c, C.carbon, f, carga, 8, 1, 6, 13, 9); c.translate(0, carga ? 0 : rebote(f)); inclinar(c, carga ? -0.12 : 0.04 + p * 0.03, 12);
+    if (carga) hacha(-0.75);
+    barra(c, C.rojo, [-16, -20], carga ? [-3, -38] : [-22, -3 - p * 3], 9);
+    pol(c, C.rojo, [[-18, 7], [-21, -17], [-12, -28], [12, -28], [21, -17], [18, 7]]); for (const y of [-20, -10, 0]) { c.beginPath(); c.moveTo(-18, y); c.lineTo(18, y); borde(c, 'rgba(56,9,11,.55)', 3); } for (const x of [-9, 9]) { c.beginPath(); c.moveTo(x, -27); c.lineTo(x, 6); borde(c, 'rgba(56,9,11,.4)', 3); }
+    cap(c, C.marron, 0, 8, 37, 6, 2); jirones(c, 16, 17, f); brasaPecho(c, 6, -13, f);
+    orbe(c, C.piel, 3, -36, 10.5); pol(c, C.oxido, [[-7, -35], [13, -34], [13, -24], [6, -14], [-3, -21]], { sombra: 1.4 }); pol(c, C.carbon, [[-9, -37], [-8, -46], [4, -50], [14, -43], [13, -40]]);
+    barra(c, C.rojo, [16, -20], carga ? [9, -38] : [17, -4 + p * 2], 9); orbe(c, C.piel, ...(carga ? [8, -40] : [17, -2 + p * 2]), 4.5, 1.6); if (!carga) hacha(0.22 + p * 0.05);
+  }),
+  // Vino y oro: la campanera. Encapuchada, con la campana que no puede dejar de tocar.
+  campanera: guardian(28, 0xb3214a, 0xffe07a, [3, -37], (c, f, carga, p) => {
+    const q = Math.cos(fase(f)); piso(c, 24, 9, 15); c.translate(0, carga ? 0 : rebote(f) * 0.6);
+    pol(c, C.vino, [[-24 - p, 15], [-15, -10], [-11, -30], [12, -30], [15, -10], [24 + p, 15], [12, 12 + q], [0, 16], [-12, 12 - q]]); pol(c, C.crema, [[-5, -26], [7, -26], [9, 11], [1, 14], [-7, 11]], { sombra: 1.2 }); jirones(c, 19, 21, f); brasaPecho(c, 2, -18, f);
+    pol(c, C.vino, [[-13, -27], [-13, -42], [-4, -54], [9, -51], [16, -38], [14, -26], [2, -21]]); c.beginPath(); c.ellipse(4, -37, 8.5, 10, 0, 0, 7); c.fillStyle = '#16060e'; c.fill(); pol(c, C.piel, [[-1, -34], [10, -34], [8, -28], [1, -28]], { grosor: 1, luz: 0 });
+    const [mx, my] = carga ? [27, -56] : [25, -14 + p * 1.5];
+    barra(c, C.vino, [-12, -24], carga ? [-27, -40] : [-19, -7 - p * 2], 7); barra(c, C.vino, [12, -24], [mx, my], 7); orbe(c, C.piel, mx, my, 3.8, 1.5);
+    c.save(); c.translate(mx, my); c.rotate(carga ? Math.sin(fase(f) * 2) * 0.6 : p * 0.14); if (carga) luz(c, 0, 12, 26, '255,220,120', 0.8); barra(c, C.marron, [0, 0], [0, 5], 3); pol(c, C.oro, [[-5, 5], [5, 5], [8, 17], [13, 24], [-13, 24], [-8, 17]]); orbe(c, C.bronce, 0, 26, 3.4, 1.4); c.restore();
+  }),
+  // Carbón y violeta: el farolero. Flaco y altísimo, con galera; su farol ya no alumbra: apaga.
+  farolero: guardian(30, 0x905ce2, 0xc58bff, [4, -47], (c, f, carga, p) => {
+    piso(c, 22, 8, 15); piernas(c, C.carbon, f, carga, 5, -4, 6, 19, 6); c.translate(0, carga ? 0 : rebote(f)); inclinar(c, carga ? 0.1 : -0.02 + p * 0.03, 12);
+    pol(c, C.carbon, [[-17 - p * 2, 9], [-11, -20], [-9, -38], [10, -38], [11, -20], [15 + p, 8], [5, 3], [-5, 9]]); pol(c, C.violeta, [[-3, -38], [6, -38], [4, -17], [0, -17]], { grosor: 1.2 }); jirones(c, 13, 24, f); brasaPecho(c, 1, -25, f, 11);
+    barra(c, C.carbon, [-9, -33], [-16, -13 - p * 3], 6); orbe(c, C.piel, 2, -46, 7.5); pol(c, C.crema, [[2, -43], [12, -44], [15, -40], [8, -41], [3, -39]], { grosor: 1, luz: 0 });
+    cap(c, C.carbon, 2, -49, 25, 4, 2); cap(c, C.carbon, 2, -52, 15, 15, 2); cap(c, C.violeta, 2, -52, 15, 3.5, 1, { grosor: 1 });
+    const [x, y] = carga ? [28, -40] : [21, -20 + p * 1.5]; barra(c, C.carbon, [9, -33], [x, y], 6); orbe(c, C.piel, x, y, 3.4, 1.4); barra(c, C.marron, [x, y - 23], [x, 12], 3);
+    c.save(); c.translate(x, y - 24); luz(c, 0, 7, carga ? 25 : 20, '160,90,255', carga ? 1 : 0.6); cap(c, C.carbon, 0, 17, 14, 4, 1); cap(c, C.malva, 0, 14, 10, 13, 2); pol(c, C.carbon, [[-8, 2], [0, -6], [8, 2]]); c.restore();
+  }),
+  // Acero: Yunque, el mellizo ancho. Delantal, casco sin cara y un mazo.
+  yunque: guardian(30, 0x8098b5, 0xffa03a, [4, -30], (c, f, carga, p) => {
+    piso(c, 30, 10, 15); piernas(c, C.carbon, f, carga, 11, 2, 5, 12, 11); c.translate(0, carga ? 3 : rebote(f)); inclinar(c, p * 0.05, 12);
+    barra(c, C.acero, [-22, -18], carga ? [-29, -38] : [-30, 0 - p * 3], 12); orbe(c, C.carbon, ...(carga ? [-30, -41] : [-31, 4 - p * 3]), 7);
+    pol(c, C.acero, [[-21, 8], [-28, -12], [-22, -27], [22, -27], [28, -12], [21, 8]]); pol(c, C.marron, [[-13, -16], [13, -16], [16, 11], [-16, 11]]); for (const l of [-1, 1]) { orbe(c, C.acero, l * 23, -21, 9); ojo(c, l * 23, -21, 2, C.oro[1]); } jirones(c, 21, 13, f); brasaPecho(c, 0, -5, f);
+    cap(c, C.acero, 3, -20, 22, 20, 6); cap(c, C.carbon, 6, -27, 17, 5, 1, { luz: 0, grosor: 1 }); punta(c, C.naranja, 2, -39, -13, -8, 5, 0.4);
+    const [x, y] = carga ? [27, -40] : [31, 0 + p * 3]; barra(c, C.acero, [22, -18], [x, y], 12); c.save(); c.translate(x, y); c.rotate(carga ? -0.5 : 0.35); barra(c, C.marron, [0, 8], [0, -17], 4.5); cap(c, C.carbon, 0, -15, 26, 14, 3); cap(c, C.oro, 0, -15, 5, 14, 1, { luz: 0, grosor: 1 }); c.restore(); orbe(c, C.carbon, x, y, 7);
+  }),
+  // Malva: Honda, la melliza flaca. No se arrima: revolea piedras.
+  honda: guardian(24, 0xc353e6, 0xffa03a, [5, -33], (c, f, carga, p) => {
+    piso(c, 18, 7, 14); piernas(c, C.carbon, f, carga, 5, -2, 7, 15, 6); c.translate(0, carga ? 0 : rebote(f)); inclinar(c, carga ? -0.08 : 0.08 + p * 0.03, 12);
+    punta(c, C.malva, -4, -24, -21, 9 - p * 4, 6, 0.3); barra(c, C.marron, [-8, -20], [-14, -5 - p * 3], 5); pol(c, C.malva, [[-12, 6], [-9, -24], [9, -24], [12, 6], [0, 10]]); cap(c, C.marron, 0, 2, 23, 5, 2); orbe(c, C.gris, -9, 4, 4.5, 1.4); jirones(c, 9, 15, f); brasaPecho(c, 2, -13, f, 11);
+    orbe(c, C.piel, 3, -32, 8.5); pol(c, C.malva, [[-9, -28], [-8, -40], [2, -45], [12, -39], [12, -36], [-2, -35], [-3, -25]]); pol(c, C.carbon, [[-1, -30], [12, -30], [9, -24], [1, -24]], { grosor: 1, luz: 0 });
+    const [x, y] = carga ? [12, -42] : [17, -9 + p * 2]; barra(c, C.marron, [8, -20], [x, y], 5); orbe(c, C.piel, x, y, 3.4, 1.4);
+    const a = carga ? fase(f) : 1.5 + p * 0.3; const [hx, hy] = [x + Math.cos(a) * (carga ? 21 : 13), y + Math.sin(a) * (carga ? 7 : 13) - (carga ? 9 : 0)]; c.beginPath(); c.moveTo(x, y); c.lineTo(hx, hy); borde(c, C.marron[3], 3.4); borde(c, C.crema[2], 1.6); orbe(c, C.gris, hx, hy, 5.5);
+  }),
+  // Noche y oro: el Primer Cuidador. La corona son velas, y están todas apagadas.
+  primero: guardian(34, 0xf2bf4a, 0xfff0a0, [4, -46], (c, f, carga, p) => {
+    const q = Math.cos(fase(f)); piso(c, 32, 11, 15); c.translate(0, carga ? 0 : rebote(f) * 0.6);
+    pol(c, C.noche, [[-31 - p, 15], [-21, -14], [-17, -36], [17, -36], [21, -14], [31 + p, 15], [17, 11 + q], [6, 16], [-6, 11 - q], [-17, 16]]); pol(c, C.azul, [[-9, -34], [10, -34], [14, 10], [2, 14], [-12, 10]]); for (const x of [-10, 11]) { c.beginPath(); c.moveTo(x, -34); c.lineTo(x * 1.35, 11); borde(c, C.oro[1], 2.6); } jirones(c, 26, 23, f); brasaPecho(c, 1, -8, f, 16);
+    for (const l of [-1, 1]) pol(c, C.oro, [[l * 8, -38], [l * 24, -33], [l * 26, -24], [l * 12, -27]]);
+    barra(c, C.noche, [-19, -28], carga ? [-30, -46] : [-26, -9 - p * 2], 8); orbe(c, C.piel, ...(carga ? [-31, -48] : [-27, -7 - p * 2]), 4.4, 1.6); if (!carga) for (const [x, y] of [[-30, 2], [-26, 4], [-23, 1]]) { barra(c, C.oro, [-27, -4 - p * 2], [x, y - p * 2], 1.6); }
+    orbe(c, C.piel, 3, -45, 10); pol(c, C.perla, [[-7, -43], [14, -42], [14, -32], [6, -14], [1, -18], [-5, -30]], { sombra: 1.3 }); cap(c, C.oro, 3, -51, 23, 5, 1.5);
+    for (const [x, h] of [[-6, 8], [0, 12], [6, 12], [12, 8]]) { cap(c, C.crema, x, -56, 4.6, h, 1, { grosor: 1.3 }); c.beginPath(); c.moveTo(x, -56 - h); c.quadraticCurveTo(x + 2 + p, -60 - h, x - 1, -64 - h); borde(c, 'rgba(190,190,205,.55)', 1.4); }
+    const [x, y] = carga ? [30, -36] : [27, -12 + p * 1.5]; barra(c, C.noche, [19, -28], [x, y], 8); barra(c, C.marron, [x, y - 30], [x, 13], 3.6); if (carga) luz(c, x, y - 34, 20, '180,110,255', 1); for (const l of [-1, 1]) punta(c, C.oro, x + l * 2, y - 28, l * 7, -13, 3, l * 0.4); orbe(c, C.violeta, x, y - 34, 5); orbe(c, C.piel, x, y, 4.4, 1.6);
+  }, { tam: 1.25 }),
+});
+
 const GRADO = [C.marron, C.gris, C.acero, C.violeta, C.oro, C.azul, C.limon, C.rosa];
 // Cada arma en la mano: el puño en (0, 0) y la punta hacia arriba. `s`: cuánto la alarga la evolución.
 const ARMA = {

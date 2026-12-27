@@ -20,7 +20,7 @@ import { Alarmas } from './alarmas.js';
 import { Ambiente } from './ambiente.js';
 import { Efectos } from './efectos.js';
 import { Guia } from './guia.js';
-import { borrar, cargarTodas, guardar, LUGARES } from './guardado.js';
+import { borrar, cargarTodas, guardar, LUGARES, renombrar } from './guardado.js';
 import { aplicarComienzo, ponerMutaciones, ponerReliquias } from '../reglas/dones.js';
 import { Iconos } from './iconos.js';
 import { Interfaz } from './interfaz.js';
@@ -32,7 +32,7 @@ import { Minimapa } from './minimapa.js';
 import { Ojos } from './ojos.js';
 import { nivelMusica, ponerTema, temaActual, tensar } from './musica.js';
 import { Oscuridad } from './oscuridad.js';
-import { brasasDe, equipoOrdenado, ganar, guardarPerfil, guardarPiedras, llevados, perfil } from './perfil.js';
+import { brasasDe, equipoOrdenado, ganar, guardarPerfil, guardarPiedras, llevados, perfil, recordar } from './perfil.js';
 import { Rotulos } from './rotulos.js';
 import { Paisaje } from './paisaje.js';
 import { ambientar, sonar, sonarEventos, vocear } from './sonido.js';
@@ -125,14 +125,24 @@ class Partida extends Phaser.Scene {
     this.paisaje = new Paisaje();
     this.tactil = new Tactil((que, apretado) => this.accionTactil(que, apretado));
     this.guia = new Guia((titulo, texto) => this.interfaz.noticia(titulo, texto));
-    // Al empezar de cero, la partida que quedó abierta no tiene que volver a guardarse sola.
-    this.menu = new Menu((eleccion) => this.empezar(eleccion), borrar, this.iconos, () => this.usar(crearEstado(1)));
+    // La partida que quedó abierta detrás del menú se vuelve a guardar al cerrar: si se borra o se le cambia el nombre, tiene que enterarse.
+    this.menu = new Menu({
+      alElegir: (eleccion) => this.empezar(eleccion),
+      alBorrar: async (estado) => { await borrar(estado); if (this.esLaAbierta(estado)) this.usar(crearEstado(1)); },
+      alNombrar: async (g) => { await renombrar(g); if (this.esLaAbierta(g.estado)) this.mundo.nombre = g.estado.nombre; },
+      alVaciar: () => this.usar(crearEstado(1)),
+    }, this.iconos);
     this.usar(crearEstado(1));
     this.irAlMenu();
     addEventListener('pagehide', () => this.guardarAhora());
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.guardarAhora(); }); // en el celular se cambia de aplicación sin cerrar
     this.prepararMouse();
     this.prepararTeclado();
+  }
+
+  /** ¿Es la que quedó abierta detrás del menú? */
+  esLaAbierta({ modo, lugar }) {
+    return this.mundo.modo === modo && this.mundo.lugar === lugar;
   }
 
   get ocupada() {
@@ -184,13 +194,13 @@ class Partida extends Phaser.Scene {
   }
 
   /** `guardada` es una partida a continuar; si falta, arranca una nueva en ese modo con lo elegido en el menú. */
-  empezar({ modo, guardada, semilla, lugar = this.mundo.lugar, episodio, guia }) {
+  empezar({ modo, guardada, semilla, lugar = this.mundo.lugar, nombre, episodio, guia }) {
     const opciones = { dificultad: perfil.dificultad, tamanio: perfil.tamanio, equipo: equipoOrdenado() };
     // Al continuar vale el equipo de ahora: lo comprado en la tienda ya se puede construir.
     const nuevas = guardada ? opciones.equipo.filter((t) => !guardada.equipo.includes(t) && (CONSTRUCCIONES[t].soloEn ?? guardada.modo) === guardada.modo) : [];
     if (guardada) guardada.equipo = opciones.equipo;
     const semillaNueva = semilla ?? Date.now() % 1e9;
-    const estado = guardada ?? Object.assign(episodio === 2 ? empezarAlFinal(semillaNueva, opciones) : crearEstado(semillaNueva, modo, opciones), { lugar });
+    const estado = guardada ?? Object.assign(episodio === 2 ? empezarAlFinal(semillaNueva, opciones) : crearEstado(semillaNueva, modo, opciones), { lugar, nombre });
     this.usar(estado);
     if (!guardada && episodio !== 2) aplicarComienzo(estado, llevados('comienzo')[0]);
     ponerReliquias(estado, llevados('reliquia'));
@@ -245,7 +255,7 @@ class Partida extends Phaser.Scene {
 
   recibirAlFinal() {
     this.interfaz.noticia('Episodio 2: El final de la oscuridad', 'Hay un solo camino. Las puertas de sombra lo cierran, y cada hoguera que prendés abre la siguiente. Trajiste lo que aprendieron tus construcciones; la base se empieza de cero.');
-    this.interfaz.hablar('El héroe', 'Así que es acá. De acá salió todo. No hay para dónde ir más que para adelante: ganamos un tramo, lo llenamos de luz, y recién ahí seguimos. Esta vez no venimos con las manos vacías.');
+    this.interfaz.hablar('El héroe', 'Así que es acá. De acá salió todo. Ella no era la oscuridad: cuidando el sol, la tenía a raya. Cuando cerró los ojos, esto quedó suelto. No hay para dónde ir más que para adelante: ganamos un tramo, lo llenamos de luz, y recién ahí seguimos. Esta vez no venimos con las manos vacías.');
   }
 
   /** Cruza al episodio 2 en otro lugar de guardado: este mundo queda como está. */
@@ -255,7 +265,7 @@ class Partida extends Phaser.Scene {
     const ocupados = new Set((await cargarTodas().catch(() => [])).filter((g) => g.estado.modo === 'expansion').map((g) => g.estado.lugar));
     const lugar = Array.from({ length: LUGARES }, (_, i) => i).find((i) => !ocupados.has(i));
     if (lugar === undefined) return this.interfaz.avisar('Necesitás un lugar libre: borrá una partida de Expansión en "Mis partidas"');
-    this.usar(Object.assign(cruzarAlFinal(viejo, Date.now() % 1e9), { lugar }));
+    this.usar(Object.assign(cruzarAlFinal(viejo, Date.now() % 1e9), { lugar, nombre: viejo.nombre }));
     ponerReliquias(this.mundo, llevados('reliquia'));
     ponerMutaciones(this.mundo, perfil.mutaciones);
     this.mundo.mascota.pelaje = llevados('pelaje')[0];
@@ -710,6 +720,7 @@ class Partida extends Phaser.Scene {
       perfil.gano = true; // desde ahora puede empezar el episodio 2 desde el menú
       guardarPerfil();
     }
+    if (estado.episodio !== 2 && eventos.some((e) => e.tipo === 'fin') && gano(estado)) recordar('ella');
     const base = brasasDe(eventos, estado);
     if (!base) return;
     const n = ganar(base, estado.dificultad);
