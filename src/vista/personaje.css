@@ -1,6 +1,5 @@
 /* La ventana del héroe, de la misma familia que Mejoras y el menú: noche azul, brasa y hueso. La base (casilleros, fichas, placas) está en hud.css;
-   acá van la cabecera, la escena de fondo (heroe-escena.js) y lo que la termina. Los íconos pintados sirven en cualquier pantalla. */
-svg.pintada { overflow: hidden !important; filter: var(--tinte, brightness(1.05)) drop-shadow(0 3px 2px #000c) !important; }
+   acá van la cabecera, la escena de fondo (heroe-escena.js) y lo que la termina. */
 
 #personaje { --alto: min(94vh, 900px); grid-template-columns: 340px minmax(0, 1fr) 300px; gap: 14px 24px; width: min(1380px, 97vw); padding: 18px 26px 24px; background: radial-gradient(ellipse 46% 56% at 13% 60%, #ff9d3c1c, transparent 70%), linear-gradient(#2a323d, #141a22 20%, #090c11); }
 :root:not(.tactil) #personaje { height: var(--alto); grid-template-rows: auto minmax(0, 1fr); }
@@ -28,7 +27,7 @@ svg.pintada { overflow: hidden !important; filter: var(--tinte, brightness(1.05)
 #per-aire .rayo { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse 70% 36% at 72% 0, #cfe0ffc4, #8fa8e03d 55%, transparent 75%); mix-blend-mode: screen; animation: relampago 23s infinite; }
 @keyframes relampago { 0%, 61%, 61.8%, 63.6%, 100% { opacity: 0; } 61.3% { opacity: .8; } 62.4% { opacity: .2; } 62.8% { opacity: .65; } }
 #per-lamina { place-items: end center; padding-bottom: 5%; } #personaje #per-lamina svg { height: 66%; filter: brightness(.9) drop-shadow(0 0 16px #000) drop-shadow(0 8px 6px #000c); }
-#per-puesto { position: absolute; inset: 12px 8px 4px; } #personaje .ranura { top: calc(var(--n, 0) * 24.5%); } #personaje .ranura small { color: #d8d2c2; text-shadow: 0 0 3px #000, 0 0 5px #000, 0 1px 2px #000; } #personaje .ranura.vacia { opacity: .6; } #personaje .ranura.vacia svg.pintada { filter: grayscale(1) brightness(.75) !important; }
+#per-puesto { position: absolute; inset: 12px 8px 4px; } #personaje .ranura { top: calc(var(--n, 0) * 24.5%); } #personaje .ranura small { color: #d8d2c2; text-shadow: 0 0 3px #000, 0 0 5px #000, 0 1px 2px #000; } #personaje .ranura.vacia { opacity: .6; } #personaje .ranura.vacia svg { filter: grayscale(1) brightness(.75); }
 :root:not(.tactil) #per-quien > #per-datos { flex: none; grid-auto-rows: 88px; max-height: none; }
 
 /* La mochila: los tipos van como las pestañas de Mejoras, con su dibujo, su nombre y cuántas hay. */
