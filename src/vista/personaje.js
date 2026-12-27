@@ -6,7 +6,6 @@ import { esMejor, ventaja } from '../reglas/equipo.js';
 import { costoForja, nivelForja, trabaForja } from '../reglas/forja.js';
 import { enLaOtra, nombreVocacion, noCuenta, sirveAhora } from '../reglas/vocacion.js';
 import { costoFusion, parejaDe, piezaEn, seFusiona, trabaFusion } from '../reglas/fusion.js';
-import { vestirEscena } from './heroe-escena.js';
 import { placasHeroe } from './datos-heroe.js';
 import { laminaHeroe } from './lamina-heroe.js';
 import { laminaPieza } from './laminas.js';
@@ -190,7 +189,6 @@ export class Personaje {
     const mejores = this.mejores.size;
     this.html('heroe-equipo', mejores ? `<b>${mejores}</b>` : '');
     if (!this.abierto) return;
-    vestirEscena();
     this.quien(estado, h);
     this.html('per-puesto', RANURAS.map((r) => this.ranura(r, h.piezas[r])).join(''));
     this.html('per-mochila-titulo', `Mochila${h.mochila.length >= lugaresMochila(h) ? '<small class="llena" data-tip="Mochila llena|Nada se pierde gratis. Si agarrás algo mejor, se rompe sola la peor pieza sin bloquear y te da su cristal. Si lo nuevo es lo peor, se rompe lo nuevo. Bloqueá lo que quieras cuidar.">llena</small>' : ''}`);
@@ -253,7 +251,11 @@ export class Personaje {
   ranura(r, p) {
     const inutil = r === 'escudo' && noCuenta(this.partida.estado.heroe);
     const clases = ['ranura', r, !p && 'vacia', inutil && 'inutil', this.mirando === r && 'mirada'].filter(Boolean).join(' ');
-    return `<button class="${clases}${p ? ` m${magiaDe(p)}` : ''}" ${p ? `data-ver="${r}" style="--grado: ${color(p)}"` : 'disabled'}${inutil ? ` data-tip="No cuenta|${inutil}."` : ''}><i>${laminaPieza(p ?? { ranura: r, grado: 4 })}</i>${p?.fija ? CANDADO : ''}${p?.fusion ? `<b>+${p.fusion}</b>` : ''}<small>${r === 'arma' ? (p ? armaDe(p).nombre : 'Arma') : MANOS[p?.clase]?.nombre ?? HEROE.piezas[r][0]}</small></button>`;
+    const tipo = r === 'arma' ? (p ? armaDe(p).nombre : 'Arma') : MANOS[p?.clase]?.nombre ?? HEROE.piezas[r][0];
+    const magia = p ? magiaDe(p) : 0;
+    // Una fila por pieza: qué es, lo que suma y, a la derecha, su nivel.
+    const suma = !p ? 'Nada puesto' : inutil ? `No cuenta: ${inutil}` : `+${sube(p).join(' % de ')}${magia ? ` · <u>${HEROE.magias[magia].nombre}</u>` : ''}`;
+    return `<button class="${clases}${p ? ` m${magia}` : ''}" ${p ? `data-ver="${r}" style="--grado: ${color(p)}"` : 'disabled'}${inutil ? ` data-tip="No cuenta|${inutil}."` : ''}><i>${laminaPieza(p ?? { ranura: r, grado: 4 })}</i><span><b>${p ? nombrePieza(p) : tipo}</b><small>${suma}</small></span>${p ? `<em>${nivelCon(p)}</em>` : ''}${p?.fija ? CANDADO : ''}</button>`;
   }
 
   casillero(p, i, h) {
