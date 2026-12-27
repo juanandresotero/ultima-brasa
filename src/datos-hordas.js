@@ -3,7 +3,7 @@ export const HORDAS = {
   aviso: 10, // segundos entre que se las ve juntarse y que arrancan: el mapa marca por dónde
   primera: { 1: 25, 2: 300 }, // después de que aparece Ascua; al llegar al segundo mundo, con todo por construir, bastante más
   respiro: 25, // después de algo que no la dejaba venir: la calma, la piedra, Ella
-  cada: 200, // de respiro, desde que cayó la anterior
+  cada: 285, // de respiro, desde que cayó la anterior
   aguante: 260, // si a los tantos segundos queda alguno perdido por ahí, ya no cuenta como ataque
   margen: 9, porCasilla: 1.5, // casillas más allá de tu luz, y qué tan apretados vienen (la marea de la piedra, 3)
   velocidad: 1.1, varia: 0.14, ve: 2.5, // caminan casi al mismo paso; descubren al héroe recién de cerca

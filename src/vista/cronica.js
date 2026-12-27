@@ -129,11 +129,11 @@ export class Cronica {
   }
 
   /** Un paso del camino. El dibujo es el del acto entero; al pasar de un paso a otro del mismo acto ya no se vuelve a armar. */
-  contarPaso({ i, camino, como, nombre, texto }) {
+  contarPaso({ i, camino, como, nombre, texto, relato }) {
     if (this.actoVisto !== camino.acto) Object.assign(this, { actoVisto: camino.acto, armado: performance.now() });
     this.desde = this.armado;
     this.escena = { pintar: (c, t, s) => ESCENAS.camino.pintar(c, t, { ...s, camino, elegido: i }) };
-    return `<small>${NUMEROS[camino.acto]}: paso ${i + 1} de ${camino.pasos.length}</small><h3>${nombre}</h3><p>${texto}</p><p class="duda">${como === 'ahora' ? 'Es lo que toca ahora.' : 'Hecho.'}</p>`;
+    return `<small>${NUMEROS[camino.acto]}: paso ${i + 1} de ${camino.pasos.length}</small><h3>${nombre}</h3><p>${relato}</p><p class="hacer ${como}"><b>${como === 'ahora' ? 'Lo que toca ahora' : 'Hecho'}</b>${texto}</p>`;
   }
 
   contarQuien(p) {

@@ -18,6 +18,14 @@ const dibujo = (d) => `<svg viewBox="0 0 64 64" aria-hidden="true">${d}</svg>`;
 const BOLSA = dibujo('<path d="M24 16c0-10 16-10 16 0" fill="none" stroke="#5e3d20" stroke-width="5"/><path d="M12 28c0-9 9-13 20-13s20 4 20 13v20c0 6-4 9-10 9H22c-6 0-10-3-10-9z" fill="#8a5a30"/><path d="M32 15c11 0 20 4 20 13v20c0 6-4 9-10 9H32z" fill="#5e3d20"/><path d="M12 28c0-9 9-13 20-13s20 4 20 13c-4 6-11 9-20 9s-16-3-20-9z" fill="#b98350"/><path d="M26 31h12v11H26z" fill="#ffb658"/><path d="M30 35h4v4h-4z" fill="#5e3d20"/>');
 const YUNQUE = dibujo('<path d="M6 20h46c0 9-7 14-16 14v9h9v11H17V43h9v-9C15 34 6 30 6 20z" fill="#98a4ab"/><path d="M30 20h22c0 9-7 14-16 14v9h9v11H30z" fill="#4c575e"/><path d="M52 20h9l-9 8z" fill="#98a4ab"/><path d="M6 16h55v5H6z" fill="#dfe6ea"/><path d="M38 3l13 5-3 8-13-5z" fill="#ffb658"/><path d="M44 5l7 3-3 8-7-3z" fill="#c46a1a"/>');
 const JUNTAS = dibujo('<path d="M22 12 38 32 22 52 6 32z" fill="#ffb658"/><path d="M22 12 38 32 22 52z" fill="#c46a1a"/><path d="M42 12 58 32 42 52 26 32z" fill="#ffe2a1"/><path d="M42 12 58 32 42 52z" fill="#ff9d3c"/><path d="M32 23v18M23 32h18" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/>');
+// El campamento que se ve cuando no hay ninguna pieza elegida: pinos, el fogón prendido y, alrededor, la zorra y la mochila.
+const pino = (x, alto) => `<path d="M${x} ${134 - alto}l${alto * 0.2} ${alto * 0.36}h-${alto * 0.09}l${alto * 0.2} ${alto * 0.34}h-${alto * 0.09}l${alto * 0.19} ${alto * 0.3}h-${alto * 0.82}l${alto * 0.19}-${alto * 0.3}h-${alto * 0.09}l${alto * 0.2}-${alto * 0.34}h-${alto * 0.09}z"/>`;
+const FOGON = `<svg class="fogon" viewBox="0 0 400 150" preserveAspectRatio="xMidYMax slice"><g fill="#121b28">${[[18, 96], [52, 64], [84, 118], [118, 52], [286, 58], [318, 110], [352, 70], [384, 100]].map(([x, alto]) => pino(x, alto)).join('')}</g>
+  <path d="M0 132q100-9 200-5t200 3v20H0z" fill="#090d13"/><ellipse cx="200" cy="134" rx="74" ry="11" fill="#ff9d3c" opacity=".2"/>
+  <path d="M170 133l54-13 3 7-54 13z" fill="#5e3d20"/><path d="M230 133l-54-13-3 7 54 13z" fill="#8a5a30"/><path d="M176 120l-3 7 6 1.500z" fill="#c98f52"/>
+  <g class="llamas"><path d="M200 130c-24-8-24-36-7-53 1 13 7 15 9 15-3-19 6-36 19-45-2 17 6 26 13 36 9 17 2 39-17 47z" fill="#ff7a1a"/><path d="M200 130c-13-6-13-23-3-34 1 8 4 10 6 10-1-12 4-21 11-27 0 11 4 15 8 21 4 11 0 24-11 30z" fill="#ffc46b"/><path d="M201 130c-7-3-7-13-1-19 2 6 5 4 5-4 6 6 9 16 0 23z" fill="#fff3d0"/></g>
+  ${[[162, 5], [178, 6.5], [196, 5.5], [214, 6.5], [232, 5.5], [246, 4.5]].map(([x, r]) => `<ellipse cx="${x}" cy="${137 + (x % 3)}" rx="${r + 2.5}" ry="${r}" fill="#2c343e"/><ellipse cx="${x - 1}" cy="${136 + (x % 3)}" rx="${r}" ry="${r - 1.5}" fill="#48535f"/>`).join('')}</svg>`;
+const CHISPAS = Array.from({ length: 9 }, (_, i) => `<i class="chispa" style="--x: ${44 + ((i * 37) % 13)}%; --d: ${(i * 0.9) % 5}s; --v: ${4 + (i % 4)}s; --c: ${((i * 53) % 60) - 30}px"></i>`).join('');
 const $ = (id) => document.getElementById(id);
 const RANURAS = Object.keys(HEROE.piezas);
 const QUE_SUBE = { arma: 'daño', armadura: 'vida', amuleto: 'ki', casco: 'vida', guantes: 'daño', rodilleras: 'velocidad', botas: 'velocidad', escudo: 'bloqueo' };
@@ -284,7 +292,7 @@ export class Personaje {
     if (this.rompiendo) return `<p class="ayuda rompe"><b>${this.dudosa ? `${nombrePieza(this.dudosa.p)} es ${HEROE.magias[magiaDe(this.dudosa.p)].nombre.toLowerCase()}: tocala otra vez para romperla.` : 'Estás rompiendo: cada pieza que toques se vuelve cristal.'}</b><br>Las verdes y violetas piden dos toques. Las bloqueadas no se rompen: se bloquean con clic derecho. Tenés ${Math.floor(this.partida.estado.recursos.cristal)} de cristal.</p>`;
     const deMochila = typeof this.mirando === 'number';
     const p = deMochila ? h.mochila[this.mirando] : h.piezas[this.mirando];
-    if (!p) return `<p class="ayuda">${h.mochila.length ? 'Tocá una pieza para verla. Con doble clic se la pone.' : 'Todavía no hay nada guardado. Las piezas las sueltan los enemigos que él lastima, más seguido si los vence solo: quedan en el piso y las agarrás tocándolas de cerca. También aparecen en ruinas y hogueras: mejores cuanto más lejos.'} Si el héroe cae, todo queda en el lugar hasta que vayas a buscarlo.</p>`;
+    if (!p) return this.campamento(h);
     const puesta = h.piezas[p.ranura];
     const botonFijar = `<button data-fijar="${this.mirando}" class="${p.fija ? 'fija' : ''}" data-tip="${p.fija ? 'Desbloquear' : 'Bloquear'}|${p.fija ? 'Se va a poder romper de nuevo.' : 'La conservás aunque rompas todo lo que sobra. También con clic derecho sobre la pieza.'}">${CANDADO} ${p.fija ? 'Desbloquear' : 'Bloquear'}</button>`;
     // Las tres cosas que tiene una pieza, cada una en su bandeja: de qué está hecha, cuánta magia trae y qué es.
@@ -297,6 +305,14 @@ export class Personaje {
       <h4>${nombrePieza(p)}</h4><p class="rasgo">${[!sirveAhora(h, p) && `<b class="no-cuenta">${MANOS[enLaOtra({ escudo: p })].aviso}.</b>`, habilidades && textoRasgos(p), p.de && textoRopa(p), p.fusion && `<b>Fusión +${p.fusion}</b> ${fusionesDe(p).map((d) => d.texto).join('. ')}.`].filter(Boolean).join('<br>')}</p>${deMochila && puesta ? this.veredicto(h, p, puesta) : ''}</div>${tres}
       ${deMochila ? `<p class="cambios">${this.cambios(h, p)}</p>
       <footer><button class="principal" data-equipar="${this.mirando}">Ponérsela</button>${botonFijar}<button data-desarmar="${this.mirando}" ${p.fija ? 'disabled' : ''}>Romper por ${cristalDe(p)} <i class="punto cristal"></i></button></footer>` : `<footer>${botonFijar}</footer>`}</div>`;
+  }
+
+  /** Sin ninguna pieza elegida: el campamento, con la zorra si ya la encontró, y un renglón de qué se puede hacer. */
+  campamento(h) {
+    const { mascota } = this.partida.estado;
+    const zorra = mascota?.libre ? `<i class="dibujo zorra ${this.partida.iconos.zorro(mascota.pelaje)}"></i>` : '';
+    const dice = h.mochila.length ? '<b>Tocá una pieza para verla.</b> Con doble clic se la pone.' : '<b>La mochila está vacía.</b> Las piezas caen de los enemigos que él lastima, y aparecen en ruinas y hogueras.';
+    return `<div class="ayuda reposo" data-tip="El campamento|Lo que junta queda acá. Si el héroe cae, su equipo queda en el lugar hasta que vayas a buscarlo."><div class="campamento" aria-hidden="true">${FOGON}${zorra}<i class="bolsa">${BOLSA}</i>${CHISPAS}</div><p>${dice}</p></div>`;
   }
 
   /** Si conviene cambiarla, contando nivel y habilidades juntos. */
