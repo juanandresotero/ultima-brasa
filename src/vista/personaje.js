@@ -6,7 +6,7 @@ import { esMejor, ventaja } from '../reglas/equipo.js';
 import { costoForja, nivelForja, trabaForja } from '../reglas/forja.js';
 import { enLaOtra, nombreVocacion, noCuenta, sirveAhora } from '../reglas/vocacion.js';
 import { costoFusion, parejaDe, piezaEn, seFusiona, trabaFusion } from '../reglas/fusion.js';
-import { tallarArmeria, vestirArmeria } from './armeria.js';
+import { vestirEscena } from './heroe-escena.js';
 import { placasHeroe } from './datos-heroe.js';
 import { laminaHeroe } from './lamina-heroe.js';
 import { laminaPieza } from './laminas.js';
@@ -170,14 +170,14 @@ export class Personaje {
   actualizar(estado) {
     const h = estado.heroe;
     if (!h || h.cautivo) return this.abierto && this.alternar(false);
-    vestirArmeria();
     this.compararMochila(h);
     const mejores = this.mejores.size;
     this.html('heroe-equipo', mejores ? `<b>${mejores}</b>` : '');
     if (!this.abierto) return;
+    vestirEscena();
     this.quien(estado, h);
     this.html('per-puesto', RANURAS.map((r) => this.ranura(r, h.piezas[r])).join(''));
-    this.html('per-mochila-titulo', `<span class="cinta">Mochila</span>${h.mochila.length >= lugaresMochila(h) ? '<small class="llena" data-tip="Mochila llena|Nada se pierde gratis. Si agarrás algo mejor, se rompe sola la peor pieza sin bloquear y te da su cristal. Si lo nuevo es lo peor, se rompe lo nuevo. Bloqueá lo que quieras cuidar.">llena</small>' : ''}`);
+    this.html('per-mochila-titulo', `Mochila${h.mochila.length >= lugaresMochila(h) ? '<small class="llena" data-tip="Mochila llena|Nada se pierde gratis. Si agarrás algo mejor, se rompe sola la peor pieza sin bloquear y te da su cristal. Si lo nuevo es lo peor, se rompe lo nuevo. Bloqueá lo que quieras cuidar.">llena</small>' : ''}`);
     $('per-mochila').classList.toggle('rompiendo', this.rompiendo);
     this.html('per-filtros', this.filtros(h.mochila, lugaresMochila(h)));
     this.html('per-orden', `<button id="per-forja" class="${this.forjando ? 'activo' : ''}" data-tip="La Forja|Hacé piezas para el héroe con la madera, la piedra y el hierro que te sobran.">${`${pintada('yunque')}${this.forjando ? 'Cerrar' : 'Forja'}`}</button>${seFusiona(estado) ? `<button id="per-fusion" class="${this.fusionando ? 'activo' : ''}" data-tip="Fusión|Dos piezas iguales hacen una más fuerte, hasta +5. Solo en Brutal.">${`${pintada('juntas')}${this.fusionando ? 'Cerrar' : 'Fusión'}`}</button>` : ''}` + (h.mochila.length ? `<button id="per-tocando" class="${this.rompiendo ? 'activo' : ''}" data-tip="Romper tocando|Cada pieza que toques se rompe y te da cristal. Las verdes y violetas piden dos toques, y las bloqueadas no se rompen.">${this.rompiendo ? 'Terminar' : 'Romper tocando'}</button><button id="per-romper" data-tip="Romper lo que sobra|${this.filtro ? 'Solo de lo que estás mirando. ' : ''}Cambia por cristal lo que no es mejor que lo que lleva puesto, contando nivel y habilidades. No toca lo bloqueado, lo mágico, lo raro ni las armas de otro tipo del mismo nivel.">Romper lo que sobra</button>` : '') + `<button data-orden="${this.orden === 'tipo' ? 'nivel' : 'tipo'}" data-tip="Cómo se ordena|Tocalo para cambiar entre por tipo y por nivel.">Por ${this.orden}</button>`);
@@ -187,7 +187,6 @@ export class Personaje {
     this.html('per-mochila', Array.from({ length: lugaresMochila(h) }, (_, k) => this.casillero(h.mochila[lugares[k]], lugares[k], h)).join('') + cerrados);
     this.html('per-detalle', this.detalle(h));
     this.html('per-arbol', this.arbol(estado, h));
-    tallarArmeria();
   }
 
   /** El resumen de sus poderes: los cinco lugares, con su tecla. El árbol entero está en su propia pantalla. */

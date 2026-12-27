@@ -3,7 +3,7 @@
 import { alAlcance } from '../reglas/camino.js';
 import { faltanChispas, leFalta } from '../reglas/cueva.js';
 import { iluminada } from '../reglas/luz.js';
-import { objetivo } from '../reglas/misiones.js';
+import { alasPorBuscar, objetivo } from '../reglas/misiones.js';
 import { COLOR, medio } from './base.js';
 
 const OSCURO = 0x140c0a;
@@ -26,6 +26,7 @@ const SIMBOLOS = {
   coloso: { color: 0xc4b49a, luz: [espejo([0, -15], [8, -15], [10, -6], [16, -4], [15, 8], [9, 9], [9, 17], [2, 17], [2, 9], [0, 9])], hueco: [[[-7, -9], [-2, -8], [-2, -5], [-7, -6]], [[7, -9], [2, -8], [2, -5], [7, -6]]] },
   celda: { color: 0xff6a4a, luz: [espejo([0, -17], [7, -15], [12, -9], [12, 17], [0, 17])], hueco: [[[-9, -8], [-6, -11], [-6, 14], [-9, 14]], [[-3.5, -13], [-1, -14], [-1, 14], [-3.5, 14]], [[1, -14], [3.5, -13], [3.5, 14], [1, 14]], [[6, -11], [9, -8], [9, 14], [6, 14]]] },
   noche: { color: 0xa9bff0, luz: [[...Array.from({ length: 19 }, (_, i) => { const a = -1 - (i / 18) * 4.28; return [Math.cos(a) * 15 - 1, Math.sin(a) * 15]; }), ...Array.from({ length: 13 }, (_, i) => { const a = 1.62 + (i / 12) * 3.04; return [Math.cos(a) * 12.6 + 7.7, Math.sin(a) * 12.6]; })], [[8, -8], [10, -3], [15, -1], [10, 1], [8, 6], [6, 1], [1, -1], [6, -3]]], hueco: [] },
+  alas: { color: 0xffe27a, luz: [...[1, -1].map((l) => [[1.5, 10], [2, 0], [5, -8], [11, -14], [19, -17], [18, -9], [16, -3], [13, 2], [10, 6], [6, 10]].map(([x, y]) => [x * l, y])), [[0, 5], [3, 11], [0, 17], [-3, 11]]], hueco: [1, -1].flatMap((l) => [[[5, -1], [17.5, -9.5], [16.5, -6], [5, 2]], [[5, 4], [14.5, -1.5], [13, 1.5], [5, 6.5]]].map((p) => p.map(([x, y]) => [x * l, y]))) },
   ella: { color: 0xff5a45, luz: [espejo([0, -10], [8, -7], [17, 0], [8, 7], [0, 10])], hueco: [ovalo(0, 0, 3, 8.5)] },
 };
 
@@ -34,7 +35,7 @@ const POR_MISION = { 1: 'heroe', 2: 'mascota', 4: 'piedra', 6: 'dragon', 8: 'por
 const POR_MISION2 = { 2: 'capullo', 4: 'espejo', 6: 'coloso', 8: 'celda' };
 const LLAVE = (estado) => estado.episodio === 2 && estado.mision === 1 && leFalta(estado, estado.hogueras[0]) && 'llave';
 const POR_CUEVA = { raices: 'capullo', foso: 'coloso' };
-export const simboloDe = (estado) => (estado.huella ? (estado.chispas ? 'chispas' : POR_CUEVA[estado.cual] ?? 'dragon') : LLAVE(estado) || ((estado.episodio === 2 ? POR_MISION2 : POR_MISION)[estado.mision] ?? 'hoguera'));
+export const simboloDe = (estado) => (estado.huella ? (estado.chispas ? 'chispas' : POR_CUEVA[estado.cual] ?? 'dragon') : alasPorBuscar(estado) ? 'alas' : LLAVE(estado) || ((estado.episodio === 2 ? POR_MISION2 : POR_MISION)[estado.mision] ?? 'hoguera'));
 export const colorDe = (que) => SIMBOLOS[que].color;
 
 /** Para la interfaz y la vista con sus ojos. */

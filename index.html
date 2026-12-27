@@ -34,7 +34,7 @@
   <link rel="stylesheet" href="src/vista/hud.css">
   <link rel="stylesheet" href="src/vista/asedio.css">
   <link rel="stylesheet" href="src/vista/carta.css">
-  <link rel="stylesheet" href="src/vista/armeria.css">
+  <link rel="stylesheet" href="src/vista/personaje.css">
   <link rel="stylesheet" href="src/vista/libro.css">
   <link rel="stylesheet" href="src/vista/vocacion.css">
 </head>
@@ -108,13 +108,13 @@
   </aside>
   <aside id="personaje" class="placa" hidden>
     <button class="cerrar" aria-label="Cerrar">×</button>
-    <div id="per-adornos" aria-hidden="true"></div>
-    <section id="per-quien">
-      <div id="per-escena"><div id="per-lamina"></div><div id="per-puesto"></div></div>
-      <h2 id="per-nombre"></h2>
-      <p id="per-nivel"></p>
+    <header id="per-cabeza">
+      <div><h2 id="per-nombre"></h2><p id="per-nivel"></p></div>
       <button id="per-clase" class="principal" hidden>Elegir su clase</button>
-      <div class="medidor"><i id="per-exp" class="puntos"></i></div>
+      <div id="per-sube"><small>Experiencia</small><div class="medidor"><i id="per-exp" class="puntos"></i></div></div>
+    </header>
+    <section id="per-quien">
+      <div id="per-escena"><div id="per-aire" aria-hidden="true"></div><div id="per-lamina"></div><div id="per-puesto"></div></div>
       <div id="per-datos"></div>
     </section>
     <section id="per-cosas">
@@ -125,7 +125,7 @@
       <div id="per-detalle"></div>
     </section>
     <section>
-      <h3><span class="cinta">Poderes</span></h3>
+      <h3>Poderes</h3>
       <div id="per-arbol"></div>
       <p id="per-mascota"></p>
       <p id="per-guardado"></p>

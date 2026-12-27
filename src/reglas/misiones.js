@@ -11,7 +11,7 @@ import { nivelEn, sortearEnemigo } from './mundo.js';
 import { juntarMarea } from './marea.js';
 import { crearEnemigo } from './oleadas.js';
 import { rompen, rutas, seVengan } from './rutas.js';
-import { pasoAlas } from './vuelo.js';
+import { alasSueltas, pasoAlas } from './vuelo.js';
 
 const RUMBOS = 8;
 const V = P.venganza;
@@ -76,6 +76,9 @@ export function pasoMisiones(estado, eventos) {
   }
 }
 
+/** Las alas que cayeron: mientras esperan, ir a buscarlas va antes que la misión. En la pelea con Ella no distraen. */
+export const alasPorBuscar = (estado) => (estado.huella || estado.episodio === 2 || estado.mision === 10 ? null : alasSueltas(estado));
+
 /** Adónde hay que ir ahora, o null si todavía no se sabe. */
 export function objetivo(estado) {
   const { mision, heroe, mascota, piedra, hogueras, portal, lagrimas } = estado;
@@ -89,6 +92,7 @@ export function objetivo(estado) {
     return hogueras.find((h) => h.encendidaEn === undefined) ?? null;
   }
   if (mision === 1) return heroe;
+  if (alasPorBuscar(estado)) return estado.alas;
   if (mision === 2) return mascota.anunciada ? mascota : null;
   if (mision === 4) return piedra;
   if (mision === 6) return estado.cueva;

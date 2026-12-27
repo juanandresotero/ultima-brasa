@@ -26,7 +26,7 @@ import { cruzoPortal } from '../reglas/final.js';
 import { conTeclas, nombreTecla, teclaDe } from './controles.js';
 import { glifo, tinte } from './poderes-dibujos.js';
 import { TACTIL } from './tactil.js';
-import { misionesDe, objetivo, venganza } from '../reglas/misiones.js';
+import { alasPorBuscar, misionesDe, objetivo, venganza } from '../reglas/misiones.js';
 import { faltaObra, tiempoObra } from '../reglas/obra.js';
 import { simboloDe, simboloSVG } from './simbolos.js';
 import { limpio } from './vocacion.js';
@@ -431,11 +431,11 @@ export class Interfaz {
         this.hablar('El héroe', 'Este fuego me despertó algo. Puedo aprender un poder nuevo: elegilo vos, con la {poderes}.');
       }
       else if (e.tipo === 'alas' && e.vuelven) {
-        this.noticia('Volvieron las alas de ceniza', 'Están marcadas en dorado en el mapa. Con ellas el héroe pasa por encima de muros y montes ({volar}). Ahora no se apagan.');
+        this.noticia('Volvieron las alas de ceniza', 'Seguí la señal dorada. Con ellas el héroe pasa por encima de muros y montes ({volar}). Ahora no se apagan.');
         this.hablar('El héroe', 'Con mis ojos los muros me cortan el paso… pero siento otra vez esas alas. Están marcadas en el mapa: llevame y vamos a poder volar.');
       }
       else if (e.tipo === 'alas') {
-        this.noticia('Alas de ceniza', 'Cayeron en la oscuridad: están marcadas en dorado en el mapa. Se apagan si encendés la tercera hoguera antes de tomarlas.');
+        this.noticia('Alas de ceniza', 'Cayeron en la oscuridad. Seguí la señal dorada antes de encender la tercera hoguera, o se apagan.');
         this.hablar('El héroe', 'Algo con alas cayó allá afuera… Con eso podría volar. Llevame antes de encender la próxima hoguera, o se van a apagar.');
       }
       else if (e.tipo === 'alasTomadas') this.noticia('Ahora tu héroe vuela', `Con la Z despega y baja. Pasa por encima de todo y nadie de a pie lo alcanza. No gasta ki, pero se cansa: aguanta unos dos minutos, y más con cada forma nueva del héroe. En el piso recupera el aliento en pocos segundos. A los de abajo les llegan los poderes y, con sus ojos, las flechas. Lejos de tu luz te van a salir a buscar los que vuelan: contra ellos sirve cualquier arma. Al bajar, golpea alrededor.`);
@@ -861,16 +861,19 @@ export class Interfaz {
 
   mision(estado) {
     const lista = misionesDe(estado);
-    const m = lista[estado.mision - 1];
+    const alas = alasPorBuscar(estado);
+    const sigue = lista[estado.mision - 1];
+    const m = alas ? { nombre: 'Buscá las alas', texto: `Cayeron en la oscuridad. ${alas.vuelven ? 'Ahora no se apagan.' : 'Se apagan si encendés la tercera hoguera.'}${sigue ? ` Después: ${sigue.nombre}.` : ''}` } : sigue;
     $('mision').hidden = !m;
     // Completa cuando es nueva; después queda en un renglón para no tapar el juego.
-    if (this.misionVista !== estado.mision) {
-      this.misionVista = estado.mision;
+    const cual = alas ? 'alas' : estado.mision;
+    if (this.misionVista !== cual) {
+      this.misionVista = cual;
       this.misionHasta = performance.now() + MISION_GRANDE;
     }
     $('mision').classList.toggle('grande', !estado.huella && performance.now() < this.misionHasta);
     if (m) $('mision').dataset.tip = `${m.nombre}|${m.texto} Tocá para ver dónde es.`;
-    if (m) this.html('mision', `<em>Misión ${estado.mision} de ${lista.length}</em>${simboloSVG(simboloDe(estado))}<b>${m.nombre}</b><small>${m.texto}</small>`);
+    if (m) this.html('mision', `<em>${alas ? 'Para volar' : `Misión ${estado.mision} de ${lista.length}`}</em>${simboloSVG(simboloDe(estado))}<b>${m.nombre}</b><small>${m.texto}</small>`);
   }
 
   heroe(estado) {
