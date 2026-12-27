@@ -6,7 +6,7 @@ import { construccionEn, dentro, meteoritoEn, porId, tope, yacimientoEn } from '
 import { iluminada } from '../reglas/luz.js';
 import { tramoAbierto } from '../reglas/camino.js';
 import { quienCuida } from '../datos-guardianes.js';
-import { amoDe, faltanChispas, leFalta } from '../reglas/cueva.js';
+import { amoDe, faltanChispas, leFalta, sinDragon } from '../reglas/cueva.js';
 import { cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
 import { faltaParaLaHorda } from '../reglas/nucleo.js';
 import { Avivar } from './avivar.js';
@@ -311,6 +311,7 @@ export class Interfaz {
       else if (e.tipo === 'dragonVencido') this.noticia(`Venciste: ${ENEMIGOS[e.que].nombre}`, 'Dejó dos piezas mágicas en el piso: tocalas de cerca para agarrarlas. Después tomá sus chispas.');
       else if (e.tipo === 'chispas' && e.cual !== 'dragon') this.hablar('El héroe', 'Listo. Con estas chispas la hoguera de este tramo ya puede arder. Volvamos.');
       else if (e.tipo === 'chispas') this.hablar('El héroe', 'Queman, pero no lastiman. Con esto sí: llevame a la última hoguera. Vamos a encenderla.');
+      else if (e.tipo === 'saleCueva' && e.vencida && sinDragon(this.partida.mundo) > 1) this.noticia('La oscuridad se quedó sin su dragón', 'Está furiosa: ahora manda monstruos más seguido.', { mal: true });
       else if (e.tipo === 'saleCueva' && !e.vencida) this.noticia(e.cayo ? 'La cueva te escupió' : 'Saliste de la cueva', e.cayo ? 'El héroe vuelve al Núcleo en unos segundos. Su equipo lo espera en la entrada de la cueva. Los monstruos que venció no vuelven.' : 'Podés volver a entrar cuando quieras: los monstruos que venciste no vuelven.');
       else if (e.tipo === 'salida') this.preguntarSalida();
       else if (e.tipo === 'portal') this.hablar('El héroe', 'Todas arden… y se abrió algo al lado de la última. Un portal. No se cierra. Creo que me está esperando a mí: llevame.');

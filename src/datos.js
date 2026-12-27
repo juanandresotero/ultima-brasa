@@ -258,7 +258,7 @@ export const EXPANSION = {
   // tiempo: si no te expandís, la oscuridad espera. Solo se cuelan exploradores livianos: mantienen
   // la alerta sin romper una defensa armada; lo pesado llega cuando encendés su nido.
   // `piedraRota`: desde que se rompe la piedra oscura se cuelan esa cantidad de veces más por minuto, para siempre.
-  filtraciones: { primero: 60, alcance: 12, ritmo: 330, minimo: 1.5, piedraRota: 1.15, sinNadie: 5, tipos: { comun: 3, rapido: 1 } },
+  filtraciones: { primero: 60, alcance: 12, ritmo: 330, minimo: 1.5, piedraRota: 1.15, sinDragon: 1.2, sinNadie: 5, tipos: { comun: 3, rapido: 1 } },
   oscuridad: { danioRecibido: 0.6, alcance: 0.6 },
   vetaRica: { probabilidad: 0.14, desde: 20, cantidad: 600, factor: 4 },
   prision: { guardias: 6 }, // a qué distancia espera el héroe está en MUNDOS
@@ -529,8 +529,8 @@ export const HEROE = {
   },
   // Los cuatro grados de magia, por cuántas habilidades trae la pieza. El color se ve en su aura, en su luz y en su nombre.
   magias: [{ nombre: 'Normal', color: '#b08a5c' }, { nombre: 'Mágico', color: '#5aa8ff' }, { nombre: 'Especial', color: '#58d67a' }, { nombre: 'Reliquia ancestral', color: '#e58bff' }],
-  // Probabilidad de cada grado de magia: en lo que suelta un enemigo cualquiera, y en lo de un jefe.
-  suerteMagia: { comun: [0.45, 0.37, 0.14, 0.04], jefe: [0.12, 0.4, 0.32, 0.16] },
+  // Probabilidad de cada grado de magia: en lo que suelta un enemigo cualquiera, en lo de un jefe y en lo de los que viven en una cueva.
+  suerteMagia: { comun: [0.45, 0.37, 0.14, 0.04], jefe: [0.12, 0.4, 0.32, 0.16], cueva: [0.25, 0.35, 0.22, 0.18] },
   casillasPorGrado: 14, // cuanto más lejos del Núcleo aparece una pieza, mejor es
   piezaEnRuina: 0.4,
   mochila: 32, cristalPorGrado: 10, // lugares, y lo que da desarmar una pieza

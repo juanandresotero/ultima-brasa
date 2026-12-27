@@ -3,6 +3,7 @@ import { EMBOSCADA as E } from '../datos.js';
 import { bono } from './arbol.js';
 import { azar } from './azar.js';
 import { alAlcance } from './camino.js';
+import { sinDragon } from './cueva.js';
 import { bloqueada, construccionEn, dentro, distancia } from './estado.js';
 import { vivo } from './heroe.js';
 import { iluminada } from './luz.js';
@@ -19,7 +20,7 @@ export function pasoEmboscada(estado, dt, eventos) {
   }
   h.acecho = (h.acecho ?? 0) + dt;
   if (h.acecho < E.primera) return;
-  h.acecho = E.primera - E.cada / multitud(estado);
+  h.acecho = E.primera - E.cada / multitud(estado) / sinDragon(estado);
   const vivos = estado.enemigos.filter((e) => e.acosa).length;
   const cuantos = Math.round((E.base + (E.crece * arden) / estado.hogueras.length) * multitud(estado) * (bono(estado, 'paz') ? E.enPaz : 1));
   let salieron = 0;

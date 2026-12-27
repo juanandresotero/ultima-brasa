@@ -6,6 +6,7 @@ import { alAlcance } from './camino.js';
 import { dentro, distancia } from './estado.js';
 import { daniarHeroe, vivo } from './heroe.js';
 import { biomaEn, lejania, nivelEn } from './mundo.js';
+import { sinDragon } from './cueva.js';
 import { crearEnemigo, multitud } from './oleadas.js';
 import { cambiarAliento } from './vuelo.js';
 
@@ -39,7 +40,7 @@ function salirABuscarlo(estado, h, dt, eventos) {
   if (estado.luzBase[Math.round(h.y) * estado.lado + Math.round(h.x)]) return;
   h.cielo = (h.cielo ?? 0) + dt;
   if (h.cielo < C.primera || estado.enemigos.filter(vuela).length > C.quedan) return;
-  h.cielo = C.primera - C.cada;
+  h.cielo = C.primera - C.cada / sinDragon(estado);
   const tipo = sortear(estado, h);
   const { grupo, junto } = ENEMIGOS[tipo];
   const cuantos = Math.min(C.maximo, Math.round((grupo[0] + entero(estado, 0, grupo[1] - grupo[0])) * (grupo[1] > 1 ? multitud(estado) : 1)));

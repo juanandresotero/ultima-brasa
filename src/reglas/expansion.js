@@ -3,7 +3,7 @@ import { bono } from './arbol.js';
 import { azar, entero } from './azar.js';
 import { agregarConstruccion, bloqueada, construccionEn, distancia, meteoritoEn, yacimientoEn } from './estado.js';
 import { abrirPuerta, tramoAbierto } from './camino.js';
-import { faltanChispas } from './cueva.js';
+import { faltanChispas, sinDragon } from './cueva.js';
 import { ganarExperiencia } from './experiencia.js';
 import { abrirTorres } from './desbloqueo.js';
 import { aprenderPoder, crearPieza, darPieza, entregarPieza, vivo } from './heroe.js';
@@ -191,7 +191,7 @@ function filtrar(estado, eventos) {
   const { x, y } = nido.miembros[entero(estado, 0, nido.miembros.length - 1)];
   crearEnemigo(estado, sortear(estado, F.tipos), x, y, nivelEn(estado, x, y));
   eventos.push({ tipo: 'suelto', x, y });
-  const apuro = estado.piedra?.rota ? F.piedraRota : 1;
+  const apuro = (estado.piedra?.rota ? F.piedraRota : 1) * sinDragon(estado);
   return (Math.max(F.minimo, F.ritmo / total) / multitud(estado) / apuro) * (1 + bono(estado, 'vigilia'));
 }
 

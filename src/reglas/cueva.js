@@ -1,6 +1,6 @@
 // La cueva: un mapa aparte y corto al que entra solo el héroe. Tiene su propio estado, con el mismo héroe adentro;
 // mientras tanto el mundo de afuera espera. Sin las chispas del dragón, la última hoguera no enciende.
-import { CUEVA as C, CUEVAS, ENEMIGOS } from '../datos.js';
+import { CUEVA as C, CUEVAS, ENEMIGOS, EXPANSION } from '../datos.js';
 import { atributos } from './atributos.js';
 import { azar, entero } from './azar.js';
 import { bloqueada, crearMapaVacio, distancia, indice } from './estado.js';
@@ -26,6 +26,9 @@ export const leFalta = (estado, h) => {
   const k = estado.hogueras.indexOf(h);
   return estado.mision >= 2 * k + 1 ? null : h.pide;
 };
+
+/** Vencido el dragón, la oscuridad manda más seguido: a la base, a buscar al héroe y por el aire. */
+export const sinDragon = ({ cueva }) => (cueva?.vencida && (cueva.cual ?? 'dragon') === 'dragon' ? EXPANSION.filtraciones.sinDragon : 1);
 
 export function abrirCueva(estado, lugar, eventos, cual = 'dragon') {
   estado.cueva = { ...lugar, cual, adentro: false, lista: true, vencida: false, mapa: null };

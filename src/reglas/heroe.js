@@ -304,7 +304,7 @@ function soltar(estado, h, { tipo, x, y, delHeroe, vidaMax: vida, remato }, even
     for (let i = 0; i < (jefe ? B.piezasDeJefe : 1); i++) {
       const minimo = 1 + (jefe ? 1 : 0) + (azar(estado) < B.mejor ? 1 : 0);
       const ranura = RANURAS[entero(estado, 0, RANURAS.length - 1)];
-      dejarCaer(estado, crearPieza(estado, lugar, { ranura, minimo, suerte: jefe ? H.suerteMagia.jefe : H.suerteMagia.comun }), lugar, eventos);
+      dejarCaer(estado, crearPieza(estado, lugar, { ranura, minimo, suerte: H.suerteMagia[jefe ? 'jefe' : estado.huella ? 'cueva' : 'comun'] }), lugar, eventos);
     }
   } else if (!remato || (estado.huella && azar(estado) > 1 / multitud(estado))) return; // en la cueva son muchos más: si cada uno curara, más bichos serían más vida
   else if (azar(estado) < B.esencia) {
@@ -613,10 +613,10 @@ export function crearPieza(estado, lugar, { ranura = H.piezasDelMundo[entero(est
   return pieza;
 }
 
-/** Una pieza mágica que todavía no salió en esta cueva. Si ya salieron todas, equipo común del mejor. */
+/** Una pieza mágica que todavía no salió en esta cueva. Si ya salieron todas, otra reliquia del mejor equipo. */
 export function crearMagica(estado) {
   const quedan = RANURAS.filter((r) => !estado.magicas.includes(r));
-  if (!quedan.length) return crearPieza(estado, estado.heroe, { minimo: H.grados.length });
+  if (!quedan.length) return crearPieza(estado, estado.heroe, { minimo: H.grados.length, magia: H.magias.length - 1 });
   const ranura = quedan[entero(estado, 0, quedan.length - 1)];
   estado.magicas.push(ranura);
   return { ranura, grado: H.grados.length, rasgo: 'magica' };
