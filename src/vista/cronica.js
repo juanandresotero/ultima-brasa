@@ -1,4 +1,4 @@
-// "La historia hasta acá": un libro que se abre en medio de la partida, con el juego en espera. Tiene cinco partes: lo que pasó, momento por
+// "La historia hasta acá": una ventana que se abre en medio de la partida, con el juego en espera. Tiene cinco partes: lo que pasó, momento por
 // momento y con su dibujo; el camino, paso por paso; a quiénes se fue conociendo; los lugares que se descubrieron; y las cartas de las ruinas. Siempre lo mismo: a la izquierda se mira, a la derecha se lee.
 import { caminosDe } from '../datos-camino.js';
 import { conocidos, hastaAca, lugares } from '../datos-cronica.js';
@@ -8,7 +8,6 @@ import { lugarPintado } from './camino-pintado.js';
 import { escenaDe, retrato, tinta } from './cronica-escenas.js';
 import { accionDe } from './controles.js';
 import { comoSeVe } from './heroe.js';
-import { preparar } from './materiales.js';
 import { perfil } from './perfil.js';
 import { simboloSVG } from './simbolos.js';
 import { sonar } from './sonido.js';
@@ -54,7 +53,6 @@ export class Cronica {
 
   /** Se abre en `donde` ({ parte, que }: una carta por su número o un lugar por su clase), o en lo primero que todavía no se leyó. */
   abrir(estado, donde) {
-    preparar('roble', 'hoja', 'tapa', 'cantoneras', 'pergamino', 'papelito', 'sello', 'firulete', 'tela-1');
     const momentos = hastaAca(estado);
     const leidos = estado.historiaLeida ?? 0;
     const { ya, faltan } = conocidos(estado);
