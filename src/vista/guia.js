@@ -28,7 +28,7 @@ const PASOS = [
   },
   {
     dibujo: 'oscuridad', marca: 'farol', titulo: 'Llevá la luz más lejos',
-    texto: 'Solo se construye donde hay luz, y un <b>Farol</b> la agranda. Nadie ataca hasta que pongas el primero: juntá y construí todo lo que quieras, y ponelo cerca del borde cuando estés listo.',
+    texto: 'Solo se construye donde hay luz, y un <b>Farol</b> la agranda. El primero <b>provoca a la oscuridad</b> a los pocos segundos. Si no lo ponés, igual te encuentran 5 minutos después de tu primera torre: aprovechalos para juntar y construir.',
     listo: (e, g) => cuantos(e, (c) => c.familia === 'farol') > g.faroles,
     bien: 'Ojo: la luz nueva <b>despierta a todo lo que dormía ahí</b>. Por eso el orden es siempre el mismo: primero las torres, después el farol.',
   },

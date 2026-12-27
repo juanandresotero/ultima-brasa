@@ -4,6 +4,7 @@ import { AVIVAR, BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEM
 import { atributos, habilidadesDe } from '../reglas/atributos.js';
 import { furia } from '../reglas/enemigos.js';
 import { alcanzaCaido, atributosHeroe, comoSeGana, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, siempreAMano } from '../reglas/heroe.js';
+import { faltaDeCalma } from '../reglas/expansion.js';
 import { construccionEn, dentro, meteoritoEn, porId, tope, yacimientoEn } from '../reglas/estado.js';
 import { iluminada } from '../reglas/luz.js';
 import { tramoAbierto } from '../reglas/camino.js';
@@ -372,7 +373,8 @@ export class Interfaz {
       else if (e.tipo === 'ellaEspera') this.hablar('El héroe', `Ella ya sabe que vamos. ${estado.hogueras.some((h) => h.vencida && h.guardianes.includes('primero')) ? 'Le voy a decir que vine a relevarla, pero ya no creo que me escuche. ' : ''}Los disparos se frenan con el escudo o con un muro. Pero cuando su ojo se ponga rojo, el escudo no alcanza: hay que estar detrás de algo. Y llevemos faroles, que su lugar es pura oscuridad.`);
       else if (e.tipo === 'ellaDespierta') this.noticia('Ella abrió los ojos', 'Si te alejás mucho, se cura.', { mal: true });
       else if (e.tipo === 'ellaLlama') this.noticia('Ella llamó a los suyos', 'Vienen a defenderla.', { mal: true });
-      else if (e.tipo === 'provocada') this.noticia('Te vieron', 'Era el primer farol. Desde ahora van a venir por tu luz.', { mal: true });
+      else if (e.tipo === 'cuentaCalma') this.noticia('Tenés 5 minutos', 'Es lo que tardan en encontrarte. Si ponés un farol, vienen enseguida.');
+      else if (e.tipo === 'provocada') this.noticia('Te vieron', `${e.porFarol ? 'Fue la luz del primer farol.' : 'Se terminó la calma.'} Desde ahora van a venir por tu luz.`, { mal: true });
       else if (e.tipo === 'hordaNucleo') this.noticia('¡Atacan por todos lados!', `Son ${e.cantidad}${e.jefe ? ', y traen un guardián' : ''}. Vienen a apagar el Núcleo.`, { mal: true });
       else if (e.tipo === 'oleadaPiedra') this.hablar('El héroe', '¡Ahí vienen! Por todos lados. Y esto recién empieza: cada tanda va a ser peor. ¡Aguantemos!');
       else if (e.tipo === 'mareaAviso') { this.hablar('El héroe', `Algo enorme se está juntando en lo oscuro. Son ${e.cantidad}, todos juntos, y miran a tu luz mejor defendida: vienen de ${this.rumboDesde(e.blanco, e)}. Tenés ${PIEDRA.venganza.cada} segundos. ¡Repará y reforzá ese lado!`); this.noticia('Se junta la marea', 'Va a romper. Los explosivos abren el paso: que tus torres no estén todas pegadas.', { mal: true }); }
@@ -634,7 +636,8 @@ export class Interfaz {
       document.body.classList.toggle('venganza', Boolean(v && (v.tanda || v.faltan <= 30))); // mientras hay tiempo no hace falta alarmar
       this.html('fase', estado.puertas ? `Tramo ${Math.min(tramoAbierto(estado), EPISODIO2.tramos)} de ${EPISODIO2.tramos}` : !v ? `Hogueras ${arden} de ${hogueras.length}` : v.tanda ? `Tanda ${v.tanda} de ${v.de}` : 'Preparate');
       this.html('llamas', hogueras.map((_, i) => `<i class="${i < arden ? 'arde' : ''}"></i>`).join(''));
-      this.html('detalle', v && !v.tanda ? 'Prepará la base: atacan por todos lados' : enemigos.length ? `${enemigos.length} ${enemigos.length === 1 ? 'enemigo' : 'enemigos'} afuera` : estado.calma ? 'Nadie te vio todavía' : estado.acechan ? `Acechan ${estado.acechan} cerca de tu luz` : estado.amanecio ? 'Volvió el sol' : 'La oscuridad espera');
+      const calma = faltaDeCalma(estado);
+      this.html('detalle', v && !v.tanda ? 'Prepará la base: atacan por todos lados' : enemigos.length ? `${enemigos.length} ${enemigos.length === 1 ? 'enemigo' : 'enemigos'} afuera` : estado.calma ? (calma === undefined ? 'Nadie te vio todavía' : `Te encuentran en ${Math.floor(calma / 60)}:${String(calma % 60).padStart(2, '0')}`) : estado.acechan ? `Acechan ${estado.acechan} cerca de tu luz` : estado.amanecio ? 'Volvió el sol' : 'La oscuridad espera');
     } else {
       const acto = actoDe(estado);
       this.html('llamas', acto ? acto.noches.map((_, n) => `<i class="${n < estado.noche - 1 ? 'arde' : ''}"></i>`).join('') : '');
@@ -760,7 +763,7 @@ export class Interfaz {
     if (!cuantas((t, c) => c.recurso === 'piedra')) return 'Ahora, una mina sobre las rocas.';
     if (estado.modo === 'expansion') {
       if (cuantas((t) => t.torre) < 3) return 'Elegí un borde de la luz y poné unas 3 torres ahí.';
-      if (!cuantas((t) => t.familia === 'farol')) return `Nadie ataca hasta que pongas el primer farol (${this.tecla('farol')}). Tomate el tiempo que quieras.`;
+      if (!cuantas((t) => t.familia === 'farol')) return estado.calma ? `Preparate: vienen 5 minutos después de tu primera torre, o apenas pongas un farol (${this.tecla('farol')}).` : `Poné un farol (${this.tecla('farol')}) para llevar tu luz más lejos.`;
       return '';
     }
     if (!cuantas((t) => t.torre)) return 'Las flechas rojas muestran por dónde atacan. Poné torres de ese lado.';

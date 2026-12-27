@@ -16,20 +16,28 @@ const F = X.filtraciones;
 const M = X.meteoritos;
 const REVISION = 5; // segundos entre revisiones de qué zonas volvieron a la oscuridad
 
-/** Hasta que se pone el primer farol la oscuridad no sabe que hay alguien: nadie ataca, nada se despierta y no cae nada del cielo. Devuelve si sigue la calma. */
+/** Al principio la oscuridad no sabe que hay alguien: nadie ataca, nada se despierta y no cae nada del cielo. La primera torre pone a correr el tiempo que queda (`calmaHasta`) y el primer farol la corta ahí mismo. Devuelve si sigue la calma. */
 function enCalma(estado, eventos) {
   if (!estado.calma) return false;
   const farol = estado.construcciones.find((c) => CONSTRUCCIONES[c.tipo].familia === 'farol');
-  if (estado.heroe?.cautivo && !farol) return true;
+  if (estado.calmaHasta === undefined && estado.construcciones.some((c) => CONSTRUCCIONES[c.tipo].torre)) {
+    estado.calmaHasta = estado.tiempo + X.calma.torre;
+    if (!farol) eventos.push({ tipo: 'cuentaCalma' });
+  }
+  const seAcabo = estado.tiempo >= estado.calmaHasta;
+  if (estado.heroe?.cautivo && !farol && !seAcabo) return true;
   estado.calma = false;
-  if (!farol) return false;
+  if (!farol && !seAcabo) return false; // un mundo sin héroe por encontrar sigue con sus propios relojes
   estado.luzRevisada = null;
-  estado.proximoSuelto = Math.max(estado.proximoSuelto, estado.tiempo + F.primero);
+  if (estado.proximoSuelto !== Infinity) estado.proximoSuelto = estado.tiempo + (farol ? X.calma.farol : 0); // Infinity: no salen nunca
   estado.proximoMeteorito = Math.max(estado.proximoMeteorito, estado.tiempo + M.min);
   estado.aviva?.hordas?.forEach((h, i) => { h.en = estado.tiempo + AVIVAR.horda.demora * (i + 1); }); // las que quedaron esperando salen de a una
-  eventos.push({ tipo: 'provocada', x: farol.x, y: farol.y });
+  eventos.push({ tipo: 'provocada', porFarol: Boolean(farol), x: (farol ?? estado.nucleo).x, y: (farol ?? estado.nucleo).y });
   return false;
 }
+
+/** Los segundos que quedan de calma, o undefined si todavía no corren o ya se terminó. */
+export const faltaDeCalma = (estado) => (estado.calma && estado.calmaHasta !== undefined ? Math.max(0, Math.ceil(estado.calmaHasta - estado.tiempo)) : undefined);
 
 export function pasoExpansion(estado, eventos) {
   if (enCalma(estado, eventos)) {

@@ -124,7 +124,7 @@ export class Avivar {
     return `<button class="cerrar" aria-label="Cerrar">×</button><header><div><h2>Avivar el Núcleo</h2><div class="diez">${diez}<span>${quedan === 1 ? 'Es la última de toda la partida' : `Te quedan ${quedan} en toda la partida`}</span></div></div>
         <div class="bolsa"><div>Tenés <span class="cuesta"><i class="piedra"></i>${perfil.meteoros}<i class="brasa"></i>${perfil.brasas}</span></div><div>Cada regalo cuesta ${PRECIO}</div></div></header>
       <p class="ahora${traba ? ' espera' : ''}">${estadoAhora}</p>
-      <p class="horda"><b>La oscuridad lo va a sentir.</b> ${estado.calma ? 'Cuando pongas el primer farol' : `${AVIVAR.horda.demora} segundos después de avivarlo`} atacan ${tamanioHorda(estado)} criaturas por todos lados.${AVIVAR.horda.jefes[AVIVAR.maximo - quedan] ? ' Una es un guardián.' : ''} Prepará la base antes.</p>
+      <p class="horda"><b>La oscuridad lo va a sentir.</b> ${estado.calma ? 'Cuando se termine la calma' : `${AVIVAR.horda.demora} segundos después de avivarlo`} atacan ${tamanioHorda(estado)} criaturas por todos lados.${AVIVAR.horda.jefes[AVIVAR.maximo - quedan] ? ' Una es un guardián.' : ''} Prepará la base antes.</p>
       <div class="regalos"><section><h3>Abrir un candado</h3>${abrir.map(obra).join('') || '<p>Ya no te queda nada con candado.</p>'}</section>
       <section><h3>Hacer florecer</h3>${florecer.map(flor).join('')}</section>
       <section><h3>Un poder de dios</h3>${dios.map(poder).join('') || '<p>Ya tenés los tres.</p>'}</section></div>`;

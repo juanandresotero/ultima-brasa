@@ -268,6 +268,8 @@ export const EXPANSION = {
   nidos: { separacion: 7, desde: 13, base: 3, porCasilla: 0.16, avisa: 2, espera: 2.5, regreso: 120 },
   // Caen cada tanto, a veces dentro de tu luz y a veces lejos. Quedan ahí hasta que los recogés.
   // piedras: las de meteoro que deja cada uno, para las mutaciones de la tienda.
+  // Al empezar nadie ataca. Se termina con lo que pase antes: `farol` segundos después del primer farol, o `torre` segundos después de la primera torre.
+  calma: { torre: 300, farol: 8 },
   meteoritos: { primero: 90, min: 70, max: 130, maximo: 6, cerca: 0.5, lejos: 16, piedras: 1, premios: { materiales: 4, hierro: 3, cristal: 3, brasas: 3, pieza: 2 } },
   peligro: { desde: 10, casillasPorNivel: 12, vidaPorNivel: 1.8, danioPorNivel: 0.5 },
   // Goteo constante: de a uno se cuelan los que acechan dormidos cerca de tu luz, por todos lados.

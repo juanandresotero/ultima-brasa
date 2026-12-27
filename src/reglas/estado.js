@@ -100,7 +100,7 @@ export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'facil
     agregarMisiones(estado);
     estado.abiertas = []; // lo que ya se puede construir de lo que tiene candado
     estado.aviva = crearAviva();
-    if (!episodio) estado.calma = true; // nadie ataca hasta el primer farol (expansion.js)
+    if (!episodio) estado.calma = true; // nadie ataca hasta un rato después de la primera torre, o hasta el primer farol (expansion.js)
     abrirTorres(estado);
   }
   else {
