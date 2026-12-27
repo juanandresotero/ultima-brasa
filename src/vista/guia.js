@@ -9,6 +9,7 @@ import { ESCENAS } from './tutorial-escenas.js';
 const $ = (id) => document.getElementById(id);
 const VUELTA = 11; // segundos que dura cada dibujito antes de volver a empezar
 const ENTRE_CUADROS = 40; // milisegundos: es chiquito, no hace falta más
+const TORRES_ANTES = 10; // las que hacen falta antes del primer farol: medido en Tranquilo, sin nada de la tienda, con menos casi siempre se pierde
 const ESPERA_PELEA = 75; // segundos: si nadie vino a atacar, sigue igual
 const cuantos = (estado, cuales) => estado.construcciones.filter((c) => cuales(CONSTRUCCIONES[c.tipo])).length;
 
@@ -22,9 +23,15 @@ const PASOS = [
   },
   {
     dibujo: 'pelea', marca: 'torre', titulo: 'Poné una torre',
-    texto: 'Elegí una <b>torre</b> y ponela hacia el borde de tu luz, del lado que quieras cuidar.',
+    texto: 'Elegí una <b>torre</b> y ponela cerca del <b>Núcleo</b>: los monstruos van derecho a tu luz.',
     listo: (e) => cuantos(e, (c) => c.torre) > 0,
     bien: 'Las torres <b>pelean solas</b>. Cada una tiene lo suyo: unas pegan fuerte, otras frenan o le dan a varios. Empezás con dos; las que tienen candado se abren avivando el Núcleo.',
+  },
+  {
+    dibujo: 'pelea', marca: 'torre', titulo: `Rodeá el Núcleo con ${TORRES_ANTES} torres`,
+    texto: `Poné más minas para pagarlas y repartí las torres <b>por todos los lados</b>. Con menos de ${TORRES_ANTES}, el primer ataque suele ganar. Arriba ves cuánto falta para que te encuentren.`,
+    listo: (e) => cuantos(e, (c) => c.torre) >= TORRES_ANTES,
+    bien: 'Ahora sí hay con qué recibirlos. Seguí sumando cuando puedas.',
   },
   {
     dibujo: 'oscuridad', marca: 'farol', titulo: 'Llevá la luz más lejos',

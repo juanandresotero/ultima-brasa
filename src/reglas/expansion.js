@@ -88,7 +88,7 @@ function despertarNidos(estado, eventos) {
       e.nido = nido.id;
       e.quietoHasta = estado.tiempo + X.nidos.espera;
     }
-    eventos.push({ tipo: 'despertar', x: nido.x, y: nido.y, cantidad: salen.length, jefe: nido.miembros[0].tipo === 'jefe', guardianes: h?.vencida || h?.encendidaEn !== undefined ? undefined : h?.guardianes });
+    eventos.push({ tipo: 'despertar', x: nido.x, y: nido.y, cantidad: salen.length, jefe: nido.miembros[0]?.tipo === 'jefe', guardianes: h?.vencida || h?.encendidaEn !== undefined ? undefined : h?.guardianes });
   }
 }
 

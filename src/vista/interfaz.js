@@ -762,7 +762,8 @@ export class Interfaz {
     if (!cuantas((t) => t.familia === 'mina')) return `Empezá con una mina (${this.tecla('mina')}) sobre los árboles más cercanos.`;
     if (!cuantas((t, c) => c.recurso === 'piedra')) return 'Ahora, una mina sobre las rocas.';
     if (estado.modo === 'expansion') {
-      if (cuantas((t) => t.torre) < 3) return 'Elegí un borde de la luz y poné unas 3 torres ahí.';
+      const torres = cuantas((t) => t.torre);
+      if (estado.calma && torres < 10) return `Rodeá el Núcleo con unas 10 torres antes de que vengan. Llevás ${torres}.`;
       if (!cuantas((t) => t.familia === 'farol')) return estado.calma ? `Preparate: vienen 5 minutos después de tu primera torre, o apenas pongas un farol (${this.tecla('farol')}).` : `Poné un farol (${this.tecla('farol')}) para llevar tu luz más lejos.`;
       return '';
     }
