@@ -10,6 +10,7 @@ import { tallarArmeria, vestirArmeria } from './armeria.js';
 import { placasHeroe } from './datos-heroe.js';
 import { laminaHeroe } from './lamina-heroe.js';
 import { laminaPieza } from './laminas.js';
+import { pintada } from './piezas-pintadas.js';
 import { CANDADO as CANDADO_PODER, emblema, tinte } from './poderes-dibujos.js';
 import { limpio, Vocacion } from './vocacion.js';
 
@@ -176,10 +177,10 @@ export class Personaje {
     if (!this.abierto) return;
     this.quien(estado, h);
     this.html('per-puesto', RANURAS.map((r) => this.ranura(r, h.piezas[r])).join(''));
-    this.html('per-mochila-titulo', `Mochila<small>${h.mochila.length} de ${lugaresMochila(h)}</small>${h.mochila.length >= lugaresMochila(h) ? '<small class="llena" data-tip="Mochila llena|Nada se pierde gratis. Si agarrás algo mejor, se rompe sola la peor pieza sin bloquear y te da su cristal. Si lo nuevo es lo peor, se rompe lo nuevo. Bloqueá lo que quieras cuidar.">llena</small>' : ''}${h.mochila.length ? `<button id="per-tocando" class="${this.rompiendo ? 'activo' : ''}" data-tip="Romper tocando|Cada pieza que toques se rompe y te da cristal. Las verdes y violetas piden dos toques, y las bloqueadas no se rompen.">${this.rompiendo ? 'Terminar' : 'Romper tocando'}</button><button id="per-romper" data-tip="Romper lo que sobra|${this.filtro ? 'Solo de lo que estás mirando. ' : ''}Cambia por cristal lo que no es mejor que lo que lleva puesto, contando nivel y habilidades. No toca lo bloqueado, lo mágico, lo raro ni las armas de otro tipo del mismo nivel.">Romper lo que sobra${this.filtro ? ` (${this.filtro === 'arma' ? 'armas' : HEROE.piezas[this.filtro][0].toLowerCase()})` : ''}</button>` : ''}`);
+    this.html('per-mochila-titulo', `<span class="cinta">Mochila</span>${h.mochila.length >= lugaresMochila(h) ? '<small class="llena" data-tip="Mochila llena|Nada se pierde gratis. Si agarrás algo mejor, se rompe sola la peor pieza sin bloquear y te da su cristal. Si lo nuevo es lo peor, se rompe lo nuevo. Bloqueá lo que quieras cuidar.">llena</small>' : ''}${h.mochila.length ? `<button id="per-tocando" class="${this.rompiendo ? 'activo' : ''}" data-tip="Romper tocando|Cada pieza que toques se rompe y te da cristal. Las verdes y violetas piden dos toques, y las bloqueadas no se rompen.">${this.rompiendo ? 'Terminar' : 'Romper tocando'}</button><button id="per-romper" data-tip="Romper lo que sobra|${this.filtro ? 'Solo de lo que estás mirando. ' : ''}Cambia por cristal lo que no es mejor que lo que lleva puesto, contando nivel y habilidades. No toca lo bloqueado, lo mágico, lo raro ni las armas de otro tipo del mismo nivel.">Romper lo que sobra${this.filtro ? ` (${this.filtro === 'arma' ? 'armas' : HEROE.piezas[this.filtro][0].toLowerCase()})` : ''}</button>` : ''}`);
     $('per-mochila').classList.toggle('rompiendo', this.rompiendo);
-    this.html('per-filtros', this.filtros(h.mochila));
-    this.html('per-orden', `<button id="per-forja" class="${this.forjando ? 'activo' : ''}" data-tip="La Forja|Hacé piezas para el héroe con la madera, la piedra y el hierro que te sobran.">${this.forjando ? 'Cerrar la Forja' : 'Forja'}</button>${seFusiona(estado) ? `<button id="per-fusion" class="${this.fusionando ? 'activo' : ''}" data-tip="Fusión|Dos piezas iguales hacen una más fuerte, hasta +5. Solo en Brutal.">${this.fusionando ? 'Cerrar la Fusión' : 'Fusión'}</button>` : ''}` + Object.keys(ORDENES).map((o) => `<button data-orden="${o}" class="${o === this.orden ? 'activo' : ''}">Por ${o}</button>`).join(''));
+    this.html('per-filtros', this.filtros(h.mochila, lugaresMochila(h)));
+    this.html('per-orden', `<button id="per-forja" class="${this.forjando ? 'activo' : ''}" data-tip="La Forja|Hacé piezas para el héroe con la madera, la piedra y el hierro que te sobran.">${this.forjando ? 'Cerrar la Forja' : `${pintada('yunque')}Forja`}</button>${seFusiona(estado) ? `<button id="per-fusion" class="${this.fusionando ? 'activo' : ''}" data-tip="Fusión|Dos piezas iguales hacen una más fuerte, hasta +5. Solo en Brutal.">${this.fusionando ? 'Cerrar la Fusión' : `${pintada('juntas')}Fusión`}</button>` : ''}` + Object.keys(ORDENES).map((o) => `<button data-orden="${o}" class="${o === this.orden ? 'activo' : ''}">Por ${o}</button>`).join(''));
     const lugares = h.mochila.map((p, i) => i).filter((i) => !this.filtro || h.mochila[i].ranura === this.filtro).sort((a, b) => ORDENES[this.orden](h.mochila[a], h.mochila[b]) || a - b);
     // Después de los lugares que tiene, la hilera que le va a abrir la próxima brasa.
     const cerrados = (h.brasas ?? 0) < HEROE.hilerasMas ? `<span class="casillero cerrado" data-tip="Hilera cerrada|Se abre con el próximo poder que gane.">${CANDADO}</span>`.repeat(HEROE.hilera) : '';
@@ -229,15 +230,15 @@ export class Personaje {
   }
 
   /** Un botón por tipo de pieza, con cuántas hay. */
-  filtros(mochila) {
-    const boton = (r, dibujo, nombre, cuantas) => `<button data-filtro="${r}" class="${r === this.filtro ? 'activo' : ''}${cuantas ? '' : ' nada'}" aria-label="${nombre}" data-tip="${nombre}|${cuantas ? `${cuantas} en la mochila.` : 'Ninguna en la mochila.'}">${dibujo}<b>${cuantas || ''}</b></button>`;
-    return boton('', 'Todo', 'Todo', mochila.length) + RANURAS.map((r) => boton(r, laminaPieza({ ranura: r, grado: 2 }), r === 'arma' ? 'Armas' : HEROE.piezas[r][0], mochila.filter((p) => p.ranura === r).length)).join('');
+  filtros(mochila, lugares) {
+    const boton = (r, dibujo, nombre, cuantas) => `<button data-filtro="${r}" class="${r === this.filtro ? 'activo' : ''}${cuantas ? '' : ' nada'}" data-tip="${nombre}|${cuantas ? `${cuantas} en la mochila.` : 'Ninguna en la mochila.'}">${dibujo}<small>${nombre}</small><b>${cuantas || ''}</b></button>`;
+    return boton('', pintada('mochila'), 'Todo', `${mochila.length}/${lugares}`) + RANURAS.map((r) => boton(r, laminaPieza({ ranura: r, grado: 4 }), r === 'arma' ? 'Armas' : HEROE.piezas[r][0], mochila.filter((p) => p.ranura === r).length)).join('');
   }
 
   ranura(r, p) {
     const inutil = r === 'escudo' && noCuenta(this.partida.estado.heroe);
     const clases = ['ranura', r, !p && 'vacia', inutil && 'inutil', this.mirando === r && 'mirada'].filter(Boolean).join(' ');
-    return `<button class="${clases}${p ? ` m${magiaDe(p)}` : ''}" ${p ? `data-ver="${r}" style="--grado: ${color(p)}"` : 'disabled'}${inutil ? ` data-tip="No cuenta|${inutil}."` : ''}><i>${p ? laminaPieza(p) : ''}</i>${p?.fija ? CANDADO : ''}${p?.fusion ? `<b>+${p.fusion}</b>` : ''}<small>${r === 'arma' ? (p ? armaDe(p).nombre : 'Arma') : MANOS[p?.clase]?.nombre ?? HEROE.piezas[r][0]}</small></button>`;
+    return `<button class="${clases}${p ? ` m${magiaDe(p)}` : ''}" ${p ? `data-ver="${r}" style="--grado: ${color(p)}"` : 'disabled'}${inutil ? ` data-tip="No cuenta|${inutil}."` : ''}><i>${laminaPieza(p ?? { ranura: r, grado: 4 })}</i>${p?.fija ? CANDADO : ''}${p?.fusion ? `<b>+${p.fusion}</b>` : ''}<small>${r === 'arma' ? (p ? armaDe(p).nombre : 'Arma') : MANOS[p?.clase]?.nombre ?? HEROE.piezas[r][0]}</small></button>`;
   }
 
   casillero(p, i, h) {

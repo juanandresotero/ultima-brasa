@@ -11,6 +11,7 @@ float ruido(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return 
 float nubes(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 5; i++) { s += a * ruido(p); p = p * 2.03 + 17.1; a *= .5; } return s; }`;
 // Deja: la altura en dos partes (gruesa y fina), el tono, y el martillado del hierro.
 const MATERIAL = `${AZAR}
+uniform float cuero;
 void main(){
   vec2 p = vec2(gl_FragCoord.x, tam.y - gl_FragCoord.y);
   float h, tono;
@@ -41,18 +42,25 @@ void main(){
     h += (dado(vec2(cual, 9.)) - .5) * .12 + (x / ancho - .5) * (dado(vec2(cual, 1.)) - .5) * .16;
     tono = .5 + anillo * .13 + (veta - .5) * .75 + (dado(vec2(cual, 4.)) - .5) * .28 - nudo * .4 - grieta * .5 - smoothstep(8., 0., junta) * .45 + (nubes(p * .006) - .5) * .5;
   }
+  if (cuero > .5) { // cuero curtido: poros, arrugas finas y manchas de años
+    float poro = ruido(p * .62) * .5 + ruido(p * 1.3 + 7.) * .5, arruga = abs(nubes(p * .034) - .5);
+    h = .5 + (poro - .5) * .2 + (nubes(p * .05) - .5) * .3 - smoothstep(.035, 0., arruga) * .16;
+    tono = .46 + (nubes(p * .008 + 4.) - .5) * 1.1 + (nubes(p * .06) - .5) * .35 + (poro - .5) * .14;
+  }
   float hierro = nubes(p * .07) * .7 + nubes(p * .4) * .3;
+  if (cuero > .5) hierro = clamp(nubes(p * .045) * .5 + nubes(p * vec2(.34, .3)) * .34 + ruido(p * 1.1) * .16, 0., 1.);
   h = clamp(h, 0., 1.) * 255.; 
   sale = vec4(floor(h) / 255., fract(h), clamp(tono, 0., 1.), hierro);
 }`;
 // `dibujo`: rojo, la altura (gris medio es la superficie); verde, de qué es (nada madera, medio lacre, todo hierro).
 const LUZ = `${AZAR}
-uniform sampler2D material, dibujo; uniform vec3 foco; uniform vec2 apunta; uniform vec4 brasa; uniform float oscuro, ancho;
+uniform sampler2D material, dibujo; uniform vec3 foco; uniform vec2 apunta; uniform vec4 brasa; uniform float oscuro, ancho, cuero;
 vec4 en(sampler2D t, vec2 p){ return texelFetch(t, ivec2(clamp(p, vec2(0.), tam - 1.)), 0); }
 float alto(vec2 p){
   vec4 m = en(material, vec2(p.x, tam.y - 1. - p.y)); vec2 d = texture(dibujo, p / tam).rg;
   float hollin = clamp((.49 - d.r) * 5., 0., 1.); // en lo cavado la veta está gastada
   float base = mix((m.r * 255. + m.g) / 255. * mix(12., 4.5, hollin) + hollin * 3.7, m.a * 3.4 + 7., smoothstep(.55, .95, d.g));
+  if (cuero > .5) base = mix((m.r * 255. + m.g) / 255. * 3.6, m.a * 2.6, smoothstep(.4, .9, d.g));
   if (papel > .5) base = mix((m.r * 255. + m.g) / 255. * 20., 10., smoothstep(.1, .4, d.g));
   return base + (d.r - .502) * 44.;
 }
@@ -60,7 +68,7 @@ void main(){
   vec2 p = vec2(gl_FragCoord.x, tam.y - gl_FragCoord.y) - .5;
   vec4 m = en(material, vec2(p.x, tam.y - 1. - p.y));
   vec2 tiembla = vec2(ruido(p * .11), ruido(p * .11 + 50.)) - .5; // los bordes, cortados a mano
-  vec2 q = p + tiembla * 2.2 * (1. - papel);
+  vec2 q = p + tiembla * (cuero > .5 ? .7 : 2.2) * (1. - papel);
   float h = alto(q);
   vec3 n = normalize(vec3(alto(q - vec2(1,0)) - alto(q + vec2(1,0)), alto(q - vec2(0,1)) - alto(q + vec2(0,1)), 1.5));
   vec3 hacia = vec3(foco.xy - p, foco.z); float lejos = length(hacia); vec3 l = hacia / lejos;
@@ -86,8 +94,17 @@ void main(){
     color = mix(vec3(.030, .017, .010), vec3(.135, .075, .038), t); color = mix(color, vec3(.31, .185, .095), smoothstep(.5, 1., t)); lustre = .10 + t * .1;
   }
   if (papel < .5) color *= mix(1., .30, clamp((.49 - texture(dibujo, q / tam).r) * 4.2, 0., 1.)); // y negra de hollín
-  color = mix(color, vec3(.33, .022, .014), lacre); lustre = mix(lustre, .5, lacre);
-  color = mix(color, mix(vec3(.040, .038, .038), vec3(.13, .075, .045), smoothstep(.45, .75, m.a)), metal); lustre = mix(lustre, .75, metal);
+  vec3 rojo = vec3(.33, .022, .014), fierro = mix(vec3(.040, .038, .038), vec3(.13, .075, .045), smoothstep(.45, .75, m.a));
+  float gasta = 0.;
+  if (cuero > .5) {
+    lacre = smoothstep(.3, .7, texture(dibujo, q / tam).b) * (1. - metal);
+    color = mix(vec3(.0055, .0038, .0032), vec3(.027, .0155, .010), t) * mix(1., .5, clamp((.49 - texture(dibujo, q / tam).r) * 4., 0., 1.)); lustre = .12;
+    rojo = mix(vec3(.10, .006, .006), vec3(.24, .016, .012), t);
+    gasta = clamp((texture(dibujo, q / tam).r - textureLod(dibujo, p / tam, 2.6).r) * 7., 0., 1.); // lo que sobresale se pule con el roce
+    fierro = mix(vec3(.026, .019, .015), vec3(.125, .086, .056), smoothstep(.34, .64, m.a)); fierro = mix(fierro, vec3(.36, .245, .14), gasta * smoothstep(.3, .62, m.a));
+  }
+  color = mix(color, rojo, lacre); lustre = mix(lustre, cuero > .5 ? .22 : .5, lacre);
+  color = mix(color, fierro, metal); lustre = mix(lustre, .75 + gasta * .5, metal);
   vec3 calida = vec3(1., .70, .40) * 5.2, fria = vec3(.26, .34, .50) * .30;
   vec3 sale3 = color * calida * mate * luz * sombra * rincon;
   sale3 += calida * lustre * pow(brilla, mix(22., 46., metal)) * luz * sombra * .34;
@@ -96,6 +113,7 @@ void main(){
   sale3 += color * vec3(1., .42, .13) * brasa.w * max(0., dot(n, lb)) * exp(-cerca * cerca * 1.6) * 5.;
   sale3 = sale3 / (1. + sale3 * .55); sale3 = pow(sale3, vec3(1. / 2.2));
   float alfa = papel > .5 ? smoothstep(.0, .035, t) : 1.; alfa = max(alfa, lacre);
+  if (cuero > .5) { vec3 d = texture(dibujo, p / tam).rgb; alfa = smoothstep(.004, .03, abs(d.r - .502) + d.g + d.b); } // solo lo forjado: alrededor se ve lo que haya atrás
   sale = vec4(sale3 * alfa, alfa);
 }`;
 
@@ -129,9 +147,9 @@ function textura(gl, fino) {
 }
 
 /** El material de esa medida: se guarda el último de cada clase. */
-function material(ancho, alto, papel, semilla) {
+function material(ancho, alto, papel, semilla, cuero) {
   const { gl, material: prog, hechos } = taller;
-  const clase = papel ? 'papel' : 'madera';
+  const clase = papel ? 'papel' : cuero ? 'cuero' : 'madera';
   const clave = [ancho, alto, semilla].join();
   const hecho = hechos.get(clase);
   if (hecho?.clave === clave) return hecho.t;
@@ -143,7 +161,7 @@ function material(ancho, alto, papel, semilla) {
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
   gl.viewport(0, 0, ancho, alto);
   gl.useProgram(prog.p);
-  gl.uniform2f(prog.en('tam'), ancho, alto); gl.uniform1f(prog.en('papel'), papel ? 1 : 0); gl.uniform1f(prog.en('semilla'), semilla);
+  gl.uniform2f(prog.en('tam'), ancho, alto); gl.uniform1f(prog.en('papel'), papel ? 1 : 0); gl.uniform1f(prog.en('semilla'), semilla); gl.uniform1f(prog.en('cuero'), cuero ? 1 : 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(marco);
   hechos.set(clase, { clave, t });
@@ -152,16 +170,16 @@ function material(ancho, alto, papel, semilla) {
 
 /**
  * Pinta en `destino` (un canvas) la superficie tallada. `dibujo`: canvas de la misma medida con las alturas (ver `Gubia`).
- * `foco`: [x, y, alto] de la luz; `apunta`: a dónde mira; `brasa`: [x, y, radio, fuerza] de un rescoldo; `oscuro`: cuánto se ve afuera del haz.
+ * `cuero`: piezas sueltas de metal, esmalte y cuero, sin fondo. `foco`: [x, y, alto] de la luz; `apunta`: a dónde mira; `brasa`: [x, y, radio, fuerza] de un rescoldo; `oscuro`: cuánto se ve afuera del haz.
  * Devuelve false si este navegador no puede: quien llama deja el fondo liso.
  */
-export function tallar(destino, dibujo, { papel = false, semilla = 1, foco, apunta, brasa = [0, 0, 1, 0], oscuro = 0.3, ancho: abre = 0.62 }) {
+export function tallar(destino, dibujo, { papel = false, cuero = false, semilla = 1, foco, apunta, brasa = [0, 0, 1, 0], oscuro = 0.3, ancho: abre = 0.62 }) {
   taller ??= abrir();
   if (!taller) return false;
   const { gl, lienzo, luz } = taller;
   const { width: ancho, height: alto } = dibujo;
   if (lienzo.width !== ancho || lienzo.height !== alto) Object.assign(lienzo, { width: ancho, height: alto });
-  const base = material(ancho, alto, papel, semilla);
+  const base = material(ancho, alto, papel, semilla, cuero);
   const alturas = textura(gl, true);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, dibujo);
   gl.generateMipmap(gl.TEXTURE_2D);
@@ -170,7 +188,7 @@ export function tallar(destino, dibujo, { papel = false, semilla = 1, foco, apun
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, base);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, alturas);
   gl.uniform1i(luz.en('dibujo'), 0); gl.uniform1i(luz.en('material'), 1);
-  gl.uniform2f(luz.en('tam'), ancho, alto); gl.uniform1f(luz.en('papel'), papel ? 1 : 0); gl.uniform1f(luz.en('semilla'), semilla);
+  gl.uniform2f(luz.en('tam'), ancho, alto); gl.uniform1f(luz.en('papel'), papel ? 1 : 0); gl.uniform1f(luz.en('semilla'), semilla); gl.uniform1f(luz.en('cuero'), cuero ? 1 : 0);
   gl.uniform3f(luz.en('foco'), ...foco); gl.uniform2f(luz.en('apunta'), ...apunta); gl.uniform4f(luz.en('brasa'), ...brasa); gl.uniform1f(luz.en('oscuro'), oscuro); gl.uniform1f(luz.en('ancho'), abre);
   gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -195,10 +213,10 @@ export class Gubia {
   }
 
   /** Va de `de` a `hasta` (0 a 255) en `chaflan` píxeles, siguiendo la forma que dibuja `trazar(c, adentro)`. */
-  cavar(trazar, de, hasta, chaflan, metal = 0) {
+  cavar(trazar, de, hasta, chaflan, metal = 0, esmalte = 0) {
     const { c } = this;
     for (let i = 0; i <= chaflan; i++) {
-      c.fillStyle = `rgb(${Math.round(de + ((hasta - de) * i) / chaflan)},${Math.round(metal * 255)},0)`;
+      c.fillStyle = `rgb(${Math.round(de + ((hasta - de) * i) / (chaflan || 1))},${Math.round(metal * 255)},${esmalte * 255})`;
       c.beginPath(); trazar(c, i); c.fill();
     }
   }
