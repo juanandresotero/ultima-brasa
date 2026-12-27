@@ -113,13 +113,16 @@ body:has(#dialogo:not([hidden])) #aviso { bottom: 236px; }
 .noticia b { display: block; font: 600 22px/1.05 var(--gotica); color: var(--hueso); } .noticia.mal b { color: #ffab9d; }
 .noticia span { font-size: 14px; color: #c9c3b2; } .noticia i { display: block; margin-top: 5px; color: var(--hueso); }
 @keyframes entrar { from { opacity: 0; transform: translateX(-20px); } }
-#dialogo { position: fixed; z-index: 7; left: 50%; bottom: 30vh; transform: translateX(-50%); display: flex; gap: 20px; align-items: center; width: min(700px, 92vw); padding: 20px 30px 18px 22px; cursor: pointer; animation: asomar .3s; }
+/* Las charlas, como en el cine: el mundo queda a la vista, los botones se van y quien habla se asoma grande desde abajo. */
+#dialogo.placa { position: fixed; z-index: 7; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; align-items: flex-end; gap: 30px; min-height: 214px; padding: 0 6vw; cursor: pointer; background: linear-gradient(transparent, #05070de0 26%, #05070d 70%); border: 0; box-shadow: none; clip-path: none; animation: asomar .3s; } #dialogo[hidden] { display: none; } #dialogo.placa::before, #dialogo.placa::after { display: none; }
+#dialogo > div { flex: 0 1 780px; align-self: center; padding: 34px 0 20px; }
 /* Alguien habla: el juego espera y todo lo demás se desenfoca. */
-#velo { display: none; position: fixed; inset: 0; z-index: 6; cursor: pointer; background: #05070d8c; -webkit-backdrop-filter: blur(6px) saturate(.75); backdrop-filter: blur(6px) saturate(.75); animation: aparecer .3s; } body:has(#dialogo:not([hidden])) #velo { display: block; } @keyframes aparecer { from { opacity: 0; } }
+#velo { display: none; position: fixed; inset: 0; z-index: 6; cursor: pointer; background: linear-gradient(#05070d 7vh, transparent 7.1vh), radial-gradient(ellipse at 50% 40%, transparent 35%, #05070d8c); animation: aparecer .3s; } body:has(#dialogo:not([hidden])) #velo { display: block; } @keyframes aparecer { from { opacity: 0; } }
+body:has(#dialogo:not([hidden])) :is(#barra, #menu, #guia, #heroe, #mando, #minimapa, #noticias, #alarmas, #tactil, #tutor, #panel, #consejo, #suelta, #ojos) { visibility: hidden !important; }
 #dialogo small { display: block; margin-top: 10px; font-size: 13px; color: #a9a08f; }
 #dialogo-cara { animation: hablar .32s ease-in-out var(--habla, 0); } @keyframes hablar { 50% { transform: translateY(-3px) rotate(-1.5deg); } }
-#dialogo-cara { flex: none; width: 92px; height: 92px; background-color: #ff9d3c14; border-radius: 50%; box-shadow: 0 0 0 2px #ff9d3c80, 0 0 26px #ff7a1a4d; }
-#dialogo b { font: 700 30px/1 var(--gotica); color: var(--brasa); } #dialogo p { margin: 5px 0 0; font-size: 17px; }
+#dialogo-cara { flex: none; width: 210px; height: 210px; margin-bottom: -10px; -webkit-mask: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent); mask: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent); }
+#dialogo b { font: 700 36px/1 var(--gotica); color: var(--brasa); } #dialogo p { margin: 7px 0 0; font-size: 20px; line-height: 1.45; text-wrap: pretty; }
 @keyframes asomar { from { opacity: 0; } }
 
 /* --- Abajo a la izquierda: mapa y héroe --- */
@@ -304,7 +307,7 @@ body.con-ojos #ojos { display: block; }
 #ojos-golpe { position: absolute; inset: 0; opacity: 0; } #ojos-golpe.dolor { background: radial-gradient(transparent 35%, #b81d0ccc); animation: apagar .55s; } #ojos-golpe.freno { background: radial-gradient(transparent 60%, #63b4ff88); animation: apagar .3s; } #ojos-golpe.destello { background: #fff3da; animation: apagar 1.1s; }
 @keyframes apagar { from { opacity: 1; } }
 #ojos.peligro::after { content: ''; position: absolute; inset: 0; background: radial-gradient(transparent 45%, #ff301880); animation: asomar 2.8s; }
-body.con-ojos :is(#centro, #controles) { display: none; } body.con-ojos #guia { top: 50px; } body.con-ojos #dialogo { padding: 8px 20px 10px 12px; } body.con-ojos #dialogo-cara { width: 52px; height: 52px; } body.con-ojos #dialogo b { font-size: 20px; } body.con-ojos #dialogo p { font-size: 15px; margin: 2px 0 0; } body.con-ojos #consejo { display: none; } body.con-ojos:has(#dialogo:not([hidden])) #ojos-teclas { display: none; } body.con-ojos #barra::before { height: 110px; opacity: .7; }
+body.con-ojos :is(#centro, #controles) { display: none; } body.con-ojos #guia { top: 50px; } body.con-ojos #consejo { display: none; } body.con-ojos:has(#dialogo:not([hidden])) #ojos-teclas { display: none; } body.con-ojos #barra::before { height: 110px; opacity: .7; }
 body.con-ojos #acciones button::before { inset: 8px 11px 17px; } body.con-ojos #acciones b { display: none; } body.con-ojos #acciones button::after { position: absolute; left: 0; right: 0; bottom: 4px; font-size: 11px; font-weight: 600; line-height: 1; }
 /* Con sus ojos y con mouse: el héroe abajo a la izquierda, sus poderes en el medio, el mapa arriba a la derecha. El centro queda libre. */
 body:has(#arbol:not([hidden])) #ojos-luz { visibility: hidden; } #ojos-luz { position: absolute; left: 50%; bottom: 162px; transform: translateX(-50%); margin: 0; padding: 3px 34px 4px; font-size: 14px; color: #b9f0a2; white-space: nowrap; background: linear-gradient(90deg, transparent, #060a0cb3 25% 75%, transparent); } #ojos-luz:empty { display: none; }
@@ -350,7 +353,7 @@ body:has(#arbol:not([hidden])) #ojos-luz { visibility: hidden; } #ojos-luz { pos
 /* En pantallas angostas la consola no entra al lado del mando: el mando se sube encima de ella. */
 @media (max-width: 1500px) { :root:not(.tactil) body:not(.con-ojos) #menu { right: 14px; } :root:not(.tactil) body:not(.con-ojos) #mando { bottom: 92px; } :root:not(.tactil) body:not(.con-ojos):has(#panel:not([hidden])) #mando { visibility: hidden; } :root:not(.tactil) body.con-ojos #heroe { width: 226px; } } /* ahí tampoco entran el panel de lo elegido y el mando a la vez */
 @media (max-width: 1080px) { .recurso small, .recurso span { display: none; } #centro { grid-template-columns: 130px 78px 150px; gap: 8px; } #fase { font-size: 20px; } #guia { width: 60vw; } }
-@media (max-height: 700px) { #dialogo-cara { width: 60px; height: 60px; } }
+@media (max-height: 700px), (max-width: 760px) { #dialogo-cara { width: 130px; height: 130px; } #dialogo b { font-size: 28px; } #dialogo p { font-size: 16.5px; } }
 @media (prefers-reduced-motion: reduce) { #nucleo .brasa, #acciones #habilidades, .noticia, #dialogo { animation: none !important; } }
 
 /* Bordes de pantalla más oscuros: la mirada va al centro. */
@@ -460,7 +463,7 @@ body.con-ojos #t-botones { position: fixed; right: max(16px, env(safe-area-inset
 .tactil #heroe .icono { width: 40px; height: 40px; } .tactil #heroe .icono::before { inset: 7px; } .tactil #heroe-portal button { padding: 9px 6px; }
 .tactil #heroe-poderes { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: 70px; margin: 0; gap: 4px; } .tactil #heroe-poderes button { width: 64px; height: 70px; } .tactil #heroe-poderes b { font-size: 11px; font-weight: 600; } .tactil #heroe-poderes .falta { opacity: .3; }
 .tactil #noticias { left: 182px; top: auto; bottom: 72px; width: 280px; max-height: 88px; } .tactil body:has(#dialogo:not([hidden])) #noticias { visibility: hidden; } .tactil body:has(#panel:not([hidden])) #guia { visibility: hidden; } .tactil #guia { width: 400px; top: 92px; gap: 2px; zoom: .85; } .tactil body.con-ojos #guia { top: 46px; }
-.tactil #dialogo { bottom: 24vh; width: 440px; padding: 8px 18px 10px 12px; } .tactil #dialogo-cara { width: 50px; height: 50px; } .tactil #dialogo b { font-size: 20px; } .tactil #dialogo p { margin: 2px 0 0; font-size: 14px; }
+.tactil #dialogo.placa { gap: 14px; min-height: 130px; padding: 0 16px; } .tactil #dialogo > div { padding: 24px 0 10px; } .tactil #dialogo-cara { width: 118px; height: 118px; } .tactil #dialogo b { font-size: 24px; } .tactil #dialogo p { margin: 3px 0 0; font-size: 15px; line-height: 1.35; }
 .tactil #panel { top: 8px; right: 12px; z-index: 6; max-height: calc(100vh - 16px); } .tactil #panel button { min-height: 36px; }
 .tactil #personaje { zoom: .8; grid-template-columns: 330px 1fr 290px; gap: 26px; width: 120vw; max-height: 118vh; padding: 18px 24px; overflow: hidden; } .tactil #personaje > section { overflow-y: auto; } .tactil #personaje > section:last-child { grid-column: auto; }
 .tactil #per-cosas { position: relative; } .tactil #per-orden { position: absolute; top: 0; right: 118px; margin: 0; } .tactil #per-mochila-titulo small, .tactil .ficha .contra { display: none; } .tactil .casillero { aspect-ratio: 1.5; } .tactil .casillero svg:not(.candado) { width: auto; height: 84%; } .tactil .ficha { padding: 8px 12px; } .tactil #per-orden button, .tactil #personaje #per-romper { padding: 5px 8px; font-size: 12px; }
