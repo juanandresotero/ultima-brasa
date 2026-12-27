@@ -21,7 +21,7 @@ function porDondeVa({ acto, titulo, van, pasos }) {
 
 const PAGINAS = [
   ['La historia', 'sol', 'El sol no se puso. Se apagó.', 'Fue una tarde cualquiera. Nadie lo tapó ni lo rompió: se fue quedando sin fuego, como una brasa a la que nadie sopla. La noche que cayó no terminó nunca más.'],
-  ['La historia', 'carta', 'Unos días antes, llegó una carta', 'La trajo un zorro de fuego, atada al cuello. Quien la leyó salió esa misma noche, sin decir adónde iba, y no volvió. <b>Nadie más sabe qué decía.</b>'],
+  ['La historia', 'carta', 'Unos días antes, llegó una carta', 'La trajo un zorro de fuego, en la boca. Quien la leyó salió esa misma noche, sin decir adónde iba, y no volvió. <b>Nadie más sabe qué decía.</b>'],
   ['La historia', 'hogueras', 'Después se apagaron las hogueras', 'Eran las grandes luces que mantenían vivo al mundo. Se apagaron una por una, y de la oscuridad salieron cosas que la luz no dejaba entrar.'],
   ['La historia', 'nucleo', 'Queda una sola brasa', 'Se llama Núcleo y está a tu cuidado. Alrededor vas a construir tu base. <b>Si el Núcleo cae, perdés.</b>'],
   ['La historia', 'atado', 'Alguien sigue vivo', 'Dicen que a quien leyó la carta lo ataron en lo más oscuro, y que todavía respira. Tu primera misión es llevar la luz hasta ahí y vencer a sus guardias. Desde ese momento lo manejás vos.'],

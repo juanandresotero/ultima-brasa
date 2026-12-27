@@ -337,7 +337,7 @@ export class Interfaz {
       else if (e.tipo === 'hoguera') this.noticia('Hoguera encendida', `Vuelve la luz a la región: ${BIOMAS[e.bioma].nombre}.`);
       else if (e.tipo === 'semijefe') this.noticia(`Ahora sale ${SEMIJEFES[e.que].nombre}`, `${SEMIJEFES[e.que].aparece} ${SEMIJEFES[e.que].truco}`, { mal: true });
       else if (e.tipo === 'heroeLibre') this.noticia('Liberaste al héroe', 'Movelo con {arriba}, {izquierda}, {abajo} y {derecha}: la cámara lo sigue. Su ki es su fuerza y su luz; en la oscuridad lo va perdiendo. Pega solo con su arma y tira poderes con {poder1}. Con la {equipo} ves su equipo, y con la {automatico} elegís si los poderes los tira solo o los tirás vos.');
-      else if (e.tipo === 'pideMascota') this.hablar('El héroe', `Gracias por soltarme. Pero no estoy completo: me falta ${MASCOTA.nombre}, mi guardiana, un zorro de fuego. Ella me encontró a mí, con una carta atada al cuello, y por esa carta estoy acá. Nos separaron cuando me atraparon. Puedo sentir dónde está: te la marqué en el mapa. Llevame hasta ella.`);
+      else if (e.tipo === 'pideMascota') this.hablar('El héroe', `Gracias por soltarme. Pero no estoy completo: me falta ${MASCOTA.nombre}, mi guardiana, un zorro de fuego. Ella me encontró a mí, con una carta en la boca, y por esa carta estoy acá. Nos separaron cuando me atraparon. Puedo sentir dónde está: te la marqué en el mapa. Llevame hasta ella.`);
       else if (e.tipo === 'mascotaLibre') this.hablar('El héroe', `¡${MASCOTA.nombre}! Sabía que seguías viva. Ahora viene con nosotros: cuando me veas perdiendo una pelea, ella me va a dar fuerza. Llevemos la luz hasta una hoguera.`);
       else if (e.tipo === 'guardianLibre') this.liberar(quienCuida(e.quienes), estado);
       else if (e.tipo === 'mision' && e.numero === 4) this.hablar('El héroe', 'Con esa hoguera la oscuridad se asustó: puso una piedra negra para sostenerse. Te la marqué. Solo yo puedo romperla, pero cuando se rompa va a caernos encima todo lo que hay ahí afuera, por todos lados y durante minutos. Reforzá la base entera antes de llevarme.');
@@ -478,7 +478,7 @@ export class Interfaz {
   liberar({ id, nombre, cae }, estado) {
     if (estado.episodio === 2) return this.noticia('El recuerdo se deshizo', `${nombre}: ya no pelea para la oscuridad. Esto era lo que ella se había quedado.`);
     this.hablar(nombre, cae, this.partida.iconos.criatura(id));
-    if (id === 'primero') this.hablar('El héroe', `Escondió siete. La octava no pudo: Ella se la ató al cuello a ${MASCOTA.nombre}, que nació de su fuego, y ${MASCOTA.nombre} me la trajo a mí. Yo no salí a buscar a quien apagó el sol. Salí a reemplazarla, para que durmiera una noche. Por eso me ataron. Y llegué tarde.`);
+    if (id === 'primero') this.hablar('El héroe', `Escondió siete. La octava no pudo: Ella se la dio a ${MASCOTA.nombre}, que nació de su fuego, y ${MASCOTA.nombre} me la trajo a mí. Yo no salí a buscar a quien apagó el sol. Salí a reemplazarla, para que durmiera una noche. Por eso me ataron. Y llegué tarde.`);
     if (recordar(id)) this.noticia('El cuento tiene un capítulo más', 'Está en Historia ({historia}) y, con dibujos, en el menú: "Cómo se juega", en "El mundo".');
   }
 
