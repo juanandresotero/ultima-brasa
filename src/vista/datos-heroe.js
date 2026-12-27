@@ -1,5 +1,5 @@
-// Los seis números del héroe en su pantalla. La vida y el ki, que se gastan, son dos orbes llenos hasta donde le queda;
-// los otros cuatro van juntos en una banda, con su dibujo y una barrita que dice qué parte es del equipo.
+// Los seis números del héroe en su pantalla, en un solo tablero. Arriba la vida y el ki, que se gastan: cada uno con un tanque lleno hasta
+// donde le queda. Abajo los otros cuatro, con una barrita que dice qué parte es del equipo.
 import { atributosHeroe } from '../reglas/heroe.js';
 
 const svg = (d) => `<svg viewBox="0 0 48 48" aria-hidden="true">${d}</svg>`;
@@ -34,7 +34,7 @@ export function placasHeroe(h) {
     const lleno = Math.round(Math.min(1, Math.max(0, queda ? queda(h) / n : suyo / n)) * 100);
     const pie = queda ? `Le queda ${Math.ceil(queda(h))} de ${Math.round(n)}.` : '';
     const numero = `<b>${n.toFixed(decimales)}</b><small>${nombre.replace('segundo', 's')}</small>${equipo ? `<em class="${mas < 0 ? 'menos' : ''}">${equipo}</em>` : ''}`;
-    const adentro = queda ? `<i class="ola"></i>${numero}` : `<i class="medallon">${EMBLEMAS[k]}</i>${numero}<span class="tira"><u style="width: ${lleno}%"></u></span>`;
-    return `<div class="dato ${k}${queda ? ' orbe' : ''}" style="--lleno: ${lleno}%" data-tip="${nombre}|${texto}${pie ? ` ${pie}` : ''}${equipo ? ` Por lo que lleva puesto: ${equipo}.` : ''}">${adentro}</div>`;
+    const adentro = `<i class="medallon">${EMBLEMAS[k]}</i>${numero}<span class="${queda ? 'tanque' : 'tira'}"><u style="width: ${lleno}%"></u></span>`;
+    return `<div class="dato ${k}${queda ? ' vital' : ''}" data-tip="${nombre}|${texto}${pie ? ` ${pie}` : ''}${equipo ? ` Por lo que lleva puesto: ${equipo}.` : ''}">${adentro}</div>`;
   }).join('');
 }
