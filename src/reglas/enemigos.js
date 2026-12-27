@@ -3,6 +3,7 @@ import { bono } from './arbol.js';
 import { atributos } from './atributos.js';
 import { auras, enZona } from './auras.js';
 import { daniarConstruccion } from './combate.js';
+import { despejado } from './crias.js';
 import { bloqueada, construccionEn as loQueHay, distancia, indice } from './estado.js';
 import { daniarHeroe, vivo } from './heroe.js';
 import { iluminada } from './luz.js';
@@ -106,10 +107,10 @@ function perseguir(estado, e, tipo, avance, eventos) {
   const h = vivo(estado);
   if (!h || h.volando) return false;
   const d = distancia(e, h);
-  const ve = e.acosa ? EMBOSCADA.ve : h.desafioHasta > estado.tiempo ? PODERES.desafio.radio : e.marea ? PIEDRA.marea.ve : h.vista ?? HEROE.vista;
+  const ve = e.acosa ? EMBOSCADA.ve : h.desafioHasta > estado.tiempo ? PODERES.desafio.radio : e.marea ? PIEDRA.marea.ve : tipo.ve ?? h.vista ?? HEROE.vista;
   if (d > (estado.huella && e.sigue ? CUEVA.pierde : ve)) return e.sigue = false;
   e.sigue = true;
-  if (tipo.distancia && d < tipo.distancia) return true; // pelea de lejos: no se arrima
+  if (e.apunta || (tipo.distancia && d < tipo.distancia && (!tipo.tiro || despejado(estado, e, h)))) return true; // pelea de lejos: no se arrima, salvo que un árbol le tape el tiro
   if (d > CUERPO_A_CUERPO) {
     const f = Math.min(1, avance / d);
     const [x, y] = [Math.round(e.x + (h.x - e.x) * f), Math.round(e.y + (h.y - e.y) * f)];

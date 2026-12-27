@@ -85,7 +85,8 @@
     <div><button id="tutor-seguir">Seguir</button><button id="tutor-saltar">Saltar la guía</button></div>
   </aside>
   <div id="alarmas"></div>
-  <div id="dialogo" class="placa" role="status" hidden><i id="dialogo-cara" class="dibujo"></i><div><b id="dialogo-quien"></b><p id="dialogo-texto"></p></div></div>
+  <div id="velo"></div>
+  <div id="dialogo" class="placa" role="status" hidden><i id="dialogo-cara" class="dibujo"></i><div><b id="dialogo-quien"></b><p id="dialogo-texto"></p><small>Tocá para seguir</small></div></div>
   <p id="aviso" role="status"></p>
   <aside id="panel" class="placa" hidden></aside>
   <aside id="arbol" class="placa" hidden>
@@ -223,6 +224,7 @@
           <button id="ajuste-pantalla"></button>
           <button id="instalar" hidden>Instalar el juego</button>
           <button id="actualizar">Actualizar el juego</button>
+          <button id="ver-pruebas" data-ver="pruebas" hidden>Mapa de pruebas</button>
         </div>
       </nav>
 
@@ -260,6 +262,12 @@
         <nav id="tienda-temas"></nav>
         <div id="tienda-centro"><div id="tienda-cupos"></div><div id="tienda-estante"></div></div>
         <aside id="tienda-detalle-grande"></aside>
+      </section>
+
+      <section data-seccion="pruebas" id="pruebas" hidden>
+        <header><button class="volver" data-ver="principal">Volver</button><h2>Mapa de pruebas</h2><p>Tocá adónde querés ir. Lo que juegues así no se guarda ni da brasas: tus partidas y tu tienda quedan como están.</p></header>
+        <div id="pruebas-opciones"></div>
+        <div id="pruebas-mapa"></div>
       </section>
 
       <section data-seccion="ayuda" id="ayuda" hidden>

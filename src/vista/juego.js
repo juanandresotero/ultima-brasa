@@ -34,7 +34,7 @@ import { Minimapa } from './minimapa.js';
 import { Ojos } from './ojos.js';
 import { nivelMusica, ponerTema, temaActual, tensar } from './musica.js';
 import { Oscuridad } from './oscuridad.js';
-import { brasasDe, equipoOrdenado, ganar, guardarPerfil, guardarPiedras, llevados, perfil, recordar } from './perfil.js';
+import { brasasDe, ensayar, equipoOrdenado, ganar, guardarPerfil, guardarPiedras, llevados, perfil, recordar } from './perfil.js';
 import { Rotulos } from './rotulos.js';
 import { Paisaje } from './paisaje.js';
 import { ambientar, sonar, sonarEventos, vocear } from './sonido.js';
@@ -134,6 +134,7 @@ class Partida extends Phaser.Scene {
       alNombrar: async (g) => { await renombrar(g); if (this.esLaAbierta(g.estado)) this.mundo.nombre = g.estado.nombre; },
       alVaciar: () => this.usar(crearEstado(1)),
     }, this.iconos);
+    this.scale.on('resize', () => { const cam = this.cameras.main; if (cam.zoom < this.zoomMinimo) cam.setZoom(this.zoomMinimo); }); // agrandó la ventana dentro de la cueva
     this.usar(crearEstado(1));
     this.irAlMenu();
     addEventListener('pagehide', () => this.guardarAhora());
@@ -230,6 +231,7 @@ class Partida extends Phaser.Scene {
     this.velocidad = 0;
     this.mando.soltar();
     await this.guardarAhora();
+    ensayar(false);
     this.menu.mostrar(await cargarTodas().catch(() => []));
     // En el menú las teclas son de la página: Tab cambia de botón y las flechas mueven el texto y la semilla.
     this.input.keyboard.disableGlobalCapture();
@@ -237,12 +239,14 @@ class Partida extends Phaser.Scene {
 
   /** El acto que sigue al que se terminó, o el mismo de nuevo si se perdió. Da siempre lo mismo: se guarda y se juega el mismo. */
   proximoActo() {
-    return terminada(this.mundo) ? despuesDe(this.mundo, this.mundo.semilla + 1) : null;
+    const proximo = terminada(this.mundo) ? despuesDe(this.mundo, this.mundo.semilla + 1) : null;
+    return proximo && Object.assign(proximo, { prueba: this.mundo.prueba });
   }
 
   /** Guarda la partida en curso. Si se perdió, borra la guardada; si se ganó en Expansión, queda para seguir; si terminó un acto, queda el próximo. `avisar`: lo pidió la persona. */
   async guardarAhora(avisar = false) {
     if (!this.mundo.tiempo) return; // todavía no se jugó nada
+    if (this.mundo.prueba) return avisar ? this.interfaz.avisar('Es una partida de prueba: no se guarda') : undefined;
     this.sinGuardar = 0;
     try {
       const proximo = this.proximoActo();
@@ -271,6 +275,7 @@ class Partida extends Phaser.Scene {
 
   /** Guarda este mundo y busca dónde poner el próximo. Si no hay lugar avisa y no devuelve nada. */
   async guardarYBuscarLugar() {
+    if (this.mundo.prueba) return 0; // no ocupa ninguno
     await this.guardarAhora();
     const ocupados = new Set((await cargarTodas().catch(() => [])).filter((g) => modoGuardado(g.estado) === 'expansion').map((g) => g.estado.lugar));
     const lugar = Array.from({ length: LUGARES }, (_, i) => i).find((i) => !ocupados.has(i));
@@ -284,7 +289,7 @@ class Partida extends Phaser.Scene {
     const lugar = await this.guardarYBuscarLugar();
     if (lugar === undefined) return;
     recordar('faro');
-    this.empezar({ guardada: Object.assign(crearActo(3, equipaje(viejo), Date.now() % 1e9, viejo), { lugar, nombre: viejo.nombre }) });
+    this.empezar({ guardada: Object.assign(crearActo(3, equipaje(viejo), Date.now() % 1e9, viejo), { lugar, nombre: viejo.nombre, prueba: viejo.prueba }) });
     this.cameras.main.fadeIn(2600, 255, 236, 190);
   }
 
@@ -299,7 +304,7 @@ class Partida extends Phaser.Scene {
     const viejo = this.mundo;
     const lugar = await this.guardarYBuscarLugar();
     if (lugar === undefined) return;
-    this.usar(Object.assign(cruzarAlFinal(viejo, Date.now() % 1e9), { lugar, nombre: viejo.nombre }));
+    this.usar(Object.assign(cruzarAlFinal(viejo, Date.now() % 1e9), { lugar, nombre: viejo.nombre, prueba: viejo.prueba }));
     ponerReliquias(this.mundo, llevados('reliquia'));
     ponerMutaciones(this.mundo, perfil.mutaciones);
     this.mundo.mascota.pelaje = llevados('pelaje')[0];
@@ -309,6 +314,7 @@ class Partida extends Phaser.Scene {
   }
 
   usar(estado) {
+    ensayar(Boolean(estado.prueba));
     this.guia.olvidar();
     this.vida = new Vida();
     if (gano(estado)) amanecer(estado); // la cerró después de ganar
@@ -383,10 +389,16 @@ class Partida extends Phaser.Scene {
     cam.setBounds(-margen, -margen, LADO + margen * 2, LADO + margen * 2);
     const centro = this.enCueva || this.vieneDeCueva ? estado.heroe : estado.nucleo;
     this.vieneDeCueva = this.enCueva;
-    cam.setZoom(1).centerOn(medio(centro.x), medio(centro.y));
+    cam.setZoom(Math.max(1, this.zoomMinimo)).centerOn(medio(centro.x), medio(centro.y));
     this.viaje.alternar(false);
     this.ojos.soltar();
     this.ponerCamara();
+  }
+
+  /** Hasta dónde se puede alejar. En la cueva, hasta que el bosque llena la pantalla: más allá no hay nada que mostrar. */
+  get zoomMinimo() {
+    const { width, height } = this.cameras.main;
+    return this.enCueva ? Math.max(0.3, Math.max(width, height) / (this.estado.lado * CASILLA)) : 0.3;
   }
 
   ordenar(orden) {
@@ -553,7 +565,7 @@ class Partida extends Phaser.Scene {
 
   acercar(factor) {
     const cam = this.cameras.main;
-    cam.setZoom(Phaser.Math.Clamp(cam.zoom * factor, 0.3, 2));
+    cam.setZoom(Phaser.Math.Clamp(cam.zoom * factor, this.zoomMinimo, Math.max(2, this.zoomMinimo)));
   }
 
   /** Dos dedos acercan o alejan. Devuelve si lo está haciendo. */
@@ -667,7 +679,7 @@ class Partida extends Phaser.Scene {
 
   simular(segundos) {
     const eventos = avanzar(this.mundo, segundos);
-    anotar(this.mundo, eventos);
+    if (!this.mundo.prueba) anotar(this.mundo, eventos);
     // Entró a la cueva o salió: lo que pasó antes fue en el otro mapa y acá no se dibuja.
     const cambio = activo(this.mundo) !== this.estado;
     if (cambio) {
@@ -809,7 +821,7 @@ class Partida extends Phaser.Scene {
     this.sys.setVisible(!this.menu.tapa); // la portada tapa todo: el motor tampoco tiene que dibujar el mapa detrás
     if (this.menu.abierto) return;
     const segundos = Math.min(delta / 1000, 0.1);
-    this.guia.avanzar(this.mundo, segundos * (this.enPrimera ? 1 : this.velocidad));
+    this.guia.avanzar(this.mundo, this.interfaz.charlando ? 0 : segundos * (this.enPrimera ? 1 : this.velocidad));
     if (this.enPrimera) return this.verConSusOjos(segundos, tiempo / 1000);
     this.moverCamara(segundos);
     // La cámara se mueve con el héroe: lo que está bajo el mouse cambia aunque el mouse esté quieto.
@@ -818,7 +830,7 @@ class Partida extends Phaser.Scene {
     const [x0, y0, x1, y1] = [w.x / CASILLA - 2, w.y / CASILLA - 2, w.right / CASILLA + 1, w.bottom / CASILLA + 1];
     const ver = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
     const lejos = this.cameras.main.zoom < 0.62; // lo chiquito no se alcanza a ver: no se anima
-    if (this.velocidad && !this.interfaz.premios.abierta) {
+    if (this.velocidad && !this.interfaz.premios.abierta && !this.interfaz.charlando) {
       this.simular(segundos * this.velocidad);
       this.mostrarMinado(segundos * this.velocidad, ver);
       if (!lejos) this.vivir(segundos);
@@ -873,7 +885,8 @@ class Partida extends Phaser.Scene {
     const { estado, mando } = this;
     mando.mandar((orden) => ejecutar(estado, orden), this.paso);
     if (TACTIL) document.getElementById('t-atacar').textContent = this.vendiendo ? 'Vender' : this.obra ? 'Poner' : 'Pegar';
-    if (mando.jugando) {
+    const { charlando } = this.interfaz;
+    if (mando.jugando && !charlando) {
       if (this.interfaz.hayPanel) mando.soltar(); // abrió un panel con una tecla: necesita el mouse
       else {
         this.simular(segundos);
@@ -883,7 +896,7 @@ class Partida extends Phaser.Scene {
     }
     if (!this.enPrimera) return;
     this.efectos.avanzar(segundos);
-    this.ojos.avanzar(mando.jugando ? segundos : 0, reloj, mando.mira, mando.obra(estado), this.efectos.apuntado);
+    this.ojos.avanzar(mando.jugando && !charlando ? segundos : 0, reloj, mando.mira, mando.obra(estado), this.efectos.apuntado);
     this.alarmas.avanzar(segundos, null);
     this.minimapa.avanzar(segundos, { x: 0, y: 0, width: 0, height: 0 }, this.alarmas.focos);
     if (!porId(estado, this.elegida)) this.elegida = null;

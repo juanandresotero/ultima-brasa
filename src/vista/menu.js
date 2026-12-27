@@ -8,6 +8,7 @@ import { Ayuda } from './ayuda.js';
 import { alternarMusica, musicaActiva } from './musica.js';
 import { borrarPerfil, guardarPerfil, perfil } from './perfil.js';
 import { Portada } from './portada.js';
+import { MapaDePruebas } from './pruebas.js';
 import { alternarSonido, sonar, sonidoActivo } from './sonido.js';
 import { Tienda } from './tienda.js';
 import { Tutorial } from './tutorial.js';
@@ -38,6 +39,7 @@ export class Menu {
     this.tutorial = new Tutorial(iconos.modelos);
     this.guardadas = [];
     this.modo = 'expansion'; // el que está elegido en Partida nueva
+    this.pruebas = new MapaDePruebas((cual) => { if (this.abierto) this.ver(cual); });
     this.portada = new Portada($('portada'));
     this.apertura = new Apertura($('apertura'), () => this.portada.mostrar());
     const menu = $('menu-inicio');
@@ -53,6 +55,11 @@ export class Menu {
       sonar('tocar');
       const d = b.dataset;
       if (d.continuar) this.alElegir({ guardada: this.guardada(d.continuar).estado });
+      else if (d.dura || d.heroe || d.parada) {
+        const guardada = this.pruebas.tocar(d);
+        if (guardada) this.alElegir({ guardada });
+        else this.pruebas.mostrar(this.guardadas);
+      }
       else if (d.borrar) this.borrar(d.borrar);
       else if (d.nombrar) this.editarNombre(d.nombrar);
       else if (d.ayuda || d.cambiar || d.restaurar || d.pagina !== undefined) this.ayuda.tocar(d);
@@ -284,7 +291,7 @@ export class Menu {
 
   ver(cual) {
     for (const s of document.querySelectorAll('#menu-inicio [data-seccion]')) s.hidden = s.dataset.seccion !== cual;
-    $('presentacion').classList.toggle('ancho', cual === 'tienda' || cual === 'partidas' || cual === 'ayuda');
+    $('presentacion').classList.toggle('ancho', cual === 'tienda' || cual === 'partidas' || cual === 'ayuda' || cual === 'pruebas');
     $('presentacion').classList.toggle('en-tienda', cual === 'tienda');
     $('presentacion').classList.toggle('en-ayuda', cual === 'ayuda');
     if (cual !== 'principal') $('presentacion').classList.add('sub'); // ya pasó la presentación: título chico y sin esperas
@@ -300,6 +307,7 @@ export class Menu {
     if (!perfil.gano && ganoExpansion()) { perfil.gano = true; guardarPerfil(); }
     $('jugar-episodio2').hidden = !perfil.gano;
     if (cual === 'partidas') this.listarPartidas();
+    if (cual === 'pruebas') this.pruebas.mostrar(this.guardadas);
     if (cual === 'tienda') this.tienda.mostrar();
     if (cual === 'ayuda') this.ayuda.mostrar();
   }

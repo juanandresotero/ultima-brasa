@@ -1,4 +1,4 @@
-// El mapa del episodio 2: un camino ancho que serpentea de una punta a la otra, cerrado por puertas de sombra.
+// El mapa del episodio 2: un laberinto de una sola senda, del borde al centro, cerrado por puertas de sombra.
 // `recorrido` dice, para cada casilla, a cuántas casillas de camino está del principio (-1: afuera).
 import { EPISODIO2 as E, EXPANSION as X, BIOMAS } from '../datos.js';
 import { azar, entero } from './azar.js';
@@ -6,23 +6,33 @@ import { ruido, sortear, sortearEnemigo } from './mundo.js';
 
 const [LIBRE, MONTE, AGUA] = [0, 1, 2];
 export const PUERTA = 3;
+const CODO = 7; // cuántas casillas para cada lado se redondea un codo
 
-/** El centro del camino: ondas amplias, sin volver nunca para atrás. */
+// El dibujo del laberinto: [ángulo, anillo], en grados desde donde se empieza. Tres lazos que van y vuelven por los tres anillos sin cruzarse nunca, y terminan en el medio.
+const VUELTAS = [[-8, 0], [100, 0], [100, 1], [24, 1], [24, 2], [125, 2], [125, 0], [235, 0], [235, 1], [168, 1], [168, 2], [265, 2], [265, 0], [328, 0], [328, 1], [306, 1], [306, 3]];
+
+/** El centro del camino: un laberinto redondo de una sola senda, que ocupa todo el mapa. Se empieza siempre a la izquierda; puede ir por arriba o por abajo. */
 function centro(estado) {
-  const { lado } = estado;
-  const [f1, f2] = [azar(estado) * 6.3, azar(estado) * 6.3];
-  const alto = (x) => { const t = (x - 18) / (lado - 36); const suelta = Math.min(1, Math.max(0, (x - 18) / 30)); return lado / 2 + suelta * (Math.sin(t * 11 + f1) * 34 + Math.sin(t * 5 + f2) * 24); };
-  const puntos = [];
-  let d = 0;
-  for (let x = 8; x <= lado - 10; x += 0.5) {
-    const p = { x, y: alto(x) };
-    if (puntos.length) d += Math.hypot(p.x - puntos.at(-1).x, p.y - puntos.at(-1).y);
-    puntos.push({ ...p, d });
+  const medio = (estado.lado - 1) / 2;
+  const [sentido, onda] = [azar(estado) < 0.5 ? 1 : -1, azar(estado) * 6.3];
+  const crudos = [];
+  for (let i = 1; i < VUELTAS.length; i++) {
+    const [[a, r], [b, s]] = [VUELTAS[i - 1], VUELTAS[i]].map(([grados, anillo]) => [(grados * Math.PI) / 180, E.anillos[anillo]]);
+    const pasos = Math.ceil(Math.max(Math.abs(b - a) * r, Math.abs(s - r)));
+    for (let k = 0; k < pasos; k++) crudos.push([a + ((b - a) * k) / pasos, r + ((s - r) * k) / pasos]);
   }
-  return puntos;
+  const enMapa = ([a, r]) => { const lejos = r + Math.min(1, Math.abs(a) * 3) * Math.min(1, r / 40) * Math.sin(a * 5 + onda) * 2.5; return { x: medio - Math.cos(a) * lejos, y: medio + Math.sin(a) * lejos * sentido }; };
+  const duros = crudos.map(enMapa);
+  // Los codos se redondean promediando cada punto con los de al lado.
+  let d = 0;
+  return duros.map((_, i) => {
+    const m = Math.min(CODO, i, duros.length - 1 - i);
+    const cerca = duros.slice(i - m, i + m + 1);
+    return { x: cerca.reduce((t, p) => t + p.x, 0) / cerca.length, y: cerca.reduce((t, p) => t + p.y, 0) / cerca.length };
+  }).map((p, i, todos) => { if (i) d += Math.hypot(p.x - todos[i - 1].x, p.y - todos[i - 1].y); return { ...p, d }; });
 }
 
-export const inicioDelCamino = { x: 18, y: E.lado / 2 };
+export const inicioDelCamino = { x: Math.round((E.lado - 1) / 2 - E.anillos[0]), y: Math.round((E.lado - 1) / 2) };
 export const tramoDe = (estado, x, y) => { const r = estado.recorrido[Math.round(y) * estado.lado + Math.round(x)]; return r < 0 ? 0 : Math.min(E.tramos, 1 + Math.floor(r / estado.largoTramo)); };
 /** Hasta qué tramo se puede pasar. */
 export const tramoAbierto = (estado) => 1 + estado.puertas.filter((p) => p.abierta).length;
@@ -40,15 +50,15 @@ export function crearCamino(estado) {
   for (let y = 0; y < lado; y++) for (let x = 0; x < lado; x++) {
     const i = y * lado + x;
     let mejor = null;
-    for (let k = Math.max(0, (x - 8 - 22) * 2); k < Math.min(puntos.length, (x - 8 + 22) * 2 + 1); k++) {
-      const e = (puntos[k].x - x) ** 2 + (puntos[k].y - y) ** 2;
-      if (e < al[i]) { al[i] = e; mejor = puntos[k]; }
+    for (const p of puntos) {
+      const e = (p.x - x) ** 2 + (p.y - y) ** 2;
+      if (e < al[i]) { al[i] = e; mejor = p; }
     }
     al[i] = Math.sqrt(al[i]);
-    const ancho = E.ancho + (orilla[i] - 0.5) * 7;
-    if (mejor && al[i] < ancho + E.borde) recorrido[i] = mejor.d;
+    const ancho = E.ancho + (orilla[i] - 0.5) * 5 + (mejor.d > largo - E.sala.largo || mejor.d < E.sala.base ? E.sala.suma : 0); // se abre al principio, para la base, y al final, donde se pelea con la Eterna
+    if (al[i] < ancho + E.borde) recorrido[i] = mejor.d;
     const orillaMapa = x < 3 || y < 3 || x > lado - 4 || y > lado - 4;
-    if (al[i] >= ancho || orillaMapa || !mejor) { terreno[i] = MONTE; continue; }
+    if (al[i] >= ancho || orillaMapa) { terreno[i] = MONTE; continue; }
     const bioma = BIOMAS[E.biomas[Math.min(E.tramos - 1, Math.floor(mejor.d / L))]];
     const cerca = Math.hypot(x - nucleo.x, y - nucleo.y) < 11 || al[i] < 2.6; // por el medio siempre se pasa
     terreno[i] = cerca ? LIBRE : rocas[i] > bioma.monte - 0.04 ? MONTE : aguas[i] > bioma.agua ? AGUA : LIBRE;
@@ -92,11 +102,11 @@ export function crearCamino(estado) {
     estado.hogueras.push({ ...lugar, bioma: E.biomas[k - 1], encendida: false, desde: 0, pide: PIDE[k - 1] });
   }
   const costado = azar(estado) < 0.5 ? 1 : -1;
-  estado.lugares = { raices: lugarEn(1.5 * L, 6 * costado), foso: lugarEn(3.5 * L, -6 * costado), sombras: [2.2, 2.45, 2.7].map((k, i) => lugarEn(k * L, (i % 2 ? 6 : -6) * costado)), eterna: lugarEn(4.8 * L), portal: lugarEn(4) };
+  estado.lugares = { raices: lugarEn(1.5 * L, 6 * costado), foso: lugarEn(3.5 * L, -6 * costado), sombras: [2.2, 2.45, 2.7].map((k, i) => lugarEn(k * L, (i % 2 ? 6 : -6) * costado)), eterna: lugarEn(largo - 5), portal: lugarEn(4) };
   for (const l of [estado.lugares.raices, estado.lugares.foso, estado.lugares.eterna, estado.lugares.portal, ...estado.lugares.sombras]) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) usar(l.x + dx, l.y + dy);
   ponerYacimientos(estado, libre, usar);
-  for (let k = 0; k < E.tramos * 3; k++) {
-    const l = lugarEn((k + 0.5 + azar(estado) * 0.4) * (L / 3), entero(estado, -8, 8));
+  for (let k = 0; k < E.tramos * E.hallazgos; k++) {
+    const l = lugarEn((k + 0.5 + azar(estado) * 0.4) * (L / E.hallazgos), entero(estado, -8, 8));
     if (Math.hypot(l.x - nucleo.x, l.y - nucleo.y) < 13) continue;
     usar(l.x, l.y);
     estado.hallazgos.push({ ...l, que: sortear(estado, { ruina: 5, altar: 2, torre: 2 }), visto: false });

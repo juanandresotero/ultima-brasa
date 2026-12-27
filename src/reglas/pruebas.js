@@ -1,0 +1,137 @@
+// Las partidas de prueba: un mundo armado hasta cierto punto de la historia, para ir a ver algo sin jugar todo lo anterior.
+// No se inventa nada: cumple las misiones una por una, con las reglas de siempre, y deja al héroe donde hace falta.
+import { ACTOS } from '../datos-actos.js';
+import { CONSTRUCCIONES, HEROE, RASGOS } from '../datos.js';
+import { crearActo, desempacar, equipaje } from './actos.js';
+import { abrirPuerta } from './camino.js';
+import { activo } from './cueva.js';
+import { empezarAlFinal } from './episodio2.js';
+import { agregarConstruccion, crearEstado } from './estado.js';
+import { alLado, ella } from './final.js';
+import { actualizarPoderes, atributosHeroe } from './heroe.js';
+import { objetivo, raices } from './misiones.js';
+import { avanzar } from './simulacion.js';
+
+/** `mision`: la que está por cumplirse. `enBase`: el héroe queda en la base. `heroe`: nivel, grado del equipo y brasas de quien llega ahí jugando. `fondo`: en el último fogón, antes del jefe. */
+export const PARADAS = [
+  { id: 'inicio', acto: 1, nombre: 'El comienzo', texto: 'El mundo a oscuras, con el héroe todavía atado.' },
+  { id: 'libre', acto: 1, nombre: 'Héroe libre', texto: 'Con el zorro, antes de la primera hoguera.', mision: 3, enBase: true, heroe: [5, 1, 0] },
+  { id: 'piedra', acto: 1, nombre: 'La piedra oscura', texto: 'A un paso de romperla, con la venganza por delante.', mision: 4, heroe: [10, 2, 1] },
+  { id: 'cueva', acto: 1, nombre: 'Cueva del dragón', texto: 'En la boca de la cueva.', mision: 6, heroe: [18, 4, 3] },
+  { id: 'dragon', acto: 1, nombre: 'El dragón', texto: 'Adentro, en el último fogón antes de él.', mision: 6, heroe: [18, 4, 3], fondo: true },
+  { id: 'portal', acto: 1, nombre: 'El portal', texto: 'Todas las hogueras encendidas.', mision: 8, heroe: [20, 4, 4] },
+  { id: 'ella', acto: 1, nombre: 'Ella', texto: 'Con las lágrimas juntadas, cerca de donde duerme.', mision: 10, heroe: [22, 5, 4] },
+  { id: 'laberinto', acto: 2, nombre: 'El laberinto', texto: 'Recién cruzado el portal.', mision: 1 },
+  { id: 'raices', acto: 2, nombre: 'Cueva de las raíces', texto: 'En la boca, con la primera hoguera encendida.', mision: 2 },
+  { id: 'tejedora', acto: 2, nombre: 'La Tejedora', texto: 'Adentro, en el último fogón.', mision: 2, fondo: true },
+  { id: 'sombras', acto: 2, nombre: 'Raíces de sombra', texto: 'Tercer tramo del camino.', mision: 4 },
+  { id: 'foso', acto: 2, nombre: 'El foso', texto: 'En la boca, con tres hogueras encendidas.', mision: 6 },
+  { id: 'coloso', acto: 2, nombre: 'El Coloso', texto: 'Adentro, en el último fogón.', mision: 6, fondo: true },
+  { id: 'eterna', acto: 2, nombre: 'La Oscuridad Eterna', texto: 'Con todas las puertas abiertas.', mision: 8 },
+  { id: 'faro', acto: 3, nombre: 'El Faro, noche 1', texto: 'El comienzo del acto.', noche: 1 },
+  { id: 'cuidaban', acto: 3, nombre: 'El Faro, última noche', texto: 'Vuelven los guardianes. Con tiempo para armarte.', noche: 6 },
+  { id: 'aviso', acto: 4, nombre: 'Primer aviso', texto: 'El comienzo del acto.', noche: 1 },
+  { id: 'dueno', acto: 4, nombre: 'El Dueño de la Noche', texto: 'La última. Con tiempo para armarte.', noche: 4 },
+];
+const RESERVA = { madera: 6000, piedra: 6000, hierro: 2500, cristal: 2500 };
+const PREPARARSE = 300; // segundos de día antes de una noche avanzada
+
+/** `bagaje`: el equipaje de un héroe de verdad (actos.js); si falta, va uno como el que llega ahí jugando. */
+export function saltarA(id, { semilla, dificultad, tamanio, equipo, bagaje }) {
+  const P = PARADAS.find((p) => p.id === id);
+  const opciones = { dificultad, tamanio, equipo };
+  if (ACTOS[P.acto]) return enActo(P, semilla, opciones, bagaje);
+  const estado = P.acto === 2 ? empezarAlFinal(semilla, opciones) : crearEstado(semilla, 'expansion', opciones);
+  estado.prueba = true;
+  if (P.mision === undefined) return estado;
+  if (bagaje) desempacar(estado, bagaje);
+  else if (P.heroe) vestir(estado, P.heroe);
+  if (P.mision > 1) {
+    estado.recursos = { ...RESERVA };
+    estado.abiertas = estado.equipo.filter((t) => CONSTRUCCIONES[t].torre);
+    cumplirHasta(estado, P.mision);
+    if (!P.enBase) acercar(estado);
+  }
+  if (P.fondo) alFondo(estado);
+  estado.enemigos = estado.enemigos.filter((e) => !e.sigue);
+  curar(estado.heroe);
+  return estado;
+}
+
+function enActo(P, semilla, opciones, bagaje = equipaje(empezarAlFinal(semilla, opciones))) {
+  const estado = crearActo(P.acto, bagaje, semilla, opciones);
+  estado.prueba = true;
+  if (P.noche > 1) Object.assign(estado, { noche: P.noche, recursos: { ...RESERVA }, restante: PREPARARSE });
+  return estado;
+}
+
+function vestir(estado, [nivel, grado, brasas]) {
+  const h = estado.heroe;
+  Object.assign(h, { nivel, brasas, poderes: undefined, alas: brasas >= 3 });
+  for (const ranura of Object.keys(HEROE.piezas)) h.piezas[ranura] = { ranura, grado, rasgo: Object.keys(RASGOS[ranura])[0], ...(ranura === 'arma' && { clase: 'espada' }) };
+  actualizarPoderes(estado);
+}
+
+const curar = (h) => { const a = atributosHeroe(h); Object.assign(h, { vida: a.vidaMax, ki: a.kiMax }); };
+const mudar = (o, { x, y }) => Object.assign(o, { x, y, antesX: x, antesY: y });
+
+function encender(estado, h) {
+  Object.assign(estado.nidos[h.nido - 1], { despierto: true, miembros: [] });
+  agregarConstruccion(estado, 'hoguera', h.x, h.y);
+  h.encendidaEn = estado.tiempo;
+}
+
+/** Cumple la misión que toca, sin pelear. Lo que hay que hacer está en `CUMPLIDA` (misiones.js). */
+const CUMPLIR = {
+  1: {
+    1: (e) => { e.heroe.cautivo = false; mudar(e.heroe, alLado(e, e.nucleo, 2)); },
+    2: (e) => { Object.assign(e.mascota, { anunciada: true, libre: true }); mudar(e.mascota, alLado(e, e.heroe)); },
+    3: (e) => encender(e, e.hogueras[0]),
+    4: (e) => Object.assign(e.piedra, { rota: true, vengada: true }),
+    5: (e) => e.hogueras.slice(1, -1).forEach((h) => encender(e, h)),
+    6: (e) => { e.cueva.vencida = true; },
+    7: (e) => encender(e, e.hogueras.at(-1)),
+    8: (e) => { e.portal.cruzado = true; },
+    9: (e) => e.lagrimas.forEach((l) => { l.tomada = true; }),
+  },
+  2: {
+    ...Object.fromEntries([0, 1, 2, 3].map((k) => [2 * k + 1, (e) => { encender(e, e.hogueras[k]); abrirPuerta(e, k, []); }])),
+    2: (e) => { e.cueva.vencida = true; },
+    4: (e) => { const r = raices(e); e.enemigos = e.enemigos.filter((o) => !r.includes(o)); },
+    6: (e) => { e.cueva.vencida = true; },
+  },
+};
+
+function cumplirHasta(estado, mision) {
+  const calma = { proximoSuelto: estado.proximoSuelto, proximoMeteorito: estado.proximoMeteorito };
+  while (estado.mision < mision) {
+    const va = estado.mision;
+    CUMPLIR[estado.episodio ?? 1][va](estado);
+    avanzar(estado, 0.1);
+    if (estado.mision === va) throw new Error(`La misión ${va} no se cumplió`);
+  }
+  Object.assign(estado, calma);
+}
+
+/** Deja al héroe y a su zorro a unos pasos de lo que hay que hacer ahora. */
+function acercar(estado) {
+  const meta = objetivo(estado);
+  if (!meta || meta === estado.heroe) return;
+  const lugar = alLado(estado, { x: Math.round(meta.x), y: Math.round(meta.y) }, ella(estado) === meta || meta.tipo === 'eterna' ? 11 : 4);
+  mudar(estado.heroe, lugar);
+  mudar(estado.mascota, alLado(estado, lugar));
+  // Los que dormían justo ahí no lo reciben a golpes.
+  for (const n of estado.nidos) if (!n.despierto && Math.hypot(n.x - lugar.x, n.y - lugar.y) < 7 && !estado.hogueras.some((h) => h.nido === n.id)) Object.assign(n, { despierto: true, miembros: [] });
+}
+
+function alFondo(estado) {
+  mudar(estado.heroe, estado.cueva);
+  avanzar(estado, 0.1);
+  const mapa = activo(estado);
+  for (const f of mapa.fogones) f.prendido = true;
+  mapa.descanso = { x: mapa.fogones.at(-1).x, y: mapa.fogones.at(-1).y };
+  mudar(estado.heroe, mapa.descanso);
+  mudar(estado.mascota, mapa.descanso);
+  mapa.seAlejo = true;
+  avanzar(estado, 0.1);
+}

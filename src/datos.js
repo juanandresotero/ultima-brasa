@@ -185,6 +185,8 @@ export const ENEMIGOS = {
   rapido: { nombre: 'Rápido', vida: 25, danio: 5, velocidad: 2.4, desde: 2, peso: 3 },
   blindado: { nombre: 'Blindado', vida: 120, danio: 12, velocidad: 0.8, blindaje: 5, desde: 4, peso: 2, agresivo: true },
   explosivo: { nombre: 'Explosivo', vida: 50, danio: 80, velocidad: 1.4, radio: 1.5, desde: 5, peso: 1.5, explota: true },
+  // Solo en la cueva del dragón (reglas/crias.js). `ve`: descubre al héroe de más lejos. `tiro.aviso`: cuánto tiene la boca encendida antes de escupir.
+  cria: { nombre: 'Cría del dragón', vida: 45, danio: 7, velocidad: 1.7, ve: 7, distancia: 5.5, tiro: { danio: 15, desde: 7.5, velocidad: 6.5, dura: 1.6, aviso: 0.6, cada: 2.6 } },
   jefe: { nombre: 'Jefe', vida: 2500, danio: 50, velocidad: 0.6, agresivo: true, llama: 3, cadaCuanto: 10, jefe: true },
   ...GUARDIANES, // los que cuidan cada hoguera
   dueno: DUENO,
@@ -499,7 +501,7 @@ export const HEROE = {
   costoNivel: 30, curvaNivel: 1.5, // para subir desde el nivel n hacen falta costoNivel * n^curvaNivel puntos
   // Experiencia por vencer a cada uno, repartida según el daño que hizo él. No depende de cuánta vida
   // tengan: si no, lejos de la base subiría cada vez más rápido.
-  experiencia: { comun: 10, rapido: 8, blindado: 22, explosivo: 14, murcielago: 8, avispon: 14, gargola: 24, espectro: 20, guiverno: 70, jefe: 250, lenador: 250, campanera: 250, farolero: 250, yunque: 150, honda: 150, primero: 400, dueno: 0, ella: 0, dragon: 400, tejedora: 700, coloso: 1100, raiz: 250, eterna: 0 },
+  experiencia: { comun: 10, rapido: 8, blindado: 22, explosivo: 14, cria: 18, murcielago: 8, avispon: 14, gargola: 24, espectro: 20, guiverno: 70, jefe: 250, lenador: 250, campanera: 250, farolero: 250, yunque: 150, honda: 150, primero: 400, dueno: 0, ella: 0, dragon: 400, tejedora: 700, coloso: 1100, raiz: 250, eterna: 0 },
   experienciaPorNivel: 0.2, // cuánto más vale cada nivel del enemigo
   // Equipo: nombre y cuánto suma cada grado (al daño, a la vida y al ki).
   piezas: { arma: ['Espada', 0.25], armadura: ['Armadura', 0.3], amuleto: ['Amuleto', 0.3], casco: ['Casco', 0.12], guantes: ['Guantes', 0.1], rodilleras: ['Rodilleras', 0.05], botas: ['Botas', 0.05], escudo: ['Escudo', 0.07] },
@@ -507,7 +509,7 @@ export const HEROE = {
   // Lo que deja cada enemigo al que él lastimó, lo remate quien lo remate. pieza: probabilidad de equipo, que se multiplica
   // por `ayudo` si apenas lo tocó y sube hasta `solo` si le sacó toda la vida. mejor: de que salga un grado más alto.
   botin: {
-    pieza: { comun: 0.09, rapido: 0.08, blindado: 0.24, explosivo: 0.16, murcielago: 0.07, avispon: 0.12, gargola: 0.24, espectro: 0.18, guiverno: 0.8, jefe: 1, lenador: 1, campanera: 1, farolero: 1, yunque: 1, honda: 1, primero: 1, dueno: 0, ella: 0, dragon: 0, tejedora: 0, coloso: 0, raiz: 1, eterna: 0 }, mejor: 0.2, piezasDeJefe: 3, nochesPorGrado: 3, // en Oleadas y Asedio, cada tantas noches sale un grado mejor
+    pieza: { comun: 0.09, rapido: 0.08, blindado: 0.24, explosivo: 0.16, cria: 0.18, murcielago: 0.07, avispon: 0.12, gargola: 0.24, espectro: 0.18, guiverno: 0.8, jefe: 1, lenador: 1, campanera: 1, farolero: 1, yunque: 1, honda: 1, primero: 1, dueno: 0, ella: 0, dragon: 0, tejedora: 0, coloso: 0, raiz: 1, eterna: 0 }, mejor: 0.2, piezasDeJefe: 3, nochesPorGrado: 3, // en Oleadas y Asedio, cada tantas noches sale un grado mejor
     ayudo: 1.35, solo: 2, alcanza: 2.2, enPiso: 40, // desde cuántas casillas lo agarra, y cuántas piezas quedan tiradas a la vez
     esencia: 0.3, cura: 0.1, ki: 0.15, // vida y ki que devuelve, como parte del máximo
     cristal: 0.25, cuantoCristal: 4,
@@ -643,13 +645,14 @@ export const CUEVA = {
   botin: 2, magica: 0.02, magicasDelDragon: 2, // cuántas veces más sueltan equipo, y la suerte de que sea mágico
   manada: 6, respiro: 6, // a cuántas casillas de cada monstruo aparecen los que suma la dificultad (`enCueva`), y cuánto se despejan los fogones
   verCaer: 2.5, revive: 10, despedida: 2.5,
+  fuegoToca: 0.6, // a cuánto del héroe le pega el fuego de una cría
 };
 // Cada cueva: su jefe, su camino de la entrada a la guarida, y qué cofres y fogones hay (desde qué punto del camino).
 // nivel: la fuerza de todo lo que vive ahí. Es fija: un héroe mejor entrenado la pasa mejor.
-// manada: monstruos por trecho. arboles: cuántos obstáculos sueltos.
+// cria: una cría que escupe fuego cada tantos monstruos. manada: monstruos por trecho. arboles: cuántos obstáculos sueltos.
 export const CUEVAS = {
   dragon: {
-    nombre: 'El bosque del dragón', jefe: 'dragon', nivel: 2.5, lado: 80, manada: 5, arboles: 520, radioGuarida: 8,
+    nombre: 'El bosque del dragón', jefe: 'dragon', nivel: 3.6, cria: 8, lado: 80, manada: 5, arboles: 520, radioGuarida: 8,
     camino: [[40, 74], [15, 62], [58, 56], [22, 43], [64, 34], [26, 23], [54, 10]],
     cofres: [[1, [7, 48]], [2, [72, 62]], [4, [73, 21]], [5, [9, 13]]], fogones: [3, 5],
     partes: [2, 4], // en qué recodos del camino hay algo raro tirado (reglas/actos.js); la tercera la tapaba el dragón
@@ -686,10 +689,12 @@ export const FINAL = { lagrimas: 3, cofres: 10, gradoCofre: 3, toca: 1.2, guardi
 // El episodio 2: un camino largo que se conquista en un solo sentido, partido en tramos por puertas de sombra.
 // dureza: cuánto más fuertes son sus monstruos. nivel y porTramo: con qué nivel empiezan y cuánto suben en cada tramo.
 // ancho: mitad del camino, en casillas. borde: hasta dónde se dibujan montes a los costados.
+// anillos: a qué distancia del centro va cada vuelta del laberinto. sala: los claros de la base (`base`) y del final (`largo`), y cuánto se ensanchan. hallazgos: por tramo.
+// crecio: cuánto del `crece` de la dificultad ya viene puesto al llegar, y cuánto hay al final. El episodio 1 termina en 1: sin esto, acá se empezaba más fácil que donde se terminó.
 export const EPISODIO2 = {
   nombre: 'El final de la oscuridad', dureza: 1.1, recursos: { madera: 1500, piedra: 1500, hierro: 400, cristal: 100 },
-  lado: 192, tramos: 5, biomas: ['pradera', 'bosque', 'montania', 'pantano', 'abismo'], ancho: 11, borde: 8, nivel: 3, porTramo: 1.6,
-  nidos: { separacion: 8, desde: 17, base: 3, porTramo: 0.7 }, escolta: 6, raices: 3,
+  lado: 192, tramos: 5, biomas: ['pradera', 'bosque', 'montania', 'pantano', 'abismo'], ancho: 8, borde: 7, anillos: [79, 55.5, 32, 0], sala: { largo: 12, base: 24, suma: 6 }, hallazgos: 5, crecio: [1.05, 1.2], nivel: 5.5, porTramo: 1.3,
+  nidos: { separacion: 10, desde: 17, base: 3, porTramo: 0.7 }, escolta: 6, raices: 3,
   // Para quien lo empieza desde el menú: un héroe como el que termina el episodio 1.
   veterano: { nivel: 19, grado: 5, brasas: 5, obras: 6, cristal: 1500 },
 };

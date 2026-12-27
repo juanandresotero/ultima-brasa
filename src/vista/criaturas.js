@@ -147,6 +147,20 @@ export function pintarDragon(c, f, pose = 'paso') {
 }
 CRIATURAS.dragon = { r: 40, tam: 1.75, color: 0x4a3a78, ojos: 0xff8a2a, mirada: [27, -38], pintar: pintarDragon };
 
+// La cría: el mismo violeta que el dragón, cabezona, con alitas que todavía no la levantan. `carga`: la boca abierta y encendida, a punto de escupir.
+CRIATURAS.cria = { r: 15, color: 0x6a55ad, ojos: 0xffb03a, mirada: [11, -15], zancada: 0.8, pintar(c, f, pose = 'paso') {
+  const p = pose === 'paso' ? paso(f) : 0; const carga = pose === 'carga';
+  piso(c, 14, 5, 13); punta(c, ESCAMA, -7, 3, -15, -5 + p * 3, 4.5, 0.35);
+  for (const l of [-1, 1]) pol(c, MEMBRANA, [[l * 4 - 3, -6], [l * 11 - 3, -19 - (carga ? 5 : p * 2)], [l * 20 - 3, -12 - (carga ? 5 : p * 2)], [l * 13 - 3, -4]], { sombra: 1.4, grosor: 1.2 });
+  pierna(c, ESCAMA, -4, 4, f, 0, carga ? 0 : 4, 8, 5); pierna(c, ESCAMA, 4, 4, f, Math.PI, carga ? 0 : 4, 8, 5);
+  c.translate(carga ? -1.5 : 0, carga ? 0 : rebote(f)); orbe(c, ESCAMA, -1, -1, 9.5); orbe(c, C.fuego, 4, 0, 3 + late(f) * 0.6, 1);
+  for (const x of [-7, -2]) punta(c, C.carbon, x, -9, -3, -6, 2.6);
+  for (const x of [3, 9]) punta(c, C.crema, x, -20, -6, -8, 2.4, 0.3);
+  orbe(c, ESCAMA, 7, -14, 8.5);
+  if (carga) { pol(c, ESCAMA, [[9, -18], [21, -19], [20, -14], [11, -13]], { grosor: 1.2 }); pol(c, ESCAMA, [[9, -9], [19, -5], [17, -2], [8, -6]], { grosor: 1.2 }); luz(c, 20, -11, 17, '255,140,50', 1); orbe(c, C.fuego, 20, -11, 4.6, 1); }
+  else pol(c, ESCAMA, [[10, -17], [21, -13], [20, -9], [9, -8]], { grosor: 1.2 });
+} };
+
 // La Tejedora: una araña de sombra. Ocho patas que se turnan y un vientre con una brasa mala adentro.
 export function pintarTejedora(c, f, pose = 'paso') {
   const p = pose === 'paso' ? paso(f) : 0; const pulso = late(f); const T = C.noche;

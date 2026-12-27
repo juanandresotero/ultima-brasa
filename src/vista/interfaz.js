@@ -1,3 +1,4 @@
+import { callarMurmullo, murmurar } from './sonido.js';
 import { AVIVAR, BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, EXPANSION, EXPERIENCIA, HALLAZGOS, habilidadesTipo, HEROE, MASCOTA, MEJORAS, nombreTorre, PIEDRA, PODERES, RITMO, TECLAS_PODER } from '../datos.js';
 import { atributos, habilidadesDe } from '../reglas/atributos.js';
 import { furia } from '../reglas/enemigos.js';
@@ -36,8 +37,8 @@ const BORDES = ['norte', 'este', 'sur', 'oeste'];
 const DURA_NOTICIA = 8000;
 const EXPLICA_A_MANO = 3; // las primeras veces que apaga los poderes automáticos se le explica qué cambia
 const MISION_GRANDE = 9000; // milisegundos que una misión nueva se muestra completa
-const DURA_CHARLA = 18000;
-const APURA_CHARLA = 6000; // lo que le queda al que habla cuando hay otra cosa esperando
+const DURA_CHARLA = 36000;
+const SIN_QUERER = 450; // un toque tan pronto era para otra cosa: en plena pelea, la charla se iba sin leerla
 /** Segundos como minutos y segundos: 1:05. */
 const reloj = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const ESPERA_AVISO_LUZ = 10000;
@@ -116,7 +117,7 @@ export class Interfaz {
     $('heroe-auto').onclick = () => partida.ordenar({ tipo: 'automatico' });
     $('cambiar-camara').onclick = () => partida.cambiarCamara();
     $('abrir-viaje').onclick = () => partida.viaje.alternar();
-    $('dialogo').onclick = () => this.callar();
+    this.escucharCharla();
     $('panel').onclick = (e) => this.clicPanel(e.target.closest('[data-orden]'));
     // Así la barra espaciadora pausa, en vez de repetir el último botón tocado.
     document.addEventListener('click', (e) => e.target.closest('button')?.blur());
@@ -251,30 +252,44 @@ export class Interfaz {
 
   /** Alguien le habla a la persona: recuadro al centro, bien visible. `cara`: su retrato; si falta, es la del héroe. */
   hablar(quien, texto, cara) {
-    // De a uno: si está hablando o se están mostrando los premios, lo nuevo espera su turno y lo de ahora se apura.
+    // De a uno: si está hablando o se están mostrando los premios, lo nuevo espera su turno.
     if (this.premios.abierta || !$('dialogo').hidden) {
       this.enEspera.push([quien, texto, cara]);
       if (this.enEspera.length > 3) this.enEspera.shift();
-      if (!this.premios.abierta) this.charlaHasta(Math.min(this.charlaFin, performance.now() + APURA_CHARLA));
       return;
     }
     $('dialogo-cara').className = `dibujo ${cara ?? this.partida.iconos.heroe(this.partida.estado.heroe)}`;
     $('dialogo-quien').textContent = quien;
     $('dialogo-texto').textContent = conTeclas(texto);
     $('dialogo').hidden = false;
-    this.charlaHasta(performance.now() + DURA_CHARLA);
+    $('dialogo').style.setProperty('--habla', Math.ceil(murmurar(texto, quien) / 0.32)); // cuántas veces mueve la cabeza
+    this.charlaDesde = performance.now();
+    clearTimeout(this.charla);
+    this.charla = setTimeout(() => this.callar(), DURA_CHARLA);
   }
 
-  charlaHasta(cuando) {
-    this.charlaFin = cuando;
-    clearTimeout(this.charla);
-    this.charla = setTimeout(() => this.callar(), Math.max(0, cuando - performance.now()));
+  /** Alguien está hablando: el juego espera. */
+  get charlando() {
+    return !$('dialogo').hidden && !this.premios.abierta;
+  }
+
+  /** Mientras alguien habla, un toque en cualquier lado (o Espacio, Enter, Esc) lo pasa, y no hace nada más. */
+  escucharCharla() {
+    const pasar = (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (performance.now() - this.charlaDesde > SIN_QUERER) this.callar();
+    };
+    $('velo').onclick = $('dialogo').onclick = pasar;
+    addEventListener('mousedown', (e) => { if (this.charlando && document.pointerLockElement) pasar(e); }, true); // con los ojos del héroe no hay puntero
+    addEventListener('keydown', (e) => { if (this.charlando && !e.repeat && [' ', 'Enter', 'Escape'].includes(e.key)) pasar(e); }, true);
   }
 
   /** Se calla, y dice lo que tenía esperando. */
   callar() {
     $('dialogo').hidden = true;
     clearTimeout(this.charla);
+    callarMurmullo();
     const sigue = !this.premios?.abierta && this.enEspera.shift();
     if (sigue) this.hablar(...sigue);
   }
@@ -369,6 +384,10 @@ export class Interfaz {
       else if (e.tipo === 'cielo' && !this.vistosEnElCielo.has(e.que)) {
         this.vistosEnElCielo.add(e.que); // cada uno se presenta una sola vez
         this.noticia(`En el cielo: ${ENEMIGOS[e.que].nombre}`, `${COMO_VUELA[e.que]} Si bajás, te dejan.`, { mal: true });
+      }
+      else if (e.tipo === 'dardo' && e.que === 'cria' && !this.vistosEnElCielo.has('cria')) {
+        this.vistosEnElCielo.add('cria');
+        this.noticia('Crías del dragón', 'Escupen fuego de lejos. Cuando se les enciende la boca, correte: el fuego va derecho. Los árboles también te tapan.', { mal: true });
       }
       else if (e.tipo === 'cansado') this.avisar('Se quedó sin aliento: en unos segundos puede volver a volar');
       else if (e.tipo === 'alasPerdidas') this.noticia('Las alas se apagaron', 'La tercera hoguera ardió antes de que las tomaras. Puede que vuelvan más adelante.', { mal: true });

@@ -44,8 +44,18 @@ export function borrarPerfil() {
   try { for (const clave of [CLAVE, 'diario']) localStorage.removeItem(clave); } catch { /* sin permiso: no había nada guardado */ }
 }
 
+let antes = null; // el perfil de verdad, mientras se juega una partida de prueba
+/** Empieza o termina una partida de prueba: al terminar, el perfil vuelve a como estaba. */
+export function ensayar(si) {
+  if (si) { antes ??= structuredClone(perfil); return; }
+  if (!antes) return;
+  for (const k of Object.keys(perfil)) delete perfil[k];
+  Object.assign(perfil, antes);
+  antes = null;
+}
+
 export function guardarPerfil() {
-  if (borrado) return;
+  if (borrado || antes) return;
   try { localStorage.setItem(CLAVE, JSON.stringify(perfil)); } catch { /* sin permiso para recordar: vale solo por ahora */ }
 }
 

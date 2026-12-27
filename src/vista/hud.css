@@ -113,8 +113,11 @@ body:has(#dialogo:not([hidden])) #aviso { bottom: 236px; }
 .noticia b { display: block; font: 600 22px/1.05 var(--gotica); color: var(--hueso); } .noticia.mal b { color: #ffab9d; }
 .noticia span { font-size: 14px; color: #c9c3b2; } .noticia i { display: block; margin-top: 5px; color: var(--hueso); }
 @keyframes entrar { from { opacity: 0; transform: translateX(-20px); } }
-#dialogo { position: fixed; z-index: 4; left: 50%; bottom: 90px; transform: translateX(-50%); display: flex; gap: 20px; align-items: center; width: min(640px, 92vw); padding: 16px 26px 18px 18px; cursor: pointer; animation: asomar .3s; }
-body:has(#construir .activo, #vender.activo) #dialogo { pointer-events: none; opacity: .45; }
+#dialogo { position: fixed; z-index: 7; left: 50%; bottom: 30vh; transform: translateX(-50%); display: flex; gap: 20px; align-items: center; width: min(700px, 92vw); padding: 20px 30px 18px 22px; cursor: pointer; animation: asomar .3s; }
+/* Alguien habla: el juego espera y todo lo demás se desenfoca. */
+#velo { display: none; position: fixed; inset: 0; z-index: 6; cursor: pointer; background: #05070d8c; -webkit-backdrop-filter: blur(6px) saturate(.75); backdrop-filter: blur(6px) saturate(.75); animation: aparecer .3s; } body:has(#dialogo:not([hidden])) #velo { display: block; } @keyframes aparecer { from { opacity: 0; } }
+#dialogo small { display: block; margin-top: 10px; font-size: 13px; color: #a9a08f; }
+#dialogo-cara { animation: hablar .32s ease-in-out var(--habla, 0); } @keyframes hablar { 50% { transform: translateY(-3px) rotate(-1.5deg); } }
 #dialogo-cara { flex: none; width: 92px; height: 92px; background-color: #ff9d3c14; border-radius: 50%; box-shadow: 0 0 0 2px #ff9d3c80, 0 0 26px #ff7a1a4d; }
 #dialogo b { font: 700 30px/1 var(--gotica); color: var(--brasa); } #dialogo p { margin: 5px 0 0; font-size: 17px; }
 @keyframes asomar { from { opacity: 0; } }
@@ -311,7 +314,7 @@ body:has(#arbol:not([hidden])) #ojos-luz { visibility: hidden; } #ojos-luz { pos
 :root:not(.tactil) body.con-ojos #ojos-teclas { bottom: 172px; }
 :root:not(.tactil) body.con-ojos #minimapa ~ #menu { left: 14px; }
 :root:not(.tactil) body.con-ojos #acciones { position: fixed; right: 18px; bottom: 14px; }
-:root:not(.tactil) body.con-ojos :is(#aviso, #dialogo) { bottom: 198px; } :root:not(.tactil) body.con-ojos:has(#dialogo:not([hidden])) #aviso { bottom: 290px; }
+:root:not(.tactil) body.con-ojos #aviso { bottom: 198px; } :root:not(.tactil) body.con-ojos:has(#dialogo:not([hidden])) #aviso { bottom: 290px; }
 /* Con sus ojos, el panel de una construcción cae donde están el minimapa y sus botones: mientras está abierto, se corren. */
 :root:not(.tactil) body.con-ojos:has(#panel:not([hidden])) :is(#minimapa, #heroe-portal) { visibility: hidden; }
 :root:not(.tactil) body.con-ojos #minimapa { left: auto; right: 22px; top: 28px; bottom: auto; width: 150px; height: 150px; }
@@ -456,8 +459,8 @@ body.con-ojos #t-botones { position: fixed; right: max(16px, env(safe-area-inset
 .tactil #heroe { bottom: auto; top: 88px; left: max(14px, env(safe-area-inset-left)); }
 .tactil #heroe .icono { width: 40px; height: 40px; } .tactil #heroe .icono::before { inset: 7px; } .tactil #heroe-portal button { padding: 9px 6px; }
 .tactil #heroe-poderes { position: fixed; right: max(12px, env(safe-area-inset-right)); bottom: 70px; margin: 0; gap: 4px; } .tactil #heroe-poderes button { width: 64px; height: 70px; } .tactil #heroe-poderes b { font-size: 11px; font-weight: 600; } .tactil #heroe-poderes .falta { opacity: .3; }
-.tactil #noticias { left: 182px; top: auto; bottom: 72px; width: 280px; max-height: 88px; } .tactil body:has(#dialogo:not([hidden])) #noticias { visibility: hidden; } .tactil body:has(#panel:not([hidden])) :is(#dialogo, #guia) { visibility: hidden; } .tactil #guia { width: 400px; top: 92px; gap: 2px; zoom: .85; } .tactil body.con-ojos #guia { top: 46px; }
-.tactil #dialogo { bottom: 134px; width: 440px; padding: 8px 18px 10px 12px; } .tactil #dialogo-cara { width: 50px; height: 50px; } .tactil #dialogo b { font-size: 20px; } .tactil #dialogo p { margin: 2px 0 0; font-size: 14px; }
+.tactil #noticias { left: 182px; top: auto; bottom: 72px; width: 280px; max-height: 88px; } .tactil body:has(#dialogo:not([hidden])) #noticias { visibility: hidden; } .tactil body:has(#panel:not([hidden])) #guia { visibility: hidden; } .tactil #guia { width: 400px; top: 92px; gap: 2px; zoom: .85; } .tactil body.con-ojos #guia { top: 46px; }
+.tactil #dialogo { bottom: 24vh; width: 440px; padding: 8px 18px 10px 12px; } .tactil #dialogo-cara { width: 50px; height: 50px; } .tactil #dialogo b { font-size: 20px; } .tactil #dialogo p { margin: 2px 0 0; font-size: 14px; }
 .tactil #panel { top: 8px; right: 12px; z-index: 6; max-height: calc(100vh - 16px); } .tactil #panel button { min-height: 36px; }
 .tactil #personaje { zoom: .8; grid-template-columns: 330px 1fr 290px; gap: 26px; width: 120vw; max-height: 118vh; padding: 18px 24px; overflow: hidden; } .tactil #personaje > section { overflow-y: auto; } .tactil #personaje > section:last-child { grid-column: auto; }
 .tactil #per-cosas { position: relative; } .tactil #per-orden { position: absolute; top: 0; right: 118px; margin: 0; } .tactil #per-mochila-titulo small, .tactil .ficha .contra { display: none; } .tactil .casillero { aspect-ratio: 1.5; } .tactil .casillero svg:not(.candado) { width: auto; height: 84%; } .tactil .ficha { padding: 8px 12px; } .tactil #per-orden button, .tactil #personaje #per-romper { padding: 5px 8px; font-size: 12px; }
@@ -476,7 +479,7 @@ body.en-cueva #guia { top: 7px; } body.en-cueva #mision { gap: 7px; padding: 0 1
 .obra.nueva::before { background: #ffd98f; animation: avisar 1s infinite; } .obra.nueva { filter: drop-shadow(0 0 9px #ff9d3c); }
 
 /* Presentación de premios al encender una hoguera: el centro queda libre para ver el fuego. */
-body.premiando :is(#barra, #menu, #guia, #heroe, #mando, #minimapa, #noticias, #dialogo, #aviso, #pista, #tactil, #panel, #arbol, #personaje, #viaje) { visibility: hidden !important; }
+body.premiando :is(#barra, #menu, #guia, #heroe, #mando, #minimapa, #noticias, #dialogo, #velo, #aviso, #pista, #tactil, #panel, #arbol, #personaje, #viaje) { visibility: hidden !important; }
 #premios { position: fixed; inset: 0; z-index: 7; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 34px 20px 26px; text-align: center; background: radial-gradient(ellipse 46% 40% at 50% var(--fuego), #ff8a2a1f, #04060b99 70%, #04060be8); animation: asomar .5s; }
 #premios header em { font: 600 22px/1 var(--gotica); color: var(--hueso); } #premios h1 { margin: 2px 0 4px; font: 800 72px/.9 var(--gotica); color: var(--brasa); text-shadow: 0 0 50px #ff7a1aa6; } #premios p { margin: 0; font-size: 17px; color: #d9d3c2; }
 #premios footer { display: grid; justify-items: center; gap: 14px; width: 100%; } #premios ul { margin: 0; padding: 0; list-style: none; }

@@ -179,7 +179,7 @@ function dibujarGuerrero(criaturas, frente, estado, s, { mezcla, efectos }) {
 function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos, multitud }) {
   if (ENEMIGOS[e.tipo].amo) return dibujarAmo(criaturas, frente, estado, e, { mezcla, reloj, efectos });
   const { r, ojos, mirada, pintar, zancada, aleteo } = CRIATURAS[e.tipo];
-  const carga = ENEMIGOS[e.tipo].guardian && e.carga; // prepara un golpe
+  const carga = ENEMIGOS[e.tipo].guardian ? e.carga : e.apunta; // prepara un golpe
   const cuidado = ENEMIGOS[e.tipo].amparo && amparado(estado, e);
   const [cx, cy] = [e.antesX + (e.x - e.antesX) * mezcla, e.antesY + (e.y - e.antesY) * mezcla];
   const yo = efectos.cuerpo(e, cx, cy);
@@ -188,7 +188,7 @@ function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos, 
   if (avance < 2) yo.paso = (yo.paso + (avance / zancada) * CUADROS) % CUADROS;
   yo.quieto = avance > 0.0004 ? 0 : yo.quieto + 1;
   const camina = yo.quieto < 5;
-  const lado = efectos.mirarA(e.id, aleteo && e.sigue ? estado.heroe.x - cx : camina ? cx - yo.x : 0, Math.sign(estado.nucleo.x - e.x) || 1);
+  const lado = efectos.mirarA(e.id, (aleteo || e.apunta) && e.sigue ? estado.heroe.x - cx : camina ? cx - yo.x : 0, Math.sign(estado.nucleo.x - e.x) || 1);
   if (e.vida < yo.vida - e.vidaMax * 0.012) yo.golpe = 0;
   Object.assign(yo, { x: cx, y: cy, vida: e.vida });
   const f = carga ? Math.floor(reloj * 10) % CUADROS : aleteo ? Math.floor(reloj * aleteo + e.id) % CUADROS : ENEMIGOS[e.tipo].velocidad ? (camina ? Math.floor(yo.paso) : 0) : Math.floor(reloj * 5 + e.id) % CUADROS; // lo que no camina, late
@@ -202,8 +202,8 @@ function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos, 
     sx: 1 + dolor * 0.16 - respira * 0.6, sy: (1 - dolor * 0.14 + respira) * (aleteo ? 1 : 0.25 + 0.75 * nace * (2 - nace)),
     alfa: nace, blanco: yo.golpe < 0.07, tinte: helado ? 0xa9dcff : e.embiste?.sale > estado.tiempo ? 0xff9a88 : cuidado ? 0xcfb0ff : estado.episodio === 2 ? 0xd9a8c8 : null, vuelco: lado * ataque * 0.16,
   };
-  const aire = carga && enElAire(e, estado.tiempo);
-  if (carga && carga.que !== 'eclipse') marcarLugares(frente, carga, estado.tiempo);
+  const aire = carga?.que && enElAire(e, estado.tiempo);
+  if (carga?.que && carga.que !== 'eclipse') marcarLugares(frente, carga, estado.tiempo);
   if (aire) frente.fillStyle(0x000000, 0.4).fillEllipse(aire.x, aire.y + 14, r * 2, r * 0.8);
   const x = aire ? aire.x : medio(cx) + lado * ataque * 8;
   const y = aire ? aire.y - aire.alto : medio(cy) - (aleteo ? VUELO + Math.sin(reloj * 3 + e.id) * 4 : 0);
@@ -248,6 +248,11 @@ function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos, 
 function dibujarDardo(g, d) {
   const [x, y] = [medio(d.x), medio(d.y)];
   g.fillStyle(0x000000, 0.3).fillEllipse(x, y + 14, 8, 4);
+  if (d.de === 'cria') { // va por el piso, con una cola de fuego
+    const v = Math.hypot(d.vx, d.vy);
+    for (let i = 4; i >= 0; i--) g.fillStyle([0xfff0b0, 0xff9d3c, 0xff7a2a, 0xf2541f, 0xb8341a][i], 1 - i * 0.18).fillCircle(x - (d.vx / v) * i * 7, y - 6 - (d.vy / v) * i * 7, i ? 9 - i * 1.5 : 5);
+    return g.fillStyle(0xff5a1f, 0.28).fillCircle(x, y - 6, 17);
+  }
   if (d.de === 'avispon') { const v = Math.hypot(d.vx, d.vy); g.lineStyle(4, 0x3a4410, 1).lineBetween(x, y - VUELO, x - (d.vx / v) * 14, y - VUELO - (d.vy / v) * 14).lineStyle(2, 0xe4ff7a, 1).lineBetween(x, y - VUELO, x - (d.vx / v) * 12, y - VUELO - (d.vy / v) * 12); return; }
   g.fillStyle(0xff5a1f, 0.35).fillCircle(x, y - VUELO, 13).fillStyle(0xff9d3c).fillCircle(x, y - VUELO, 7).fillStyle(0xfff0b0).fillCircle(x, y - VUELO, 3.5);
 }
@@ -736,6 +741,7 @@ const EFECTOS = {
   volar: anillo(COLOR.brasa, 1.8),
   avisa: anillo(COLOR.mal, 1.2),
   esfuma: anillo(0x9ff4ff, 1),
+  fuegoChoca(g, d, t, luz) { esquirlas(g, medio(d.x), medio(d.y) - 6, t, 0xffa14a, 8, 24, d.x); anillo(0xff7a2a, 0.7)(g, d, t, luz); },
   aterrizar: anillo(COLOR.brasa, HEROE.alas.golpe.radio),
   alas: anillo(COLOR.brasa, 6),
   alasTomadas: anillo(COLOR.brasa, 4),

@@ -3,6 +3,7 @@
 import { CUEVA as C, CUEVAS, ENEMIGOS, EXPANSION } from '../datos.js';
 import { juntarPartes, tomarArmador } from './actos.js';
 import { atributos } from './atributos.js';
+import { cadaCuantos, pasoCrias } from './crias.js';
 import { azar, entero } from './azar.js';
 import { bloqueada, crearMapaVacio, distancia, indice } from './estado.js';
 import { lluviaSobre } from './eterna.js';
@@ -123,6 +124,7 @@ export function pasoCueva(mundo, dt, eventos) {
     p.tomada = true;
     juntarPartes(mapa, p, eventos);
   }
+  pasoCrias(mapa, dt, eventos);
   const jefe = amoDe(mapa);
   if (jefe?.vida > 0) pasoAmo(mapa, jefe, h, dt, eventos);
   else if (!chispas) {
@@ -205,7 +207,7 @@ function pasoAmo(mapa, e, h, dt, eventos) {
     e.llamadas++;
     for (let i = 0; i < D.llama * Math.max(1, multitud(mapa) / 2); i++) {
       const lugar = lugarCerca(mapa, e, 4);
-      crearEnemigo(mapa, i % 2 ? 'rapido' : 'comun', lugar.x, lugar.y, mapa.nivel).sigue = true;
+      crearEnemigo(mapa, cadaCuantos(mapa) && i % 4 === 0 ? 'cria' : i % 2 ? 'rapido' : 'comun', lugar.x, lugar.y, mapa.nivel).sigue = true;
     }
     eventos.push({ tipo: 'dragonLlama', x: e.x, y: e.y, que: e.tipo });
   }
@@ -245,16 +247,31 @@ function lugarCerca(mapa, { x, y }, radio) {
 
 /** Llena la cueva según la dificultad: alrededor de cada monstruo aparecen más. Una sola vez, también en las cuevas a medio recorrer de antes. */
 function poblar(mapa) {
-  if (mapa.poblada) return;
-  mapa.poblada = true;
+  endurecer(mapa);
   const amo = amoDe(mapa);
   const libre = (p) => distancia(p, mapa.entrada) > 7 && (!amo || distancia(p, amo) > ENEMIGOS[amo.tipo].despierta + 1) && !mapa.fogones.some((f) => distancia(p, f) < C.respiro);
-  for (const e of mapa.enemigos.filter((o) => o !== amo)) {
-    for (let i = 1; i < multitud(mapa); i++) {
-      const p = lugarCerca(mapa, e, C.manada);
-      if (libre(p)) crearEnemigo(mapa, e.tipo, p.x, p.y, mapa.nivel);
-    }
+  const sumar = (e, tipo) => {
+    const p = lugarCerca(mapa, e, C.manada);
+    if (libre(p)) crearEnemigo(mapa, tipo, p.x, p.y, mapa.nivel);
+  };
+  const otros = () => mapa.enemigos.filter((o) => o !== amo);
+  if (!mapa.poblada) for (const e of otros()) for (let i = 1; i < multitud(mapa); i++) sumar(e, e.tipo);
+  if (!mapa.conCrias && cadaCuantos(mapa)) otros().forEach((e, i) => { if (i % cadaCuantos(mapa) === 0) sumar(e, 'cria'); });
+  Object.assign(mapa, { poblada: true, conCrias: true });
+}
+
+/** Una cueva a medio recorrer, guardada cuando era más fácil, se pone a la altura de ahora. */
+function endurecer(mapa) {
+  const { nivel } = CUEVAS[mapa.cual ?? 'dragon'];
+  if (mapa.nivel >= nivel) return;
+  const { vidaPorNivel, danioPorNivel } = EXPANSION.peligro;
+  const veces = (porNivel) => (1 + porNivel * (nivel - 1)) / (1 + porNivel * (mapa.nivel - 1));
+  const [vida, danio] = [veces(vidaPorNivel), veces(danioPorNivel)];
+  for (const e of mapa.enemigos) {
+    for (const cual of ['vida', 'vidaMax', 'tope']) if (e[cual]) e[cual] *= vida;
+    Object.assign(e, { fuerza: e.fuerza * danio, nivel });
   }
+  mapa.nivel = nivel;
 }
 
 function crearCueva(mundo) {

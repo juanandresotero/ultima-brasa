@@ -187,3 +187,21 @@ body.en-menu > :not(#menu-inicio, #juego, #version) { visibility: hidden; }
 /* En pantallas bajas solo el modo elegido cuenta de qué se trata: así Empezar siempre queda a la vista. */
 @media (max-height: 860px) { [data-seccion="nueva"] .modo { padding-top: 4px; padding-bottom: 4px; } [data-seccion="nueva"] .modo b { font-size: 27px; } [data-seccion="nueva"] .modo:not(.elegido) small { display: none; } [data-seccion="nueva"] > h3 { margin-top: 6px; } [data-seccion="nueva"] .arrancar { margin-top: 6px; } }
 @media (max-height: 700px) { [data-seccion="nueva"] .opciones { margin-top: 4px; } #empezar-partida { padding: 8px 34px; font-size: 25px; } }
+
+/* El mapa de pruebas: cada acto es un camino con sus paradas. */
+.en-menu #version { pointer-events: auto; cursor: default; user-select: none; }
+#ajustes [data-ver=pruebas] { --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 5.500v11.500l6 2V7.500z'/%3E%3C/svg%3E"); }
+#pruebas { width: 100%; max-width: 1240px; }
+#pruebas header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; } #pruebas h2 { margin: 0; } #pruebas header p { flex-basis: 100%; margin: 0; color: #c9c3b2; }
+#pruebas-opciones { display: flex; flex-wrap: wrap; gap: 0 36px; margin-bottom: 18px; } #pruebas-opciones .opciones { margin-left: 0; animation: none; } #pruebas-opciones .opciones > span { width: auto; }
+#pruebas-mapa > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; margin-bottom: 14px; }
+#pruebas-mapa h3 { margin: 0; font: 600 27px/1 'Grenze Gotisch', serif; color: var(--brasa); } #pruebas-mapa h3 small { display: block; margin-top: 5px; font: 14px/1.25 'Bahnschrift', sans-serif; color: #c9c3b2; }
+#pruebas-mapa ol { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+#pruebas-mapa li { position: relative; padding: 22px 8px 0 0; } #pruebas-mapa li:not(:last-child)::before { content: ''; position: absolute; left: 6px; right: -6px; top: 7px; height: 2px; background: #ff9d3c55; }
+#pruebas-mapa button { width: 100%; height: 100%; padding: 8px 9px 10px; text-align: left; vertical-align: top; background: #0d1319e6; border: 0; border-radius: 0; box-shadow: inset 0 2px #ffffff1f; }
+#pruebas-mapa button::before { content: ''; position: absolute; left: 1px; top: 2px; width: 12px; height: 12px; background: var(--brasa); transform: rotate(45deg) scale(.8); transition: .2s; }
+#pruebas-mapa button:hover, #pruebas-mapa button:focus-visible { outline: 0; background: #3a200f; box-shadow: inset 0 2px var(--brasa); } #pruebas-mapa button:hover::before, #pruebas-mapa button:focus-visible::before { transform: rotate(45deg) scale(1.15); box-shadow: 0 0 18px 4px #ff9d3c99; }
+#pruebas-mapa b { display: block; font: 600 21px/1.05 'Grenze Gotisch', serif; color: #efe9d8; } #pruebas-mapa button small { display: block; margin-top: 5px; font-size: 13px; line-height: 1.25; color: #c9c3b2; }
+@media (max-width: 1000px) { #pruebas-mapa > div { grid-template-columns: 1fr; gap: 8px; } #pruebas-mapa ol { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); } }
+#pruebas-mapa button { display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; }
+@media (min-width: 1001px) { #pruebas-mapa { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; } #pruebas-mapa > div:nth-child(-n+2) { grid-column: 1 / -1; } #pruebas-mapa > div:nth-child(n+3) ol { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

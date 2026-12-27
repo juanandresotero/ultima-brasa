@@ -58,7 +58,10 @@ export function dureza(estado, tipo) {
   const { enemigos, crece, cueva } = DIFICULTADES[estado.dificultad];
   if (estado.huella) return enemigos * cueva;
   if (actoDe(estado)) return enemigos * actoDe(estado).fuerza;
-  return enemigos * (estado.episodio === 2 ? EPISODIO2.dureza : 1) * (tipo === 'ella' || tipo === 'eterna' ? 1 : 1 + crece * avance(estado)); // las del final ya están medidas
+  const segundo = estado.episodio === 2;
+  const [desde, hasta] = segundo ? EPISODIO2.crecio : [0, 1];
+  const crecido = tipo === 'ella' || tipo === 'eterna' ? 1 : 1 + crece * (desde + (hasta - desde) * avance(estado)); // las del final ya están medidas
+  return enemigos * (segundo ? EPISODIO2.dureza : 1) * crecido;
 }
 
 /** Qué parte de las hogueras se encendió alguna vez, de 0 a 1. */

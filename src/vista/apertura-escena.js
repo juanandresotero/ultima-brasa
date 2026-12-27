@@ -13,6 +13,7 @@ export const COMIDO = 3.6; // desde acá el título ya no se lee
 const LLENO = 1500; // y después de encenderla
 const TECHO = 22; // altura a la que se apagan las chispas
 const TARDA_ARO = [0.5, 2.2]; // segundos, desde que se enciende, entre los que el fuego da la vuelta al sol
+const ASOMOS = [[1.7, 0.12, 0.5], [2.05, 0.07, 0.31]]; // las coronas del sol apagado: hasta dónde llegan (en radios suyos), cuánto se ven y a qué ritmo respiran
 const FLOJO = 0.5; // lo borroso se pinta a media definición: se ve igual y cuesta la cuarta parte
 const APAGA = 2.2; // segundos que tarda lo negro en irse del todo al encender
 const HEXAGONOS = [[24, '#8a2f14', 0.25], [19.5, '#e0691f', -0.35], [14, '#ff9d3c', 0.5], [8, '#ffe9bd', -0.8]];
@@ -327,14 +328,22 @@ export class EscenaApertura {
     c.fillRect(-a - MARGEN, -b, (a + MARGEN) * 2, b * 2);
   }
 
-  /** A oscuras, el sol muerto apenas se adivina: un aro que casi no quema. Al encender lo reemplaza el de fuego. */
+  /** A oscuras, el sol muerto apenas se adivina: un resplandor sin borde que asoma por atrás y lucha por pasar. Al encender lo reemplaza el aro de fuego. */
   asomar(t, e) {
     const { c } = this;
-    const fuerza = (0.1 + Math.sin(t * 0.8) * 0.04) * entre(t / 4) * entre(1 - e / 0.8);
+    const fuerza = entre((t - 1) / 5) * entre(1 - e / 0.8);
     if (fuerza <= 0) return;
-    c.strokeStyle = `rgba(214,112,62,${fuerza})`;
-    c.lineWidth = 1.2;
-    c.beginPath(); c.arc(SOL.x, SOL.y, SOL.r, 0, TAU); c.stroke();
+    c.globalCompositeOperation = 'lighter';
+    ASOMOS.forEach(([fuera, alfa, ritmo], i) => { // coronas borrosas que respiran cada una a su tiempo; corridas hacia abajo, donde está la brasa
+      const [x, y] = [SOL.x + Math.sin(t * ritmo * 0.7 + i * 2) * 26, SOL.y + 22 + Math.cos(t * ritmo * 0.5 + i) * 14];
+      const r = SOL.r * (fuera + Math.sin(t * ritmo + i * 2.1) * 0.12);
+      const g = c.createRadialGradient(x, y, 0, x, y, r);
+      const luz = alfa * fuerza * (0.75 + Math.sin(t * ritmo * 1.3 + i) * 0.25);
+      for (const [donde, cuanto] of [[0.3, 0], [0.46, 0.35], [0.58, 1], [0.7, 0.55], [0.84, 0.16], [1, 0]]) g.addColorStop(donde, `rgba(206,96,44,${luz * cuanto})`);
+      c.fillStyle = g;
+      c.fillRect(x - r, y - r, r * 2, r * 2);
+    });
+    c.globalCompositeOperation = 'source-over';
   }
 
   /** Los ojos. A oscuras se van abriendo cada vez más cerca; la luz los cierra, y solo vuelven los del bosque. */

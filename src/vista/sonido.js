@@ -177,6 +177,8 @@ const SONIDOS = {
   muerteMurcielago() { nota(alAzar(1500, 1900), 700, 0.14, { onda: 'square', fuerza: 0.05 }); soplido(0.2, 900, 300, 0.2, { paso: 'bandpass', q: 1.5 }); },
   muerteAvispon() { nota(210, 60, 0.35, { onda: 'sawtooth', fuerza: 0.16 }); soplido(0.12, 1600, 300, 0.25); },
   muerteGargola() { [0, 0.07, 0.17, 0.3].forEach((e) => { golpe(alAzar(70, 130), 0.4, e); soplido(0.08, alAzar(900, 1800), 200, 0.3, { espera: e }); }); },
+  muerteCria() { garganta(alAzar(300, 350), 110, 0.45, { boca: 1100, ronca: 34, fuerza: 0.32 }); soplido(0.3, 1200, 200, 0.22, { espera: 0.2 }); },
+  fuegoChoca() { soplido(0.22, 1300, 160, 0.3); golpe(80, 0.18); },
   muerteEspectro() { nota(620, 140, 0.9, { onda: 'sine', fuerza: 0.14 }); nota(640, 150, 0.9, { onda: 'sine', fuerza: 0.1 }); soplido(0.9, 2600, 300, 0.2, { paso: 'bandpass', q: 4 }); },
   muerteGuiverno() { garganta(260, 55, 1.5, { boca: 900, ronca: 24, fuerza: 0.7 }); soplido(1, 900, 60, 0.4, { espera: 0.5 }); golpe(48, 0.7, 1.1); },
   cielo() { [0, 0.22, 0.44].forEach((e) => soplido(0.2, 250, 900, 0.32, { paso: 'bandpass', q: 1.2, espera: e })); garganta(420, 230, 0.6, { boca: 1300, ronca: 38, fuerza: 0.28, espera: 0.3 }); },
@@ -382,6 +384,8 @@ const VOCES = {
   // El espectro: un lamento de dos voces que no terminan de afinar.
   espectro() { const f = alAzar(420, 520); nota(f, f * 0.7, 1.6, { onda: 'sine', fuerza: 0.08 }); nota(f * 1.06, f * 0.73, 1.6, { onda: 'sine', fuerza: 0.07 }); soplido(1.4, 1800, 3200, 0.06, { paso: 'bandpass', q: 7 }); },
   guiverno() { garganta(alAzar(300, 340), 520, 0.35, { boca: 1500, ronca: 40, fuerza: 0.4 }); garganta(520, 210, 0.9, { boca: 1300, ronca: 26, fuerza: 0.5, espera: 0.3 }); soplido(0.4, 250, 800, 0.25, { paso: 'bandpass', q: 1.2, espera: 1 }); },
+  // La cría: el rugido del dragón, pero en chiquito y apurado.
+  cria() { garganta(alAzar(230, 270), 340, 0.22, { boca: 1200, ronca: 36, fuerza: 0.32 }); soplido(0.3, 400, 1300, 0.18, { paso: 'bandpass', q: 1.4, espera: 0.2 }); },
   // La tejedora: patas que repiquetean y un siseo.
   tejedora() { for (let i = 0; i < 9; i++) soplido(0.025, alAzar(1800, 2600), 900, 0.14, { espera: i * alAzar(0.05, 0.07) }); soplido(0.8, 5000, 7000, 0.12, { paso: 'bandpass', q: 3, espera: 0.5 }); },
   coloso() { golpe(36, 0.9); golpe(34, 0.8, 0.7); garganta(46, 26, 2.2, { boca: 220, ronca: 7, fuerza: 0.8, espera: 0.3 }); },
@@ -471,6 +475,57 @@ export function sonar(nombre) {
   if (!SONIDOS[nombre] || !preparar()) return;
   [nivel, lado] = [1, 0];
   uno(nombre, SONIDOS[nombre], 0.04);
+}
+
+// Las bocas de cada vocal: dónde resuenan. Con eso un zumbido se vuelve algo parecido a hablar.
+const BOCAS = { a: [750, 1250], e: [480, 1850], i: [320, 2200], o: [480, 900], u: [340, 780] };
+const SIN_TILDE = { á: 'a', é: 'e', í: 'i', ó: 'o', ú: 'u' };
+let murmullo = null;
+
+/** Alguien habla: un murmullo con las vocales y las pausas del texto, sin palabras. Devuelve cuántos segundos dura. */
+export function murmurar(texto, quien) {
+  callarMurmullo();
+  const TOPE = 6;
+  const tono = quien === 'El héroe' ? 124 : 78 + ([...quien].reduce((s, l) => s + l.charCodeAt(0), 0) % 38); // cada quien con su voz; el resto, más grave
+  const silabas = [];
+  let dura = 0.08;
+  for (const l of texto.toLowerCase()) {
+    if (dura > TOPE) break;
+    const boca = BOCAS[SIN_TILDE[l] ?? l];
+    if (boca) { const largo = alAzar(0.1, 0.17); silabas.push({ boca, desde: dura, largo }); dura += largo; } else dura += { ' ': 0.025, ',': 0.14, '.': 0.24, '…': 0.35, ':': 0.18, '?': 0.24, '!': 0.24 }[l] ?? 0;
+  }
+  if (!preparar()) return dura;
+  const t = ctx.currentTime;
+  const [voz, aire, final] = [ctx.createOscillator(), ctx.createGain(), ctx.createGain()];
+  voz.type = 'sawtooth';
+  aire.gain.setValueAtTime(0.0001, t);
+  final.gain.value = 0.34;
+  final.connect(salida);
+  const bocas = [1, 0.45].map((fuerza) => {
+    const [b, g] = [ctx.createBiquadFilter(), ctx.createGain()];
+    b.type = 'bandpass'; b.Q.value = 6; g.gain.value = fuerza;
+    voz.connect(b).connect(g).connect(aire);
+    return b;
+  });
+  aire.connect(final);
+  for (const { boca, desde, largo } of silabas) {
+    const cuando = t + desde;
+    voz.frequency.setTargetAtTime(tono * alAzar(0.88, 1.16), cuando, 0.035);
+    bocas.forEach((b, i) => b.frequency.setTargetAtTime(boca[i] * alAzar(0.94, 1.06), cuando, 0.02));
+    aire.gain.setTargetAtTime(alAzar(0.65, 1), cuando, 0.016);
+    aire.gain.setTargetAtTime(0.0001, cuando + largo * 0.72, 0.022);
+  }
+  voz.start(t);
+  voz.stop(t + dura + 0.2);
+  murmullo = { voz, final };
+  return dura;
+}
+
+export function callarMurmullo() {
+  if (!murmullo) return;
+  murmullo.final.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+  murmullo.voz.stop(ctx.currentTime + 0.2);
+  murmullo = null;
 }
 
 /** Cuánto más fuerte se oye todo por mirar de cerca: con la cámara encima pasa de 1, y desde muy lejos queda en un murmullo. */
