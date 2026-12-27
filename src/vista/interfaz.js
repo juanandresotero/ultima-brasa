@@ -9,6 +9,7 @@ import { construccionEn, dentro, meteoritoEn, porId, tope, yacimientoEn } from '
 import { iluminada } from '../reglas/luz.js';
 import { tramoAbierto } from '../reglas/camino.js';
 import { quienCuida } from '../datos-guardianes.js';
+import { SEMIJEFES } from '../datos-semijefes.js';
 import { amoDe, faltanChispas, leFalta, sinDragon } from '../reglas/cueva.js';
 import { cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
 import { faltaParaLaHorda } from '../reglas/nucleo.js';
@@ -25,6 +26,7 @@ import { TACTIL } from './tactil.js';
 import { misionesDe, objetivo, venganza } from '../reglas/misiones.js';
 import { faltaObra, tiempoObra } from '../reglas/obra.js';
 import { simboloDe, simboloSVG } from './simbolos.js';
+import { limpio } from './vocacion.js';
 import { aguante, alasSueltas, aliento, descansado } from '../reglas/vuelo.js';
 import { disponibles, esperan } from '../reglas/mejoras.js';
 import { paraSubir } from '../reglas/experiencia.js';
@@ -328,6 +330,7 @@ export class Interfaz {
       }
       else if (e.tipo === 'nucleoFuerte') this.noticia('El Núcleo se volvió fuerte', `Juntó tanto calor que desborda${e.cargas > 1 ? `, y guarda ${e.cargas} cargas` : ''}. Avivalo y elegí qué nace de ese fuego: algo con candado, un recurso o un poder de dios.`);
       else if (e.tipo === 'hoguera') this.noticia('Hoguera encendida', `Vuelve la luz a la región: ${BIOMAS[e.bioma].nombre}.`);
+      else if (e.tipo === 'semijefe') this.noticia(`Ahora sale ${SEMIJEFES[e.que].nombre}`, `${SEMIJEFES[e.que].aparece} ${SEMIJEFES[e.que].truco}`, { mal: true });
       else if (e.tipo === 'heroeLibre') this.noticia('Liberaste al héroe', 'Movelo con {arriba}, {izquierda}, {abajo} y {derecha}: la cámara lo sigue. Su ki es su fuerza y su luz; en la oscuridad lo va perdiendo. Pega solo con su arma y tira poderes con {poder1}. Con la {equipo} ves su equipo, y con la {automatico} elegís si los poderes los tira solo o los tirás vos.');
       else if (e.tipo === 'pideMascota') this.hablar('El héroe', `Gracias por soltarme. Pero no estoy completo: me falta ${MASCOTA.nombre}, mi guardiana, un zorro de fuego. Ella me encontró a mí, con una carta atada al cuello, y por esa carta estoy acá. Nos separaron cuando me atraparon. Puedo sentir dónde está: te la marqué en el mapa. Llevame hasta ella.`);
       else if (e.tipo === 'mascotaLibre') this.hablar('El héroe', `¡${MASCOTA.nombre}! Sabía que seguías viva. Ahora viene con nosotros: cuando me veas perdiendo una pelea, ella me va a dar fuerza. Llevemos la luz hasta una hoguera.`);
@@ -860,7 +863,7 @@ export class Interfaz {
     medir('h-exp', h.puntos, paraSubirHeroe(h));
     $('heroe').classList.toggle('caido', caido > 0);
     $('heroe-auto').classList.toggle('activo', Boolean(h.auto));
-    this.html('heroe-nombre', evolucion(h).nombre);
+    this.html('heroe-nombre', h.nombre ? limpio(h.nombre) : evolucion(h).nombre);
     this.html('heroe-nivel', `${h.nivel}`);
     $('heroe-foto').className = `dibujo ${this.partida.iconos.heroe(h)}`;
     $('heroe-portal').hidden = !cruzoPortal(estado);

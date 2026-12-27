@@ -28,6 +28,7 @@ import { pasoMano } from './mano.js';
 import { aparecer, prepararOleada, sortearBordes, sumarOleada } from './oleadas.js';
 import { nochesDe, pasoDueno } from './actos.js';
 import { pasoDioses } from './nucleo.js';
+import { pasoSemijefes } from './semijefes.js';
 import { pasoSoldados } from './soldados.js';
 
 export const terminada = (estado) => estado.fase === 'victoria' || estado.fase === 'derrota';
@@ -79,6 +80,7 @@ function paso(estado, dt, eventos) {
     pasoMisiones(estado, eventos);
     pasoMarea(estado, dt);
     pasoExpansion(estado, eventos);
+    pasoSemijefes(estado, eventos);
     pasoGuardianes(estado, eventos);
     pasoEmboscada(estado, dt, eventos);
     pasoCielo(estado, dt, eventos);

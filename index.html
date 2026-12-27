@@ -34,6 +34,7 @@
   <link rel="stylesheet" href="src/vista/hud.css">
   <link rel="stylesheet" href="src/vista/armeria.css">
   <link rel="stylesheet" href="src/vista/libro.css">
+  <link rel="stylesheet" href="src/vista/vocacion.css">
 </head>
 <body class="en-menu en-apertura">
   <div id="juego"></div>
@@ -109,6 +110,7 @@
       <div id="per-escena"><div id="per-lamina"></div><div id="per-puesto"></div></div>
       <h2 id="per-nombre"></h2>
       <p id="per-nivel"></p>
+      <button id="per-clase" class="principal" hidden>Elegir su clase</button>
       <div class="medidor"><i id="per-exp" class="puntos"></i></div>
       <div id="per-datos"></div>
     </section>
@@ -126,6 +128,12 @@
       <p id="per-guardado"></p>
     </section>
   </aside>
+  <div id="elegir-clase" role="dialog" aria-label="Elegir su clase" hidden>
+    <h2>¿Qué clase de héroe es?</h2>
+    <p>Se elige una sola vez. Conserva todo lo que tiene, y recibe el arma de su clase para empezar.</p>
+    <div id="clase-cartas"></div>
+    <footer><button id="clase-despues">Ahora no</button><button id="clase-listo" class="principal">Es esta</button></footer>
+  </div>
   <!-- El mando: lo que se maneja desde el Núcleo y el héroe, todo junto encima del mapita. -->
   <div id="mando">
   <div id="poderio">
@@ -278,6 +286,12 @@
         <div class="opciones"><span>Semilla del mundo</span><input id="semilla" inputmode="numeric" maxlength="9" placeholder="vacía: mundo al azar" title="Cada número arma siempre el mismo mundo. Sirve para repetirlo o pasárselo a alguien."></div>
         <p id="op-nota"></p>
         <div class="arrancar"><button id="empezar-partida">Empezar</button><button class="volver" data-ver="principal">Volver</button></div>
+      </section>
+
+      <section data-seccion="heroe" hidden>
+        <h2>¿Quién va a ser tu héroe?</h2>
+        <div id="nueva-heroe"></div>
+        <div class="arrancar"><button class="volver" data-ver="nueva">Volver</button><button id="salir-a-jugar">Salir a la oscuridad</button></div>
       </section>
 
       <section data-seccion="tienda" id="tienda" hidden>

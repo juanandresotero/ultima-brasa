@@ -1,12 +1,13 @@
 // Los controles de la primera persona y lo que se ve encima: mira, brújula y la vida de Ella.
 import { CONSTRUCCIONES, ENEMIGOS } from '../datos.js';
-import { atributosHeroe, llega } from '../reglas/heroe.js';
+import { armaDe, atributosHeroe, llega } from '../reglas/heroe.js';
 import { ella } from '../reglas/final.js';
 import { fuentesDeLuz, radioLuz } from '../reglas/luz.js';
 import { objetivo } from '../reglas/misiones.js';
 import { aliento } from '../reglas/vuelo.js';
 import { simboloDe, simboloSVG } from './simbolos.js';
 import { impedimento } from '../reglas/ordenes.js';
+import { conEscudo } from '../reglas/vocacion.js';
 import { TACTIL } from './tactil.js';
 
 const $ = (id) => document.getElementById(id);
@@ -30,7 +31,7 @@ export class Mando {
     lienzo.addEventListener('mousedown', (e) => {
       if (TACTIL || !this.activo || partida.ocupada) return;
       if (!this.jugando) return this.agarrar();
-      if (e.button === 2) this.cubre = !partida.obra;
+      if (e.button === 2 && !partida.obra) this.cubrir(true);
       if (e.button === 2 && partida.obra) partida.soltar();
       if (e.button === 0) this.actuar();
     });
@@ -176,9 +177,11 @@ export class Mando {
     }
     $('ojos').classList.toggle('peligro', Boolean(e?.cargaHasta));
     const falta = Math.ceil((h.listo.viaje ?? 0) - estado.tiempo);
+    const escuda = conEscudo(h);
+    $('t-botones').querySelector('[data-accion="cubrir"]').hidden = !escuda;
     interfaz.html('ojos-teclas', vendiendo ? '<b>Vendiendo</b> Clic para vender lo que apuntás. {vender} para terminar.'
-      : obra ? `<b>${CONSTRUCCIONES[obra].nombre}</b> Clic para ponerlo, clic derecho para volver a la espada.`
-        : performance.now() > this.ayudaHasta ? '' : `<kbd>Clic</kbd> pegar <kbd>Clic der.</kbd> cubrirse <kbd>{viajar}</kbd> viajar${falta > 0 ? ` (${falta} s)` : ''} <kbd>Tab</kbd> usar el mouse <kbd>{camara}</kbd> ver desde arriba`);
+      : obra ? `<b>${CONSTRUCCIONES[obra].nombre}</b> Clic para ponerlo, clic derecho para volver a tu arma.`
+        : performance.now() > this.ayudaHasta ? '' : `<kbd>Clic</kbd> pegar ${escuda ? '<kbd>Clic der.</kbd> cubrirse ' : ''}<kbd>{viajar}</kbd> viajar${falta > 0 ? ` (${falta} s)` : ''} <kbd>Tab</kbd> usar el mouse <kbd>{camara}</kbd> ver desde arriba`);
   }
 
   /** La luz de la base que queda más cerca: a dónde escapar. */
@@ -213,8 +216,15 @@ export class Mando {
     });
   }
 
+  /** Levanta o baja el escudo. Con arco, o leyendo un grimorio, no hay con qué cubrirse: se dice. */
+  cubrir(si) {
+    const { estado, interfaz } = this.partida;
+    this.cubre = si && conEscudo(estado.heroe);
+    if (si && !this.cubre) interfaz.avisar(`Con ${armaDe(estado.heroe.piezas.arma ?? {}).nombre.toLowerCase()} no llevás escudo: no te podés cubrir`);
+  }
+
   recibir(eventos) {
-    const golpe = eventos.find((e) => e.tipo === 'golpeHeroe' || (e.tipo === 'ellaMira' && !e.cubierto));
+    const golpe = eventos.find((e) => (e.tipo === 'golpeHeroe' && !e.parado) || (e.tipo === 'ellaMira' && !e.cubierto));
     const brillo = eventos.some((e) => ['viaje', 'portalCruzado'].includes(e.tipo));
     if (!golpe && !brillo) return;
     const clase = brillo ? 'destello' : golpe.cubierto ? 'freno' : 'dolor';

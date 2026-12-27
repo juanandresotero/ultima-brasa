@@ -1,0 +1,39 @@
+/* "¿Quién va a ser tu héroe?": tres láminas a pluma y, al lado, una hoja escrita con lo que hace bien cada uno. La usan el menú y la pantalla del héroe. */
+.vocacion { --tinta: #33210f; --papel: #e5d6af; --libro: Constantia, 'Palatino Linotype', Georgia, serif; display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 29vw, 420px); gap: 26px; align-items: stretch; }
+.vocacion .cartas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; padding-left: 8px; }
+.vocacion .carta { position: relative; display: block; height: clamp(230px, 60vh, 620px); padding: 0; overflow: hidden; background: var(--papel); border: 0; border-radius: 3px 7px 4px 6px; box-shadow: 0 0 0 7px var(--papel), 0 0 0 8.500px #6b4d2c, 0 12px 26px #000c; cursor: pointer; transition: transform .22s, filter .22s; filter: brightness(.55) saturate(.65); }
+.vocacion .carta:nth-child(1) { transform: rotate(-1.1deg); } .vocacion .carta:nth-child(3) { transform: rotate(1deg); }
+.vocacion .carta:hover, .vocacion .carta:focus-visible { filter: brightness(.86); outline: 0; }
+.vocacion .carta.elegida { z-index: 1; filter: none; transform: translateY(-6px) scale(1.025); box-shadow: 0 0 0 7px #f3e6c2, 0 0 0 10px #c2571d, 0 20px 40px #000d; }
+.vocacion .carta:focus-visible { box-shadow: 0 0 0 7px #f3e6c2, 0 0 0 10px #ffd592; }
+.vocacion .lugar { position: absolute; inset: 0; width: 100%; height: 100%; } .vocacion .carta::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 1.500px #3b2a1a, inset 0 0 38px #5a3a1a80; }
+.vocacion .figura { position: absolute; left: 0; right: 0; bottom: 13%; height: 74%; } .vocacion .figura svg { display: block; width: 100%; height: 100%; }
+.vocacion .cinta { position: absolute; z-index: 1; left: 5%; right: 5%; bottom: 3%; padding: 6px 4px 9px; text-align: center; background: #f0e2bd; clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%); } .vocacion .cinta b { font: 700 clamp(23px, 2.500vw, 38px)/1 'Grenze Gotisch', serif; color: var(--tinta); }
+.vocacion .elegida .cinta { background: #a8391f; } .vocacion .elegida .cinta b { color: #ffe9bd; }
+
+.vocacion .cuenta { display: flex; flex-direction: column; gap: 14px; }
+.vocacion .quien { display: flex; align-items: end; gap: 10px; } .vocacion .quien label { flex: 1; min-width: 0; font-size: 14px; color: #c9c3b2; }
+.vocacion .quien input { display: block; width: 100%; box-sizing: border-box; height: 44px; margin-top: 4px; padding: 0 14px; font: 600 24px/1 'Grenze Gotisch', serif; color: var(--tinta); background: var(--papel); border: 0; border-radius: 3px; box-shadow: inset 0 -2px #8d6b40; } .vocacion .quien input::placeholder { color: #33210f80; } .vocacion .quien input:focus { outline: 2px solid var(--brasa); }
+.vocacion .sexo { display: flex; gap: 5px; } .vocacion .sexo button { height: 44px; min-width: 64px; font: 600 23px/1 'Grenze Gotisch', serif; color: #d9cfb6; background: #241a12; border: 0; border-radius: 3px; box-shadow: inset 0 0 0 1.500px #6b4d2c; cursor: pointer; } .vocacion .sexo .elegida { color: #ffe9bd; background: #a8391f; box-shadow: inset 0 0 0 1.500px #e58a4c; }
+.vocacion .hoja { flex: 1; padding: 20px 24px 18px; color: var(--tinta); background: linear-gradient(100deg, #cdb98a, transparent 6%, transparent 93%, #c9b483), var(--papel); clip-path: polygon(0 1%, 12% 0, 31% 1.200%, 52% 0, 74% 1%, 100% 0, 99% 24%, 100% 51%, 99% 78%, 100% 99%, 79% 100%, 58% 99%, 36% 100%, 14% 98.800%, 0 100%, 1% 70%, 0 42%); }
+.vocacion .hoja h3 { margin: 0; font: 700 38px/1 'Grenze Gotisch', serif; color: #8a2a17; } .vocacion .lema { margin: 4px 0 12px; font: italic 17px/1.3 var(--libro); }
+.vocacion ul { margin: 0; padding: 0; list-style: none; } .vocacion li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; margin-bottom: 8px; font: 16px/1.32 var(--libro); } .vocacion li svg { width: 20px; margin-top: 1px; color: #4d7031; } .vocacion .contra svg { color: #a8391f; }
+.vocacion .lleva { display: flex; align-items: center; gap: 4px; margin-top: 12px; padding-top: 10px; border-top: 1.500px solid #33210f4d; } .vocacion .lleva small { margin-right: 6px; font: 15px var(--libro); } .vocacion .lleva i { width: 48px; height: 48px; } .vocacion .lleva svg { width: 100%; height: 100%; } .vocacion .lleva .otra { margin-left: 6px; padding-left: 8px; border-left: 1.500px solid #33210f4d; }
+.vocacion .todos { margin: 10px 0 0; font: 15px/1.3 var(--libro); color: #5b4326; }
+
+/* En el menú: un paso después de elegir el modo. */
+#presentacion.en-heroe { width: min(1500px, 100%); margin: 0 auto; padding: 3vh 3vw; justify-content: center; } [data-seccion="heroe"] h2 { margin: 0 0 30px; font: 700 clamp(34px, 6.500vh, 60px)/.95 'Grenze Gotisch', serif; color: var(--brasa); }
+[data-seccion="heroe"] .arrancar { justify-content: flex-end; margin: 26px 0 0; } #salir-a-jugar { padding: 12px 44px; font: 700 30px/1 'Grenze Gotisch', serif; color: #22150a; background: linear-gradient(#ffd592, var(--brasa) 48%, #c46a1a); border: 0; border-radius: 10px; box-shadow: inset 0 1px 0 #fff9, 0 4px 10px #000c, 0 0 22px #ff9d3c59; cursor: pointer; } #salir-a-jugar:hover { filter: brightness(1.12); }
+
+/* Sobre la pantalla del héroe, para partidas de antes de que hubiera clases. */
+#elegir-clase { position: fixed; inset: 0; z-index: 30; display: grid; align-content: center; overflow: auto; padding: 3vh max(3vw, calc(50vw - 720px)); background: #0b0807f2; } #elegir-clase[hidden] { display: none; }
+#elegir-clase h2 { margin: 0 0 4px; font: 700 clamp(32px, 6vh, 54px)/.95 'Grenze Gotisch', serif; color: var(--brasa); } #elegir-clase > p { margin: 0 0 28px; color: #d9d3c2; } #elegir-clase footer { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; } #elegir-clase footer button { padding: 11px 26px; font: 700 25px/1 'Grenze Gotisch', serif; border-radius: 8px; }
+
+@media (max-width: 1100px), (max-height: 760px) { .vocacion { gap: 20px; } .vocacion .hoja { padding: 14px 18px; } .vocacion .hoja h3 { font-size: 30px; } .vocacion .lema { margin: 2px 0 7px; font-size: 15px; } .vocacion li { margin-bottom: 5px; font-size: 14px; } .vocacion .lleva { margin-top: 6px; padding-top: 6px; } .vocacion .lleva i { width: 40px; height: 40px; } .vocacion .todos { margin-top: 6px; font-size: 13.500px; } }
+@media (max-height: 560px) { [data-seccion="heroe"] .arrancar, #elegir-clase footer { position: sticky; bottom: 8px; z-index: 3; margin-top: 12px; justify-content: flex-start; } #salir-a-jugar { font-size: 24px; padding: 9px 26px; } .vocacion .carta { height: 270px; } #elegir-clase { align-content: start; } }
+@media (max-width: 760px) { .vocacion { grid-template-columns: 1fr; } .vocacion .carta { height: 38vh; } }
+@media (prefers-reduced-motion: reduce) { .vocacion .carta { transition: none; } }
+#personaje #per-clase { margin: 6px auto 0; padding: 8px 22px; font-size: 20px; } #per-clase[hidden] { display: none; }
+#personaje .ranura.inutil i { opacity: .45; } #personaje .ranura.inutil::after { content: ''; position: absolute; left: 14%; right: 14%; top: 38%; height: 4px; background: #b3321c; transform: rotate(-38deg); pointer-events: none; } #personaje .no-cuenta { color: #ff9a78; }
+#clase-listo { color: #22150a; background: linear-gradient(#ffd592, var(--brasa) 48%, #c46a1a); border: 0; }
+#t-botones [hidden] { display: none; }

@@ -1,6 +1,6 @@
 import { CRIATURAS, pintarHeroe, pintarZorro } from './criaturas.js';
 import { pintarFaro } from './faro.js';
-import { comoSeVe } from './heroe.js';
+import { claveAspecto, comoSeVe } from './heroe.js';
 
 const ALTAS = ['farolVigia', 'estandarte']; // necesitan más cielo
 const DETALLE = 2; // puntos por pixel: con más, cada subida de nivel daba un tirón
@@ -40,13 +40,12 @@ export class Iconos {
   /** Retrato del héroe con su evolución y lo que lleva puesto. */
   heroe(h) {
     const d = comoSeVe(h);
-    const clase = `dib-heroe-${d.etapa}-${d.clase}-${d.arma}-${d.armadura}-${d.traje ?? 'n'}`;
+    const clase = `dib-heroe-${claveAspecto(d)}`;
     if (this.listos.has(clase)) return clase;
     const lienzo = document.createElement('canvas');
     lienzo.width = lienzo.height = 240;
     const c = lienzo.getContext('2d');
-    c.scale(5, 5);
-    c.translate(23, 43);
+    if (d.vocacion) { c.scale(4.3, 4.3); c.translate(26, 51); } else { c.scale(5, 5); c.translate(23, 43); } // el sombrero y el arco largo necesitan más cielo
     pintarHeroe(c, d, 0);
     return this.publicar(clase, lienzo.toDataURL());
   }

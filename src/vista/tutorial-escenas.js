@@ -14,7 +14,7 @@ const tramo = (t, a, b) => { const k = entre((t - a) / (b - a)); return k * k * 
 /** Azar que da siempre lo mismo para el mismo número. */
 const azar = (n) => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
 const mezclar = (a, b, k) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`;
-const HEROE = { etapa: 0, clase: 'espada', arma: 0, armadura: 0 };
+const HEROE = { etapa: 0, clase: 'espada', arma: 0, armadura: 0, mano: 'escudo' };
 
 function texto(c, que, x, y, { tam = 15, color = '#efe9d8', titulo = false } = {}) {
   Object.assign(c, { font: titulo ? `600 ${tam}px 'Grenze Gotisch', serif` : `600 ${tam}px Bahnschrift, 'Segoe UI', sans-serif`, textAlign: 'center', fillStyle: color, strokeStyle: '#04060bcc', lineWidth: 4, lineJoin: 'round' });

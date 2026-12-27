@@ -1,6 +1,10 @@
 // Todos los números ajustables del juego viven acá; los de las torres, en datos-torres.js.
 import { CAMINOS } from './datos-caminos.js';
 import { DUENO, GUARDIANES } from './datos-guardianes.js';
+import { experienciaSemi, piezaSemi, SEMIJEFES } from './datos-semijefes.js';
+import { FUSION_MANOS, MAGICAS_CLASE, RASGOS_CLASE, SOLO_ESCUDO } from './datos-vocaciones.js';
+
+export * from './datos-vocaciones.js';
 import { TORRES } from './datos-torres.js';
 
 export { CAMINOS, COMBINACIONES, parejasDe } from './datos-caminos.js';
@@ -199,6 +203,7 @@ export const ENEMIGOS = {
   cria: { nombre: 'Cría del dragón', vida: 45, danio: 7, velocidad: 1.7, ve: 7, distancia: 5.5, tiro: { danio: 15, desde: 7.5, velocidad: 6.5, dura: 1.6, aviso: 0.6, cada: 2.6 } },
   jefe: { nombre: 'Jefe', vida: 2500, danio: 50, velocidad: 0.6, agresivo: true, llama: 3, cadaCuanto: 10, jefe: true },
   ...GUARDIANES, // los que cuidan cada hoguera
+  ...SEMIJEFES, // los que salen sin parar con cada misión cumplida
   dueno: DUENO,
   // Los del cielo: solo salen cuando el héroe vuela (reglas/cielo.js). grupo: de cuántos a cuántos vienen. cada: segundos entre golpes.
   murcielago: { nombre: 'Murciélago de ceniza', vuela: true, vida: 22, danio: 6, velocidad: 4.6, grupo: [3, 5], cada: 1, aparta: 1.1 },
@@ -533,7 +538,7 @@ export const HEROE = {
   // Radio de su luz: arranca casi sin nada y crece con su ki máximo, hasta `luzMax` cuando llega a `kiParaLuzMax`.
   luzMin: 1, luzInicial: 1.5, luzMax: 5, kiParaLuzMax: 420,
   espada: { danio: 16, cadencia: 1.6, alcance: 1.7, blancos: 3 },
-  escudo: 0.35, // parte de cada golpe que frena el escudo
+  escudo: 0.35, frenoMax: 0.75, paraMax: 0.5, // parte de cada golpe que frena el escudo; hasta dónde llega eso, y la suerte de parar uno entero
   fuerzaPorKi: 0.5, // con el ki lleno pega 50 % más
   porNivel: { vida: 0.1, danio: 0.1, ki: 0.06 },
   // Con sus ojos: camina apenas más rápido, choca con lo construido (pasa por las puertas) y pega solo adelante.
@@ -541,12 +546,12 @@ export const HEROE = {
   primera: { velocidad: 1.15, equipo: 0.5, cuerpo: 0.28, salto: 0.6, angulo: 1, alcance: 0.6, cubierto: 0.5, frente: 1.2 },
   bloqueo: 0.55, // parte del golpe que frena si se cubre; cada grado del escudo suma
   viaje: 8, // segundos entre un viaje y otro
-  nivelMax: 25, revive: 20,
+  nivelMax: 25, revive: 20, largoNombre: 16,
   nochesPorPoder: 2, // en Oleadas y Asedio
   costoNivel: 30, curvaNivel: 1.5, // para subir desde el nivel n hacen falta costoNivel * n^curvaNivel puntos
   // Experiencia por vencer a cada uno, repartida según el daño que hizo él. No depende de cuánta vida
   // tengan: si no, lejos de la base subiría cada vez más rápido.
-  experiencia: { comun: 10, rapido: 8, blindado: 22, explosivo: 14, cria: 18, murcielago: 8, avispon: 14, gargola: 24, espectro: 20, guiverno: 70, jefe: 250, lenador: 250, campanera: 250, farolero: 250, yunque: 150, honda: 150, primero: 400, dueno: 0, ella: 0, dragon: 400, tejedora: 700, coloso: 1100, eterna: 0 },
+  experiencia: { comun: 10, rapido: 8, blindado: 22, explosivo: 14, cria: 18, murcielago: 8, avispon: 14, gargola: 24, espectro: 20, guiverno: 70, jefe: 250, lenador: 250, campanera: 250, farolero: 250, yunque: 150, honda: 150, primero: 400, dueno: 0, ella: 0, dragon: 400, tejedora: 700, coloso: 1100, eterna: 0, ...experienciaSemi },
   experienciaPorNivel: 0.2, // cuánto más vale cada nivel del enemigo
   // Equipo: nombre y cuánto suma cada grado (al daño, a la vida y al ki).
   piezas: { arma: ['Espada', 0.25], armadura: ['Armadura', 0.3], amuleto: ['Amuleto', 0.3], casco: ['Casco', 0.12], guantes: ['Guantes', 0.1], rodilleras: ['Rodilleras', 0.05], botas: ['Botas', 0.05], escudo: ['Escudo', 0.07] },
@@ -554,7 +559,7 @@ export const HEROE = {
   // Lo que deja cada enemigo al que él lastimó, lo remate quien lo remate. pieza: probabilidad de equipo, que se multiplica
   // por `ayudo` si apenas lo tocó y sube hasta `solo` si le sacó toda la vida. mejor: de que salga un grado más alto.
   botin: {
-    pieza: { comun: 0.09, rapido: 0.08, blindado: 0.24, explosivo: 0.16, cria: 0.18, murcielago: 0.07, avispon: 0.12, gargola: 0.24, espectro: 0.18, guiverno: 0.8, jefe: 1, lenador: 1, campanera: 1, farolero: 1, yunque: 1, honda: 1, primero: 1, dueno: 0, ella: 0, dragon: 0, tejedora: 0, coloso: 0, eterna: 0 }, mejor: 0.2, piezasDeJefe: 3, nochesPorGrado: 3, // en Oleadas y Asedio, cada tantas noches sale un grado mejor
+    pieza: { comun: 0.09, rapido: 0.08, blindado: 0.24, explosivo: 0.16, cria: 0.18, murcielago: 0.07, avispon: 0.12, gargola: 0.24, espectro: 0.18, guiverno: 0.8, jefe: 1, lenador: 1, campanera: 1, farolero: 1, yunque: 1, honda: 1, primero: 1, dueno: 0, ella: 0, dragon: 0, tejedora: 0, coloso: 0, eterna: 0, ...piezaSemi }, mejor: 0.2, piezasDeJefe: 3, nochesPorGrado: 3, // en Oleadas y Asedio, cada tantas noches sale un grado mejor
     ayudo: 1.35, solo: 2, alcanza: 2.2, enPiso: 40, // desde cuántas casillas lo agarra, y cuántas piezas quedan tiradas a la vez
     esencia: 0.3, cura: 0.1, ki: 0.15, // vida y ki que devuelve, como parte del máximo
     cristal: 0.25, cuantoCristal: 4,
@@ -589,13 +594,21 @@ export const HEROE = {
 
 // Qué arma es. `danio` y `cadencia` multiplican a la espada; `alcance` se le suma, en casillas. Solo cuentan para
 // sus golpes, no para los poderes. `aturde`: segundos que deja quieto al que golpea, salvo a los jefes.
+// `familia`: a qué clase de personaje le rinde más. `tira`: pega de lejos, y qué sale volando. `poder`: lo que suma al daño de los poderes.
 export const ARMAS = {
-  espada: { nombre: 'Espada', texto: 'Pareja en todo.', danio: 1, cadencia: 1, alcance: 0, blancos: 3 },
+  espada: { nombre: 'Espada', familia: 'espada', texto: 'Pareja en todo.', danio: 1, cadencia: 1, alcance: 0, blancos: 3 },
+  sable: { nombre: 'Sable', familia: 'espada', texto: 'Liviano: corta seguido, a dos por vez.', danio: 0.78, cadencia: 1.38, alcance: 0, blancos: 2 },
+  espadon: { nombre: 'Espadón', familia: 'espada', texto: 'Enorme y lento: de un golpe barre a cinco.', danio: 1.6, cadencia: 0.64, alcance: 0.3, blancos: 5 },
   daga: { nombre: 'Daga', texto: 'Rapidísima, contra uno solo y de muy cerca.', danio: 0.75, cadencia: 1.7, alcance: -0.2, blancos: 1 },
   hacha: { nombre: 'Hacha', texto: 'Lenta, pero barre a muchos juntos.', danio: 1.25, cadencia: 0.75, alcance: 0, blancos: 6 },
   pica: { nombre: 'Pica', texto: 'Pega antes de que lleguen.', danio: 1, cadencia: 0.9, alcance: 0.9, blancos: 2 },
   mazo: { nombre: 'Mazo', texto: 'Muy lento, pega durísimo y deja quieto al que golpea.', danio: 1.9, cadencia: 0.5, alcance: 0, blancos: 2, aturde: 0.6 },
-  arco: { nombre: 'Arco', texto: 'Tira de lejos, a uno por vez y con menos fuerza.', danio: 0.8, cadencia: 0.95, alcance: 3.3, blancos: 1, angulo: 0.3 },
+  arco: { nombre: 'Arco', familia: 'arco', tira: 'flecha', texto: 'Tira de lejos, a uno por vez y con menos fuerza.', danio: 0.8, cadencia: 0.95, alcance: 3.3, blancos: 1, angulo: 0.3 },
+  arcoCorto: { nombre: 'Arco corto', familia: 'arco', tira: 'flecha', texto: 'Tira muy seguido, pero hay que estar más cerca.', danio: 0.52, cadencia: 1.55, alcance: 2.3, blancos: 1, angulo: 0.32 },
+  arcoLargo: { nombre: 'Arco largo', familia: 'arco', tira: 'flecha', texto: 'Lentísimo de tensar. Llega lejísimos y atraviesa a dos.', danio: 1.3, cadencia: 0.55, alcance: 4.8, blancos: 2, angulo: 0.25 },
+  baston: { nombre: 'Bastón', familia: 'baston', tira: 'magia', texto: 'Tira chispas de media distancia y suma 15 % al daño de los poderes.', danio: 0.75, cadencia: 0.95, alcance: 2.6, blancos: 1, angulo: 0.32, poder: 0.15 },
+  vara: { nombre: 'Vara', familia: 'baston', tira: 'magia', texto: 'Chispas chicas, una atrás de otra. Suma 8 % al daño de los poderes.', danio: 0.46, cadencia: 1.6, alcance: 2.2, blancos: 1, angulo: 0.34, poder: 0.08 },
+  cetro: { nombre: 'Cetro', familia: 'baston', tira: 'magia', texto: 'Pesado: cada chispa estalla en tres. Suma 25 % al daño de los poderes.', danio: 1.05, cadencia: 0.58, alcance: 2.2, blancos: 3, angulo: 0.45, poder: 0.25 },
 };
 
 // Cada pieza trae un rasgo al azar; las raras, dos. Los números suman un porcentaje, salvo `largo` y `luz` (casillas) y `blancos` (enemigos).
@@ -680,7 +693,10 @@ const MAGICAS = {
   botas: { nombre: 'Pisadas de humo', texto: 'Camina 20 % más rápido y lo descubren desde 40 % más cerca.', velocidad: 0.2, sigilo: 0.4 },
   escudo: { nombre: 'Ala plegada', texto: 'Devuelve el 40 % de cada golpe y recupera ki 50 % más rápido.', espinas: 0.4, recargaKi: 0.5 },
 };
-for (const [ranura, m] of Object.entries(MAGICAS)) RASGOS[ranura].magica = { ...m, magica: true };
+for (const [ranura, m] of Object.entries(MAGICAS)) RASGOS[ranura].magica = { ...m, magica: true, deClase: MAGICAS_CLASE };
+for (const [ranura, nuevos] of Object.entries(RASGOS_CLASE)) Object.assign(RASGOS[ranura], nuevos);
+for (const r of SOLO_ESCUDO) RASGOS.escudo[r].solo = 'escudo';
+Object.assign(FUSION.da, FUSION_MANOS);
 
 // La cueva del dragón: un mapa corto y aparte. `camino`: por dónde serpentea el bosque, de la entrada a la guarida.
 // `cofres`: [desde qué punto del camino, dónde]. `dura`: segundos que tarda en apagarse lo recorrido.

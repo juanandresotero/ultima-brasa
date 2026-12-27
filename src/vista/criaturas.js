@@ -2,6 +2,8 @@
 // para la izquierda se espejan. `f` es el momento del paso, de 0 a 3.
 import { PELAJES, TRAJES } from '../datos.js';
 import { barra, borde, C, cap, cris, luz, orbe, piso, pol, punta } from './plano.js';
+import { semijefes } from './semijefes.js';
+import { ARMAS_MANO, CLASE_MAPA } from './heroe-clases.js';
 
 /** Poses de cada vuelta de caminata. Con ocho el paso se ve seguido en vez de a saltos. */
 export const CUADROS = 8;
@@ -269,6 +271,8 @@ Object.assign(CRIATURAS, {
   }, { tam: 1.25 }),
 });
 
+Object.assign(CRIATURAS, semijefes({ fase, late, rebote, ojo, inclinar, guardian, piernas, jirones, brasaPecho }));
+
 // El Dueño de la Noche: una capa hecha de cielo con estrellas, la luna rota de corona, y en el pecho el hueco donde tenía la brasa.
 // Camina con las manos juntas delante de ese hueco, como quien todavía quiere calentárselas.
 const CIELO = ['#7f9be0', '#26346e', '#141c44', '#04060f'];
@@ -306,6 +310,7 @@ CRIATURAS.llavera = { r: 15, color: 0xc9b48a, ojos: 0x20120a, mirada: [6, -17], 
 const GRADO = [C.marron, C.gris, C.acero, C.violeta, C.oro, C.azul, C.limon, C.rosa];
 // Cada arma en la mano: el puño en (0, 0) y la punta hacia arriba. `s`: cuánto la alarga la evolución.
 const ARMA = {
+  ...ARMAS_MANO,
   espada(c, T, s) { pol(c, T, [[-2.8, -3], [-2.8, -21 - s], [0, -26 - s], [2.8, -21 - s], [2.8, -3]], { sombra: 0.5, luz: 0 }); cap(c, C.oro, 0, 0, 11, 4, 1); barra(c, C.marron, [0, 1], [0, 5], 2.5); },
   daga(c, T, s) { pol(c, T, [[-3, -3], [-3, -10 - s], [1, -16 - s], [3, -9], [3, -3]], { sombra: 0.5, luz: 0 }); cap(c, C.oro, 0, 0, 9, 3.5, 1); barra(c, C.marron, [0, 1], [0, 5], 2.5); },
   hacha(c, T, s) { barra(c, C.marron, [0, 7], [0, -23 - s], 2.6); pol(c, T, [[1, -22 - s], [8, -27 - s], [12, -18 - s], [8, -9 - s], [1, -14 - s]], { sombra: 0.6, luz: 0 }); punta(c, T, -1, -18 - s, -7, 0, 3); },
@@ -316,24 +321,39 @@ const ARMA = {
 // Capa y ropa de cada evolución.
 const TRAJE = [[null, C.marron], [C.rojo, C.marron], [C.azul, C.acero], [C.noche, C.violeta], [C.naranja, C.oro]];
 
-/** d: { etapa, clase, arma, armadura } con qué arma lleva y los grados de lo que lleva (0 = nada). `pose`: 'paso', 'golpe' o 'atado'. */
+const APUNTA = { baston: 1, vara: 1, cetro: 1 }; // no cortan: se inclinan hacia el blanco
+// Las hebillas y los bordes de la ropa de clase, según la evolución.
+const RIBETE = [C.marron, C.bronce, C.acero, C.violeta, C.oro];
+
+/** d: lo de comoSeVe (heroe.js): { etapa, clase, arma, armadura, vocacion, sexo, mano… } con qué arma lleva y los grados de lo que lleva (0 = nada). `pose`: 'paso', 'golpe' o 'atado'. */
 export function pintarHeroe(c, d, f, pose = 'paso') {
-  const p = pose === 'paso' ? paso(f) : 0; const t = TRAJES[d.traje]; const [capa, ropa] = t ? [C[t.capa], C[t.ropa]] : TRAJE[d.etapa]; const cuerpo = d.armadura ? GRADO[d.armadura - 1] : ropa; const hoja = d.arma ? GRADO[d.arma - 1] : C.gris;
+  const p = pose === 'paso' ? paso(f) : 0; const t = TRAJES[d.traje]; const suyo = CLASE_MAPA[d.vocacion]; const E = t ? C[t.ropa] : RIBETE[d.etapa]; const [capa, ropa] = t ? [C[t.capa], C[t.ropa]] : suyo ? [suyo.tela, C.marron] : TRAJE[d.etapa]; const tira = d.clase === 'arco' || d.clase === 'arcoCorto' || d.clase === 'arcoLargo'; const cuerpo = d.armadura ? GRADO[d.armadura - 1] : ropa; const hoja = d.arma ? GRADO[d.arma - 1] : C.gris;
   if (pose !== 'vuelo') piso(c, 13, 5.5, 14); if (d.etapa === 4) luz(c, 0, -10, 32, '255,170,60', 0.35);
   if (pose === 'atado') barra(c, C.marron, [-1, 14], [-1, -30], 6);
-  if (capa) pol(c, capa, [[-6, -12], [-15 - Math.abs(p) * 2, 11], [-8, 13], [1, 9], [5, -12]]);
+  if (suyo) suyo.atras(c, d, capa, E, p);
+  else if (capa) pol(c, capa, [[-6, -12], [-15 - Math.abs(p) * 2, 11], [-8, 13], [1, 9], [5, -12]]);
   if (pose === 'paso') { pierna(c, C.carbon, -4, 5, f, Math.PI, 4.5, 8, 5.5); pierna(c, C.carbon, 4, 5, f, 0, 4.5, 8, 5.5); c.translate(0, rebote(f)); } else { pata(c, C.carbon, -4, 5, 0, 8, 5.5); pata(c, C.carbon, 4, 5, 0, 8, 5.5); }
-  const arma = () => { if (pose === 'atado') return; c.save(); c.translate(10, -3); c.rotate(pose === 'golpe' ? (d.clase === 'arco' ? 0 : 1.35) : 0.25 + p * 0.08); ARMA[d.clase ?? 'espada'](c, hoja, d.etapa * 1.5); c.restore(); };
+  const arma = () => { if (pose === 'atado') return; c.save(); c.translate(10, -3); c.rotate(pose === 'golpe' ? (tira ? 0 : d.clase in APUNTA ? 0.6 : 1.35) : 0.25 + p * 0.08); ARMA[d.clase ?? 'espada'](c, hoja, d.etapa * 1.5); c.restore(); };
   if (pose !== 'golpe') arma();
   cap(c, cuerpo, 0, 7, 18, 20, 5); cap(c, C.carbon, 0, 4, 18, 4, 1, { luz: 0, sombra: 2, grosor: 1 }); if (d.armadura) for (const l of [-1, 1]) orbe(c, cuerpo, l * 9, -10, 4.500);
+  if (suyo) return vestido();
   // Con capucha la cara asoma adentro; sin ella, lleva el pelo corto.
   if (d.etapa >= 2) { orbe(c, capa, 0, -20, 11); orbe(c, C.piel, 4, -18, 7, 1.500); } else orbe(c, C.piel, 1, -19, 9);
   if (d.etapa < 2) { c.beginPath(); c.arc(1, -20, 9.500, Math.PI * 0.95, Math.PI * 1.95); c.quadraticCurveTo(3, -22, -8, -17); c.closePath(); c.fillStyle = C.marron[2]; c.fill(); borde(c, C.marron[3], 1.800); }
   if (d.etapa === 4) pol(c, C.oro, [[-8, -27], [-9, -37], [-3, -32], [1, -40], [5, -32], [10, -36], [9, -27]]);
-  if (pose === 'atado') { for (const x of [2, 7]) { c.beginPath(); c.moveTo(x - 1.500, -18); c.lineTo(x + 1.500, -18); borde(c, C.piel[3], 1.500); } for (const y of [-6, 0]) { c.beginPath(); c.moveTo(-10, y); c.lineTo(10, y); borde(c, C.crema[3], 4.500); borde(c, C.crema[1], 2.600); } return; }
+  if (pose === 'atado') return atado();
+  function atado() { for (const x of [2, 7]) { c.beginPath(); c.moveTo(x - 1.500, -18); c.lineTo(x + 1.500, -18); borde(c, C.piel[3], 1.500); } for (const y of [-6, 0]) { c.beginPath(); c.moveTo(-10, y); c.lineTo(10, y); borde(c, C.crema[3], 4.500); borde(c, C.crema[1], 2.600); } }
   for (const x of [3, 7.500]) ojo(c, x, -18, 1.500, d.etapa >= 3 ? '#ffffff' : '#20120a');
-  const E = d.etapa >= 4 ? C.oro : d.etapa >= 2 ? C.gris : C.marron; pol(c, E, [[-15, -8], [-8, -10], [-1, -8], [-2, 3], [-8, 9], [-14, 3]]); cris(c, d.etapa >= 3 ? C.violeta : C.fuego, -8, 4, 6, 10);
+  if (d.mano === 'escudo') escudo();
   if (pose === 'golpe') arma();
+  function escudo() { const E = d.etapa >= 4 ? C.oro : d.etapa >= 2 ? C.gris : C.marron; pol(c, E, [[-15, -8], [-8, -10], [-1, -8], [-2, 3], [-8, 9], [-14, 3]]); cris(c, d.etapa >= 3 ? C.violeta : C.fuego, -8, 4, 6, 10); }
+  /** Con clase: el cuerpo, la otra mano y la cabeza son los suyos. */
+  function vestido() {
+    suyo.cuerpo(c, d, E, p); suyo.cabeza(c, d, capa, E, p); if (pose === 'atado') return atado();
+    for (const x of [3.5, 8]) { ojo(c, x, -18, 1.5, d.etapa >= 3 ? '#ffffff' : '#20120a'); if (d.sexo === 'ella') { c.beginPath(); c.moveTo(x - 1.6, -20); c.lineTo(x + 2, -20.6); borde(c, '#20120a', 1.1); } }
+    if (d.mano === 'escudo') escudo(); else { orbe(c, C.marron, -9, -1, 2.8, 1.2); suyo.otra(c, d); }
+    if (pose === 'golpe') arma();
+  }
 }
 
 /** Alas de ceniza y brasa. `f`: -1 plegadas; de 0 a 3, el aleteo. */

@@ -2,6 +2,7 @@
 // manias: sus golpes, en el orden en que los usa. cada: segundos entre uno y otro. distancia: no se arrima más que eso al héroe.
 // amparo: qué parte del daño no le entra mientras sus socios sigan de pie; hasta que caen, espera y no pelea. furia: cuánto se apura al quedar solo o malherido.
 // aparece, truco y cae: lo que se lee al despertarlo, cómo se lo enfrenta y lo que recuerda al quedar libre.
+import { GOLPES_SEMI } from './datos-semijefes.js';
 const base = { danio: 50, velocidad: 0.65, agresivo: true, jefe: true, guardian: true, furia: 0.7 };
 
 export const GUARDIANES = {
@@ -39,6 +40,7 @@ export const MANIAS = {
   salto: { aviso: 1.3, radio: 2.1, danio: 70, obra: 32, alcance: 8 },
   piedras: { aviso: 1.5, radio: 1.1, cuantos: 4, danio: 40, obra: 15, alcance: 9 },
   eclipse: { aviso: 4.5, radio: 4.5, danio: 150, obra: 14, alcance: Infinity, afuera: true }, // afuera: pega en todos lados menos adentro del círculo
+  ...GOLPES_SEMI,
 };
 
 /** Quién da la cara por los que cuidan una hoguera. `id`: su capítulo en el cuento. */

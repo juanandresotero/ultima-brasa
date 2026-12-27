@@ -1,4 +1,5 @@
 // Cuánto vale de verdad una pieza de equipo: su nivel y sus habilidades juntos, no solo el nivel.
+import { ARMAS } from '../datos.js';
 import { atributosHeroe } from './heroe.js';
 
 // Cuánto pesa cada cosa que cambia una pieza. Las que van con logaritmo se comparan por proporción: 10 % más de daño pesa igual con cualquier héroe.
@@ -6,12 +7,12 @@ const PESOS = [
   [(a) => Math.log(a.golpe * a.fuerza * a.cadencia), 1], [(a) => Math.log(a.vidaMax), 1], [(a) => Math.log(a.velocidad), 0.8], [(a) => Math.log(a.kiMax), 0.5],
   [(a) => Math.log(a.kiEnSombra), -0.35], [(a) => Math.log(a.kiEnLuz), 0.15], [(a) => Math.log(a.espera), -0.6], [(a) => Math.log(a.vista), -0.25], [(a) => Math.log(a.curaEnLuz), 0.1],
   [(a) => a.alcance, 0.2], [(a) => a.blancos, 0.07], [(a) => a.luzMax, 0.08], [(a) => a.robo, 2], [(a) => a.espinas, 0.4], [(a) => a.bloqueo, 0.8],
+  [(a) => Math.log(a.poder), 0.5], [(a) => Math.log(1 - a.freno), -1], [(a) => Math.log(1 - a.para), -1],
 ];
 
-/** Lo que vale el héroe con esa pieza puesta. El tipo de arma no cuenta: daga o mazo es cuestión de gusto, así que todas se miden como espadas. */
+/** Lo que vale el héroe con esa pieza puesta. El tipo de arma no cuenta: daga o mazo es cuestión de gusto, así que todas se miden como espadas; lo que sí cuenta es si es la familia que le rinde a su clase. */
 function valeCon(h, ranura, pieza) {
-  const puesta = pieza && ranura === 'arma' ? { ...pieza, clase: 'espada' } : pieza;
-  const a = atributosHeroe({ ...h, piezas: { ...h.piezas, [ranura]: puesta }, ki: 0, animo: 0, enSombra: false, volando: false, dones: [] });
+  const a = atributosHeroe({ ...h, piezas: { ...h.piezas, [ranura]: pieza }, ki: 0, animo: 0, enSombra: false, volando: false, dones: [] }, ranura === 'arma' ? ARMAS.espada : undefined);
   return PESOS.reduce((t, [medir, peso]) => t + medir(a) * peso, 0);
 }
 

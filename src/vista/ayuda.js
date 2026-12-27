@@ -5,7 +5,8 @@ import { ACCIONES, cambiada, cambiarTecla, FIJAS, GRUPOS, nombreTecla, restaurar
 import { CRIATURAS } from './criaturas.js';
 import { DIBUJOS } from './ayuda-dibujos.js';
 import { ESCENAS, escenaRecuerdo } from './ayuda-escenas.js';
-import { laminaHeroe, laminaPieza } from './laminas.js';
+import { laminaHeroe } from './lamina-heroe.js';
+import { laminaPieza } from './laminas.js';
 import { perfil } from './perfil.js';
 
 const $ = (id) => document.getElementById(id);

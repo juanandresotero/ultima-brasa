@@ -12,6 +12,7 @@ import { MapaDePruebas } from './pruebas.js';
 import { alternarSonido, sonar, sonidoActivo } from './sonido.js';
 import { Tienda } from './tienda.js';
 import { Tutorial } from './tutorial.js';
+import { limpio, Vocacion } from './vocacion.js';
 
 const $ = (id) => document.getElementById(id);
 const MODOS = {
@@ -22,8 +23,6 @@ const MODOS = {
 const LARGO_NOMBRE = 28;
 /** Lo que se escribió, sin espacios de más; undefined si no quedó nada. */
 const nombreDe = (texto) => texto.replace(/\s+/g, ' ').trim().slice(0, LARGO_NOMBRE) || undefined;
-/** Para mostrar lo que escribió la persona sin que se lea como código de la página. */
-const limpio = (texto) => texto.replace(/[&<>"]/g, (l) => `&#${l.charCodeAt(0)};`);
 const OPCIONES = { dificultad: DIFICULTADES, tamanio: MUNDOS };
 
 const DIBUJOS_REGLA = {
@@ -71,6 +70,7 @@ export class Menu {
       else if (d.ayuda || d.cambiar || d.restaurar || d.pagina !== undefined) this.ayuda.tocar(d);
       else if (d.jugar) { this.modo = d.jugar; if (b.closest('[data-seccion="nueva"]')) this.opciones(); else this.ver('nueva'); }
       else if (b.id === 'empezar-partida') this.modo === 'episodio2' ? this.nueva('expansion', 2) : this.nueva(this.modo);
+      else if (b.id === 'salir-a-jugar') this.salir();
       else if (d.ver) this.ver(d.ver);
       else if (d.opcion) this.elegirOpcion(d.opcion, d.valor);
       else if (b.id === 'ver-tutorial') this.tutorial.abrir(null, this.guardadas.map((g) => g.estado));
@@ -304,8 +304,17 @@ export class Menu {
       return;
     }
     const digitos = $('semilla').value.replace(/\D/g, '').slice(0, 9);
+    this.pedida = { modo, lugar, episodio, semilla: digitos ? Number(digitos) : undefined, nombre: nombreDe($('nombre-nueva').value) };
+    this.ver('heroe');
+  }
+
+  /** Ya eligió modo y héroe: a jugar. */
+  salir() {
+    const { pedida } = this;
+    const { modo, episodio } = pedida;
+    guardarPerfil(); // la próxima vez se le ofrece el mismo héroe
     // `guia`: vio la historia y quiere que le enseñen a jugar jugando.
-    const empezar = (guia = false) => this.alElegir({ modo, lugar, episodio, semilla: digitos ? Number(digitos) : undefined, nombre: nombreDe($('nombre-nueva').value), guia });
+    const empezar = (guia = false) => this.alElegir({ ...pedida, guia });
     // La guía paso a paso es de la Expansión: en los otros modos no se promete lo que no hay.
     // La primera vez la historia se cuenta sin preguntar (se puede saltar); después se ofrece.
     if (modo === 'expansion' && episodio !== 2) {
@@ -333,13 +342,14 @@ export class Menu {
       return alVolver();
     }
     for (const s of document.querySelectorAll('#menu-inicio [data-seccion]')) s.hidden = s.dataset.seccion !== cual;
-    $('presentacion').classList.toggle('ancho', cual === 'tienda' || cual === 'partidas' || cual === 'ayuda' || cual === 'pruebas');
+    $('presentacion').classList.toggle('ancho', cual === 'tienda' || cual === 'partidas' || cual === 'ayuda' || cual === 'pruebas' || cual === 'heroe');
+    $('presentacion').classList.toggle('en-heroe', cual === 'heroe');
     $('presentacion').classList.toggle('en-tienda', cual === 'tienda');
     $('presentacion').classList.toggle('en-ayuda', cual === 'ayuda');
     if (cual !== 'principal') $('presentacion').classList.add('sub'); // ya pasó la presentación: título chico y sin esperas
     $('menu-inicio').scrollTop = 0;
     this.confirmar = this.nombrando = null;
-    $('nombre-nueva').value = '';
+    if (cual !== 'heroe' && cual !== 'nueva') $('nombre-nueva').value = '';
     this.olvidarCopia();
     this.olvidarVaciado();
     for (const [modo, [, texto]] of Object.entries(MODOS)) {
@@ -351,6 +361,7 @@ export class Menu {
     }
     $('tienda-detalle').textContent = `Tenés ${perfil.brasas} brasas. Torres, reliquias, comienzos y ropa para tu héroe.`;
     if (cual === 'nueva') this.opciones();
+    if (cual === 'heroe') this.vocacion ??= new Vocacion($('nueva-heroe'), perfil.heroe, (elegida) => { perfil.heroe = { ...elegida }; });
     // El episodio 2 no se nombra hasta ganar el primero. El diario recuerda a quien ganó antes de que se anotara en el perfil.
     if (!perfil.gano && ganoExpansion()) { perfil.gano = true; guardarPerfil(); }
     $('jugar-episodio2').hidden = !perfil.gano;

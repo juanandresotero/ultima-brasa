@@ -1,7 +1,7 @@
 // La tienda: temas a la izquierda, lo que hay en el medio, y a la derecha lo elegido en grande con su botón.
 import { CONSTRUCCIONES, CUPOS, FAMILIAS, LEGADO, MUTACIONES, nombreTorre, OFICIOS, parejasDe, textoMutacion } from '../datos.js';
 import { simbolo } from './arbol.js';
-import { laminaHeroe } from './laminas.js';
+import { laminaHeroe } from './lamina-heroe.js';
 import { OBJETOS } from './objetos.js';
 import { alternar, articulo, comprar, equipado, esFijo, EXTRAS, faltaParaMutar, llevados, mutar, nivelDe, perfil, precioMutacion, tiene } from './perfil.js';
 import { sonar } from './sonido.js';

@@ -2,6 +2,7 @@
 // Queda solo en este navegador. Sobrevive aunque la partida se gane, se pierda o se borre.
 import { CONSTRUCCIONES, DIFICULTADES, MUNDOS } from '../datos.js';
 import { quienCuida } from '../datos-guardianes.js';
+import { SEMIJEFES } from '../datos-semijefes.js';
 import { distancia } from '../reglas/estado.js';
 
 const CLAVE = 'diario';
@@ -26,6 +27,7 @@ const QUE_PASO = {
   parteFaro: (e) => `Se guardó una pieza rara (${e.numero} de 3)`,
   armador: () => 'Se guardó el aparato que las une',
   duenoCae: () => 'Venció al Dueño de la Noche',
+  semijefe: (e) => `Empezó a salir ${SEMIJEFES[e.que].nombre}`,
   guardianLibre: (e) => `Liberó a ${quienCuida(e.quienes).nombre}`,
   lagrima: (e) => `Juntó una lágrima (faltan ${e.faltan})`,
   heroeCae: (e, m) => (m.cueva?.adentro ? null : `Cayó el héroe ${lejos(m, e)}`),

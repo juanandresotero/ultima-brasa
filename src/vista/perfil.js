@@ -5,7 +5,7 @@ const CLAVE = 'perfil';
 const FIJOS = ['mina', 'muro', 'puerta', 'farol']; // sin esto no se puede jugar: van siempre
 /** Lo que no se construye, por clase. Sus cupos están en CUPOS, igual que los de las familias. */
 export const EXTRAS = { reliquia: RELIQUIAS, comienzo: COMIENZOS, traje: TRAJES, pelaje: PELAJES, legado: LEGADO };
-const nuevo = () => ({ brasas: BRASAS.inicial, meteoros: 0, conCuartel: true, comprados: [], equipo: [...EQUIPO_BASE], puesto: [], mutaciones: {}, legado: {}, escala: 2, dificultad: 'facil', tamanio: 'chico', laberintos: 'no', experiencia: 'grupo', record: 0, gano: false, recuerdos: [], cartas: [0, 0], conHistoria: false, apagoPoderes: 0 }) /* apagoPoderes: cuántas veces se le explicó qué cambia al apagar los automáticos */;
+const nuevo = () => ({ brasas: BRASAS.inicial, meteoros: 0, conCuartel: true, comprados: [], equipo: [...EQUIPO_BASE], puesto: [], mutaciones: {}, legado: {}, escala: 2, dificultad: 'facil', tamanio: 'chico', laberintos: 'no', experiencia: 'grupo', heroe: { vocacion: 'caballero', sexo: 'el', nombre: '' }, record: 0, gano: false, recuerdos: [], cartas: [0, 0], conHistoria: false, apagoPoderes: 0 }) /* apagoPoderes: cuántas veces se le explicó qué cambia al apagar los automáticos */;
 
 const claseDe = (id) => CONSTRUCCIONES[id]?.familia ?? Object.keys(EXTRAS).find((k) => EXTRAS[k][id]);
 export const articulo = (id) => { const clase = claseDe(id); return { id, clase, ...(CONSTRUCCIONES[id] ?? EXTRAS[clase]?.[id]) }; };

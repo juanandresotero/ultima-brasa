@@ -3,6 +3,7 @@
 import { PELAJES } from '../datos.js';
 import { Malla, tono } from './malla.js';
 import { C } from './plano.js';
+import { semijefes3D } from './semijefes3d.js';
 
 const T = Object.fromEntries(Object.entries(C).map(([k, v]) => [k, v[1]]));
 const { sin, cos, PI, abs } = Math;
@@ -203,6 +204,8 @@ Object.assign(MONSTRUOS_3D, {
     brillo: brasa3D(0.5, 1.36),
     piezas: persona({ hombro: 1.78, cadera: 0.4, tela: T.noche, w: 0.12, piernas: false, arma(m) { m.rollo([0.41, -1.7, 0], [0.41, 0.62, 0], 0.036, 0.036, T.marron); m.bola(0.41, 0.72, 0, 0.12, '#b678ff', 10); for (const l of [-1, 1]) curva(m, [[0.41, 0.56, l * 0.03], [0.41, 0.68, l * 0.22], [0.41, 0.92, l * 0.18]], 0.05, T.oro); } }) },
 });
+
+Object.assign(MONSTRUOS_3D, semijefes3D({ T, GENTE, persona, cabeza, jirones, brasa3D, curva }));
 
 // La Llavera, y la mano del Dueño: una palma del tamaño de una casa, con cuatro dedos que se cierran juntos.
 MONSTRUOS_3D.llavera = { sombra: 1, ojos: [0.33, 1.13, 0.05, 0.016, 0x20120a], anda: (f) => [abs(cos(f)) * 0.02, sin(f) * 0.05, -0.16],

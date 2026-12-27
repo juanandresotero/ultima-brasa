@@ -2,6 +2,7 @@
 import { miedo } from '../reglas/mascota.js';
 import { EVOLUCIONES, HEROE } from '../datos.js';
 import { atributosHeroe, evolucion } from '../reglas/heroe.js';
+import { conEscudo, enLaOtra } from '../reglas/vocacion.js';
 import { barra, COLOR, medio } from './base.js';
 import { CUADROS, pintarAlas, pintarHeroe, pintarZorro } from './criaturas.js';
 import { ESTADO_MAPA, losQueDuran } from './poderes-mapa.js';
@@ -11,10 +12,12 @@ const KI = 0x7fd4ff;
 export const GRADO_COLOR = [0x8f6a42, 0xb08a5c, 0xaab4b8, 0xdfe6ea, 0xc58bff, 0xff9d3c, 0xbfe6ff, 0xfff0a8];
 const AURA = [0xffb658, 0xffb658, 0xffc46b, 0xc58bff, 0xff9d3c];
 
-export const comoSeVe = ({ nivel, piezas, traje }) => ({
-  traje, clase: piezas.arma?.clase ?? 'espada',
+export const comoSeVe = ({ nivel, piezas, traje, vocacion, sexo }) => ({
+  traje, vocacion, sexo, mano: conEscudo({ piezas }) ? 'escudo' : enLaOtra(piezas), clase: piezas.arma?.clase ?? 'espada',
   etapa: EVOLUCIONES.indexOf(evolucion({ nivel })), arma: piezas.arma?.grado ?? 0, armadura: piezas.armadura?.grado ?? 0,
 });
+/** Un nombre distinto para cada aspecto: con él se guarda el dibujo ya hecho. */
+export const claveAspecto = (d) => [d.etapa, d.clase, d.arma, d.armadura, d.traje ?? 'n', d.vocacion ?? 'n', d.sexo ?? 'n', d.mano].join('-');
 export const lugar = (o, mezcla) => [medio(o.antesX + (o.x - o.antesX) * mezcla), medio(o.antesY + (o.y - o.antesY) * mezcla)];
 
 export function dibujarHeroe({ bajo, bichos, criaturas, frente, destellos }, estado, { mezcla, reloj, efectos }) {
@@ -22,7 +25,7 @@ export function dibujarHeroe({ bajo, bichos, criaturas, frente, destellos }, est
   if (!h || h.muertoHasta) return;
   const [x, y] = lugar(h, mezcla);
   const d = comoSeVe(h);
-  const modelo = (pose, f) => [`c-heroe-${d.etapa}-${d.clase}-${d.arma}-${d.armadura}-${d.traje ?? ''}-${pose}-${f}`, (c) => pintarHeroe(c, d, f, pose)];
+  const modelo = (pose, f) => [`c-heroe-${claveAspecto(d)}-${pose}-${f}`, (c) => pintarHeroe(c, d, f, pose)];
   if (h.cautivo) {
     criaturas.criatura(...modelo('atado', 0), x, y, 1);
     const late = 0.5 + Math.sin(reloj * 2) * 0.5; // su brasa late apenas: se alcanza a ver desde la oscuridad
@@ -49,9 +52,22 @@ export function dibujarHeroe({ bajo, bichos, criaturas, frente, destellos }, est
   criaturas.criatura(...modelo(h.volando ? 'vuelo' : pega ? 'golpe' : 'paso', !h.volando && !pega && camina ? Math.floor(reloj * 18) % CUADROS : 0), x, y - alto, lado, 1 + d.etapa * 0.05, velado);
   // Lo que lo envuelve mientras le dura un poder. En el último segundo parpadea: avisa que se termina.
   for (const [id, queda] of duran) ESTADO_MAPA[id]({ g: frente, luz: destellos, bajo }, x, y - alto, reloj, queda < 1 ? 0.35 + 0.4 * Math.abs(Math.sin(queda * 9)) : 1);
+  males(frente, h, x, y, estado.tiempo, reloj);
   const arriba = y - alto - (d.etapa === 4 ? 50 : 40);
   barra(frente, x, arriba, 30, h.vida / vidaMax, COLOR.vida);
   barra(frente, x, arriba + 6, 30, h.ki / kiMax, KI);
+}
+
+/** Lo que le dejaron los semi jefes: el cepo en los pies y la ropa prendida. */
+function males(g, h, x, y, tiempo, reloj) {
+  if (h.cepo?.hasta > tiempo) {
+    g.lineStyle(5, 0x331106).strokeEllipse(x, y + 13, 30, 13).lineStyle(2.5, 0xd06c3e).strokeEllipse(x, y + 13, 30, 13);
+    for (let i = 0; i < 8; i++) { const [cx, cy] = [x + Math.cos(i * 0.785) * 15, y + 13 + Math.sin(i * 0.785) * 6.5]; g.fillStyle(0xe9dcc0).fillTriangle(cx - 2, cy, cx + 2, cy, cx, cy - 6); }
+  }
+  if (h.arde?.hasta > tiempo) for (let k = 0; k < 7; k++) {
+    const vida = (reloj * 1.6 + k / 7) % 1;
+    g.fillStyle(k % 2 ? 0xffab3d : 0xe0561c, 1 - vida).fillCircle(x + Math.sin(k * 5 + reloj * 4) * 9, y + 6 - vida * 34, 4.5 * (1 - vida * 0.7));
+  }
 }
 
 /** Las alas de ceniza esperando en el mundo: laten para que se las vea desde la oscuridad. */

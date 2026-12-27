@@ -7,6 +7,7 @@ import { fijo, medio } from './base.js';
 import { pintarAltar, pintarCristal, RUINAS_2D } from './hallazgos.js';
 import { apoyo, aro, brillo, caja, cara, esfera, fuego, gema, hiladas, lineal, linea, M, ovalo, penasco, radial, remache, tambor, viga } from './pincel.js';
 import { C, cap, cil, piso, pol } from './plano.js';
+import { pintarPuerta } from './puertas.js';
 import { arcoGiro, forma, GENERICAS, OFICIOS, TORRES } from './torres.js';
 
 const NITIDEZ = 3; // puntos por pixel
@@ -108,13 +109,7 @@ const RECETAS = {
   minaFortin: { cuerpo: (c, d) => mina(c, d, (x) => { for (const a of [-16, 0, 16]) cap(x, C.gris, a, 16, 11, 9, 1); cap(x, C.gris, 0, 24, 44, 12, 2); cap(x, C.gris, 19, 14, 14, 26, 2); }), giro: () => ({ x: 19, alto: 14, pintar: (c) => arcoGiro(c, 0.62, C.crema) }) },
 
   muro: { cuerpo: (c, d) => muro(c, { ...d, material: tonoMuro(d.nivel) }) },
-  // La puerta: el mismo muro, con un paso oscuro que lo cruza, dos pilares y una brasa colgada que no deja pasar a los monstruos.
-  puerta: { cuerpo: (c, d) => muro(c, { ...d, material: tonoMuro(d.nivel), detalle(x, { aba }) {
-    cara(x, [[-9, -18], [9, -18], [9, 4], [-9, 4]], lineal(x, 0, -18, 0, 4, '#2c2620', '#120f0d'), null);
-    if (!aba) { x.beginPath(); x.moveTo(-9, 19); x.lineTo(-9, 11); x.arc(0, 11, 9, Math.PI, 0); x.lineTo(9, 19); x.closePath(); x.fillStyle = '#0b0908'; x.fill(); }
-    for (const l of [-1, 1]) tambor(x, l * 13.5, aba ? 3 : 8, 4.2, 15, M.piedra);
-    brillo(x, 0, -7, 16, '255,160,60', 0.75); gema(x, 0, -3, 6.5, 10, ['#fff0c0', '#ffb648', '#e0691f', '#5a1a05']);
-  } }) },
+  puerta: { cuerpo: (c, d) => pintarPuerta(c, { ...d, piedra: tonoMuro(d.nivel) }) },
   muroPuas: { cuerpo: (c, d) => muro(c, { ...d, material: ['#c9b48f', '#8f7a58', '#554632', '#2a2117'], detalle(x, { x0, x1, aba }) {
     puas(x, x0, x1, M.hueso); if (!aba) for (let a = x0 + 5; a < x1; a += 8) cara(x, [[a - 2.500, 9], [a, 24], [a + 2.500, 9]], lineal(x, a - 2, 0, a + 2, 0, M.hueso[0], M.hueso[2]), '#0b0d0e', 0.9);
   } }) },
@@ -176,14 +171,18 @@ const HALLADO = {
 /** Una obra: se levanta desde el piso, apagada, y toma su color al terminar. */
 const creciendo = (k) => ({ sx: 0.88 + k * 0.12, sy: 0.25 + k * 0.75, alfa: 0.55 + k * 0.45, tinte: k > 0.85 ? 0xd8d8d8 : 0x9a9088 });
 
+/** Con qué lados se une un muro. Se unen los de su clase, y cualquiera con una puerta: así la muralla no se corta donde hay un paso. */
+export function unionDe(estado, c) {
+  const seUne = (v) => v && (v.tipo === c.tipo || (CONSTRUCCIONES[v.tipo].familia === 'muro' && (CONSTRUCCIONES[v.tipo].paso || CONSTRUCCIONES[c.tipo].paso)));
+  return LADOS.reduce((n, [dx, dy], i) => (seUne(construccionEn(estado, c.x + dx, c.y + dy)) ? n | (1 << i) : n), 0);
+}
+
 /** Datos que cambian el dibujo de una construcción; juntos son también su clave. */
 function rasgos(estado, c) {
   const { familia } = CONSTRUCCIONES[c.tipo];
   const { nivel, mejoras } = c.progreso;
   const d = { nivel, recurso: c.recurso ?? 'madera', union: 0, rango: 0, mut: estado.mutaciones?.[c.tipo] ?? 0 };
-  // Los muros se unen con los de su clase, y cualquiera con una puerta: así la muralla no se corta donde hay un paso.
-  const seUne = (v) => v && (v.tipo === c.tipo || (CONSTRUCCIONES[v.tipo].familia === 'muro' && (CONSTRUCCIONES[v.tipo].paso || CONSTRUCCIONES[c.tipo].paso)));
-  if (familia === 'muro') LADOS.forEach(([dx, dy], i) => { if (seUne(construccionEn(estado, c.x + dx, c.y + dy))) d.union |= 1 << i; });
+  if (familia === 'muro') d.union = unionDe(estado, c);
   if (familia === 'farol') { const r = Object.values(mejoras).reduce((t, n) => t + n, 0); d.rango = [10, 6, 2, 0].find((t) => r >= t); }
   return d;
 }

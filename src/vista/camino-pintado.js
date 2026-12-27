@@ -10,7 +10,7 @@ const tramo = (t, a, b) => { const k = min(1, max(0, (t - a) / (b - a))); return
 const azar = (n) => { const v = sin(n * 127.1 + 11.7) * 43758.5453; return v - floor(v); };
 const poner = (c, x, y, tam, pintar) => { c.save(); c.translate(x, y); c.scale(tam, tam); pintar(c); c.restore(); };
 const criatura = (c, cual, t, tam) => poner(c, 0, 0, tam, (k) => CRIATURAS[cual].pintar(k, floor(t * 6) % CUADROS));
-const HEROE = { etapa: 0, clase: 'espada', arma: 0, armadura: 0 };
+const HEROE = { etapa: 0, clase: 'espada', arma: 0, armadura: 0, mano: 'escudo' };
 
 /** Cómo es la noche de cada acto. */
 const NOCHES = {

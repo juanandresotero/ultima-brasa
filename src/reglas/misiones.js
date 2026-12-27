@@ -185,13 +185,7 @@ function rodear(estado, centro, porRumbo) {
 
 /** Salen de donde termina tu luz, por todos lados. Los guardianes, por rumbos al azar. Devuelve los que salieron. */
 export function rodearBase(estado, porRumbo, guardianes) {
-  const tope = estado.lado / 2 - 4;
-  const nuevos = porCadaRumbo(estado, estado.nucleo, (en, sirve) => {
-    let borde = 0;
-    for (let d = 0; d < tope; d++) { const { x, y } = en(d); if (estado.luzBase[indice(estado, x, y)]) borde = d; }
-    for (let d = borde + 3; d < tope; d++) if (sirve(en(d))) return en(d);
-    return null;
-  }, porRumbo);
+  const nuevos = porCadaRumbo(estado, estado.nucleo, (en, sirve) => afueraDeLaLuz(estado, en, sirve, 3), porRumbo);
   for (let i = 0; i < guardianes && nuevos.length; i++) {
     const { x, y, nivel } = nuevos[entero(estado, 0, nuevos.length - 1)];
     nuevos.push(crearEnemigo(estado, 'jefe', x, y, nivel));
@@ -199,14 +193,36 @@ export function rodearBase(estado, porRumbo, guardianes) {
   return nuevos;
 }
 
+/** El primer lugar que sirve, `margen` casillas más allá de donde termina la luz en esa dirección. */
+function afueraDeLaLuz(estado, en, sirve, margen) {
+  const tope = estado.lado / 2 - 4;
+  let borde = 0;
+  for (let d = 0; d < tope; d++) { const { x, y } = en(d); if (estado.luzBase[indice(estado, x, y)]) borde = d; }
+  for (let d = borde + margen; d < tope; d++) if (sirve(en(d))) return en(d);
+  return null;
+}
+/** Desde dónde puede entrar uno que viene por ese lado: si por ahí no hay lugar, prueba con los que siguen. Null si no hay por ninguno. */
+export function bordeDeLuz(estado, angulo, margen) {
+  const sirve = lugarLibre(estado);
+  for (let r = 0; r < RUMBOS; r++) {
+    const lugar = afueraDeLaLuz(estado, haciaRumbo(estado.nucleo, angulo + (r / RUMBOS) * Math.PI * 2), sirve, margen);
+    if (lugar) return lugar;
+  }
+  return null;
+}
+const haciaRumbo = (centro, a) => (d) => ({ x: Math.round(centro.x + Math.cos(a) * d), y: Math.round(centro.y + Math.sin(a) * d) });
+function lugarLibre(estado) {
+  const camino = rutas(estado);
+  return ({ x, y }) => !bloqueada(estado, x, y) && !construccionEn(estado, x, y) && camino[indice(estado, x, y)] >= 0;
+}
+
 /** Crea `porRumbo` enemigos en cada uno de los 8 rumbos, en el lugar que diga `buscar(en, sirve)`. Salen de a uno. */
 function porCadaRumbo(estado, centro, buscar, porRumbo) {
-  const camino = rutas(estado);
-  const sirve = ({ x, y }) => !bloqueada(estado, x, y) && !construccionEn(estado, x, y) && camino[indice(estado, x, y)] >= 0;
+  const sirve = lugarLibre(estado);
   const nuevos = [];
   for (let r = 0; r < RUMBOS; r++) {
     const a = (r / RUMBOS) * Math.PI * 2;
-    const lugar = buscar((d) => ({ x: Math.round(centro.x + Math.cos(a) * d), y: Math.round(centro.y + Math.sin(a) * d) }), sirve);
+    const lugar = buscar(haciaRumbo(centro, a), sirve);
     if (!lugar) continue;
     for (let i = 0; i < porRumbo; i++) {
       const e = crearEnemigo(estado, sortearEnemigo(estado, lugar.x, lugar.y), lugar.x, lugar.y, nivelEn(estado, lugar.x, lugar.y));

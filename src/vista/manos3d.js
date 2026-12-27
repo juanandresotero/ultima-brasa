@@ -1,4 +1,4 @@
-// Lo que el héroe tiene en las manos, visto con sus ojos: guantes, las seis armas y el escudo.
+// Lo que el héroe tiene en las manos, visto con sus ojos: guantes, las armas, el escudo y el grimorio.
 // Hacia +x es adelante, `y` es arriba y +z es la derecha. El puño agarra el mango en y = 0.1.
 import { color, tono } from './malla.js';
 import { C } from './plano.js';
@@ -35,6 +35,29 @@ function mango(m, desde, hasta, r) {
   m.rollo([0, desde, 0], [0, hasta, 0], r, r, MADERA, undefined, 12);
   for (let y = -0.02; y < 0.21; y += 0.032) anillo(m, y, r + 0.005, 0.022, CUERO);
 }
+
+// Arco recurvo, fino: palas redondas de madera oscura que se afinan, puntas de cuerno y empuñadura de cuero.
+// Visto desde atrás queda de canto, así casi no tapa. La cuerda y la flecha van aparte, porque se mueven.
+// `alto`: cuánto miden las palas; `comba`: cuánto se curvan.
+const MEDIDA_ARCO = { arco: { alto: 1, comba: 1, grueso: 1 }, arcoCorto: { alto: 0.72, comba: 1.25, grueso: 1.1 }, arcoLargo: { alto: 1.28, comba: 0.8, grueso: 1.05 } };
+const arcoDe = (cual) => (m, t) => {
+  const { alto, comba, grueso } = MEDIDA_ARCO[cual];
+  const [madera, cuerno] = [mezcla('#3b2b21', t, 0.12), mezcla('#d9cdb4', t, 0.18)];
+  // Por dónde pasa cada pala, desde la empuñadura hasta la punta, y su grosor.
+  const curva = [[0.03, 0.12, 0.046], [0.048, 0.24, 0.043], [0.01, 0.4, 0.037], [-0.082, 0.55, 0.031], [-0.176, 0.67, 0.025], [-0.2, 0.76, 0.02], [-0.14, 0.86, 0.014]];
+  for (const l of [-1, 1]) {
+    const puntos = curva.map(([x, y, r]) => [[x * comba, 0.1 + y * alto * l, 0], r * grueso]);
+    puntos.forEach(([p, r], i) => {
+      const tinte = i >= 5 ? cuerno : tono(madera, i % 2 ? 1.2 : 1);
+      m.bola(...p, r, tinte, 7);
+      if (i) m.rollo(puntos[i - 1][0], p, puntos[i - 1][1], r, tinte, null, 8);
+    });
+    for (const i of [1, 4]) m.bola(...puntos[i][0], puntos[i][1] + 0.007, ORO, 7, 0.55); // dos anillos de metal
+  }
+  m.rollo([0.03, -0.045, 0], [0.03, 0.245, 0], 0.048, 0.048, CUERO, undefined, 8);
+  for (let y = -0.03; y < 0.23; y += 0.045) m.rollo([0.03, y, 0], [0.03, y + 0.02, 0], 0.053, 0.053, '#4d3a2e', undefined, 8);
+  m.caja(0.045, 0.235, 0, 0.08, 0.028, 0.07, mezcla(FIERRO, t, 0.4)); // donde apoya la flecha
+};
 
 export const ARMAS_3D = {
   espada(m, t) {
@@ -76,25 +99,44 @@ export const ARMAS_3D = {
     }
     m.cristal(0, 0.89, 0, 0.045, 0.13, t);
   },
-  // Arco recurvo, fino: palas redondas de madera oscura que se afinan, puntas de cuerno y empuñadura de cuero.
-  // Visto desde atrás queda de canto, así casi no tapa. La cuerda y la flecha van aparte, porque se mueven.
-  arco(m, t) {
-    const [madera, cuerno] = [mezcla('#3b2b21', t, 0.12), mezcla('#d9cdb4', t, 0.18)];
-    // Por dónde pasa cada pala, desde la empuñadura hasta la punta, y su grosor.
-    const curva = [[0.03, 0.12, 0.046], [0.048, 0.24, 0.043], [0.01, 0.4, 0.037], [-0.082, 0.55, 0.031], [-0.176, 0.67, 0.025], [-0.2, 0.76, 0.02], [-0.14, 0.86, 0.014]];
-    for (const l of [-1, 1]) {
-      const puntos = curva.map(([x, y, r]) => [[x, 0.1 + y * l, 0], r]);
-      puntos.forEach(([p, r], i) => {
-        const tinte = i >= 5 ? cuerno : tono(madera, i % 2 ? 1.2 : 1);
-        m.bola(...p, r, tinte, 7);
-        if (i) m.rollo(puntos[i - 1][0], p, puntos[i - 1][1], r, tinte, null, 8);
-      });
-      for (const i of [1, 4]) m.bola(...puntos[i][0], puntos[i][1] + 0.007, ORO, 7, 0.55); // dos anillos de metal
-    }
-    m.rollo([0.03, -0.045, 0], [0.03, 0.245, 0], 0.048, 0.048, CUERO, undefined, 8);
-    for (let y = -0.03; y < 0.23; y += 0.045) m.rollo([0.03, y, 0], [0.03, y + 0.02, 0], 0.053, 0.053, '#4d3a2e', undefined, 8);
-    m.caja(0.045, 0.235, 0, 0.08, 0.028, 0.07, mezcla(FIERRO, t, 0.4)); // donde apoya la flecha
+  sable(m, t) {
+    mango(m, -0.04, 0.23, 0.024);
+    m.bola(0, -0.065, 0, 0.036, ORO, 9);
+    tubo(m, [[0, 0.25, -0.1], [0, 0.245, 0], [0, 0.25, 0.09]], [0.02, 0.028, 0.02], ORO);
+    tubo(m, [[0, 0.25, -0.1], [0, 0.17, -0.15], [0, 0.05, -0.14], [0, -0.05, -0.05]], [0.018, 0.017, 0.017, 0.018], ORO); // el guardamano
+    hoja(m, [[0.26, -0.045], [0.55, -0.075], [0.82, -0.03], [1.06, 0.13], [0.86, 0.075], [0.6, 0.035], [0.26, 0.04]], 0.013, t, 0.5, 0.94);
+    m.rollo([0, 0.27, 0.014], [0, 0.6, -0.004], 0.011, 0.009, tono(t, 0.5), null, 6);
   },
+  espadon(m, t) {
+    mango(m, -0.22, 0.26, 0.029);
+    m.bola(0, -0.25, 0, 0.05, ORO, 9); m.cristal(0, -0.34, 0, 0.035, 0.08, t);
+    tubo(m, [[0, 0.27, -0.27], [0, 0.29, -0.12], [0, 0.29, 0], [0, 0.29, 0.12], [0, 0.27, 0.27]], [0.034, 0.024, 0.042, 0.024, 0.034], ORO);
+    m.bola(0.03, 0.29, 0, 0.04, t, 8);
+    hoja(m, [[0.31, -0.06], [0.44, -0.12], [0.5, -0.078], [1.22, -0.07], [1.42, 0], [1.22, 0.07], [0.5, 0.078], [0.44, 0.12], [0.31, 0.06]], 0.022, t, 0.5, 0.95);
+    m.rollo([0, 0.33, 0], [0, 1.02, 0], 0.028, 0.018, tono(t, 0.45), null, 6);
+  },
+  baston(m, t) {
+    m.rollo([0, -0.7, 0], [0.012, 0.3, 0], 0.021, 0.026, MADERA, undefined, 9); m.rollo([0.012, 0.3, 0], [-0.01, 0.92, 0], 0.026, 0.03, MADERA, undefined, 9);
+    for (let y = -0.02; y < 0.21; y += 0.032) anillo(m, y, 0.031, 0.022, CUERO); for (const y of [0.42, 0.84]) anillo(m, y, 0.037, 0.03, ORO); for (const [y, z] of [[0.55, 0.02], [0.68, -0.022]]) m.bola(0.01, y, z, 0.022, tono(MADERA, 0.8), 7);
+    tubo(m, [[-0.01, 0.92, 0], [-0.01, 1.02, -0.1], [-0.01, 1.16, -0.13], [-0.01, 1.27, -0.05], [-0.01, 1.27, 0.07], [-0.01, 1.18, 0.13], [-0.01, 1.1, 0.1]], [0.031, 0.029, 0.026, 0.023, 0.019, 0.015, 0.01], tono(MADERA, 1.1)); // la rama que abraza la piedra
+    m.cristal(-0.01, 1.02, 0, 0.062, 0.2, t); m.cristal(0.03, 0.94, 0.03, 0.025, 0.09, mezcla(t, '#ffffff', 0.4));
+  },
+  vara(m, t) {
+    mango(m, -0.05, 0.22, 0.022); m.bola(0, -0.07, 0, 0.032, ORO, 9); anillo(m, 0.22, 0.03, 0.03, ORO);
+    m.rollo([0, 0.24, 0], [0, 0.72, 0], 0.019, 0.011, tono(MADERA, 1.25), undefined, 9);
+    for (let i = 0; i < 14; i++) { const [a, b] = [i * 0.75, (i + 1) * 0.75]; const p = (g, k) => [Math.cos(g) * 0.021, 0.26 + k * 0.03, Math.sin(g) * 0.021]; m.rollo(p(a, i), p(b, i + 1), 0.006, 0.006, ORO, null, 5); }
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; m.viga([0, 0.8, 0], [0, 0.8 + Math.sin(a) * 0.13, Math.cos(a) * 0.13], 0.06, t, 0.004); } m.bola(0, 0.8, 0, 0.036, mezcla(t, '#ffffff', 0.6), 9);
+  },
+  cetro(m, t) {
+    m.rollo([0, -0.36, 0], [0, 0.72, 0], 0.024, 0.028, mezcla(FIERRO, t, 0.45), undefined, 10); m.cristal(0, -0.46, 0, 0.035, 0.1, t);
+    for (let y = -0.02; y < 0.21; y += 0.032) anillo(m, y, 0.033, 0.022, CUERO); for (const y of [0.32, 0.5, 0.68]) anillo(m, y, 0.042, 0.032, ORO);
+    m.rollo([0, 0.7, 0], [0, 0.78, 0], 0.035, 0.075, ORO, undefined, 10); m.bola(0, 0.89, 0, 0.088, t, 11);
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.785; const p = (r, y) => [Math.cos(a) * r, y, Math.sin(a) * r]; tubo(m, [p(0.05, 0.76), p(0.13, 0.86), p(0.125, 0.98), p(0.06, 1.1)], [0.022, 0.02, 0.016, 0.006], ORO); }
+    m.cristal(0, 0.99, 0, 0.032, 0.14, mezcla(t, '#ffffff', 0.45));
+  },
+  arco: arcoDe('arco'),
+  arcoCorto: arcoDe('arcoCorto'),
+  arcoLargo: arcoDe('arcoLargo'),
 };
 
 /** La flecha: la punta en el origen, y el resto hacia atrás. Es la misma puesta en la cuerda y volando. */
@@ -111,8 +153,10 @@ export function FLECHA_3D(m, t) {
   }
 }
 export const LARGO_FLECHA = 1.14;
-/** Dónde se ata la cuerda en cada punta del arco. */
-export const PUNTAS_ARCO = [[-0.2, 0.86, 0], [-0.2, -0.66, 0]];
+/** Dónde se ata la cuerda en cada punta de cada arco. */
+export const PUNTAS_ARCO = Object.fromEntries(Object.entries(MEDIDA_ARCO).map(([cual, { alto, comba }]) => [cual, [1, -1].map((l) => [-0.2 * comba, 0.1 + 0.76 * alto * l, 0])]));
+/** De dónde sale la chispa en cada bastón: su altura desde el puño. */
+export const PUNTA_BASTON = { baston: 1.14, vara: 0.8, cetro: 0.95 };
 
 /**
  * Guantelete cerrado sobre el mango, de caras planas como el resto del mundo. `l`: 1 la mano derecha, -1 la izquierda.
@@ -194,4 +238,20 @@ export function ESCUDO_3D(m, t) {
     for (const z of [-0.26, -0.09, 0.09, 0.26]) m.bola(-0.032, y, z, 0.015, ORO, 7);
   }
   tubo(m, [[-0.02, -0.18, 0], [-0.09, -0.12, 0], [-0.09, 0.12, 0], [-0.02, 0.18, 0]], [0.016, 0.017, 0.017, 0.016], ACERO);
+}
+
+/** El grimorio abierto, con las páginas hacia el héroe: la misma mano que llevaría el escudo lo sostiene del lomo. */
+export function GRIMORIO_3D(m, t) {
+  const [ANCHO, BAJO, ALTO] = [0.27, -0.19, 0.2];
+  const pagina = '#e9dcc0';
+  for (const l of [-1, 1]) {
+    const ala = (x, z) => x - (z / ANCHO) * 0.09; // cada mitad se abre hacia quien lee
+    const cuerpo = (x, a, desde, hasta) => [[ala(x, 0), desde, l * 0.004], [ala(x, a), desde, l * a], [ala(x, a), hasta, l * a], [ala(x, 0), hasta, l * 0.004]];
+    m.prisma(cuerpo(0.03, ANCHO, BAJO, ALTO), cuerpo(0.012, ANCHO, BAJO, ALTO), mezcla(t, '#2a1a24', 0.45), tono(t, 0.6)); // la tapa
+    m.prisma(cuerpo(0.01, ANCHO - 0.02, BAJO + 0.02, ALTO - 0.02), cuerpo(-0.022, ANCHO - 0.025, BAJO + 0.025, ALTO - 0.025), tono(pagina, 0.75), pagina); // el taco de hojas
+    for (let i = 0; i < 6; i++) { const y = ALTO - 0.07 - i * 0.048; const [a, b] = [0.04, i % 3 === 2 ? 0.15 : 0.21]; if (l > 0 && i > 1 && i < 5) continue; m.viga([ala(-0.025, a), y, l * a], [ala(-0.025, b), y, l * b], 0.009, '#6b4a2c'); }
+    for (const y of [BAJO + 0.015, ALTO - 0.015]) m.viga([ala(0.0, ANCHO - 0.05), y, l * (ANCHO - 0.05)], [ala(0.0, ANCHO + 0.004), y, l * (ANCHO + 0.004)], 0.05, ORO); // cantoneras
+  }
+  for (let i = 0; i < 8; i++) { const a = i * 0.7854; const r = i % 2 ? 0.03 : 0.055; m.viga([-0.075, 0.0, 0.13], [-0.075, Math.sin(a) * r, 0.13 + Math.cos(a) * r], 0.016, t, 0.003); } // el dibujo de la página
+  m.rollo([0.035, BAJO - 0.01, 0], [0.035, ALTO + 0.01, 0], 0.03, 0.03, tono(t, 0.7), undefined, 8); m.viga([-0.02, ALTO, 0.01], [-0.05, BAJO - 0.12, 0.02], 0.022, C.rojo[1], 0.02); // el lomo y el señalador
 }

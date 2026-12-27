@@ -276,7 +276,7 @@ class Partida extends Phaser.Scene {
 
   /** `repite`: es un acto que se vuelve a intentar, no hace falta presentarlo de nuevo. `guardada` es una partida a continuar; si falta, arranca una nueva en ese modo con lo elegido en el menú. */
   empezar({ modo, guardada, semilla, lugar = this.mundo.lugar, nombre, episodio, guia, repite }) {
-    const opciones = { dificultad: perfil.dificultad, tamanio: perfil.tamanio, laberintos: perfil.laberintos, experiencia: perfil.experiencia, equipo: equipoOrdenado() };
+    const opciones = { dificultad: perfil.dificultad, tamanio: perfil.tamanio, laberintos: perfil.laberintos, experiencia: perfil.experiencia, equipo: equipoOrdenado(), heroe: { ...perfil.heroe } };
     // Al continuar vale el equipo de ahora: lo comprado en la tienda ya se puede construir.
     const nuevas = guardada ? this.seSuman(opciones.equipo, guardada) : [];
     if (guardada) guardada.equipo = opciones.equipo;
@@ -666,7 +666,7 @@ class Partida extends Phaser.Scene {
   accionTactil(que, apretado) {
     const { mando } = this;
     if (!mando.jugando) return;
-    if (que === 'cubrir') mando.cubre = apretado;
+    if (que === 'cubrir') mando.cubrir(apretado);
     else if (que === 'saltar') { if (apretado) ejecutar(this.estado, { tipo: 'saltar' }); }
     else if (apretado) mando.actuar();
     else mando.ataca = false;

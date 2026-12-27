@@ -1,6 +1,6 @@
 // La fusión, solo en Brutal: dos piezas iguales (misma ranura, misma arma, misma magia) hacen una más fuerte, hasta +5.
 import { FUSION as F } from '../datos.js';
-import { cambiarEquipo, esMagica, magiaDe, nombrePieza, valorPieza, vivo } from './heroe.js';
+import { cambiarEquipo, dadoPorFusion, esMagica, magiaDe, nombrePieza, valorPieza, vivo } from './heroe.js';
 
 export const seFusiona = (estado) => estado.dificultad === F.en;
 export const costoFusion = (pieza) => Object.fromEntries(Object.entries(F.costo).map(([r, n]) => [r, n * ((pieza.fusion ?? 0) + 1)]));
@@ -25,7 +25,7 @@ export function trabaFusion(estado, pieza) {
   if (!seFusiona(estado)) return 'Las piezas se fusionan solo en Brutal';
   if (!h) return 'Tu héroe está caído';
   if (!pieza) return 'Esa pieza ya no está';
-  if ((pieza.fusion ?? 0) >= F.da[pieza.ranura].length) return 'Ya está en su máximo';
+  if ((pieza.fusion ?? 0) >= dadoPorFusion(pieza).length) return 'Ya está en su máximo';
   if (!parejaDe(h, pieza)) return 'Te falta otra igual en la mochila, sin bloquear';
   if (Object.entries(costoFusion(pieza)).some(([r, n]) => estado.recursos[r] < n)) return 'No te alcanzan los materiales';
   return null;

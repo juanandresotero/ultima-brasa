@@ -1,26 +1,36 @@
-import { ARMAS, EVOLUCIONES, FORJA, FUSION, HEROE, MASCOTA, PODERES, TECLAS_PODER } from '../datos.js';
+import { ARMAS, EVOLUCIONES, FORJA, HEROE, MANOS, MASCOTA, PODERES, ROPA, TECLAS_PODER } from '../datos.js';
 import { nombreTecla, teclaDe } from './controles.js';
 import { loGuardado } from './actos.js';
-import { armaDe, atributosHeroe, comoSeGana, cristalDe, esMagica, esRara, evolucion, fusionesDe, evolucionTrabada, lugaresMochila, magiaDe, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, valorGrado, vivo } from '../reglas/heroe.js';
+import { armaDe, atributosHeroe, comoSeGana, cristalDe, dadoPorFusion, esMagica, esRara, evolucion, fusionesDe, evolucionTrabada, lugaresMochila, magiaDe, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, valorGrado, vivo } from '../reglas/heroe.js';
 import { esMejor, ventaja } from '../reglas/equipo.js';
 import { costoForja, nivelForja, trabaForja } from '../reglas/forja.js';
+import { enLaOtra, nombreVocacion, noCuenta, sirveAhora } from '../reglas/vocacion.js';
 import { costoFusion, parejaDe, piezaEn, seFusiona, trabaFusion } from '../reglas/fusion.js';
 import { abrirArmeria, vestirArmeria } from './armeria.js';
 import { placasHeroe } from './datos-heroe.js';
-import { laminaHeroe, laminaPieza } from './laminas.js';
+import { laminaHeroe } from './lamina-heroe.js';
+import { laminaPieza } from './laminas.js';
 import { CANDADO as CANDADO_PODER, emblema, tinte } from './poderes-dibujos.js';
+import { limpio, Vocacion } from './vocacion.js';
 
 const $ = (id) => document.getElementById(id);
 const RANURAS = Object.keys(HEROE.piezas);
 const QUE_SUBE = { arma: 'daño', armadura: 'vida', amuleto: 'ki', casco: 'vida', guantes: 'daño', rodilleras: 'velocidad', botas: 'velocidad', escudo: 'bloqueo' };
 /** El color de una pieza es el de su grado de magia: marrón, azul, verde o el violeta de las reliquias. */
 const color = (p) => HEROE.magias[magiaDe(p)].color;
+/** Qué sube una pieza y cuánto. Un carcaj y un grimorio no frenan golpes: suman lo suyo por nivel. */
+const DE_MANO = { cadencia: 'golpes por segundo', poder: 'daño de poderes' };
+function sube(p) {
+  const [de, n] = Object.entries(MANOS[p.clase]?.porGrado ?? {})[0] ?? [];
+  return de ? [Math.round(n * valorGrado(p.grado) * 100), DE_MANO[de]] : [cuanto(p), QUE_SUBE[p.ranura]];
+}
 const cuanto = ({ ranura, grado }) => Math.round(HEROE.piezas[ranura][1] * valorGrado(grado) * 100);
 
 // Lo que cambia al ponerse una pieza: cómo se llama, cuánto vale y con cuántos decimales se muestra.
 const NUMEROS = [
   ['daño', (a) => a.golpe * a.fuerza, 0], ['golpes por s', (a) => a.cadencia, 1], ['alcance', (a) => a.alcance, 1], ['a la vez', (a) => a.blancos, 0],
   ['vida', (a) => a.vidaMax, 0], ['ki', (a) => a.kiMax, 0], ['velocidad', (a) => a.velocidad, 1], ['luz', (a) => a.luzMax, 1], ['% de bloqueo', (a) => a.bloqueo * 100, 0],
+  ['% de daño en los poderes', (a) => a.poder * 100, 0], ['% que frena sin cubrirse', (a) => a.freno * 100, 0], ['% de parar un golpe entero', (a) => a.para * 100, 0],
 ];
 export const CANDADO = '<svg class="candado" viewBox="0 0 16 16" aria-label="Bloqueada"><path d="M4.500 8V5.200a3.500 3.500 0 0 1 7 0V8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.500 7.500h11V15h-11z" fill="currentColor"/></svg>';
 const TIPOS = Object.keys(ARMAS);
@@ -31,6 +41,7 @@ const ORDENES = {
 };
 const valor = (p) => p.grado + magiaDe(p) * 0.3 + (p.fusion ?? 0) * 2;
 const textoRasgos = (p) => rasgosDe(p).map((r) => `<b>${esMagica(p) ? 'Ancestral' : r.nombre}</b> ${r.texto}`).join('<br>') || 'Sin habilidades: es una pieza normal.';
+const textoRopa = (p) => { const [clase, que] = ROPA[p.de].texto.split(': '); return `<b>${clase}</b> ${que.replace(/^./, (l) => l.toUpperCase())}`; };
 const nivelCon = (p) => `${p.grado}${p.fusion ? `<i>+${p.fusion}</i>` : ''}`;
 const enCosto = (estado, costo) => Object.entries(costo).map(([r, n]) => `<span class="${estado.recursos[r] < n ? 'falta' : ''}"><i class="punto ${r}"></i>${n}</span>`).join('');
 
@@ -79,11 +90,20 @@ export class Personaje {
       const lugar = e.target.closest('#per-mochila [data-ver]');
       if (lugar && !this.rompiendo) this.poner(Number(lugar.dataset.ver));
     };
+    $('per-clase').onclick = () => this.elegirClase(true);
+    $('clase-despues').onclick = () => this.elegirClase(false);
+    $('clase-listo').onclick = () => { if (partida.ordenar({ tipo: 'vocacion', ...this.vocacion.elegida, nombre: this.vocacion.elegida.nombre || undefined })) this.elegirClase(false); };
     $('heroe-cara').onclick = $('heroe-equipo').onclick = () => this.alternar();
   }
 
   get abierto() {
     return !$('personaje').hidden;
+  }
+
+  /** Las partidas de antes de que hubiera clases pueden elegir una, una sola vez. */
+  elegirClase(abrir) {
+    $('elegir-clase').hidden = !abrir;
+    if (abrir) this.vocacion ??= new Vocacion($('clase-cartas'), {});
   }
 
   fijar(donde) {
@@ -139,6 +159,7 @@ export class Personaje {
       return;
     }
     $('personaje').hidden = !abrir;
+    this.elegirClase(false);
     if (!abrir) return;
     abrirArmeria();
     this.mirando = this.dudosa = null;
@@ -184,11 +205,13 @@ export class Personaje {
 
   quien(estado, h) {
     this.html('per-lamina', laminaHeroe(h));
-    this.html('per-nombre', evolucion(h).nombre);
+    this.html('per-nombre', h.nombre ? limpio(h.nombre) : evolucion(h).nombre);
+    $('per-clase').hidden = Boolean(h.vocacion);
+    const quien = [nombreVocacion(h), h.nombre && evolucion(h).nombre].filter(Boolean).join(', ');
     const sigue = EVOLUCIONES.find((e) => e.nivel > h.nivel);
     const tope = h.nivel >= HEROE.nivelMax;
     const trabada = evolucionTrabada(estado, h);
-    this.html('per-nivel', trabada && h.puntos >= paraSubirHeroe(h) ? `Nivel ${h.nivel}. Para ser ${trabada.nombre}: ${trabada.pide.texto}.` : tope ? `Nivel ${h.nivel}, el máximo` : `Nivel ${h.nivel}. Le faltan ${Math.ceil(paraSubirHeroe(h) - h.puntos)} de experiencia.${sigue ? ` Evoluciona a ${sigue.nombre} en el ${sigue.nivel}.` : ''}`);
+    this.html('per-nivel', (quien ? `<b>${quien}.</b> ` : '') + (trabada && h.puntos >= paraSubirHeroe(h) ? `Nivel ${h.nivel}. Para ser ${trabada.nombre}: ${trabada.pide.texto}.` : tope ? `Nivel ${h.nivel}, el máximo` : `Nivel ${h.nivel}. Le faltan ${Math.ceil(paraSubirHeroe(h) - h.puntos)} de experiencia.${sigue ? ` Evoluciona a ${sigue.nombre} en el ${sigue.nivel}.` : ''}`));
     $('per-exp').style.width = `${tope ? 100 : (h.puntos / (paraSubirHeroe(h))) * 100}%`;
     this.html('per-datos', placasHeroe(h));
     const { libre } = estado.mascota;
@@ -212,8 +235,9 @@ export class Personaje {
   }
 
   ranura(r, p) {
-    const clases = ['ranura', r, !p && 'vacia', this.mirando === r && 'mirada'].filter(Boolean).join(' ');
-    return `<button class="${clases}${p ? ` m${magiaDe(p)}` : ''}" ${p ? `data-ver="${r}" style="--grado: ${color(p)}"` : 'disabled'}><i>${p ? laminaPieza(p) : ''}</i>${p?.fija ? CANDADO : ''}${p?.fusion ? `<b>+${p.fusion}</b>` : ''}<small>${r === 'arma' ? (p ? armaDe(p).nombre : 'Arma') : HEROE.piezas[r][0]}</small></button>`;
+    const inutil = r === 'escudo' && noCuenta(this.partida.estado.heroe);
+    const clases = ['ranura', r, !p && 'vacia', inutil && 'inutil', this.mirando === r && 'mirada'].filter(Boolean).join(' ');
+    return `<button class="${clases}${p ? ` m${magiaDe(p)}` : ''}" ${p ? `data-ver="${r}" style="--grado: ${color(p)}"` : 'disabled'}${inutil ? ` data-tip="No cuenta|${inutil}."` : ''}><i>${p ? laminaPieza(p) : ''}</i>${p?.fija ? CANDADO : ''}${p?.fusion ? `<b>+${p.fusion}</b>` : ''}<small>${r === 'arma' ? (p ? armaDe(p).nombre : 'Arma') : MANOS[p?.clase]?.nombre ?? HEROE.piezas[r][0]}</small></button>`;
   }
 
   casillero(p, i, h) {
@@ -241,11 +265,12 @@ export class Personaje {
     if (!p) return `<div class="forja fusion"><header><h4>Fusión</h4></header><p>Dos piezas del mismo tipo y la misma magia hacen una más fuerte. La que elijas se queda con sus habilidades y sube un nivel de fusión, hasta +5; la otra se gasta. Cada nivel suma algo distinto.</p><p class="salio">Tocá una pieza, puesta o de la mochila. Las apagadas no tienen otra igual para gastar. Las bloqueadas nunca se gastan.</p></div>`;
     const pareja = parejaDe(h, p);
     const [va, motivo] = [p.fusion ?? 0, trabaFusion(estado, p)];
-    const niveles = FUSION.da[p.ranura].map((d, i) => `<li class="${i < va ? 'si' : i === va ? 'toca' : ''}"><b>+${i + 1}</b>${d.texto}</li>`).join('');
+    const da = dadoPorFusion(p);
+    const niveles = da.map((d, i) => `<li class="${i < va ? 'si' : i === va ? 'toca' : ''}"><b>+${i + 1}</b>${d.texto}</li>`).join('');
     const gasta = pareja ? `Se gasta ${nombrePieza(pareja)}, de nivel ${pareja.grado}.${pareja.grado > p.grado ? ` La tuya pasa a nivel ${pareja.grado}.` : ''}` : '';
-    return `<div class="forja fusion" style="--grado: ${color(p)}"><header><h4>${nombrePieza(p)}</h4><div class="costo">${va < FUSION.da[p.ranura].length ? enCosto(estado, costoFusion(p)) : ''}</div></header>
+    return `<div class="forja fusion" style="--grado: ${color(p)}"><header><h4>${nombrePieza(p)}</h4><div class="costo">${va < da.length ? enCosto(estado, costoFusion(p)) : ''}</div></header>
       <div class="junta"><i>${laminaPieza(p)}</i><u>+</u><i class="${pareja ? '' : 'falta'}">${laminaPieza(pareja ?? p)}</i><ol>${niveles}</ol></div>
-      <footer><span>${motivo ? `${motivo}.` : gasta}</span><button class="principal" data-fusionar="1" ${motivo ? 'disabled' : ''}>${va < FUSION.da[p.ranura].length ? `Fusionar a +${va + 1}` : 'Está en +5'}</button></footer></div>`;
+      <footer><span>${motivo ? `${motivo}.` : gasta}</span><button class="principal" data-fusionar="1" ${motivo ? 'disabled' : ''}>${va < da.length ? `Fusionar a +${va + 1}` : 'Está en +5'}</button></footer></div>`;
   }
 
   /** La pieza elegida, comparada con la que lleva puesta. */
@@ -261,11 +286,11 @@ export class Personaje {
     // Las tres cosas que tiene una pieza, cada una en su bandeja: de qué está hecha, cuánta magia trae y qué es.
     const [magia, habilidades, esArma] = [magiaDe(p), rasgosDe(p).length, p.ranura === 'arma'];
     const marcas = (n, de) => `<i class="marcas">${Array.from({ length: de }, (_, i) => `<u class="${i < n ? 'si' : ''}"></u>`).join('')}</i>`;
-    const tres = `<div class="tres"><span><small>Nivel</small><b>${p.grado} de ${HEROE.grados.length}</b>${marcas(p.grado, HEROE.grados.length)}<em>+${cuanto(p)} % de ${QUE_SUBE[p.ranura]}</em></span>
+    const tres = `<div class="tres"><span><small>Nivel</small><b>${p.grado} de ${HEROE.grados.length}</b>${marcas(p.grado, HEROE.grados.length)}<em>+${sube(p).join(' % de ')}</em></span>
       <span><small>Magia</small><b class="magia">${HEROE.magias[magia].nombre}</b>${marcas(magia, HEROE.magias.length - 1)}<em>${esMagica(p) ? 'Del dragón' : habilidades ? `${habilidades} ${habilidades === 1 ? 'habilidad' : 'habilidades'}` : 'Sin habilidades'}</em></span>
-      <span><small>Tipo</small><b>${esArma ? armaDe(p).nombre : HEROE.piezas[p.ranura][0]}</b><em>${esArma ? armaDe(p).texto : `Suma ${QUE_SUBE[p.ranura]}`}</em></span></div>`;
+      <span><small>Tipo</small><b>${esArma ? armaDe(p).nombre : MANOS[p.clase]?.nombre ?? HEROE.piezas[p.ranura][0]}</b><em>${esArma ? armaDe(p).texto : `Suma ${sube(p)[1]}`}</em></span></div>`;
     return `<div class="ficha m${magiaDe(p)}" style="--grado: ${color(p)}"><div class="grande">${laminaPieza(p)}</div><div>
-      <h4>${nombrePieza(p)}</h4><p class="rasgo">${[habilidades && textoRasgos(p), p.fusion && `<b>Fusión +${p.fusion}</b> ${fusionesDe(p).map((d) => d.texto).join('. ')}.`].filter(Boolean).join('<br>')}</p>${deMochila && puesta ? this.veredicto(h, p, puesta) : ''}</div>${tres}
+      <h4>${nombrePieza(p)}</h4><p class="rasgo">${[!sirveAhora(h, p) && `<b class="no-cuenta">${MANOS[enLaOtra({ escudo: p })].aviso}.</b>`, habilidades && textoRasgos(p), p.de && textoRopa(p), p.fusion && `<b>Fusión +${p.fusion}</b> ${fusionesDe(p).map((d) => d.texto).join('. ')}.`].filter(Boolean).join('<br>')}</p>${deMochila && puesta ? this.veredicto(h, p, puesta) : ''}</div>${tres}
       ${deMochila ? `<p class="cambios">${this.cambios(h, p)}</p>
       <footer><button class="principal" data-equipar="${this.mirando}">Ponérsela</button>${botonFijar}<button data-desarmar="${this.mirando}" ${p.fija ? 'disabled' : ''}>Romper por ${cristalDe(p)} <i class="punto cristal"></i></button></footer>` : `<footer>${botonFijar}</footer>`}</div>`;
   }

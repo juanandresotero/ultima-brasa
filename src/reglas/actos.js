@@ -49,16 +49,16 @@ export function ponerPartes(estado) {
 // --- El héroe fuera de la Expansión ---
 
 /** En Oleadas y Asedio no está preso: arranca suelto, al lado del Núcleo, con su zorro. */
-export function sumarHeroe(estado) {
+export function sumarHeroe(estado, quien) {
   const { x, y } = estado.nucleo;
   Object.assign(estado, { hogueras: [], nidos: [], hallazgos: [] });
-  estado.heroe = { ...crearHeroe({ prision: { x: x + 1, y: y + 1, nido: 0 }, bonos: estado.bonos }), cautivo: false };
+  estado.heroe = { ...crearHeroe({ prision: { x: x + 1, y: y + 1, nido: 0 }, bonos: estado.bonos }, quien), cautivo: false };
   estado.mascota = { x: x + 2, y: y + 1, antesX: x + 2, antesY: y + 1, avisaEn: null, anunciada: true, libre: true, animaHasta: 0, listaEn: 0 };
 }
 
 // --- De un acto al otro ---
 
-const VIAJA = ['nivel', 'puntos', 'piezas', 'mochila', 'brasas', 'poderes', 'logros', 'alas', 'traje', 'partes', 'armador'];
+const VIAJA = ['nivel', 'puntos', 'piezas', 'mochila', 'brasas', 'poderes', 'logros', 'alas', 'traje', 'partes', 'armador', 'vocacion', 'sexo', 'nombre'];
 const sinBonos = (o) => structuredClone({ ...o, bonos: null });
 
 /** Si cada torre aprendía sola, las del mundo que sigue nacen con el nivel promedio de las de su tipo, y cada una elige su camino. */

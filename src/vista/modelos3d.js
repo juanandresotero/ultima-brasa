@@ -5,6 +5,7 @@ import { ARBOL_3D } from './adornos3d.js';
 import { C } from './plano.js';
 import { APAGA_BRILLO, Malla, tono } from './malla.js';
 import { CARCEL_3D } from './carcel3d.js';
+import { PUERTA_3D } from './puertas3d.js';
 import { forma, TORRES } from './torres.js';
 
 const [, VERDE] = C.verde; const [, ROJO] = C.rojo; const [, CELESTE] = C.celeste; const [, NARANJA] = C.naranja; const [, VIOLETA] = C.violeta;
@@ -56,14 +57,7 @@ export const RECETAS_3D = {
   mina: mina(), minaProfunda: mina((m) => m.aro(0, 0.12, 0, 0.5, 0.08, ORO)), minaFortin: { ...mina((m) => enRonda(4, 0.46, (x, z) => m.caja(x, 0, z, 0.24, 0.42, 0.24, GRIS), Math.PI / 4)), alto: 1.2, giro: (m) => arco(m, 0.26, CREMA) },
   deposito: { cuerpo(m) { m.tronco(0, 0, 0, 0.42, 0.42, 0.95, MARRON, 10); for (const y of [0.2, 0.68]) m.aro(0, y, 0, 0.41, 0.06, ORO, 10); m.tronco(0, 0.95, 0, 0.55, 0.05, 0.42, OXIDO, 10); } },
   muro: muro('#8b9196'),
-  // La puerta: cuatro pilares y un dintel más alto que el muro, con el paso libre por los cuatro lados y la brasa colgada.
-  puerta: { cuerpo(m, d) {
-    const esquinas = [[-0.39, -0.39], [0.39, -0.39], [-0.39, 0.39], [0.39, 0.39]];
-    for (const [x, z] of esquinas) { m.caja(x, 0, z, 0.24, 1.5, 0.24, tono('#8b9196', 0.92)); m.caja(x, 0, z, 0.3, 0.16, 0.3, tono('#8b9196', 0.7)); }
-    m.caja(0, 1.5, 0, 1.06, 0.16, 1.06, d.nivel >= 7 ? ORO : '#8b9196');
-    for (const [x, z] of esquinas) m.caja(x * 0.92, 1.66, z * 0.92, 0.27, 0.18, 0.27, tono('#8b9196', 1.05));
-    m.viga([0, 1.5, 0], [0, 1.3, 0], 0.025, CARBON);
-  }, brillo(m) { m.cristal(0, 1.06, 0, 0.08, 0.24, LLAMA); } },
+  puerta: PUERTA_3D,
   muroPuas: muro('#8f7a58', (m) => enRonda(8, 0.42, (x, z) => m.tronco(x, 0.98, z, 0.06, 0, 0.32, CREMA, 4))),
   muroHierro: muro('#75838e', (m) => { for (const [x, z] of [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]]) for (const y of [0.3, 0.74]) m.bola(x, y, z, 0.05, CARBON, 5); }),
 

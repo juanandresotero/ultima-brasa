@@ -8,6 +8,7 @@ import { crearEstado, crearProgreso, distancia, ritmoExpansion } from './estado.
 import { alLado } from './final.js';
 import { atributosHeroe, vivo } from './heroe.js';
 import { iluminar } from './luz.js';
+import { equipoInicial } from './vocacion.js';
 
 /** Se abre al volver el sol, cerca del héroe. En el episodio 2 no es un portal: es el lugar donde se arma el Faro (actos.js). */
 export function abrirSalida(estado) {
@@ -42,11 +43,13 @@ export function empezarAlFinal(semilla, opciones) {
   for (const tipo of estado.equipo) estado.progresos[tipo] = { ...crearProgreso(estado.bonos, { compartido: true, ...ritmoExpansion(tipo) }), nivel: obras, pendientes: Object.keys(habilidadesTipo(tipo) ?? {}).map(Number).filter((n) => n <= obras) };
   estado.recursos.cristal += E.veterano.cristal;
   const piezas = Object.fromEntries(Object.keys(HEROE.piezas).map((ranura) => [ranura, { ranura, grado, rasgo: Object.keys(RASGOS[ranura])[0], ...(ranura === 'arma' && { clase: 'espada' }) }]));
+  const { vocacion } = opciones.heroe ?? {};
+  if (vocacion) for (const p of equipoInicial(vocacion, grado)) piezas[p.ranura] = { ...piezas[p.ranura], clase: undefined, ...p, ...(p.clase && p.ranura === 'escudo' && { rasgo: Object.keys(RASGOS.escudo).find((r) => RASGOS.escudo[r].solo === p.clase) }) };
   return llegar(estado, { nivel, puntos: 0, piezas, mochila: [], brasas, logros: 0, alas: false, partes: PARTES.length });
 }
 
-function crear(semilla, { dificultad, laberintos, experiencia, equipo }) {
-  const estado = crearEstado(semilla, 'expansion', { dificultad, tamanio: 'grande', laberintos, experiencia, equipo, episodio: 2 });
+function crear(semilla, { dificultad, laberintos, experiencia, equipo, heroe }) {
+  const estado = crearEstado(semilla, 'expansion', { dificultad, tamanio: 'grande', laberintos, experiencia, equipo, episodio: 2, heroe });
   estado.recursos = { ...estado.recursos, ...E.recursos };
   estado.abiertas = estado.equipo.filter((t) => CONSTRUCCIONES[t].torre);
   return estado;

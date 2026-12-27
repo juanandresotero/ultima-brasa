@@ -1,5 +1,6 @@
 // Las partidas de prueba: un mundo armado hasta cierto punto de la historia, para ir a ver algo sin jugar todo lo anterior.
 // No se inventa nada: cumple las misiones una por una, con las reglas de siempre, y deja al héroe donde hace falta.
+import { equipoInicial } from './vocacion.js';
 import { ACTOS } from '../datos-actos.js';
 import { CONSTRUCCIONES, ENEMIGOS, HEROE, RASGOS } from '../datos.js';
 import { crearActo, desempacar, equipaje } from './actos.js';
@@ -76,6 +77,7 @@ function vestir(estado, [nivel, grado, brasas]) {
   const h = estado.heroe;
   Object.assign(h, { nivel, brasas, poderes: undefined, alas: brasas >= 3 });
   for (const ranura of Object.keys(HEROE.piezas)) h.piezas[ranura] = { ranura, grado, rasgo: Object.keys(RASGOS[ranura])[0], ...(ranura === 'arma' && { clase: 'espada' }) };
+  if (h.vocacion) for (const p of equipoInicial(h.vocacion, grado)) h.piezas[p.ranura] = p;
   actualizarPoderes(estado);
 }
 

@@ -2,6 +2,7 @@
 // enemigo (enemigos.js); acá está lo propio: se plantan, marcan el piso y recién después pegan. Todo se puede esquivar.
 import { ENEMIGOS } from '../datos.js';
 import { MANIAS, SOCIOS, SOLOS } from '../datos-guardianes.js';
+import { EFECTOS, fuerzaDelGolpe } from './semijefes.js';
 import { atributos } from './atributos.js';
 import { amparado, daniarConstruccion } from './combate.js';
 import { bloqueada, construccionEn, distancia, indice } from './estado.js';
@@ -55,7 +56,7 @@ function pelear(estado, e, eventos) {
   if (tiempo < e.maniaEn) return;
   const que = tipo.manias[(e.vueltas ?? 0) % tipo.manias.length];
   e.vueltas = (e.vueltas ?? 0) + 1;
-  const donde = APUNTAR[que](estado, e, MANIAS[que]);
+  const donde = (MANIAS[que].cerca ? pegado : APUNTAR[que])(estado, e, MANIAS[que]);
   if (!donde) {
     e.maniaEn = tiempo + 0.5; // no tiene a quién: prueba con la que sigue
     return;
@@ -81,6 +82,9 @@ function blanco(estado, e, alcance) {
   const torre = rencorDe(estado, e);
   return cercano(estado.construcciones.filter((c) => esBlanco(estado, c) || c === torre || indice(estado, c.x, c.y) === sigue), e, alcance);
 }
+
+/** Los semi jefes golpean alrededor suyo, y solo a lo que tienen pegado. */
+const pegado = (estado, e, { alcance }) => (blanco(estado, e, alcance) ? { puntos: [{ x: e.x, y: e.y }] } : null);
 
 const VECINAS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const libre = (estado, { x, y }) => !bloqueada(estado, x, y) && !construccionEn(estado, x, y);
@@ -124,7 +128,9 @@ function caer(estado, e, eventos) {
   if (que === 'salto' && libre(estado, { x: Math.round(x), y: Math.round(y) })) // pudieron construir ahí mientras saltaba
     Object.assign(e, { x, y, antesX: x, antesY: y });
   const h = vivo(estado);
-  if (h && (!h.volando || M.afuera) && toca(h)) daniarHeroe(estado, M.danio * e.fuerza, eventos, null, e);
+  const alcanzado = h && (!h.volando || M.afuera) && toca(h) ? h : null;
+  if (alcanzado) daniarHeroe(estado, M.danio * e.fuerza * fuerzaDelGolpe(M, h), eventos, null, e, { atraviesa: M.efecto === 'atraviesa' });
+  EFECTOS[M.efecto]?.(estado, e, M, alcanzado);
   for (const c of [...estado.construcciones]) if (toca(c)) daniarConstruccion(estado, c, M.parte ? atributos(c).vidaMax * M.parte : M.obra * e.fuerza, eventos);
   for (const s of estado.soldados ?? []) if (toca(s)) daniarSoldado(estado, s, (M.obra ?? M.danio) * e.fuerza, eventos);
   if (M.llama) llamar(estado, e, M);
