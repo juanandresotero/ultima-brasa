@@ -1,28 +1,43 @@
-// "La historia hasta acá": un libro que se abre en medio de la partida. A la izquierda, lo que pasó, acto por acto; a la derecha, las cartas
-// y marcas que se fueron encontrando en las ruinas, para volver a leerlas. El juego espera mientras está abierto.
-import { hastaAca } from '../datos-cronica.js';
+// "La historia hasta acá": un libro que se abre en medio de la partida, con el juego en espera. Tiene tres partes: lo que pasó, momento por
+// momento y con su dibujo; a quiénes se fue conociendo; y las cartas de las ruinas. Siempre lo mismo: a la izquierda se mira, a la derecha se lee.
+import { conocidos, hastaAca } from '../datos-cronica.js';
 import { RELATOS, RELATOS_CARCEL } from '../datos.js';
-import { perfil } from './perfil.js';
+import { RECUERDOS } from '../datos-historia.js';
+import { escenaDe, retrato, tinta } from './cronica-escenas.js';
 import { accionDe } from './controles.js';
+import { comoSeVe } from './heroe.js';
+import { perfil } from './perfil.js';
 import { sonar } from './sonido.js';
+import { Fotos, pintarEscena } from './tutorial.js';
 
 const $ = (id) => document.getElementById(id);
 const NUMEROS = ['', 'Acto uno', 'Acto dos', 'Acto tres', 'Acto cuatro'];
 const CARTAS = [['En las ruinas del mundo', RELATOS], ['En las paredes de la cárcel', RELATOS_CARCEL]];
 
 /** Lo último que se supo: para recordarlo al volver a una partida. */
-export const loUltimo = (estado) => hastaAca(estado).at(-1).renglones.at(-1);
+export const loUltimo = (estado) => hastaAca(estado).at(-1).texto;
+/** ¿Pasó algo en el cuento desde la última vez que se abrió el libro? */
+export const hayNovedad = (estado) => hastaAca(estado).length > (estado.historiaLeida ?? 3); // los tres primeros los cuenta el tutorial
 
 export class Cronica {
-  constructor(alCerrar) {
-    this.alCerrar = alCerrar;
+  constructor(iconos, alCerrar) {
+    Object.assign(this, { iconos, alCerrar, fotos: new Fotos(iconos.modelos) });
     $('cronica-cerrar').onclick = () => this.cerrar();
-    $('cronica').onclick = (e) => { if (e.target === $('cronica')) this.cerrar(); };
+    $('cronica-antes').onclick = () => this.ir(this.n - 1);
+    $('cronica-sigue').onclick = () => this.ir(this.n + 1);
+    $('cronica').onclick = (e) => {
+      const b = e.target.closest('[data-parte], [data-n]');
+      if (e.target === $('cronica')) this.cerrar();
+      else if (b?.dataset.parte) this.ver(b.dataset.parte);
+      else if (b) this.ir(Number(b.dataset.n));
+    };
     addEventListener('keydown', (e) => {
       if (!this.abierta) return;
-      if (!['arrowup', 'arrowdown', 'pageup', 'pagedown', 'tab'].includes(e.key.toLowerCase())) e.preventDefault();
-      e.stopImmediatePropagation();
-      if (!e.repeat && (['escape', 'enter', ' '].includes(e.key.toLowerCase()) || accionDe(e.key.toLowerCase()) === 'historia')) this.cerrar();
+      e.stopImmediatePropagation(); // el juego no se entera de nada mientras se lee
+      const tecla = e.key.toLowerCase();
+      if (tecla === 'arrowright') this.ir(this.n + 1);
+      else if (tecla === 'arrowleft') this.ir(this.n - 1);
+      else if (!e.repeat && (tecla === 'escape' || accionDe(tecla) === 'historia')) { e.preventDefault(); this.cerrar(); }
     }, true);
   }
 
@@ -30,24 +45,96 @@ export class Cronica {
     return !$('cronica').hidden;
   }
 
+  /** Se abre en lo primero que todavía no se leyó, o en lo último si está todo leído. */
   abrir(estado) {
-    const actos = hastaAca(estado);
-    $('cronica-actos').innerHTML = actos.map(({ acto, titulo, renglones }, i) => `<section><small>${NUMEROS[acto]}</small><h3>${titulo}</h3>${renglones.map((r, k) => `<p${i === actos.length - 1 && k === renglones.length - 1 ? ' class="ultimo"' : ''}>${r}</p>`).join('')}</section>`).join('');
+    const momentos = hastaAca(estado);
+    const leidos = estado.historiaLeida ?? 0;
+    const { ya, faltan } = conocidos(estado);
     const va = estado.episodio ?? 1;
-    $('cronica-cartas').innerHTML = CARTAS.map(([donde, todas], i) => {
-      const n = perfil.cartas[i];
-      if (!n && (i || va > 1) && va !== i + 1) return '';
-      return `<section><small>${donde}</small><h3>${n} de ${todas.length}</h3>${todas.slice(0, n).map((t) => `<blockquote>${t}</blockquote>`).join('') || '<p class="vacio">Todavía no encontraste ninguna. Están en las ruinas: llevá tu luz hasta una.</p>'}</section>`;
-    }).join('');
+    this.estado = estado;
+    this.leidos = leidos;
+    this.faltan = faltan;
+    this.cartas = CARTAS.flatMap(([donde, todas], i) => (i && va < 2 && !perfil.cartas[1] ? [] : todas.map((texto, k) => ({ donde, i, k, texto, esta: k < perfil.cartas[i] }))));
+    this.partes = { paso: momentos, gente: ya, cartas: this.cartas };
+    estado.historiaLeida = momentos.length;
     $('cronica').hidden = false;
-    $('cronica-actos').scrollTop = $('cronica-actos').scrollHeight; // lo último es lo que se vino a buscar
-    $('cronica-cartas').scrollTop = $('cronica-cartas').scrollHeight;
-    $('cronica-cerrar').focus({ preventScroll: true });
+    this.ver('paso', Math.min(leidos, momentos.length - 1));
+    $('cronica-sigue').focus({ preventScroll: true });
+    cancelAnimationFrame(this.pedido);
+    this.pedido = requestAnimationFrame(() => this.cuadro());
+  }
+
+  /** `parte`: 'paso', 'gente' o 'cartas'. */
+  ver(parte, n) {
+    this.parte = parte;
+    for (const b of document.querySelectorAll('#cronica [data-parte]')) b.classList.toggle('activa', b.dataset.parte === parte);
+    $('cronica').dataset.va = parte;
+    const encontradas = this.cartas.filter((c) => c.esta).length;
+    this.ir(n ?? (parte === 'cartas' ? Math.max(0, this.cartas.findLastIndex((c) => c.esta)) : 0), true);
+    $('cronica-cuenta').textContent = parte === 'cartas' ? `${encontradas} de ${this.cartas.length} encontradas` : parte === 'gente' ? !this.partes.gente.length ? '' : (this.faltan ? `Conociste a ${this.partes.gente.length}. ${this.faltan === 1 ? 'Falta alguien' : 'Faltan más'}` : 'Los conociste a todos') : '';
+  }
+
+  ir(n, parteNueva = false) {
+    const lista = this.partes[this.parte];
+    if ((n < 0 || n >= lista.length) && !(parteNueva && !lista.length)) return;
+    this.n = n;
+    this.desde = performance.now();
+    this.escena = null;
+    $('cronica-texto').innerHTML = { paso: (m) => this.contarMomento(m), gente: (p) => this.contarQuien(p), cartas: (c) => this.contarCarta(c) }[this.parte](lista[n]);
+    $('cronica-indice').innerHTML = this.indice();
+    $('cronica-antes').disabled = n <= 0;
+    $('cronica-sigue').disabled = n >= lista.length - 1;
+    $('cronica-lugar').textContent = lista.length ? `${n + 1} de ${lista.length}` : '';
+    const hoja = $('cronica-texto');
+    hoja.style.animation = 'none'; void hoja.offsetWidth; hoja.style.animation = '';
+    hoja.scrollTop = 0;
+    $('cronica-indice').querySelector('.activa')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     sonar('pagina');
+  }
+
+  /** Lo que se toca para saltar a otro lado: los momentos por acto, las caras o las cartas. */
+  indice() {
+    const actual = (i) => (i === this.n ? ' activa' : '');
+    if (this.parte === 'gente') {
+      const h = this.estado.heroe;
+      const cara = (q) => (q === 'heroe' ? h ? this.iconos.heroe(h) : '' : q === 'zorro' ? this.iconos.zorro(this.estado.mascota?.pelaje) : this.iconos.criatura(q));
+      return this.partes.gente.map((p, i) => `<button class="cara${actual(i)}" data-n="${i}"><i class="dibujo ${cara(p.quien)}"></i>${p.nombre}</button>`).join('') + (this.faltan ? '<span class="cara falta"><i>?</i>Por conocer</span>' : '');
+    }
+    if (this.parte === 'cartas') return this.cartas.map((c, i) => `${c.k ? '' : `<small>${c.donde}</small>`}<button class="sobre${actual(i)}${c.esta ? '' : ' falta'}" data-n="${i}" aria-label="Carta ${i + 1}${c.esta ? '' : ', sin encontrar'}">${c.esta ? tinta(c.i, c.k) : ''}<b>${c.k + 1}</b></button>`).join('');
+    let acto = 0;
+    return `<div class="hitos">${this.partes.paso.map((m, i) => { const corte = m.acto !== acto ? `<small>${NUMEROS[acto = m.acto]}</small>` : ''; return `${corte}<button class="hito${actual(i)}${i >= this.leidos ? ' nuevo' : ''}" data-n="${i}">${m.titulo}</button>`; }).join('')}</div>`;
+  }
+
+  contarMomento({ acto, parte, titulo, texto, duda, dibujo }) {
+    const quien = this.estado.hogueras?.find((h) => h.vencida)?.guardianes?.[0] ?? 'lenador'; // al primero que se liberó en esta partida
+    this.escena = escenaDe(dibujo, { quien });
+    return `<small>${NUMEROS[acto]}: ${parte}</small><h3>${titulo}</h3><p>${texto}</p>${duda ? `<p class="duda">${duda}</p>` : ''}`;
+  }
+
+  contarQuien(p) {
+    if (!p) {
+      this.escena = escenaDe('nucleo');
+      return '<h3>Todavía a nadie</h3><p>Acá van a ir quedando los que conozcas. Dicen que hay alguien con vida allá afuera, en lo oscuro.</p>';
+    }
+    const sabe = RECUERDOS.find((r) => r.de === p.quien);
+    const conto = sabe && (!p.texto || (perfil.recuerdos.includes(p.quien) && (p.quien !== 'ella' || this.estado.amanecio || this.estado.episodio > 1) && (p.quien !== 'dueno' || this.estado.fase === 'victoria')));
+    this.escena = retrato(p.quien, p.quien === 'heroe' && this.estado.heroe ? comoSeVe(this.estado.heroe) : null);
+    return `<small>${p.es}</small><h3>${p.nombre}</h3><p>${conto ? sabe.relato : p.texto}</p>${conto ? `<p class="duda">${sabe.queda}</p>` : ''}`;
+  }
+
+  contarCarta({ donde, i, k, texto, esta }) {
+    return `<small>${donde}</small><h3>${esta ? `Carta ${k + 1}` : 'Sin encontrar'}</h3><div class="papel${esta ? '' : ' falta'}">${esta ? tinta(i, k) : ''}<p>${esta ? texto : 'Esta sigue allá afuera, entre las piedras de alguna ruina.'}</p></div>`;
+  }
+
+  cuadro() {
+    if (!this.abierta) return;
+    this.pedido = requestAnimationFrame(() => this.cuadro());
+    if (this.escena) pintarEscena($('cronica-dibujo'), this.escena, (performance.now() - this.desde) / 1000, { fotos: this.fotos });
   }
 
   cerrar() {
     $('cronica').hidden = true;
+    cancelAnimationFrame(this.pedido);
     this.alCerrar();
   }
 }

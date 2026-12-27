@@ -59,7 +59,7 @@ export const crearMapaVacio = (lado) => ({
 });
 
 /** modo: 'oleadas', 'asedio' (oleadas sin fin) o 'expansion'. */
-export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'normal', tamanio = 'chico', equipo = EQUIPO_BASE, episodio } = {}) {
+export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'facil', tamanio = 'chico', equipo = EQUIPO_BASE, episodio } = {}) {
   const expansion = modo === 'expansion';
   const lado = episodio === 2 ? EPISODIO2.lado : expansion ? MUNDOS[tamanio].lado : MAPA.lado;
   const inicio = episodio === 2 ? inicioDelCamino : { x: lado / 2, y: lado / 2 };
@@ -78,6 +78,8 @@ export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'norma
     recursos: { ...(expansion ? EXPANSION.recursos : RECURSOS_INICIALES) },
     bonos: crearBonos(),
     arbol: {}, // nodo -> rango
+    escala: 2, // con qué dificultades se creó: las de antes de la 98 eran otras (guardado.js)
+    legado: {}, // lo que el héroe tiene para siempre: pieza -> grado (se compra en la tienda)
     mutaciones: {}, // tipo de torre -> cuántas mutaciones tiene (se compran en la tienda)
     heroe: null,
     mascota: null,

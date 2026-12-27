@@ -14,6 +14,7 @@ import { faltaParaLaHorda } from '../reglas/nucleo.js';
 import { actoDe, aprendenJuntas, nocheDe, nochesDe } from '../reglas/actos.js';
 import { contarActo, contarArmador, contarParte, finDeActo, PREGUNTA_FARO } from './actos.js';
 import { Avivar } from './avivar.js';
+import { hayNovedad } from './cronica.js';
 import { Poderes } from './poderes.js';
 import { cruzoPortal } from '../reglas/final.js';
 import { conTeclas, nombreTecla, teclaDe } from './controles.js';
@@ -563,6 +564,7 @@ export class Interfaz {
   actualizar() {
     const { estado, velocidad } = this.partida;
     const expansion = estado.modo === 'expansion';
+    $('ver-historia').classList.toggle('nuevo', !$('ver-historia').hidden && hayNovedad(estado));
     document.body.classList.toggle('noche', estado.fase === 'noche' || (expansion && estado.enemigos.some((e) => (estado.huella ? e.sigue : !e.dormida))));
     if (!this.explicoPuertas && estado.tiempo - (estado.heroe?.topoMuro ?? -9) < 1) { // chocó con una muralla: se le cuenta de las puertas, una vez
       this.explicoPuertas = true;

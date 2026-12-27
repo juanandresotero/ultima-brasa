@@ -100,7 +100,7 @@ export function juntarMarea(estado, espera, eventos) {
   const blanco = { x, y, id };
   const desde = dondeJuntarse(estado, blanco);
   if (!desde) return;
-  const total = M.cuantos[estado.dificultad];
+  const total = M.cuantos;
   const lugares = mancha(estado, desde, Math.ceil(total / M.porCasilla));
   const nivel = nivelEn(estado, desde.x, desde.y);
   const tipos = Object.entries(M.partes).flatMap(([tipo, parte]) => Array(Math.round(total * parte)).fill(tipo));
@@ -108,7 +108,7 @@ export function juntarMarea(estado, espera, eventos) {
     const en = lugares[i % lugares.length];
     const marea = { dx: (azar(estado) - 0.5) * 0.8, dy: (azar(estado) - 0.5) * 0.8 };
     const e = crearEnemigo(estado, tipo, en.x + marea.dx, en.y + marea.dy, nivel);
-    const vida = e.vida * M.vida[estado.dificultad];
+    const vida = e.vida * M.vida;
     Object.assign(e, { vida, vidaMax: vida, marea, venganza: true, quietoHasta: estado.tiempo + espera });
   });
   estado.piedra.marea = { blanco, centro: { x, y }, desde: { x: desde.x, y: desde.y } };

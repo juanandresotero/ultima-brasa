@@ -89,6 +89,11 @@ export class Menu {
     return !$('menu-inicio').hidden;
   }
 
+  /** Hay algo para leer: cualquier sección que no sea la principal, o la guía. */
+  get leyendo() {
+    return $('menu-inicio').querySelector('[data-seccion="principal"]').hidden || this.tutorial.abierto;
+  }
+
   /** Tapa todo y ya terminó de cargar: no hace falta dibujar el juego por detrás. */
   get tapa() {
     return this.abierto && !this.apertura.cargando;
@@ -350,7 +355,7 @@ export class Menu {
     const m = MUNDOS[perfil.tamanio];
     for (const b of document.querySelectorAll('[data-seccion="nueva"] [data-jugar]')) b.classList.toggle('elegido', b.dataset.jugar === this.modo);
     $('fila-tamanio').hidden = this.modo !== 'expansion';
-    $('op-nota').textContent = `Enemigos al ${Math.round(d.enemigos * 100)} % de fuerza y brasas al ${Math.round(d.brasas * 100)} %.${this.modo === 'expansion' ? ` Mundo ${m.nombre.toLowerCase()}, con ${m.hogueras} hogueras.` : ''}`;
+    $('op-nota').textContent = `${d.texto} Paga las brasas ×${String(d.brasas).replace('.', ',')}.${this.modo === 'expansion' ? ` Mundo ${m.nombre.toLowerCase()}, con ${m.hogueras} hogueras.` : ''}`;
   }
 
   rotulos() {

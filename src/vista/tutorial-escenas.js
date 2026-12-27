@@ -418,3 +418,5 @@ export const ESCENAS = {
     poner(c, 34, 60, (k) => pintarZorro(k, cuadro(t, 9), 'sentado'), { tam: 1.2 });
   } },
 };
+// Para armar otras escenas con las mismas piezas (cronica-escenas.js).
+export { azar, chispear, construccion, criatura, cuadro, heroe, mezclar, ojos, oscuridad, papel, poner, ronda, suelo, tramo };

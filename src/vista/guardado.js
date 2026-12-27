@@ -40,12 +40,19 @@ export const reponer = (partidas) => usar('readwrite', (a) => {
   for (const p of partidas) if (MODOS_GUARDADOS.includes(p.estado.modo) && p.estado.lugar >= 0 && p.estado.lugar < LUGARES) a.put(p, clave(p.estado));
 });
 
+/** Las de antes de la 98 tenían otras dificultades, y la más alta era lo que hoy es Tranquilo: siguen ahí. */
+function conEscala(guardada) {
+  const { estado } = guardada;
+  if (!estado.escala) for (const e of [estado, estado.cueva?.mapa]) if (e) Object.assign(e, { dificultad: 'facil', escala: 2 });
+  return guardada;
+}
+
 /** Todas las partidas guardadas, la más reciente primero. */
 export async function cargarTodas() {
   await mudarViejas();
   const claves = MODOS_GUARDADOS.flatMap((modo) => Array.from({ length: LUGARES }, (_, lugar) => clave({ modo, lugar })));
   const pedidos = await usar('readonly', (a) => claves.map((k) => a.get(k)));
-  return pedidos.map((p) => p.result).filter((g) => g?.version === VERSION).sort((a, b) => b.fecha - a.fecha);
+  return pedidos.map((p) => p.result).filter((g) => g?.version === VERSION).map(conEscala).sort((a, b) => b.fecha - a.fecha);
 }
 
 /** Antes había una sola partida por modo: pasa al primer lugar libre. La vieja se borra recién cuando la copia quedó hecha. */

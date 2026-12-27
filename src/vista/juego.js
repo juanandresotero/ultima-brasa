@@ -17,7 +17,7 @@ import { actoDe, crearActo, despuesDe, equipaje, ponerPartes } from '../reglas/a
 import { cruzarAlFinal, empezarAlFinal } from '../reglas/episodio2.js';
 import { recibirActo } from './actos.js';
 import { Comienzo } from './comienzo.js';
-import { Cronica, loUltimo } from './cronica.js';
+import { Cronica, hayNovedad, loUltimo } from './cronica.js';
 import { avanzar, terminada } from '../reglas/simulacion.js';
 import { CASILLA, medio } from './base.js';
 import { Alarmas } from './alarmas.js';
@@ -25,7 +25,7 @@ import { Ambiente } from './ambiente.js';
 import { Efectos } from './efectos.js';
 import { Guia } from './guia.js';
 import { borrar, cargarTodas, clave, guardar, LUGARES, modoGuardado, renombrar } from './guardado.js';
-import { aplicarComienzo, ponerMutaciones, ponerReliquias } from '../reglas/dones.js';
+import { aplicarComienzo, ponerLegado, ponerMutaciones, ponerReliquias } from '../reglas/dones.js';
 import { Iconos } from './iconos.js';
 import { Interfaz } from './interfaz.js';
 import { crearLuz, dibujar } from './mapa.js';
@@ -34,7 +34,7 @@ import { Menu } from './menu.js';
 import { Modelos } from './modelos.js';
 import { Minimapa } from './minimapa.js';
 import { Ojos } from './ojos.js';
-import { nivelMusica, ponerTema, temaActual, tensar } from './musica.js';
+import { apaciguar, nivelMusica, ponerTema, temaActual, tensar } from './musica.js';
 import { Oscuridad } from './oscuridad.js';
 import { brasasDe, ensayar, equipoOrdenado, ganar, guardarCarta, guardarPerfil, guardarPiedras, llevados, perfil, recordar } from './perfil.js';
 import { Rotulos } from './rotulos.js';
@@ -133,7 +133,7 @@ class Partida extends Phaser.Scene {
     this.guia = new Guia((titulo, texto) => this.interfaz.noticia(titulo, texto), this.capas.modelos);
     // La partida que quedó abierta detrás del menú se vuelve a guardar al cerrar: si se borra o se le cambia el nombre, tiene que enterarse.
     this.comienzo = new Comienzo();
-    this.cronica = new Cronica(() => { if (this.enPrimera) this.mando.agarrar(); });
+    this.cronica = new Cronica(this.iconos, () => { if (this.enPrimera) this.mando.agarrar(); });
     this.menu = new Menu({
       alElegir: (eleccion) => this.empezar(eleccion),
       alBorrar: async (estado) => { await borrar(estado); if (this.esLaAbierta(estado)) this.usar(crearEstado(1)); },
@@ -156,6 +156,11 @@ class Partida extends Phaser.Scene {
 
   get ocupada() {
     return this.menu.abierto || this.comienzo.abierto || this.cronica.abierta || this.interfaz.cartelAbierto || this.interfaz.premios.abierta;
+  }
+
+  /** ¿Hay una ventana, un mensaje o una charla para leer? La música se corre atrás. La portada no cuenta: ahí la música es protagonista. */
+  get leyendo() {
+    return this.menu.abierto ? this.menu.leyendo : this.ocupada || this.interfaz.charlando || this.interfaz.hayPanel;
   }
 
   /** ¿Se está jugando adentro de la cueva? */
@@ -233,6 +238,7 @@ class Partida extends Phaser.Scene {
     if (!guardada && episodio !== 2) aplicarComienzo(estado, llevados('comienzo')[0]);
     ponerReliquias(estado, llevados('reliquia'));
     ponerMutaciones(estado, perfil.mutaciones);
+    ponerLegado(estado, perfil.legado);
     if (estado.heroe) estado.heroe.traje = llevados('traje')[0];
     if (estado.mascota) estado.mascota.pelaje = llevados('pelaje')[0];
     this.velocidad = 1;
@@ -339,6 +345,7 @@ class Partida extends Phaser.Scene {
     this.usar(Object.assign(cruzarAlFinal(viejo, Date.now() % 1e9), { lugar, nombre: viejo.nombre, prueba: viejo.prueba }));
     ponerReliquias(this.mundo, llevados('reliquia'));
     ponerMutaciones(this.mundo, perfil.mutaciones);
+    ponerLegado(this.mundo, perfil.legado);
     this.mundo.mascota.pelaje = llevados('pelaje')[0];
     this.cameras.main.fadeIn(2200, 20, 6, 34);
     this.comienzo.mostrar(2, () => this.recibirAlFinal());
@@ -854,6 +861,7 @@ class Partida extends Phaser.Scene {
       this.otraMusica = tiempo + 250;
       ponerTema(this.menu.abierto ? 'portada' : gano(this.estado) ? 'amanecer' : situacion(this.estado));
     }
+    apaciguar(this.leyendo);
     const callado = this.menu.abierto || document.hidden;
     this.paisaje.avanzar(delta / 1000, callado ? null : this.estado, callado ? null : this.oido());
     this.sys.setVisible(!this.menu.tapa); // la portada tapa todo: el motor tampoco tiene que dibujar el mapa detrás

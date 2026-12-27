@@ -1,52 +1,83 @@
 // "La historia hasta acá": lo que ya se sabe, contado en orden y sin adelantar nada. Lo muestra vista/cronica.js.
-// Cada renglón: [cuándo se sabe, qué]. `e` es la partida.
 import { MEMORIAS } from './datos-actos.js';
 
 const llegoA = (n) => (e) => e.mision >= n || Boolean(e.amanecio);
 const SIEMPRE = () => true;
+const gano = (e) => Boolean(e.todo || e.amanecio);
+const libre = (quien) => (e) => Boolean(e.todo || e.hogueras?.some((h) => h.vencida && h.guardianes?.includes(quien)));
+const mostro = (i) => (e) => e.noche > i + 1 || e.fase === 'victoria';
 
+// Cada momento: cuándo se sabe (`e` es la partida), su nombre, lo que pasó, la pregunta que deja y su dibujo (vista/cronica-escenas.js).
+const momento = (cuando, titulo, texto, duda, dibujo) => ({ cuando, titulo, texto, duda, dibujo });
 export const CRONICA = [
-  { acto: 1, titulo: 'La última brasa', renglones: [
-    [SIEMPRE, 'El sol se apagó solo, como una brasa a la que nadie sopla. Después se apagaron las hogueras. Queda una sola luz, y la cuidás vos.'],
-    [SIEMPRE, 'Unos días antes, un zorro de fuego había traído una carta. Quien la leyó salió esa misma noche y no volvió. Dicen que sigue con vida, en lo oscuro.'],
-    [llegoA(2), 'Lo encontraste y lo soltaste. Está acá por esa carta. Le falta quien se la llevó: Ascua, la zorra de fuego.'],
-    [llegoA(3), 'Ascua volvió a su lado. Falta devolverle la luz al mundo, hoguera por hoguera.'],
-    [llegoA(4), 'Ardió la primera. La cuidaba alguien que se quedó a oscuras: la oscuridad no inventa monstruos, se queda con la gente y le deja una sola idea. La luz los suelta.'],
-    [llegoA(5), 'La oscuridad se sostenía en una piedra negra. El héroe la rompió, y todo lo que dormía ahí afuera vino a cobrárselo.'],
-    [llegoA(6), 'Cuando apagaron la última hoguera, un dragón se tragó sus chispas y se fue a dormir con ellas. Sin él, esa hoguera no prende.'],
-    [(e) => e.todo || e.hogueras?.some((h) => h.vencida && h.guardianes.includes('primero')), 'El Primer Cuidador confesó. El sol también era una hoguera, y lo cuidaba Ella, sin relevo. Pidió ayuda en ocho cartas: él escondió siete. La octava la llevó Ascua, y el héroe salió a reemplazarla. Por eso lo ataron.'],
-    [llegoA(8), 'Todas arden otra vez. Al lado de la última se abrió un portal.'],
-    [llegoA(9), 'Del otro lado hay que juntar tres lágrimas de sol: las últimas gotas de su luz. Ella las va a sentir llegar.'],
-    [llegoA(10), 'Ella abrió los ojos. Está a oscuras, no reconoce a nadie y solo recuerda una cosa: que nadie había ido.'],
-    [(e) => Boolean(e.amanecio), 'Ella descansa. El sol volvió, y ahora lo cuidan por turnos. Pero cada tanto parpadea.'],
+  { acto: 1, titulo: 'La última brasa', momentos: [
+    momento(SIEMPRE, 'El sol se apagó', 'Fue una tarde cualquiera. Nadie lo tapó ni lo rompió: se fue quedando sin fuego, como una brasa a la que nadie sopla. La noche que cayó no terminó nunca más.', '¿Por qué se apagó, si nadie lo tocó?', 'sol'),
+    momento(SIEMPRE, 'La carta', 'Unos días antes, un zorro de fuego cruzó el valle con una carta atada al cuello. Quien la leyó salió esa misma noche, sin decir adónde iba, y no volvió. Dicen que sigue con vida, en lo oscuro.', '¿Qué decía esa carta?', 'carta'),
+    momento(SIEMPRE, 'Queda una sola luz', 'Después del sol se apagaron las hogueras, una por una. Quedó una brasa, el Núcleo, y la cuidás vos.', '¿Quién apagó las hogueras?', 'nucleo'),
+    momento(llegoA(2), 'Alguien seguía vivo', 'Llevaste la luz hasta lo más oscuro y soltaste a quien había leído la carta. Desde ese día pelea con vos. Le falta la que se la llevó: Ascua, la zorra de fuego.', '¿Quién ató al héroe, y para qué?', 'atado'),
+    momento(llegoA(3), 'Ascua', 'Se encontraron. Cuando el héroe pierde una pelea, ella le presta su fuego. Ahora falta devolverle la luz al mundo, hoguera por hoguera.', '¿De dónde sale un zorro hecho de fuego?', 'juntos'),
+    momento(llegoA(4), 'La primera hoguera', 'La cuidaba alguien que se quedó a oscuras. La oscuridad no inventa monstruos: se queda con la gente y le deja una sola idea. Cuando vuelve la luz, los suelta.', '¿Cuántos de los que venciste eran gente?', 'guardian'),
+    momento(llegoA(5), 'La piedra negra', 'La oscuridad se sostenía en una piedra. El héroe la rompió, y todo lo que dormía ahí afuera vino a cobrársela. Aguantaron.', 'Si ya nada la sostiene, ¿por qué no se va?', 'arte:venganza'),
+    momento(llegoA(6), 'El que se tragó el fuego', 'Cuando apagaron la última hoguera, un dragón se tragó sus chispas y se fue a dormir con ellas al fondo de una cueva. Sin esas chispas, esa hoguera no prende.', null, 'arte:dragon'),
+    momento(libre('primero'), 'Las ocho cartas', 'El sol también era una hoguera, y la cuidaba Ella, sin relevo. Pidió ayuda en ocho cartas. El Primer Cuidador escondió siete, y cuando el sol se apagó mandó apagar todo, por miedo a que Ella los encontrara. La octava la llevó Ascua. El héroe había salido a reemplazarla: por eso lo ataron.', '¿Ella sabe que alguien había salido?', 'cajon'),
+    momento(llegoA(8), 'Se abrió un portal', 'Todas las hogueras arden otra vez. Al lado de la última se abrió un portal que no se cierra, como si esperara a alguien.', '¿Quién espera del otro lado?', 'portal'),
+    momento(llegoA(9), 'Tres lágrimas de sol', 'Son las últimas gotas de su luz. Están escondidas y tienen guardia. Con las tres juntas, Ella va a sentir que alguien viene.', null, 'lagrimas'),
+    momento(llegoA(10), 'Ella abrió los ojos', 'Está a oscuras y no reconoce a nadie. Solo recuerda una cosa: que nadie había ido.', '¿Se puede ayudar a alguien que ya no te escucha?', 'despierta'),
+    momento(gano, 'El relevo', 'Ella descansa. El sol volvió, y ahora lo cuidan por turnos, para que nadie más se quede sin ayuda.', 'El sol parpadea cada tanto. ¿Qué tira de él desde abajo?', 'arte:ella'),
   ] },
-  { acto: 2, titulo: 'El final de la oscuridad', renglones: [
-    [SIEMPRE, 'Algo tira del sol desde abajo. El portal lleva a un lugar enorme, de piedra, con un solo camino y portones cerrados. Nadie recuerda para qué lo hicieron.'],
-    [(e) => llegoA(2)(e) && Boolean(e.llavera), 'La Llavera seguía en su puesto, a oscuras, esperando un relevo que nunca llegó. Abrió la primera hoguera y se quedó a cuidarla.'],
-    [llegoA(3), 'En los calabozos había gente colgada en capullos. Los que salvaste pelean con vos.'],
-    [llegoA(4), 'Es una cárcel, y tiene una sola presa: la Oscuridad Eterna. Los portones no eran para frenarte a vos: eran para que ella no saliera. Y se abren con fuego.'],
-    [llegoA(5), 'Copia las voces que más querés escuchar. Llamó con la voz de Ella.'],
-    [llegoA(7), 'El carcelero de piedra cuidaba un aparato con tres huecos. Las piezas que guardaste por las dudas encajan, pero ahí abajo no se prende.'],
-    [(e) => Boolean(e.manoVino), 'Una mano enorme salió de lo oscuro. No atacaba: buscaba a tientas, como quien duerme y tiene frío.'],
-    [llegoA(8), 'Se abrió el último portón. No se la puede matar: hay que volver a encerrarla.'],
-    [(e) => Boolean(e.amanecio), 'La celda está cerrada y el sol ya no parpadea. Adentro del bolso, las tres piezas empezaron a temblar.'],
+  { acto: 2, titulo: 'El final de la oscuridad', momentos: [
+    momento(SIEMPRE, 'Del otro lado', 'Un lugar enorme, de piedra, con un solo camino y todos los portones cerrados. De acá abajo sale lo que tira del sol. Nadie recuerda para qué lo hicieron.', '¿Los portones son para que nadie entre, o para que nadie salga?', 'pintura:2'),
+    momento((e) => llegoA(2)(e) && Boolean(e.llavera), 'La Llavera', 'Seguía en su puesto, con el farol apagado, esperando un relevo que nunca llegó. Caminó a oscuras detrás de tu luz, abrió la primera hoguera y se quedó a cuidarla.', '¿A quién cuidaba?', 'llavera'),
+    momento(llegoA(3), 'Los atrapados', 'En los calabozos había gente colgada en capullos, con la brasa casi apagada. Los que salvaste pelean con vos.', null, 'capullos'),
+    momento(llegoA(4), 'Una sola presa', 'Es una cárcel, y la hicieron para una sola: la Oscuridad Eterna. Los portones no eran para frenarte a vos. Se abren con fuego porque es lo único que ella no tiene.', 'Cada portón que abrís, ¿a quién le abre el camino?', 'presa'),
+    momento(llegoA(5), 'Copia las voces', 'Sabe cuál es la voz que más querés escuchar. Al héroe lo llamó con la voz de Ella.', '¿Por qué quiere tanto que alguien se acerque?', 'voces'),
+    momento(llegoA(7), 'Tres huecos', 'El carcelero de piedra seguía haciendo la ronda, y cuidaba un aparato con tres huecos. Las piezas que el héroe guardó por las dudas encajan justo. Ahí abajo no prende.', '¿Qué es lo que se arma con esas piezas?', 'aparato'),
+    momento((e) => Boolean(e.manoVino), 'La mano', 'Una mano enorme salió de lo oscuro. No atacaba: buscaba a tientas, como quien duerme y tiene frío.', '¿De quién es una mano así?', 'mano'),
+    momento(llegoA(8), 'La celda del medio', 'Se abrió el último portón. Los fierros están doblados desde adentro. No se la puede matar: hay que volver a encerrarla.', null, 'arte:eterna'),
+    momento(gano, 'Cerrada', 'La celda está cerrada y el sol ya no parpadea. Y en el bolso del héroe, las tres piezas empezaron a temblar.', '¿Qué quieren volver a ser?', 'sellada'),
   ] },
-  { acto: 3, titulo: 'El Faro', renglones: [
-    [SIEMPRE, 'Las tres piezas eran el Faro: una torre que junta la luz de todas las hogueras en una sola. Está encendido, y se ve desde cualquier parte. Hay que aguantar hasta que su luz dé la vuelta al mundo.'],
-    ...MEMORIAS.map((m, i) => [(e) => e.noche > i + 1 || e.fase === 'victoria', `Lo que mostró el Faro: ${m}`]),
+  { acto: 3, titulo: 'El Faro', momentos: [
+    momento(SIEMPRE, 'La torre partida en tres', 'Eso eran las piezas: el Faro, que junta la luz de todas las hogueras en una sola. Está encendido y se ve desde cualquier parte. Hay que aguantar hasta que su luz dé la vuelta al mundo.', '¿Quién lo había roto?', 'pintura:3'),
+    ...[['La primera noche', 'solo'], ['La brasa robada', 'robo'], ['Un fuego que se acuerda', 'vivo'], ['Todo es la misma brasa', 'misma'], ['Para que nadie cuide solo', 'miran']].map(([titulo, dibujo], i) => momento(mostro(i), titulo, MEMORIAS[i], i ? null : '¿Quién era el dueño de la noche?', dibujo)),
   ] },
-  { acto: 4, titulo: 'El Dueño de la Noche', renglones: [
-    [SIEMPRE, 'La luz del Faro despertó a quien lo había roto: el dueño de la primera noche. La brasa era suya, y viene a buscarla.'],
-    [(e) => e.noche > 3 || e.fase === 'victoria', 'La presa de la cárcel era su sombra. La mano también era suya: dormía, y tenía frío.'],
-    [(e) => e.fase === 'victoria', 'No venía a apagar el fuego: quería calentarse. Le dejaron un pedazo de la brasa. Alcanzaba para todos.'],
+  { acto: 4, titulo: 'El Dueño de la Noche', momentos: [
+    momento(SIEMPRE, 'Alguien se levantó', 'La luz del Faro despertó a quien lo había roto: el dueño de la primera noche. La brasa era suya, y viene a buscarla.', '¿Tiene razón?', 'pintura:4'),
+    momento((e) => e.noche > 3 || e.fase === 'victoria', 'Su sombra', 'La que encerraron en la cárcel era su sombra. La mano también era suya: dormía, y tenía frío.', '¿Y si no viniera a apagar nada?', 'sombra'),
+    momento((e) => e.fase === 'victoria', 'Alcanzaba para todos', 'No venía a apagar el fuego: quería calentarse. Partieron la brasa y le dejaron un pedazo. Desde entonces la noche tiene estrellas.', null, 'reparto'),
   ] },
 ];
 
-/** Los actos que ya empezaron, con lo que se sabe de cada uno. De los anteriores se sabe todo lo que se vivió. */
+// Los que se van conociendo. `quien`: su dibujo, y a quién hay que haber liberado para saber su relato (RECUERDOS, datos-historia.js). `acto`: dónde aparece.
+const persona = (quien, acto, cuando, nombre, es, texto) => ({ quien, acto, cuando, nombre, es, texto });
+export const GENTE = [
+  persona('heroe', 1, llegoA(2), 'El héroe', 'Leyó la octava carta', 'Salió la misma noche en que la leyó. No iba a buscar a nadie para castigarlo: lo que decía la carta no le dejó otra. Lo ataron lejos, a oscuras, y aguantó hasta que llegó tu luz.'),
+  persona('zorro', 1, llegoA(3), 'Ascua', 'La zorra de fuego', 'Cruzó el mundo con una carta atada al cuello y eligió a quién dársela. Presta su fuego cuando hace falta. Si algo muy oscuro anda cerca, se achica.'),
+  persona('lenador', 1, libre('lenador'), 'El Leñador', 'Cuidaba una hoguera'),
+  persona('campanera', 1, libre('campanera'), 'La Campanera', 'Cuidaba una hoguera'),
+  persona('farolero', 1, libre('farolero'), 'El Farolero', 'Cuidaba los caminos'),
+  persona('yunque', 1, libre('yunque'), 'Los Mellizos', 'Cerraban la puerta'),
+  persona('dragon', 1, llegoA(6), 'El dragón de las tinieblas', 'Se tragó las chispas', 'No nació malo ni de lo oscuro: tenía hambre de luz, como todos. Se tragó las chispas de la última hoguera y se durmió arriba de ellas para que nadie se las sacara.'),
+  persona('primero', 1, libre('primero'), 'El Primer Cuidador', 'Escondió siete cartas'),
+  persona('ella', 1, llegoA(10), 'Ella', 'Cuidaba el sol', 'Lo cuidó sin relevo más años de los que se pueden contar. Una tarde cerró los ojos un momento.'),
+  persona('llavera', 2, (e) => Boolean(e.todo || e.llavera?.vista || e.llavera?.llego || (e.llavera && llegoA(2)(e))), 'La Llavera', 'La última carcelera', 'Todos se fueron y nadie le avisó. Siguió en su puesto, con las llaves y el farol apagado. No ve, pero conoce cada cerradura por el ruido.'),
+  persona('tejedora', 2, llegoA(3), 'La Tejedora', 'Hizo suyos los calabozos', 'Colgaba a la gente en capullos y dejaba que la brasa se les fuera apagando despacio. No comía carne: comía calor.'),
+  persona('coloso', 2, llegoA(7), 'El Coloso', 'El carcelero de piedra', 'Lo pusieron a dar vueltas alrededor del foso el día que cerraron la cárcel. Nunca le dijeron que podía parar.'),
+  persona('eterna', 2, llegoA(8), 'La Oscuridad Eterna', 'La única presa', 'No se la puede matar, porque no está viva. Copia voces para que alguien se le acerque. Lo único que la llena es una brasa.'),
+  persona('dueno', 4, SIEMPRE, 'El Dueño de la Noche', 'Rompió el Faro', 'Antes del sol hubo una sola noche, y era suya. Tenía una brasa para no pasar frío, y se la llevaron mientras dormía.'),
+];
+
+/** ¿Se sabe ya algo de ese acto? De los anteriores, todo lo que se vivió. */
+const seSabe = (estado, acto, cuando) => { const va = estado.episodio ?? 1; return acto < va || (acto === va && cuando(estado)); };
+
+/** Los momentos que ya se saben, en orden: { acto, parte (el nombre del acto), titulo, texto, duda, dibujo }. */
 export function hastaAca(estado) {
-  const va = estado.episodio ?? 1;
-  const pasado = { todo: true, mision: 99, noche: 99, amanecio: true, fase: 'victoria', manoVino: true, llavera: true };
-  return CRONICA.filter((c) => c.acto <= va).map(({ acto, titulo, renglones }) => ({
-    acto, titulo, renglones: renglones.filter(([cuando]) => cuando(acto === va ? estado : pasado)).map(([, que]) => que),
-  }));
+  return CRONICA.flatMap(({ acto, titulo: parte, momentos }) => momentos
+    .filter((m) => seSabe(estado, acto, m.cuando))
+    .map(({ titulo, texto, duda, dibujo }) => ({ acto, parte, titulo, texto, duda, dibujo })));
+}
+/** Los que ya se conocen, y cuántos quedan por conocer en los actos que se jugaron. */
+export function conocidos(estado) {
+  const cerca = GENTE.filter((p) => p.acto <= (estado.episodio ?? 1));
+  const ya = cerca.filter((p) => seSabe(estado, p.acto, p.cuando));
+  return { ya, faltan: cerca.length - ya.length };
 }

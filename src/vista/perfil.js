@@ -1,11 +1,11 @@
 // Lo que queda entre partidas: brasas, piedras de meteoro, lo comprado en la tienda, lo que se lleva puesto y las opciones.
-import { BRASAS, COMIENZOS, CONSTRUCCIONES, CUPOS, DIFICULTADES, ENEMIGOS, EQUIPO_BASE, MUTACIONES, PELAJES, PRECIO_MUTACION, RELIQUIAS, TRAJES } from '../datos.js';
+import { BRASAS, COMIENZOS, CONSTRUCCIONES, CUPOS, DIFICULTADES, ENEMIGOS, EQUIPO_BASE, LEGADO, MUTACIONES, PELAJES, PRECIO_LEGADO, PRECIO_MUTACION, RELIQUIAS, TRAJES } from '../datos.js';
 
 const CLAVE = 'perfil';
 const FIJOS = ['mina', 'muro', 'puerta', 'farol']; // sin esto no se puede jugar: van siempre
 /** Lo que no se construye, por clase. Sus cupos están en CUPOS, igual que los de las familias. */
-export const EXTRAS = { reliquia: RELIQUIAS, comienzo: COMIENZOS, traje: TRAJES, pelaje: PELAJES };
-const nuevo = () => ({ brasas: BRASAS.inicial, meteoros: 0, conCuartel: true, comprados: [], equipo: [...EQUIPO_BASE], puesto: [], mutaciones: {}, dificultad: 'normal', tamanio: 'chico', record: 0, gano: false, recuerdos: [], cartas: [0, 0], conHistoria: false, apagoPoderes: 0 }) /* apagoPoderes: cuántas veces se le explicó qué cambia al apagar los automáticos */;
+export const EXTRAS = { reliquia: RELIQUIAS, comienzo: COMIENZOS, traje: TRAJES, pelaje: PELAJES, legado: LEGADO };
+const nuevo = () => ({ brasas: BRASAS.inicial, meteoros: 0, conCuartel: true, comprados: [], equipo: [...EQUIPO_BASE], puesto: [], mutaciones: {}, legado: {}, escala: 2, dificultad: 'facil', tamanio: 'chico', record: 0, gano: false, recuerdos: [], cartas: [0, 0], conHistoria: false, apagoPoderes: 0 }) /* apagoPoderes: cuántas veces se le explicó qué cambia al apagar los automáticos */;
 
 const claseDe = (id) => CONSTRUCCIONES[id]?.familia ?? Object.keys(EXTRAS).find((k) => EXTRAS[k][id]);
 export const articulo = (id) => { const clase = claseDe(id); return { id, clase, ...(CONSTRUCCIONES[id] ?? EXTRAS[clase]?.[id]) }; };
@@ -16,6 +16,7 @@ function leer() {
   try {
     const guardado = JSON.parse(localStorage.getItem(CLAVE));
     const p = { ...nuevo(), ...guardado };
+    if (guardado && !guardado.escala) p.dificultad = 'facil'; // antes de la 98 la más alta era lo que hoy es Tranquilo
     if (guardado && !guardado.conCuartel) recibirCuartel(p);
     p.equipo = p.equipo.filter((t) => CONSTRUCCIONES[t] && !CONSTRUCCIONES[t].retirado); // por si cambió el catálogo
     p.puesto = p.puesto.filter((id) => claseDe(id));
@@ -60,8 +61,10 @@ export function guardarPerfil() {
 }
 
 export const tiene = (id) => !articulo(id).precio || perfil.comprados.includes(id);
-export const equipado = (id) => perfil.equipo.includes(id) || perfil.puesto.includes(id);
-export const esFijo = (id) => FIJOS.includes(id);
+export const equipado = (id) => nivelDe(id) > 0 && Boolean(LEGADO[id]) || perfil.equipo.includes(id) || perfil.puesto.includes(id);
+export const esFijo = (id) => FIJOS.includes(id) || Boolean(LEGADO[id]);
+/** Cuántas mutaciones tiene una torre, o en qué grado va algo del legado del héroe. */
+export const nivelDe = (id) => perfil[LEGADO[id] ? 'legado' : 'mutaciones'][id] ?? 0;
 /** Lo que se lleva de una clase o familia. */
 export const llevados = (clase) => [...perfil.equipo, ...perfil.puesto].filter((id) => claseDe(id) === clase);
 /** El equipo en el orden del catálogo: así los botones salen siempre igual. */
@@ -81,8 +84,8 @@ export function comprar(id) {
   return null;
 }
 
-/** Lo que cuesta la próxima mutación de una torre, { piedras, brasas }, o null si ya tiene todas. */
-export const precioMutacion = (id) => PRECIO_MUTACION[perfil.mutaciones[id] ?? 0] ?? null;
+/** Lo que cuesta la próxima mutación de una torre (o el próximo grado del legado, que no pide piedras), { piedras, brasas }, o null si ya tiene todas. */
+export const precioMutacion = (id) => (LEGADO[id] ? PRECIO_LEGADO.map((brasas) => ({ piedras: 0, brasas })) : PRECIO_MUTACION)[nivelDe(id)] ?? null;
 /** Lo que falta para pagarla, en palabras, o '' si alcanza. */
 export function faltaParaMutar(id) {
   const { piedras, brasas } = precioMutacion(id);
@@ -90,15 +93,15 @@ export function faltaParaMutar(id) {
   return faltan.join(' y ');
 }
 
-/** Compra la próxima mutación de una torre. Devuelve el motivo si no se pudo, o null. */
+/** Compra la próxima mutación de una torre, o el próximo grado del legado. Devuelve el motivo si no se pudo, o null. */
 export function mutar(id) {
   const precio = precioMutacion(id);
-  if (!MUTACIONES[id] || precio === null) return 'Ya tiene todas sus mutaciones';
+  if (!(MUTACIONES[id] || LEGADO[id]) || precio === null) return 'Ya está al máximo';
   if (!tiene(id)) return 'Primero comprá la torre';
-  if (faltaParaMutar(id)) return `Te faltan ${faltaParaMutar(id)}. Las piedras caen con los meteoritos, en Expansión.`;
+  if (faltaParaMutar(id)) return `Te faltan ${faltaParaMutar(id)}.${precio.piedras ? ' Las piedras caen con los meteoritos, en Expansión.' : ''}`;
   perfil.brasas -= precio.brasas;
   perfil.meteoros -= precio.piedras;
-  perfil.mutaciones[id] = (perfil.mutaciones[id] ?? 0) + 1;
+  perfil[LEGADO[id] ? 'legado' : 'mutaciones'][id] = nivelDe(id) + 1;
   guardarPerfil();
   return null;
 }

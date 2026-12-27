@@ -148,13 +148,13 @@ export function atributosHeroe(h) {
   const dePoder = (k) => (h.dones ?? []).reduce((t, d) => t + (d[k] ?? 0), 0); // lo que le suma un poder mientras dura
   // La oscuridad le quita una parte de cada cosa; el árbol le devuelve algo de lo que pierde.
   const enSombra = (k) => (h.enSombra ? 1 + (H.sombra[k] - 1) * (1 - don('heroeSombra')) : 1);
-  const kiMax = H.ki * (1 + H.porNivel.ki * n) * con('amuleto') * (1 + rasgo('ki'));
+  const kiMax = H.ki * (1 + H.porNivel.ki * n) * con('amuleto') * (1 + rasgo('ki')) * (1 + don('heroeKiMax'));
   const crecio = Math.min(1, (kiMax - H.ki) / (H.kiParaLuzMax - H.ki));
   return {
-    vidaMax: H.vida * (1 + H.porNivel.vida * n) * con('armadura') * con('casco') * (1 + rasgo('vida')),
+    vidaMax: H.vida * (1 + H.porNivel.vida * n) * con('armadura') * con('casco') * (1 + rasgo('vida')) * (1 + don('heroeVida')),
     kiMax,
     luzMax: H.luzInicial + (H.luzMax - H.luzInicial) * crecio + don('heroeLuz') + rasgo('luz') + dePoder('luz'),
-    fuerza: (1 + H.porNivel.danio * n) * con('arma') * con('guantes') * (1 + rasgo('danio')) * (1 + (H.fuerzaPorKi * h.ki) / kiMax) * (1 + h.animo) * (1 + dePoder('fuerza')) * enSombra('fuerza'),
+    fuerza: (1 + H.porNivel.danio * n) * con('arma') * con('guantes') * (1 + rasgo('danio')) * (1 + don('heroeDanio')) * (1 + (H.fuerzaPorKi * h.ki) / kiMax) * (1 + h.animo) * (1 + dePoder('fuerza')) * enSombra('fuerza'),
     golpe: H.espada.danio * arma.danio, // solo para el arma: `fuerza` también vale para los poderes
     cadencia: H.espada.cadencia * arma.cadencia * (1 + rasgo('cadencia')),
     alcance: H.espada.alcance + arma.alcance + rasgo('largo'),
@@ -165,7 +165,7 @@ export function atributosHeroe(h) {
     kiEnSombra: H.kiEnSombra * Math.max(0.2, 1 + rasgo('gastoKi')) * (1 - don('heroeKi')),
     dolor: enSombra('dolor') * Math.max(0, 1 - dePoder('aguante')),
     regenera: dePoder('regenera'), // parte de su vida que recupera por segundo
-    espera: Math.max(0.4, 1 + rasgo('espera')),
+    espera: Math.max(0.4, 1 + rasgo('espera')) * (1 - don('heroeEspera')),
     bloqueo: Math.min(0.95, H.bloqueo + con('escudo') - 1 + rasgo('bloqueo')),
     vista: H.vista * Math.max(0.12, 1 - rasgo('sigilo') - dePoder('sigilo')), // desde dónde lo descubren
     robo: rasgo('robo') + dePoder('robo'),

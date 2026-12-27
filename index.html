@@ -196,11 +196,11 @@
     </div>
   </main>
 
-  <div id="cronica" role="dialog" aria-labelledby="cronica-titulo" hidden>
+  <div id="cronica" role="dialog" aria-label="La historia hasta acá" hidden>
     <article>
-      <header><h2 id="cronica-titulo">La historia hasta acá</h2><button id="cronica-cerrar">Volver al juego</button></header>
-      <div id="cronica-actos" tabindex="0"></div>
-      <div id="cronica-cartas" tabindex="0"></div>
+      <nav><button data-parte="paso">Lo que pasó</button><button data-parte="gente">Quiénes</button><button data-parte="cartas">Cartas</button><button id="cronica-cerrar">Volver al juego</button></nav>
+      <section class="hoja izq"><div class="lamina-libro"><canvas id="cronica-dibujo" aria-hidden="true"></canvas></div><p id="cronica-cuenta"></p><div id="cronica-indice"></div></section>
+      <section class="hoja der"><div id="cronica-texto" aria-live="polite"></div><footer><button id="cronica-antes">Anterior</button><span id="cronica-lugar"></span><button id="cronica-sigue">Siguiente</button></footer></section>
     </article>
   </div>
 

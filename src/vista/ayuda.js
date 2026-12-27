@@ -51,7 +51,7 @@ const TEMAS = {
     [{ svg: 'llave' }, 'La Forja', 'Está en la ventana del héroe. Con los materiales que te sobran hace la pieza que elijas, de mejor nivel con cada hoguera encendida.'],
     [{ svg: 'pareja' }, 'Parejas', 'Cada torre tiene su pareja: juntas hacen algo más. En la Tienda, al tocar una torre se marca cuál es la suya.'],
     [{ svg: 'cristal' }, 'El árbol de Mejoras', 'Se paga con cristal y vale para toda la base. Tiene tres ramas: Luz, Recursos y Pelea.'],
-    [{ svg: 'brasa' }, 'Brasas', 'Las ganás jugando, aunque pierdas. En la Tienda compran torres, reliquias, comienzos y ropa, que quedan para siempre.'],
+    [{ svg: 'brasa' }, 'Brasas', 'Las ganás jugando, aunque pierdas. En la Tienda compran torres, reliquias, comienzos, ropa y lo del héroe, que quedan para siempre.'],
     [{ obra: 'flechas', nivel: 1, mut: 1 }, 'Mutaciones', 'Cada torre tiene cinco, que también quedan para siempre. Se pagan con piedras de meteoro y unas pocas brasas.'],
   ]],
   controles: ['Controles', []],

@@ -161,6 +161,15 @@ const LAMINAS = {
 const BRASAS = 54;
 const CALMA = matchMedia('(prefers-reduced-motion: reduce)');
 
+/** La pintura de un acto en un lienzo suelto de 1600 x 900, para mostrarla en otro lado. */
+export function pinturaDe(acto) {
+  const lienzo = Object.assign(document.createElement('canvas'), { width: 1600, height: 900 });
+  const c = lienzo.getContext('2d');
+  c.translate(800, 450 - SUBE);
+  PINTURAS[acto](c, 800, 450 + SUBE);
+  return lienzo;
+}
+
 export class Comienzo {
   abierto = false;
 

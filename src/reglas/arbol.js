@@ -1,4 +1,4 @@
-import { ARBOL, CONSTRUCCIONES, EXPANSION, MUTACIONES, PRECIO_ARBOL, RAMAS, RANGOS_PARA_FINAL, RELIQUIAS } from '../datos.js';
+import { ARBOL, CONSTRUCCIONES, EXPANSION, LEGADO, MUTACIONES, PRECIO_ARBOL, RAMAS, RANGOS_PARA_FINAL, RELIQUIAS } from '../datos.js';
 import { atributos, cambiarVarias } from './atributos.js';
 import { cuandoSeAbre, trabada } from './desbloqueo.js';
 import { iluminar } from './luz.js';
@@ -78,11 +78,11 @@ export function subirNodo(estado, id) {
   return null;
 }
 
-/** Rehace `estado.bonos` (siempre el mismo objeto: lo comparten los progresos y el héroe) a partir del árbol, las reliquias y las mutaciones. */
+/** Rehace `estado.bonos` (siempre el mismo objeto: lo comparten los progresos y el héroe) a partir del árbol, las reliquias, el legado del héroe y las mutaciones. */
 export function recalcular(estado) {
   const general = {};
   const lista = [];
-  const fuentes = [...Object.entries(estado.arbol).map(([id, rango]) => [ARBOL[id], rango]), ...(estado.reliquias ?? []).map((id) => [RELIQUIAS[id], 1])];
+  const fuentes = [...Object.entries(estado.arbol).map(([id, rango]) => [ARBOL[id], rango]), ...(estado.reliquias ?? []).map((id) => [RELIQUIAS[id], 1]), ...Object.entries(estado.legado ?? {}).map(([id, grado]) => [LEGADO[id], grado])];
   for (const [en, nivel] of Object.entries(estado.mutaciones ?? {})) {
     for (const [, mult, suma] of MUTACIONES[en].slice(0, nivel)) fuentes.push([{ en, mult, suma }, 1]);
   }
