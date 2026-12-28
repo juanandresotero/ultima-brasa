@@ -373,6 +373,7 @@ export class Interfaz {
       else if (e.tipo === 'parteFaro') contarParte(this, e);
       else if (e.tipo === 'armador') contarArmador(this);
       else if (e.tipo === 'fogon') this.noticia('Prendiste un fogón', 'El héroe recuperó toda su vida y su ki. Si cae, vuelve a entrar desde acá.');
+      else if (e.tipo === 'madriguera') this.noticia('Una cueva en la pared', 'Mientras tu luz la toque, van a salir monstruos de ahí. Si la dejás a oscuras, se calla.', { mal: true });
       else if (e.tipo === 'cueva') this.hablar('El héroe', 'La última hoguera es distinta: no le alcanza con tu luz. Cuando la apagaron, un dragón se tragó sus chispas y se fue a dormir con ellas. Te marqué la entrada de la cueva. Ahí tus torres no llegan: tengo que ir yo. Mientras esté adentro, afuera no pasa nada.');
       else if (e.tipo === 'faltanChispas') this.noticia('Esta hoguera no enciende', this.porQueNo(estado, e), { mal: true });
       else if (e.tipo === 'entraCueva') this.noticia(CUEVAS[e.cual].nombre, e.sigue ? 'Volvés desde el último fogón.' : 'Por donde pasás queda luz, y se apaga muy despacio. Los monstruos solo te ven si te acercás. Sueltan mucho equipo: tocalo de cerca para agarrarlo. Los cofres guardan piezas mágicas. En los fogones se descansa.');
@@ -835,6 +836,7 @@ export class Interfaz {
     if (caido) return `${nombrePieza(caido.pieza)}: ${rasgosDe(caido.pieza).map((r) => r.texto).join(' ')} ${alcanzaCaido(estado, caido) ? 'Tocalo para agarrarlo.' : 'Acercá al héroe para poder agarrarlo.'}`;
     if (estado.bolsas.some(aca)) return 'El equipo de tu héroe: llevalo hasta acá para recuperarlo.';
     if (estado.heroe?.cautivo && aca(estado.heroe)) return 'Alguien está atado ahí. Llevá la luz de tu base hasta él y vencé a sus guardias para liberarlo.';
+    if (estado.madrigueras?.some((m) => m.vista && aca(m))) return 'Una cueva en la pared del mundo. Mientras tu luz la toque salen monstruos de ahí; a oscuras se calla.';
     if (alasSueltas(estado) && aca(estado.alas)) return 'Alas de ceniza: llevá al héroe hasta acá para que pueda volar. Se apagan si encendés la tercera hoguera.';
     if (meteoritoEn(estado, x, y)) return conLuz ? 'Meteorito: tocalo para recoger lo que trajo.' : 'Meteorito: acercá la luz con un farol para poder recogerlo.';
     const piedra = estado.piedra;

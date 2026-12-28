@@ -2,6 +2,7 @@ import { porSalvar } from '../reglas/atrapados.js';
 import { esCarcel } from './carcel.js';
 import { CONSTRUCCIONES, ENEMIGOS } from '../datos.js';
 import { objetivo } from '../reglas/misiones.js';
+import { madriguerasDespiertas } from '../reglas/madrigueras.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { biomaEn } from '../reglas/mundo.js';
 import { HEROE } from '../datos.js';
@@ -79,6 +80,8 @@ export class Minimapa {
       c.fillStyle = '#c22a1c'; c.fillRect(h.x + 0.5, h.y + 0.5 + s * 0.1, s * 0.5, s * 0.5);
     }
     if (estado.cueva && !estado.cueva.vencida) punto(estado.cueva.x, estado.cueva.y, 3.2, '#9a5cff');
+    const despiertas = madriguerasDespiertas(estado);
+    for (const m of estado.madrigueras ?? []) if (m.vista) punto(m.x, m.y, 2.8, despiertas.includes(m) ? '#ff5a45' : '#7a3a36');
     if (estado.huella) {
       punto(estado.entrada.x, estado.entrada.y, 1.8, '#e8f2ff');
       for (const c of porSalvar(estado)) if (c.visto) punto(c.x, c.y, 2, '#e6e0ee');

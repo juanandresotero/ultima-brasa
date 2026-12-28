@@ -8,10 +8,10 @@ const MAGIA = 0x7df0ff;
 const PELIGRO = 0xff5a2a;
 
 /** Una boca de piedra con dientes que respira niebla violeta. Vencido el dragón, queda en silencio. */
-export function dibujarBoca(g, { x, y, vencida }, reloj) {
+export function dibujarBoca(g, { x, y, vencida }, reloj, tono = 0x9a5cff, humo = 0xb48cff) {
   const [cx, cy] = [medio(x), medio(y)];
   const late = vencida ? 0 : 0.5 + Math.sin(reloj * 1.8) * 0.5;
-  if (!vencida) g.fillStyle(0x9a5cff, 0.08 + late * 0.08).fillCircle(cx, cy - 8, 58);
+  if (!vencida) g.fillStyle(tono, 0.08 + late * 0.08).fillCircle(cx, cy - 8, 58);
   g.fillStyle(0x000000, 0.4).fillEllipse(cx, cy + 20, 92, 22);
   figura(g, 0x11141a, [cx - 46, cy + 22], [cx - 42, cy - 14], [cx - 24, cy - 40], [cx + 4, cy - 50], [cx + 30, cy - 36], [cx + 45, cy - 8], [cx + 46, cy + 22]);
   figura(g, 0x59636c, [cx - 42, cy + 19], [cx - 38, cy - 13], [cx - 22, cy - 36], [cx + 3, cy - 46], [cx - 4, cy - 24], [cx - 24, cy + 19]);
@@ -22,7 +22,7 @@ export function dibujarBoca(g, { x, y, vencida }, reloj) {
   for (const l of [-1, 1]) g.fillStyle(0xff8a3c, 0.35 + late * 0.6).fillEllipse(cx + l * 7, cy + 4, 7, 3 + late * 2);
   for (let i = 0; i < 4; i++) {
     const vida = (reloj * 0.35 + i / 4) % 1;
-    g.fillStyle(0xb48cff, 0.22 * (1 - vida)).fillEllipse(cx + Math.sin(i * 5 + reloj) * 14, cy + 18 + vida * 18, 24 + vida * 34, 8 + vida * 8);
+    g.fillStyle(humo, 0.22 * (1 - vida)).fillEllipse(cx + Math.sin(i * 5 + reloj) * 14, cy + 18 + vida * 18, 24 + vida * 34, 8 + vida * 8);
   }
 }
 

@@ -58,8 +58,16 @@ const ORDENES = {
   nivel: (a, b) => valor(b) - valor(a) || RANURAS.indexOf(a.ranura) - RANURAS.indexOf(b.ranura),
 };
 const valor = (p) => p.grado + magiaDe(p) * 0.3 + (p.fusion ?? 0) * 2;
-const textoRasgos = (p) => rasgosDe(p).map((r) => `<b>${esMagica(p) ? 'Ancestral' : r.nombre}</b> ${r.texto}`).join('<br>') || 'Sin habilidades: es una pieza normal.';
-const textoRopa = (p) => { const [clase, que] = ROPA[p.de].texto.split(': '); return `<b>${clase}</b> ${que.replace(/^./, (l) => l.toUpperCase())}`; };
+// Lo que hace una pieza, un renglón por cosa: sus habilidades, lo que suma por ser ropa de su clase y cada nivel de fusión.
+// La de una reliquia viene en una sola frase: se parte, así se ve que son varias.
+const enPartes = (texto) => texto.replace(/\.$/, '').split(/,\s+y\s+|,\s+|\s+y\s+/).map((t) => t.replace(/^./, (l) => l.toUpperCase()));
+function poderesDePieza(h, p) {
+  const propios = rasgosDe(p).flatMap((r) => (esMagica(p) ? enPartes(r.texto).map((t) => ['Ancestral', t]) : [[r.nombre, r.texto.replace(/\.$/, '')]]));
+  const ropa = p.de ? [ROPA[p.de].texto.split(': ')].map(([clase, que]) => [clase, que.replace(/^./, (l) => l.toUpperCase()).replace(/\.$/, '')]) : [];
+  const fusiones = fusionesDe(p).map((d, i) => [`Fusión +${i + 1}`, d.texto]);
+  const aviso = sirveAhora(h, p) ? '' : `<li class="no-cuenta">${MANOS[enLaOtra({ escudo: p })].aviso}.</li>`;
+  return aviso + ([...propios, ...ropa, ...fusiones].map(([nombre, que]) => `<li><b>${nombre}</b>${que}</li>`).join('') || '<li class="nada">Sin habilidades: es una pieza normal.</li>');
+}
 /** Lo que dice el cartelito de una pieza: su nombre, en el color de su magia, y qué es. */
 const rotulo = (p) => `<u style='color: ${color(p)}'>${nombrePieza(p)}</u>|${HEROE.magias[magiaDe(p)].nombre}, de nivel ${p.grado}.`;
 const nivelCon = (p) => `${p.grado}${p.fusion ? `<i>+${p.fusion}</i>` : ''}`;
@@ -329,17 +337,18 @@ export class Personaje {
     const p = deMochila ? h.mochila[this.mirando] : h.piezas[this.mirando];
     if (!p) return this.campamento(h);
     const puesta = h.piezas[p.ranura];
-    const botonFijar = `<button data-fijar="${this.mirando}" class="${p.fija ? 'fija' : ''}" data-tip="${p.fija ? 'Desbloquear' : 'Bloquear'}|${p.fija ? 'Se va a poder romper de nuevo.' : 'La conservás aunque rompas todo lo que sobra. También con clic derecho sobre la pieza.'}">${CANDADO} ${p.fija ? 'Desbloquear' : 'Bloquear'}</button>`;
+    // Bloquearla es un candado chico arriba a la derecha: lo principal de la ficha es qué hace la pieza y, si está en la mochila, ponérsela.
+    const candado = `<button class="fijar${p.fija ? ' fija' : ''}" data-fijar="${this.mirando}" aria-label="${p.fija ? 'Desbloquear' : 'Bloquear'}" data-tip="${p.fija ? 'Bloqueada|Tocá para desbloquearla: se va a poder romper de nuevo.' : 'Bloquear|La conservás aunque rompas todo lo que sobra. También con clic derecho sobre la pieza.'}">${CANDADO}</button>`;
     // Las tres cosas que tiene una pieza, cada una en su bandeja: de qué está hecha, cuánta magia trae y qué es.
     const [magia, habilidades, esArma] = [magiaDe(p), rasgosDe(p).length, p.ranura === 'arma'];
     const marcas = (n, de) => `<i class="marcas">${Array.from({ length: de }, (_, i) => `<u class="${i < n ? 'si' : ''}"></u>`).join('')}</i>`;
     const tres = `<div class="tres"><span><small>Nivel</small><b>${p.grado} de ${HEROE.grados.length}</b>${marcas(p.grado, HEROE.grados.length)}<em>+${sube(p).join(' % de ')}</em></span>
       <span><small>Magia</small><b class="magia">${HEROE.magias[magia].nombre}</b>${marcas(magia, HEROE.magias.length - 1)}<em>${esMagica(p) ? 'Del dragón' : habilidades ? `${habilidades} ${habilidades === 1 ? 'habilidad' : 'habilidades'}` : 'Sin habilidades'}</em></span>
       <span><small>Tipo</small><b>${esArma ? armaDe(p).nombre : MANOS[p.clase]?.nombre ?? HEROE.piezas[p.ranura][0]}</b><em>${esArma ? armaDe(p).texto : `Suma ${sube(p)[1]}`}</em></span></div>`;
-    return `<div class="ficha m${magiaDe(p)}" style="--grado: ${color(p)}"><div class="grande">${laminaPieza(p)}</div><div>
-      <h4>${nombrePieza(p)}</h4><p class="rasgo">${[!sirveAhora(h, p) && `<b class="no-cuenta">${MANOS[enLaOtra({ escudo: p })].aviso}.</b>`, habilidades && textoRasgos(p), p.de && textoRopa(p), p.fusion && `<b>Fusión +${p.fusion}</b> ${fusionesDe(p).map((d) => d.texto).join('. ')}.`].filter(Boolean).join('<br>')}</p>${deMochila && puesta ? this.veredicto(h, p, puesta) : ''}</div>${tres}
+    return `<div class="ficha" style="--grado: ${color(p)}"><div class="grande">${laminaPieza(p)}</div><div class="cabeza"><h4>${nombrePieza(p)}</h4>${deMochila && puesta ? this.veredicto(h, p, puesta) : `<p class="veredicto">${deMochila ? 'No lleva nada en ese lugar.' : 'La lleva puesta.'}</p>`}</div>${candado}
+      <ul class="hace">${poderesDePieza(h, p)}</ul>${tres}
       ${deMochila ? `<p class="cambios">${this.cambios(h, p)}</p>
-      <footer><button class="principal" data-equipar="${this.mirando}">Ponérsela</button>${botonFijar}<button data-desarmar="${this.mirando}" ${p.fija ? 'disabled' : ''}>Romper por ${cristalDe(p)} <i class="punto cristal"></i></button></footer>` : `<footer>${botonFijar}</footer>`}</div>`;
+      <footer><button class="principal" data-equipar="${this.mirando}">Ponérsela</button><button data-desarmar="${this.mirando}" ${p.fija ? 'disabled' : ''}>Romper por ${cristalDe(p)} <i class="punto cristal"></i></button></footer>` : ''}</div>`;
   }
 
   /** Sin ninguna pieza elegida: el campamento, con la zorra si ya la encontró, y un renglón de qué se puede hacer. */

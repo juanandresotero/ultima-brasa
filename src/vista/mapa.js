@@ -14,6 +14,7 @@ import { COLOR_GOLPE, GOLPE_QUE_BARRE } from './semijefes.js';
 import { amparado } from '../reglas/combate.js';
 import { dibujarCelda, dibujarEspejos, dibujarPorton } from './carcel.js';
 import { dibujarBoca, dibujarCueva, dibujarSalida, efectoAliento, enElAire, marcarLugares } from './cueva.js';
+import { madriguerasDespiertas } from '../reglas/madrigueras.js';
 import { cartaTirada, descubrimiento, respirar } from './hallazgos.js';
 import { animarConstruccion, animarYacimiento } from './dibujos.js';
 import { dibujarLlavera, dibujarMano } from './encuentros.js';
@@ -85,6 +86,8 @@ export function dibujar(capas, estado, v) {
   for (const p of estado.puertas ?? []) if (!p.abierta) dibujarPorton(frente, p, reloj, ver);
   dibujarEspejos(capas, estado, v);
   if (estado.cueva && ver(estado.cueva.x, estado.cueva.y)) dibujarBoca(frente, estado.cueva, reloj);
+  // Las cuevas de la pared que ya se descubrieron: despiertas, en rojo; a oscuras, dormidas.
+  for (const m of estado.madrigueras ?? []) if (m.vista && ver(m.x, m.y)) dibujarBoca(frente, { ...m, vencida: !madriguerasDespiertas(estado).includes(m) }, reloj, 0xff5a45, 0xff8a70);
   if (estado.huella) {
     if (ver(estado.entrada.x, estado.entrada.y)) dibujarSalida(obras, estado.entrada, reloj);
     dibujarCueva(frente, estado, v);

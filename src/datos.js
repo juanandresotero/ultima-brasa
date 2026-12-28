@@ -484,6 +484,10 @@ export const MUNDOS = {
   grande: { nombre: 'Grande', lado: 192, hogueras: 5, primera: 35, prision: 40 },
 };
 
+// Las madrigueras (reglas/madrigueras.js): cinco cuevas en la pared del borde del mundo. corrida: cuánto se puede correr cada una de su lugar en la ronda (1 = hasta la mitad del
+// camino a la vecina). porSegundo: cuántos monstruos salen, sumando todas las que tu luz esté tocando, según la dificultad. porPaso y tope: para no enlentecer la computadora,
+// no salen más de tantos por paso del juego ni hay más de tantos de los suyos vivos a la vez.
+export const MADRIGUERAS = { cuantas: 5, corrida: 0.5, porSegundo: { facil: 1 / 3, normal: 0.7, dificil: 1.2, brutal: 2 }, porPaso: 3, tope: 160 };
 // La Forja: cambia lo que sobra en el depósito por piezas para el héroe. El nivel de la pieza crece con cada hoguera encendida, hasta `tope`: lo celestial solo sale peleando.
 // costo: por cada nivel de la pieza. suerte: la probabilidad de cada grado de magia.
 export const FORJA = { base: 3, tope: 7, costo: { madera: 400, piedra: 400, hierro: 400 }, suerte: [0.35, 0.42, 0.18, 0.05] };
