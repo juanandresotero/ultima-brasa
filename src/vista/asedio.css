@@ -11,7 +11,7 @@
 #ataque-quedan { font-size: 14px; color: #f0cdbf; font-variant-numeric: tabular-nums; } #ataque-quedan b { font-size: 18px; color: #fff; }
 #ataque.paso { background: linear-gradient(90deg, transparent, #2b1c08f0 16% 84%, transparent); animation: ataque-pasa 5s forwards; } @keyframes ataque-pasa { 82% { opacity: 1; } 100% { opacity: 0; } }
 #ataque.paso::before, #ataque.paso::after { background: linear-gradient(90deg, transparent, var(--brasa) 25% 75%, transparent); } #ataque.paso .medidor { display: none; } #ataque.paso #ataque-que { color: #ffdc9a; }
-body.con-ojos #ataque { zoom: .82; } .tactil #ataque { min-width: 260px; padding: 7px 26px 9px; } .tactil #ataque-que { font-size: 22px; }
+.tactil #ataque { min-width: 260px; padding: 7px 26px 9px; } .tactil #ataque-que { font-size: 22px; }
 
 /* Los bordes laten en rojo mientras dura. Los nombres del cartel siguen a la venganza de siempre, en hud.css. */
 body.atacado #juego::after { background: radial-gradient(ellipse at center, transparent 52%, #5c0d06b8); animation: latir-borde 2.4s infinite ease-in-out; }
@@ -26,12 +26,11 @@ body.atacado #juego::after { background: radial-gradient(ellipse at center, tran
 #cuantos b { font-weight: 600; } #cuantos svg { width: 18px; height: 18px; fill: currentColor; }
 #cuantos-oscuro { top: -3px; } #cuantos-luz { bottom: -3px; }
 #cuantos-oscuro.hay { color: #c9b6ff; } #cuantos-luz.hay { color: #fff; background: #a51f10f2; box-shadow: 0 0 0 1px #ff8a6b, 0 0 14px #ff3a1a99; }
-:root:not(.tactil) body.con-ojos #cuantos { left: auto; right: 22px; top: 28px; bottom: auto; width: 150px; height: 150px; } body.con-ojos #cuantos span { right: auto; left: -20px; }
 .tactil #cuantos { left: auto; right: max(14px, env(safe-area-inset-right)); bottom: auto; top: 86px; width: 108px; height: 108px; } .tactil body.con-ojos #cuantos { top: 14px; } .tactil #cuantos span { right: auto; left: -24px; }
 body:is(.limpio, .premiando) #cuantos, body:has(#dialogo:not([hidden])) #cuantos { visibility: hidden; }
-:root:not(.tactil) body.con-ojos:has(#panel:not([hidden])) #cuantos { visibility: hidden; }
 
 /* Por dónde viene la horda, en el borde de la pantalla: más grande que un golpe cualquiera, y con la flecha que apunta afuera. */
 #alarmas .horda { width: 84px; height: 84px; padding: 0; display: grid; place-items: center; border-width: 3px; background: radial-gradient(#5c0f07, #150403); } #alarmas .horda svg { width: 60px; height: 60px; fill: #ff5a3c; } #alarmas .horda span { bottom: -12px; white-space: nowrap; padding: 1px 10px; font-size: 17px; line-height: 21px; }
 #brujula .horda { bottom: 0; padding: 4px 11px; font: 700 15px/1.2 Bahnschrift, sans-serif; color: #fff; text-shadow: none; white-space: nowrap; background: #c42312; z-index: 1; }
 @media (prefers-reduced-motion: reduce) { #ataque-que em, #ataque.paso, body.atacado #juego::after { animation: none; } }
+.tactil body.con-ojos #ataque { zoom: .82; } .tactil body.con-ojos #cuantos span { right: auto; left: -20px; }

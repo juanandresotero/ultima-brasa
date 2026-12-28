@@ -268,16 +268,13 @@ function tapiado(estado, h, x, y) {
   });
 }
 
-/** Con sus ojos no atraviesa lo construido, salvo las puertas. Los muros ya no se saltan. De donde quedó metido, siempre puede salir. */
+/** Con sus ojos pasa a través de torres, minas y faroles, igual que visto de arriba: lo único construido que lo frena es un muro, y para eso están las puertas. De donde quedó metido, siempre puede salir. */
 function cabe(estado, h, x, y) {
   const r = H.primera.cuerpo;
-  const aca = construccionEn(estado, Math.round(h.x), Math.round(h.y));
   return [[-r, -r], [r, -r], [-r, r], [r, r]].every(([dx, dy]) => {
     const [cx, cy] = [Math.round(x + dx), Math.round(y + dy)];
-    if (bloqueada(estado, cx, cy)) return Math.round(h.x + dx) === cx && Math.round(h.y + dy) === cy;
-    const c = construccionEn(estado, cx, cy);
-    if (!c || c === aca || CONSTRUCCIONES[c.tipo].paso) return true;
-    return CONSTRUCCIONES[c.tipo].familia === 'muro' && Boolean(aca);
+    const yaEstaba = Math.round(h.x + dx) === cx && Math.round(h.y + dy) === cy;
+    return yaEstaba || (!bloqueada(estado, cx, cy) && !cierra(construccionEn(estado, cx, cy)));
   });
 }
 

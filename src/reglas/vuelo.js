@@ -2,7 +2,7 @@
 // el portal: con sus ojos los muros le cortan el paso, y ahí es cuando más sirven. Al principio aguanta poco: se mejoran con cristal.
 // Fuera de tu luz casi no se puede volar: se cansa mucho más rápido y, si se queda sin aliento ahí, cae mareado.
 import { HEROE as H } from '../datos.js';
-import { bloqueada, construccionEn, distancia, indice } from './estado.js';
+import { bloqueada, cierra, construccionEn, distancia, indice } from './estado.js';
 import { alLado, cruzoPortal } from './final.js';
 import { vivo } from './heroe.js';
 import { lugarOscuro } from './misiones.js';
@@ -93,14 +93,15 @@ export function pasoVuelo(estado, h, dt, golpear, eventos) {
   }
   // Volar no gasta ki: cansa. Cuando se queda sin aliento, baja solo. Fuera de tu luz se cansa mucho más rápido, y si se le acaba ahí cae mareado.
   const aOscuras = estado.modo === 'expansion' && !estado.luzBase?.[indice(estado, Math.round(h.x), Math.round(h.y))];
-  h.aire = Math.max(0, aliento(h) - dt * (aOscuras ? A.enSombra : 1));
-  if (!pide && h.aire) return;
-  const mareado = !h.aire && aOscuras;
+  if (!h.primera) h.aire = Math.max(0, aliento(h) - dt * (aOscuras ? A.enSombra : 1)); // con sus ojos volar no cansa: ver así ya es bastante más difícil
+  const queda = aliento(h);
+  if (!pide && queda) return;
+  const mareado = !queda && aOscuras;
   if (mareado) h.mareadoHasta = estado.tiempo + A.mareo;
-  if (!h.aire) eventos.push({ tipo: mareado ? 'mareado' : 'cansado', x: h.x, y: h.y });
+  if (!queda) eventos.push({ tipo: mareado ? 'mareado' : 'cansado', x: h.x, y: h.y });
   h.volando = false;
   const [x, y] = [Math.round(h.x), Math.round(h.y)];
-  if (bloqueada(estado, x, y) || (h.primera && construccionEn(estado, x, y))) Object.assign(h, alLado(estado, { x, y }));
+  if (bloqueada(estado, x, y) || (h.primera && cierra(construccionEn(estado, x, y)))) Object.assign(h, alLado(estado, { x, y }));
   const fuerte = !mareado && estado.tiempo - h.vuelaDesde >= A.golpe.despuesDe; // el que cae mareado no golpea a nadie
   if (fuerte) golpear(A.golpe.radio, A.golpe.danio);
   eventos.push({ tipo: 'aterrizar', x: h.x, y: h.y, radio: fuerte ? A.golpe.radio : 0 });

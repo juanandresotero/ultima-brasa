@@ -67,9 +67,8 @@ export class Avivar {
 
   /** Abrir o cerrar la ventana, si hay algo que ofrecer. */
   pedir() {
-    const { estado, interfaz, enPrimera } = this.partida;
+    const { estado, interfaz } = this.partida;
     if (!seAviva(estado)) return interfaz.avisar('El Núcleo se aviva en la superficie, en Expansión');
-    if (enPrimera) return interfaz.avisar('El Núcleo se aviva viendo desde arriba ({camara})');
     if (enEsplendor(estado)) return interfaz.avisar('El Núcleo está en su máximo esplendor: ya dio sus diez regalos', true);
     this.alternar();
   }
@@ -80,7 +79,7 @@ export class Avivar {
   }
 
   actualizar(estado) {
-    const sirve = seAviva(estado) && !this.partida.enPrimera;
+    const sirve = seAviva(estado);
     const [caja, sellos] = [$('aviva'), $('dioses')];
     caja.hidden = sellos.hidden = !sirve;
     if (!sirve) return this.alternar(false);

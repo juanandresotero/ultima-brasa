@@ -4,7 +4,6 @@ import { armaDe, atributosHeroe, llega } from '../reglas/heroe.js';
 import { ella } from '../reglas/final.js';
 import { fuentesDeLuz, radioLuz } from '../reglas/luz.js';
 import { objetivo } from '../reglas/misiones.js';
-import { aliento } from '../reglas/vuelo.js';
 import { dondeVaLaHorda } from '../reglas/hordas.js';
 import { simboloDe, simboloSVG } from './simbolos.js';
 import { impedimento } from '../reglas/ordenes.js';
@@ -57,9 +56,10 @@ export class Mando {
   /** Vende, construye o pega, según lo que tenga en la mano. */
   actuar() {
     const { partida } = this;
-    if (!partida.vendiendo && !partida.obra) { this.ataca = true; return; }
+    if (!partida.vendiendo && !partida.obra && !partida.invocando) { this.ataca = true; return; }
     const p = this.apuntada();
     if (!p) return;
+    if (partida.invocando) { if (partida.ordenar({ tipo: 'invocar', id: partida.invocando, ...p })) partida.invocando = null; return; } // un poder del Núcleo cae donde mira
     if (partida.vendiendo) partida.venderEn(p, true);
     else partida.construirEn(p, true);
   }
@@ -204,9 +204,9 @@ export class Mando {
     const h = estado.heroe;
     $('ojos').classList.toggle('oscuro', oscuro);
     const queda = Math.ceil(h.ki / a.kiEnSombra);
-    interfaz.html('ojos-luz', estado.amanecio || h.muertoHasta ? '' : !oscuro ? (h.volando ? `Volando: aliento para ${Math.floor(aliento(h) / 60)}:${String(Math.floor(aliento(h) % 60)).padStart(2, '0')}` : h.ki < a.kiMax - 1 ? 'En la luz: recuperás ki' : 'En la luz')
+    interfaz.html('ojos-luz', estado.amanecio || h.muertoHasta ? '' : !oscuro ? (h.volando ? 'Volando' : h.ki < a.kiMax - 1 ? 'En la luz: recuperás ki' : 'En la luz')
       : h.pantano ? '<b>En el pantano</b> casi no avanzás' : queda > 0 ? `<b>En la tiniebla</b> ki para ${queda} s` : '<b>Sin ki</b> la tiniebla te lastima');
-    $('ojos-luz').classList.toggle('urge', (oscuro && queda <= 4) || (h.volando && aliento(h) < 15));
+    $('ojos-luz').classList.toggle('urge', oscuro && queda <= 4);
   }
 
   /** ¿Hay un enemigo donde llega el arma, justo adelante? */

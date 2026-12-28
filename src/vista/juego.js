@@ -199,7 +199,6 @@ class Partida extends Phaser.Scene {
   verTienda() {
     if (this.enCueva) return this.interfaz.avisar('En la cueva el héroe está solo');
     if (this.ocupada || this.interfaz.charlando) return;
-    const conMouse = this.enPrimera && this.mando.jugando;
     this.mando.soltar();
     this.soltar();
     this.input.keyboard.disableGlobalCapture();
@@ -211,7 +210,7 @@ class Partida extends Phaser.Scene {
       this.vestir(this.mundo);
       this.ponerObras();
       this.contarNuevas(nuevas);
-      if (conMouse) this.mando.agarrar();
+      if (this.enPrimera) this.mando.agarrar(); // con sus ojos, al cerrar se vuelve solo a jugar: no hace falta otro clic
     });
   }
 
@@ -1010,12 +1009,15 @@ class Partida extends Phaser.Scene {
     if (TACTIL) document.getElementById('t-atacar').textContent = this.vendiendo ? 'Vender' : this.obra ? 'Poner' : 'Pegar';
     const { charlando } = this.interfaz;
     if (mando.jugando && !charlando) {
-      if (this.interfaz.hayPanel) mando.soltar(); // abrió un panel con una tecla: necesita el mouse
+      if (this.interfaz.hayPanel) { mando.soltar(); this.vuelveSolo = true; } // abrió un panel con una tecla: necesita el mouse
       else {
         this.simular(segundos);
         this.vivir(segundos);
       }
       this.levantar();
+    } else if (this.vuelveSolo && !this.interfaz.hayPanel && !this.ocupada && !charlando) {
+      this.vuelveSolo = false; // cerró lo que había abierto: vuelve a jugar sin pedirle otro clic
+      mando.agarrar();
     }
     if (!this.enPrimera) return;
     this.efectos.avanzar(segundos);
