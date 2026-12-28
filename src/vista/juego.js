@@ -93,6 +93,9 @@ const SOBRANTE_POR_BRASA = 1000;
 const BRASAS_POR_FRAGMENTO = 20;
 const SUENA = { forjar: 'equipar', fusionar: 'comprar', cambiarPoder: 'mejorar', arbol: 'mejorar', elegir: 'mejorar', mejorar: 'mejorar', mejorarTanda: 'mejorar', demoler: 'vender', reparar: 'reparar', repararTodo: 'reparar', equipar: 'equipar', fijar: 'equipar', desarmar: 'vender' }; // qué se oye con cada orden
 const AUTOGUARDADO = 20; // segundos
+// La pausa con sus ojos (pausarConOjos). espera: segundos quieto antes de salir del cuerpo. sale y vuelve: lo que tarda en despegarse y en volver.
+// atras y arriba: hasta dónde se aparta al salir. velocidad: casillas por segundo. lejos: cuánto se puede alejar del cuerpo. techo: altura máxima sobre el piso.
+const FUERA = { espera: 1, sale: 0.8, vuelve: 0.55, atras: 1.8, arriba: 1.3, velocidad: 9, lejos: 30, techo: 16 };
 /** ¿Con esto da una vuelta la historia? Devuelve la lámina que le toca (comienzo.js), si ya tiene su pintura. La de Ella sale al ganar. */
 // En el acto uno hay una por misión: lo que la abre es lo mismo que hace empezar la misión siguiente.
 const POR_MISION = { 4: 'hoguera', 7: 'chispas', 8: 'portal', 9: 'lagrimas', 10: 'despierta' }; // la 5 empieza al romper la piedra y la 6 al aparecer la cueva: ya tienen la suya
@@ -257,6 +260,7 @@ class Partida extends Phaser.Scene {
 
   ponerCamara() {
     const { heroe } = this.estado;
+    this.espiritu = null;
     if (this.enPrimera && !this.ojos.puede) heroe.primera = false; // partida guardada en otro equipo
     this.cameras.main.setVisible(!this.enPrimera);
     this.rumbo = '';
@@ -738,7 +742,8 @@ class Partida extends Phaser.Scene {
         this.soltar();
         this.interfaz.soloUna();
       } else if (tecla === 'tab' && this.enPrimera) this.tomarMouse();
-      else if (accion === 'pausa' && !this.enPrimera) this.cambiarVelocidad(this.velocidad ? 0 : this.ultimaVelocidad ?? 1);
+      else if (accion === 'pausa') this.enPrimera ? this.pausarConOjos() : this.cambiarVelocidad(this.velocidad ? 0 : this.ultimaVelocidad ?? 1);
+      else if (this.espiritu && (accion?.startsWith('poder') || accion === 'volar' || accion === 'viajar')) this.interfaz.avisar('Fuera del cuerpo no se puede: volvé con la {pausa}');
       else if (accion === 'adelantar') this.estado.modo === 'expansion' ? this.interfaz.avivar.pedir() : this.ordenar({ tipo: 'adelantar' });
       else if (accion === 'reparar' && !this.enCueva) this.ordenar({ tipo: 'repararTodo' });
       else if (accion === 'ocultar') this.interfaz.ocultar();
@@ -759,6 +764,50 @@ class Partida extends Phaser.Scene {
         if (poder && vivo(this.estado)) this.ordenar({ tipo: 'poder', id: poder });
       }
     });
+  }
+
+  /**
+   * La pausa con sus ojos. Una vez: todo queda quieto. Al segundo, te saca del cuerpo: volás suelto, mirás y construís, sin poder
+   * lastimar a nadie. Otra vez: te arrastra de vuelta y el juego sigue. Si se toca antes de salir, es una pausa corta y nada más.
+   */
+  pausarConOjos() {
+    if (!this.mando.jugando) return;
+    const e = this.espiritu;
+    if (!e) { const { x, y, alto } = this.ojos.aca; this.espiritu = { x, z: y, alto, fase: 'espera', t: 0, cuerpo: { x, z: y, alto } }; }
+    else if (e.fase === 'espera') this.espiritu = null;
+    else if (e.fase !== 'vuelve') Object.assign(e, { fase: 'vuelve', t: 0, desde: { x: e.x, z: e.z, alto: e.alto } });
+  }
+
+  /** Un cuadro fuera del cuerpo: espera, sale, anda suelto o vuelve. */
+  vagar(segundos) {
+    const e = this.espiritu;
+    const { giro, alto } = this.mando.mira;
+    const entre = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, alto: a.alto + (b.alto - a.alto) * k });
+    const suave = (k) => k * k * (3 - 2 * k);
+    e.t += segundos;
+    if (e.fase === 'espera') { if (e.t >= FUERA.espera) Object.assign(e, { fase: 'sale', t: 0 }); return; }
+    if (e.fase === 'sale') { // se despega hacia atrás y arriba, mirando a su propio cuerpo quieto
+      const afuera = { x: e.cuerpo.x - Math.cos(giro) * FUERA.atras, z: e.cuerpo.z - Math.sin(giro) * FUERA.atras, alto: e.cuerpo.alto + FUERA.arriba };
+      Object.assign(e, entre(e.cuerpo, afuera, suave(Math.min(1, e.t / FUERA.sale))));
+      if (e.t >= FUERA.sale) e.fase = 'libre';
+      return;
+    }
+    if (e.fase === 'vuelve') {
+      Object.assign(e, entre(e.desde, e.cuerpo, suave(Math.min(1, e.t / FUERA.vuelve))));
+      if (e.t >= FUERA.vuelve) this.espiritu = null;
+      return;
+    }
+    // Suelto: va hacia donde mira, también para arriba y para abajo. No se aleja demasiado del cuerpo ni atraviesa el piso.
+    const [lado, frente] = [this.paso[0], -this.paso[1]];
+    const plano = Math.cos(alto);
+    const v = FUERA.velocidad * segundos;
+    e.x += (Math.cos(giro) * plano * frente - Math.sin(giro) * lado) * v;
+    e.z += (Math.sin(giro) * plano * frente + Math.cos(giro) * lado) * v;
+    e.alto += Math.sin(alto) * frente * v;
+    const lejos = Math.hypot(e.x - e.cuerpo.x, e.z - e.cuerpo.z);
+    if (lejos > FUERA.lejos) { e.x = e.cuerpo.x + ((e.x - e.cuerpo.x) / lejos) * FUERA.lejos; e.z = e.cuerpo.z + ((e.z - e.cuerpo.z) / lejos) * FUERA.lejos; }
+    const piso = this.ojos.terreno.piso(e.x, e.z);
+    e.alto = Math.max(piso + 0.5, Math.min(piso + FUERA.techo, e.alto));
   }
 
   /** Tab en primera persona: suelta el mouse para usar los botones, y abre la construcción a la que apunta. */
@@ -1007,6 +1056,7 @@ class Partida extends Phaser.Scene {
     const { charlando } = this.interfaz;
     if (mando.jugando && !charlando) {
       if (this.interfaz.hayPanel) { mando.soltar(); this.vuelveSolo = true; } // abrió un panel con una tecla: necesita el mouse
+      else if (this.espiritu) this.vagar(segundos); // en pausa: nada corre, y se anda suelto
       else {
         this.simular(segundos);
         this.vivir(segundos);
@@ -1017,8 +1067,9 @@ class Partida extends Phaser.Scene {
       mando.agarrar();
     }
     if (!this.enPrimera) return;
-    this.efectos.avanzar(segundos);
-    this.ojos.avanzar(mando.jugando && !charlando ? segundos : 0, reloj, mando.mira, mando.obra(estado), this.efectos.apuntado);
+    const fuera = this.espiritu && this.espiritu.fase !== 'espera' ? this.espiritu : null;
+    this.efectos.avanzar(this.espiritu ? 0 : segundos);
+    this.ojos.avanzar(mando.jugando && !charlando && !this.espiritu ? segundos : 0, reloj, mando.mira, mando.obra(estado), this.efectos.apuntado, fuera);
     this.alarmas.avanzar(segundos, null);
     this.minimapa.avanzar(segundos, { x: 0, y: 0, width: 0, height: 0 }, this.alarmas.focos);
     if (!porId(estado, this.elegida)) this.elegida = null;

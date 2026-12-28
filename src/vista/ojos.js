@@ -148,6 +148,7 @@ export class Ojos extends Phaser.Scene {
     this.pantanos = new Pantanos3D(w, this.terreno);
     this.marcas = Array.from({ length: 14 }, () => w.addDecal(0, 0.03, 0, 0, 1, 0, 1, 'luz').setLighting(false).setVisible(false));
     this.luzZorro = w.addLight(0, 0.6, 0, 3.5, 0xff8a30, 0);
+    this.cuerpo = [w.addCylinder(0, 0, 0, 0.2, 0.95, null, null, 8), w.addSphere(0, 0, 0, 0.19, null, null, 8)].map((m) => m.setTint(0xffb060).setLighting(false).setTransparent().setAlpha(0.8).setVisible(false));
     this.fantasma = w.addBox(0, 0.5, 0, 1.02, 1, 1.02).setLighting(false).setTransparent().setAlpha(0.35).setVisible(false);
     this.guia = w.addBox(0, 20, 0, 0.35, 40, 0.35).setTint(0xffa040).setLighting(false).setTransparent().setAlpha(0.3).setVisible(false);
     this.cartel = w.addBillboard(0, 0, 0, this.simbolo('hoguera')).setOrigin(0.5, 0.5).setLighting(false).setTransparent().setVisible(false);
@@ -353,14 +354,18 @@ export class Ojos extends Phaser.Scene {
   }
 
   // ---------- Cuadro a cuadro ----------
-  /** `mira`: { giro, alto } hacia dónde se mira. `obra`: { x, y, valida } o null: lo que se está por construir. */
-  avanzar(segundos, reloj, mira, obra, apuntado) {
+  /**
+   * `mira`: { giro, alto } hacia dónde se mira. `obra`: { x, y, valida } o null: lo que se está por construir.
+   * `fuera`: { x, z, alto } si se mira desde afuera del cuerpo (la pausa con sus ojos): la cámara va ahí y el héroe se queda donde estaba.
+   */
+  avanzar(segundos, reloj, mira, obra, apuntado, fuera = null) {
     const { estado, mundo: w } = this;
     if (segundos) this.cuidarRitmo(segundos);
     const h = estado.heroe;
     const mezcla = Math.min(1, estado.sobrante / PASO);
     const pos = (o) => [o.antesX + (o.x - o.antesX) * mezcla, o.antesY + (o.y - o.antesY) * mezcla];
-    const [x, z] = pos(h);
+    const [hx, hz] = pos(h);
+    const [x, z] = fuera ? [fuera.x, fuera.z] : [hx, hz];
     // El andar sale de lo que avanzó de verdad: cada paso hunde la vista, la corre a un costado y la ladea.
     const [mx, mz] = this.aca && segundos ? [x - this.aca.x, z - this.aca.y] : [0, 0];
     const avance = Math.hypot(mx, mz) < 1 && !h.volando ? Math.hypot(mx, mz) : 0;
@@ -377,14 +382,14 @@ export class Ojos extends Phaser.Scene {
     const caido = Boolean(h.muertoHasta);
     this.altura = (this.altura ?? ALTURA) + ((caido ? 0.25 : ALTURA) - (this.altura ?? ALTURA)) * Math.min(1, segundos * 5);
     this.vuelo = (this.vuelo ?? 0) + ((h.volando ? Math.max(2.6, this.terreno.alto(x, z) - 0.1) + Math.sin(reloj * 3) * 0.12 : 0) - (this.vuelo ?? 0)) * Math.min(1, segundos * 3.5);
-    const y = this.altura + this.suelo + this.vuelo + salto - pisada * 0.06;
+    const y = fuera ? fuera.alto : this.altura + this.suelo + this.vuelo + salto - pisada * 0.06;
     w.camera.setPosition(x - Math.sin(mira.giro) * alLado * 0.03 + Math.sin(reloj * 91) * s, y + Math.sin(reloj * 77) * s, z + Math.cos(mira.giro) * alLado * 0.03 + Math.cos(reloj * 83) * s).setRotation(mira.alto, -mira.giro - Math.PI / 2, caido ? 0.5 : alLado * 0.011 - this.ladeo);
     // Si viajó de un salto, el piso de allá se arma de una vez: si no, por un rato las cosas quedaban flotando sin suelo.
     if (this.aca && Math.hypot(x - this.aca.x, z - this.aca.y) > 8) this.entrando = true;
     this.aca = { x, y: z, alto: y };
     this.giro = mira.giro;
     this.mira = mira;
-    this.linterna.setPosition(x, 1.5 + this.suelo + this.vuelo * 0.7, z).setRadius(caido ? 2 : 4 + h.luz * 1.5 + this.vuelo * 0.8);
+    this.linterna.setPosition(hx, 1.5 + (fuera ? this.terreno.piso(hx, hz) : this.suelo) + this.vuelo * 0.7, hz).setRadius(caido ? 2 : 4 + h.luz * 1.5 + this.vuelo * 0.8);
     this.zona = estado.huella ? null : biomaEn(estado, Math.round(h.x), Math.round(h.y));
     this.aire3d.avanzar(this.zona, x, this.vuelo * 0.8, z);
 
@@ -405,7 +410,10 @@ export class Ojos extends Phaser.Scene {
       if (p.gira && apuntado.has(p.torre)) p.gira.rotationY = -apuntado.get(p.torre);
     }
     this.terreno.correr(reloj);
-    this.moverManos(h, segundos, mira, caido);
+    this.moverManos(h, segundos, mira, caido || Boolean(fuera));
+    // Desde afuera se ve dónde quedó el cuerpo: una figura de brasa, quieta.
+    const lejosDelCuerpo = Boolean(fuera) && Math.hypot(x - hx, z - hz, y - (this.terreno.piso(hx, hz) + ALTURA)) > 0.9;
+    this.cuerpo.forEach((m, i) => ver(m, lejosDelCuerpo).setPosition(hx, this.terreno.piso(hx, hz) + (i ? 1.22 : 0.55), hz));
     this.moverBichos(estado, pos, reloj, { x, z }, segundos);
     this.moverElla(estado, h, pos, reloj);
     this.marcar([eterna(estado)?.carga, estado.mano?.carga, ...estado.enemigos.map((e) => (ENEMIGOS[e.tipo].guardian || ENEMIGOS[e.tipo].semi) && e.carga)].filter(Boolean), estado.tiempo);
@@ -708,12 +716,12 @@ export class Ojos extends Phaser.Scene {
 
   // ---------- Mirar y tocar ----------
   /** La casilla a la que apunta la mira, o null si está muy lejos. Frena en lo primero que toca. */
-  apuntada(mira) {
+  apuntada(mira, alcance = ALCANCE_MANO) {
     const { x, y, alto } = this.aca;
     const plano = Math.cos(mira.alto);
     const [dx, dy, dz] = [Math.cos(mira.giro) * plano, Math.sin(mira.alto), Math.sin(mira.giro) * plano];
     let previa = null;
-    for (let d = 0.6; d < ALCANCE_MANO; d += 0.08) {
+    for (let d = 0.6; d < alcance; d += 0.08) {
       const p = { x: Math.round(x + dx * d), y: Math.round(y + dz * d) };
       if (!dentro(this.estado, p.x, p.y)) return previa;
       const h = alto + dy * d;

@@ -194,11 +194,13 @@ const SONIDOS = {
   // El héroe
   // El arco: la cuerda que salta, la flecha que silba, y enseguida la madera que cruje al tensar la que sigue.
   flecha() {
-    nota(alAzar(190, 215), 96, 0.16, { onda: 'triangle', fuerza: 0.22 });
-    soplido(0.2, 1800, 6200, 0.13, { paso: 'bandpass', q: 3 });
+    golpe(alAzar(84, 98), 0.8); // el latigazo: seco y grave, es lo que le da peso
+    soplido(0.035, 2800, 900, 0.5); // el chasquido de la cuerda contra la madera
+    nota(alAzar(170, 190), 72, 0.2, { onda: 'triangle', fuerza: 0.4 });
+    soplido(0.26, 1400, 5200, 0.24, { paso: 'bandpass', q: 2 });
     for (let i = 0; i < 3; i++) soplido(0.05, alAzar(380, 520), alAzar(300, 420), 0.1, { paso: 'bandpass', q: 6, espera: 0.3 + i * 0.09 + alAzar(0, 0.03) });
   },
-  flechaDa() { SONIDOS.flecha(); golpe(alAzar(120, 160), 0.7, 0.09); soplido(0.08, 1700, 250, 0.5, { espera: 0.09 }); chillido(0.14); },
+  flechaDa() { SONIDOS.flecha(); golpe(alAzar(95, 125), 0.95, 0.09); soplido(0.1, 2000, 220, 0.7, { espera: 0.09 }); chillido(0.14); },
   // El bastón: aire que se enciende y sale. Nada de campanitas: es un soplo con brasa adentro.
   chispa() { soplido(0.2, 420, 2600, 0.2, { paso: 'bandpass', q: 1.8 }); soplido(0.06, 3200, 1200, 0.1, { espera: 0.1 }); },
   chispaDa() { SONIDOS.chispa(); soplido(0.18, 2400, 160, 0.5, { espera: 0.1 }); golpe(alAzar(95, 125), 0.5, 0.1); for (let i = 0; i < 3; i++) soplido(0.03, alAzar(1800, 3000), 900, 0.14, { espera: 0.14 + i * 0.05 }); chillido(0.16); },
