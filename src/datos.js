@@ -774,7 +774,7 @@ export const MISIONES = [
   { nombre: 'Encontrá a su guardiana', texto: 'Acercá al héroe hasta su mascota.' },
   { nombre: 'Encendé una hoguera', texto: 'Llevá tu luz hasta una y vencé a su guardián. Cada una que encendés le enseña un poder al héroe.' },
   { nombre: 'Rompé la piedra oscura', texto: 'Solo el héroe puede. Al romperse hay 3 minutos para prepararse, y después llega la oleada más grande de todas, por todos lados.' },
-  { nombre: 'Encendé las hogueras, menos la última', texto: 'Cada una le enseña al héroe un poder nuevo. La última necesita algo más que luz.' },
+  { nombre: 'Encendé tantas hogueras como puedas', texto: 'Cada una le enseña al héroe un poder nuevo. La última necesita algo más que luz.' },
   { nombre: 'Vencé al dragón de las tinieblas', texto: 'Se tragó las chispas de la última hoguera y duerme al fondo de una cueva, detrás de un bosque lleno de monstruos. El héroe va solo, sin torres.' },
   { nombre: 'Encendé la última hoguera', texto: 'El héroe ya tiene las chispas del dragón. Llevá tu luz hasta ella y vencé a su guardián.' },
   { nombre: 'Cruzá el portal', texto: 'La última hoguera abrió algo. No se va a cerrar. Que el héroe lo atraviese.' },

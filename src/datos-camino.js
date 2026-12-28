@@ -6,7 +6,7 @@ import { MISIONES, MISIONES2 } from './datos.js';
 
 // El símbolo de cada misión (vista/simbolos.js) y su nombre corto, para que entre debajo del círculo.
 const CORTOS = {
-  1: [['heroe', 'Alguien con vida'], ['mascota', 'Su guardiana'], ['hoguera', 'La primera hoguera'], ['piedra', 'La piedra oscura'], ['hoguera', 'Más hogueras'], ['dragon', 'El dragón'], ['hoguera', 'La última hoguera'], ['portal', 'El portal'], ['lagrima', 'Tres lágrimas'], ['ella', 'Ella']],
+  1: [['heroe', 'Alguien con vida'], ['mascota', 'Su guardiana'], ['hoguera', 'La primera hoguera'], ['piedra', 'La piedra oscura'], ['hoguera', 'Las hogueras'], ['dragon', 'El dragón'], ['hoguera', 'La última hoguera'], ['portal', 'El portal'], ['lagrima', 'Tres lágrimas'], ['ella', 'Ella']],
   2: [['hoguera', 'El primer portón'], ['capullo', 'Los atrapados'], ['hoguera', 'El segundo portón'], ['espejo', 'Los espejos'], ['hoguera', 'El tercer portón'], ['coloso', 'El carcelero'], ['hoguera', 'El último portón'], ['celda', 'La celda']],
 };
 // Lo que se sabe al llegar a cada paso: de dónde viene y por qué importa. Lo cuenta el libro, arriba de lo que hay que hacer; nunca adelanta lo que sigue.
