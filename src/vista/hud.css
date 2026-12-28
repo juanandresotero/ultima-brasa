@@ -270,7 +270,10 @@ body:has(#dialogo:not([hidden])) :is(#barra, #menu, #guia, #heroe, #mando, #mini
 /* La línea entre dos mejoras va en dos mitades, cada una adentro de su casillero: entera, se cortaba al pasar por encima del vecino. */
 .nodo.lazo::before, .nodo:has(+ .lazo)::after { content: ''; position: absolute; top: 41px; left: 0; right: calc(50% + 34px); height: 5px; background: linear-gradient(#000, #2a323c); } .nodo:has(+ .lazo)::after { left: calc(50% + 34px); right: 0; }
 .nodo.lazo.vivo::before, .nodo:has(+ .lazo.vivo)::after { background: linear-gradient(color-mix(in srgb, var(--tono) 60%, #fff), var(--tono)); }
-.nodo.libre .hexa { background: var(--cristal); } .nodo.libre svg { fill: #e8fffd; } .nodo.tiene .hexa { background: var(--tono); } .nodo.tiene svg { fill: var(--tono); } .nodo.completo .hexa > span { background: linear-gradient(color-mix(in srgb, var(--tono) 60%, #fff), var(--tono) 50%, color-mix(in srgb, var(--tono) 70%, #000)); } .nodo.completo svg { fill: #14100a; }
+.nodo.libre .hexa { background: var(--cristal); } .nodo.libre svg { fill: #e8fffd; } .nodo.tiene .hexa { background: var(--tono); } .nodo.tiene svg { fill: color-mix(in srgb, var(--tono) 35%, #fff); }
+/* Las que ya se compraron resaltan: por dentro se tiñen del color de su rama, brillan y llevan el nombre en ese color. Si todavía se pueden subir, conservan el borde celeste de las disponibles. */
+.nodo.tiene .hexa > span { background: linear-gradient(color-mix(in srgb, var(--tono) 46%, #10151c), color-mix(in srgb, var(--tono) 18%, #0a0d12)); } #arbol .nodo.tiene { filter: drop-shadow(0 0 7px color-mix(in srgb, var(--tono) 60%, transparent)); } .nodo.tiene b { color: color-mix(in srgb, var(--tono) 45%, #fff); } .nodo.tiene.libre .hexa { background: var(--cristal); }
+ .nodo.completo .hexa > span { background: linear-gradient(color-mix(in srgb, var(--tono) 60%, #fff), var(--tono) 50%, color-mix(in srgb, var(--tono) 70%, #000)); } .nodo.completo svg { fill: #14100a; }
 .nodo.bloqueado b { color: #8b929b; } .nodo.bloqueado .dibujo { filter: grayscale(1) brightness(.6); } .nodo.final .hexa { width: 80px; height: 88px; margin: -6px 0 -5px; } .nodo.final svg { width: 38px; height: 38px; } #arbol .nodo:hover .hexa { transform: scale(1.08); }
 
 .nodo.final { grid-column: 6; }
