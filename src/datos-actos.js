@@ -28,7 +28,7 @@ export const ACTOS = {
     modo: 'asedio', nombre: 'El Dueño de la Noche', nivel: 1, fuerza: 1, primerDia: 150, recursos: { madera: 2400, piedra: 2400, hierro: 900, cristal: 400 },
     noches: [
       { nombre: 'Primer aviso', dice: 'Dos lados. Está midiendo tu defensa.', tipos: { comun: 4, rapido: 3, blindado: 1 }, cuantos: 1.5, bordes: 2 },
-      { nombre: 'Segundo aviso', dice: 'Tres lados, y entre ellos vienen los Mellizos.', tipos: { comun: 3, rapido: 3, explosivo: 1 }, cuantos: 1.4, bordes: 3, jefes: ['yunque', 'honda'] },
+      { nombre: 'Segundo aviso', dice: 'Tres lados, y entre ellos viene la sombra de los Mellizos.', tipos: { comun: 3, rapido: 3, explosivo: 1 }, cuantos: 1.4, bordes: 3, jefes: ['yunque', 'honda'] },
       { nombre: 'El cerco', dice: 'De los cuatro lados a la vez.', tipos: { comun: 3, rapido: 2, blindado: 2, explosivo: 1 }, cuantos: 1.6, bordes: 4 },
       { nombre: 'La última noche', dice: 'Viene él. Cuando el cielo se cierre, refugiate con el héroe en la luz del Faro.', tipos: { comun: 3, rapido: 2, blindado: 1 }, cuantos: 1.2, bordes: 4, jefes: ['dueno'] },
     ],

@@ -222,7 +222,7 @@ function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos, 
   const ataque = camina ? 0 : Math.sin(Math.max(0, Math.min(1, (SEGUNDOS_GOLPE - (e.golpeEn - estado.tiempo)) / 0.3)) * Math.PI);
   const respira = camina ? 0 : Math.sin(reloj * 3 + e.id) * 0.025;
   const helado = e.frenadoHasta > estado.tiempo;
-  const recuerdo = estado.episodio === 2 && Boolean(ENEMIGOS[e.tipo].guardian);
+  const recuerdo = (estado.episodio ?? 1) > 1 && Boolean(ENEMIGOS[e.tipo].guardian) && e.tipo !== 'dueno'; // el Dueño es él mismo, no un recuerdo
   const gesto = {
     sx: 1 + dolor * 0.16 - respira * 0.6, sy: (1 - dolor * 0.14 + respira) * (aleteo ? 1 : 0.25 + 0.75 * nace * (2 - nace)),
     // En la cárcel, los que cuidan las hogueras son recuerdos de los que ya liberaste: se los ve violetas y a medio borrar, no como eran.

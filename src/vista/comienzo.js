@@ -140,7 +140,7 @@ const [FUEGO, SOMBRA, CELESTE] = ['255,140,50', '140,90,255', '143,180,255'];
 // `ojos`: dónde se abren y se cierran en lo oscuro. `rayo`: cada cuántos segundos hay un refucilo.
 const LAMINAS = {
   1: { arte: 'nucleo', dice: ['Acto uno', 'La última brasa', 'El sol se apagó. Quedó una sola luz.'], luces: [[0, -10, 320, FUEGO]] },
-  2: { dice: ['Acto dos', 'El final de la oscuridad', 'Un solo camino. Y todos los portones, cerrados.'], luces: [[-232, 190, 300, FUEGO], [150, -135, 110, '255,60,40']] },
+  2: { arte: 'otrolado', dice: ['Acto dos', 'El final de la oscuridad', 'Un solo camino. Y todos los portones, cerrados.'], luces: [[-30, 110, 260, FUEGO]] },
   3: { dice: ['Acto tres', 'El Faro', 'Una luz así se ve desde cualquier parte.'], luces: [[250, -265, 380, '255,214,140']] },
   4: { dice: ['Acto cuatro', 'El Dueño de la Noche', 'Del otro lado del mundo, algo se levantó.'], luces: [[BRASA.x, BRASA.y - SUBE, 320, FUEGO], [0, -390, 200, CELESTE]] },
   // Las vueltas del acto uno, una por misión. Las que todavía no tienen pintura propia no se muestran (ver `hayLamina`).
@@ -183,7 +183,7 @@ const CALMA = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** La pintura de un acto en un lienzo suelto de 1600 x 900, para mostrarla en otro lado. */
 /** Las pinturas que ya están en el juego: una lámina cuya pintura todavía no llegó, no se muestra. */
-const PINTADAS = ['nucleo', 'atado', 'ascua', 'lenador', 'venganza', 'aguante', 'dragon', 'chispas', 'portal', 'lagrimas', 'despierta', 'ella', 'eterna'];
+const PINTADAS = ['nucleo', 'atado', 'ascua', 'lenador', 'venganza', 'aguante', 'dragon', 'chispas', 'portal', 'lagrimas', 'despierta', 'ella', 'eterna', 'otrolado'];
 /** ¿Hay lámina para esa vuelta de la historia? */
 export const hayLamina = (clave) => Boolean(LAMINAS[clave]) && (!LAMINAS[clave].arte || PINTADAS.includes(LAMINAS[clave].arte));
 

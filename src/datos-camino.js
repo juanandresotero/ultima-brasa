@@ -7,7 +7,7 @@ import { MISIONES, MISIONES2 } from './datos.js';
 // El símbolo de cada misión (vista/simbolos.js) y su nombre corto, para que entre debajo del círculo.
 const CORTOS = {
   1: [['heroe', 'Alguien con vida'], ['mascota', 'Su guardiana'], ['hoguera', 'La primera hoguera'], ['piedra', 'La piedra oscura'], ['hoguera', 'Más hogueras'], ['dragon', 'El dragón'], ['hoguera', 'La última hoguera'], ['portal', 'El portal'], ['lagrima', 'Tres lágrimas'], ['ella', 'Ella']],
-  2: [['hoguera', 'La primera hoguera'], ['capullo', 'Los atrapados'], ['hoguera', 'La segunda hoguera'], ['espejo', 'Los espejos'], ['hoguera', 'La tercera hoguera'], ['coloso', 'El carcelero'], ['hoguera', 'La cuarta hoguera'], ['celda', 'La celda']],
+  2: [['hoguera', 'El primer portón'], ['capullo', 'Los atrapados'], ['hoguera', 'El segundo portón'], ['espejo', 'Los espejos'], ['hoguera', 'El tercer portón'], ['coloso', 'El carcelero'], ['hoguera', 'El último portón'], ['celda', 'La celda']],
 };
 // Lo que se sabe al llegar a cada paso: de dónde viene y por qué importa. Lo cuenta el libro, arriba de lo que hay que hacer; nunca adelanta lo que sigue.
 const RELATOS = {
@@ -43,7 +43,7 @@ const RELATOS = {
   ],
   4: [
     'La luz del Faro despertó al dueño de la primera noche. Todavía no viene él: manda a los suyos por dos lados, para ver qué tan firme es lo que levantaste.',
-    'Ya vio dónde sos fuerte. Ahora prueba por tres lados, y entre los suyos manda a los Mellizos, los que cerraban la puerta.',
+    'Ya vio dónde sos fuerte. Ahora prueba por tres lados, y entre los suyos manda lo que quedó de los Mellizos, los que cerraban la puerta. A ellos ya los soltaste: esto es su sombra.',
     'Dejó de probar. Esta noche cierra el cerco por los cuatro lados a la vez. Dice que lo que encerraste en la cárcel era apenas su sombra.',
     'Viene él. Dice que la brasa era suya, que se la robaron mientras dormía, y que hace mucho que tiene frío. Cuando el cielo se cierre, la única luz que aguanta es la del Faro.',
   ],

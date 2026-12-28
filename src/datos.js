@@ -798,13 +798,14 @@ export const EPISODIO2 = {
   veterano: { nivel: 19, grado: 5, brasas: 5, obras: 6, cristal: 1500 },
 };
 export const MISIONES2 = [
-  { nombre: 'Encendé la primera hoguera', texto: 'Está bajo llave, y la llave la tiene alguien que sigue en su puesto: encontrala y acompañala, que sin luz no ve. El pasillo va en un solo sentido y lo cierran portones que solo se abren con fuego: cada hoguera que arde abre el que sigue.' },
+  // En la cárcel las hogueras no devuelven la luz al mundo: son las llaves. Cada una que arde abre el portón que sigue, y por eso la misión se llama por el portón.
+  { nombre: 'Abrí el primer portón', texto: 'El pasillo va en un solo sentido y lo cierran portones que solo se abren con fuego: cada hoguera que arde abre el que sigue. La primera está bajo llave, y la llave la tiene alguien que sigue en su puesto: encontrala y acompañala, que sin luz no ve.' },
   { nombre: 'Salvá a los atrapados', texto: 'La Tejedora los colgó en capullos. Desde que los ves, se van apagando: quedate un momento al lado de cada uno para soltarlo. Los que salves pelean con vos contra ella.' },
-  { nombre: 'Encendé la segunda hoguera', texto: 'Sin la Tejedora, ya puede arder. Vencé a su guardián.' },
+  { nombre: 'Abrí el segundo portón', texto: 'Se abre encendiendo la hoguera que sigue. Sin la Tejedora, ya puede arder: vencé al recuerdo que la cuida.' },
   { nombre: 'Llevá la luz con los espejos', texto: 'El portón que sigue solo se abre con luz. Quedate al lado de cada espejo hasta que su rayo pegue en el próximo, y defendelos: si rompen uno, se corta.' },
-  { nombre: 'Encendé la tercera hoguera', texto: 'El rayo ya llega hasta ella. Vencé a su guardián.' },
+  { nombre: 'Abrí el tercer portón', texto: 'El rayo ya llega hasta su hoguera. Vencé al recuerdo que la cuida y encendela.' },
   { nombre: 'Vencé al carcelero de piedra', texto: 'El Coloso cuida el foso desde que cerraron la cárcel. Lo que cae del techo se marca en el piso antes de caer.' },
-  { nombre: 'Encendé la cuarta hoguera', texto: 'Es el último portón antes de la celda. Vencé a su guardián.' },
+  { nombre: 'Abrí el último portón', texto: 'Es el que queda antes de la celda. Vencé al recuerdo que cuida su hoguera y encendela.' },
   { nombre: 'Volvé a encerrar a la Oscuridad Eterna', texto: 'No se la puede matar. Frenala con faroles y debilitala; cuando no tenga fuerzas te va a seguir: cruzá la celda, que entre detrás de vos, y salí por el otro lado.' },
 ];
 
