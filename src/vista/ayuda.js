@@ -128,7 +128,7 @@ export class Ayuda {
     const grupo = (g) => `<section><h3>${GRUPOS[g]}</h3>${Object.entries(ACCIONES).filter(([, [, , suyo]]) => suyo === g).map(([accion, [nombre]]) =>
       `<button data-cambiar="${accion}" class="${this.cambiando === accion ? 'esperando' : ''}${cambiada(accion) ? ' cambiada' : ''}"><span>${nombre}</span><kbd>${this.cambiando === accion ? 'Apretá una tecla…' : nombreTecla(teclaDe(accion))}</kbd></button>`).join('')}</section>`;
     const fijas = `<section><h3>Fijas</h3>${FIJAS.map(([tecla, nombre]) => `<div><span>${nombre}</span><kbd>${tecla}</kbd></div>`).join('')}
-      <div><span>Construir, elegir y juntar</span><kbd>Clic</kbd></div><div><span>Con los ojos del héroe: pegar y cubrirse</span><kbd>Clic y clic derecho</kbd></div></section>`;
+      <div><span>Construir, elegir y juntar</span><kbd>Clic</kbd></div><div><span>Con los ojos del héroe: pegar y tirar un poder</span><kbd>Clic y clic derecho</kbd></div></section>`;
     return `<p class="explica">Tocá una acción y después la tecla que querés usar. Si esa tecla ya era de otra, se cambian entre sí. Con Esc se cancela. ${this.aviso ? `<b>${this.aviso}.</b>` : ''}</p>
       <div class="grupos">${Object.keys(GRUPOS).map(grupo).join('')}${fijas}</div><button class="volver" data-restaurar="1">Volver a las teclas de siempre</button>`;
   }

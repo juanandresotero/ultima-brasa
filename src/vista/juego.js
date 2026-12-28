@@ -697,7 +697,7 @@ class Partida extends Phaser.Scene {
   accionTactil(que, apretado) {
     const { mando } = this;
     if (!mando.jugando) return;
-    if (que === 'cubrir') mando.cubrir(apretado);
+    if (que === 'poder') { if (apretado) this.ordenar({ tipo: 'siguientePoder' }); }
     else if (que === 'saltar') { if (apretado) ejecutar(this.estado, { tipo: 'saltar' }); }
     else if (apretado) mando.actuar();
     else mando.ataca = false;

@@ -11,8 +11,7 @@ import { avivar, invocar } from './nucleo.js';
 import { tandas } from './mejoras.js';
 import { reunir } from './soldados.js';
 import { cambiarCamara, viajar } from './final.js';
-import { conEscudo } from './vocacion.js';
-import { agarrar, desarmar, desarmarPeores, elegirVocacion, equipar, fijar, cambiarPoder, elegirPoder, pedirPoder, saltar } from './heroe.js';
+import { agarrar, desarmar, desarmarPeores, elegirVocacion, equipar, fijar, cambiarPoder, elegirPoder, pedirPoder, pedirSiguientePoder, saltar } from './heroe.js';
 import { daLuz, iluminada } from './luz.js';
 import { empezarObra } from './obra.js';
 import { mejorarAlas, volar } from './vuelo.js';
@@ -228,9 +227,9 @@ const ORDENES = {
   },
 
   /** En primera persona: hacia dónde mira y si está atacando o cubriéndose. */
-  mirar(estado, { angulo, ataca = false, cubre = false }) {
+  mirar(estado, { angulo, ataca = false }) {
     if (!estado.heroe?.primera) return mal('Solo en primera persona');
-    Object.assign(estado.heroe, { mirando: angulo, ataca, cubre: cubre && conEscudo(estado.heroe) }); // con arco o grimorio no hay con qué cubrirse
+    Object.assign(estado.heroe, { mirando: angulo, ataca });
     return bien;
   },
 
@@ -240,6 +239,8 @@ const ORDENES = {
   viajar: (estado, { x, y }) => viajar(estado, x, y),
 
   poder: (estado, { id }) => pedirPoder(estado, id),
+  /** El botón derecho con sus ojos: el primero de sus poderes que esté listo. */
+  siguientePoder: (estado) => pedirSiguientePoder(estado),
   /** Aviva el Núcleo y da el regalo elegido. */
   avivar: (estado, orden) => avivar(estado, orden),
   /** Lanza un poder de dios sobre una casilla. */
@@ -280,9 +281,9 @@ const ORDENES = {
   },
 };
 
-const SIN_CONSTRUCCION = ['vocacion', 'mejorarTanda', 'forjar', 'fusionar', 'cambiarPoder', 'avivar', 'invocar', 'construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'volar', 'mejorarAlas', 'agarrar'];
+const SIN_CONSTRUCCION = ['vocacion', 'mejorarTanda', 'forjar', 'fusionar', 'cambiarPoder', 'avivar', 'invocar', 'construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'volar', 'mejorarAlas', 'agarrar'];
 
-const DEL_HEROE = ['vocacion', 'mover', 'poder', 'elegirPoder', 'automatico', 'volar', 'mejorarAlas', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'agarrar']; // lo único que vale en la cueva
+const DEL_HEROE = ['vocacion', 'mover', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'volar', 'mejorarAlas', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'agarrar']; // lo único que vale en la cueva
 
 export function ejecutar(estado, orden) {
   if (estado.fase === 'victoria' || estado.fase === 'derrota') return mal('La partida terminó');

@@ -234,7 +234,7 @@ export function viajar(estado, x, y, eventos = []) {
 export function cambiarCamara(estado, primera) {
   const h = estado.heroe;
   if (!cruzoPortal(estado)) return { ok: false, motivo: 'Se aprende al cruzar el portal' };
-  Object.assign(h, { primera: Boolean(primera), dx: 0, dy: 0, ataca: false, cubre: false });
+  Object.assign(h, { primera: Boolean(primera), dx: 0, dy: 0, ataca: false });
   return { ok: true };
 }
 

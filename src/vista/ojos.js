@@ -440,7 +440,7 @@ export class Ojos extends Phaser.Scene {
     const { camera } = this.mundo;
     this.manos.setPosition(camera.x, camera.y, camera.z).setRotation(camera.rotationX, camera.rotationY, 0);
     this.golpe = Math.min(1, this.golpe + segundos * 4);
-    this.cubre = (this.cubre ?? 0) + ((h.cubre ? 1 : 0) - (this.cubre ?? 0)) * Math.min(1, segundos * 14);
+    this.cubre = (this.cubre ?? 0) + ((this.frenoHasta > performance.now() ? 1 : 0) - (this.cubre ?? 0)) * Math.min(1, segundos * 14); // el escudo sube solo cuando frena un golpe
     const [g, k, paso] = [Math.sin(this.golpe * Math.PI), this.cubre, Math.sin(this.pasos) * 0.016 * this.anda];
     if (this.arco) this.moverArco(segundos, k, paso);
     else if (this.punta) this.hojaEspada.setPosition(0.25 - g * 0.1, -0.27 + paso + g * 0.05, -0.44 - g * 0.12).setRotation(-0.32 - g * 0.5, 0.15, 0.16 + g * 0.2); // el bastón no corta: empuja hacia adelante
@@ -826,7 +826,7 @@ const EFECTOS = {
   dardo(o, e, p) { (e.que === 'guiverno' ? p.fuego : p.verde).explode(6, e.x, o.enElAire(), e.y); },
   avisa(o, e, p) { p.claro.explode(12, e.x, o.enElAire() + 0.3, e.y); },
   esfuma(o, e, p) { p.sombra.explode(22, e.x, o.enElAire(), e.y); },
-  golpeHeroe(o, e, p) { if (e.parado) { const { x, y, alto } = o.aca; const g = o.mira.giro; p.claro.explode(16, x + Math.cos(g) * 0.7, alto - 0.25, y + Math.sin(g) * 0.7); } o.sacude = Math.max(o.sacude, e.parado ? 0.25 : e.cubierto ? 0.4 : 0.9); },
+  golpeHeroe(o, e, p) { if (e.cubierto && !e.parado) o.frenoHasta = performance.now() + 350; if (e.parado) { const { x, y, alto } = o.aca; const g = o.mira.giro; p.claro.explode(16, x + Math.cos(g) * 0.7, alto - 0.25, y + Math.sin(g) * 0.7); } o.sacude = Math.max(o.sacude, e.parado ? 0.25 : e.cubierto ? 0.4 : 0.9); },
   obraLista(o, e, p) { p.claro.explode(14, e.x, 0.6, e.y); },
   heroeCae(o, e, p) { p.fuego.explode(70, e.x, 0.8, e.y); o.onda(e.x, e.y, 6, 0xff4a52, 1.1); o.sacude = 1.4; },
   heroeVuelve(o, e, p) { p.claro.explode(90, e.x, 1, e.y); o.onda(e.x, e.y, 6, 0xffd27a, 1.1); o.sacude = 1.2; },

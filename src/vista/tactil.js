@@ -6,7 +6,7 @@ const RADIO = 52; // cuánto se corre la palanca, en pixeles
 const MUERTA = 0.22; // corrimiento mínimo para empezar a caminar
 
 export class Tactil {
-  /** `alActuar(que, apretado)`: 'atacar', 'cubrir' o 'saltar'. */
+  /** `alActuar(que, apretado)`: 'atacar', 'poder' o 'saltar'. */
   constructor(alActuar) {
     this.rumbo = [0, 0]; // [derecha, abajo]
     if (!TACTIL) return;

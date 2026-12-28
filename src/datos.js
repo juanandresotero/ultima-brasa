@@ -563,8 +563,8 @@ export const HEROE = {
   porNivel: { vida: 0.1, danio: 0.1, ki: 0.06 },
   // Con sus ojos: camina apenas más rápido, choca con lo construido (pasa por las puertas) y pega solo adelante.
   // equipo: qué parte de la velocidad que suma lo que lleva puesto vale acá. De cerca, entera, parece que patina.
-  primera: { velocidad: 1.15, equipo: 0.5, cuerpo: 0.28, salto: 0.6, angulo: 1, alcance: 0.6, cubierto: 0.5, frente: 1.2 },
-  bloqueo: 0.55, // parte del golpe que frena si se cubre; cada grado del escudo suma
+  primera: { velocidad: 1.15, equipo: 0.5, cuerpo: 0.28, salto: 0.6, angulo: 1, alcance: 0.6, frente: 1.2 },
+  bloqueo: 0.55, // con sus ojos, parte del golpe que el escudo frena solo cuando viene de frente; cada grado del escudo suma
   viaje: 8, // segundos entre un viaje y otro
   nivelMax: 25, revive: 20, largoNombre: 16,
   nochesPorPoder: 2, // en Oleadas y Asedio
@@ -694,7 +694,7 @@ export const RASGOS = {
     hondas: { nombre: 'Hondas', texto: '+12 % de ki.', ki: 0.12 },
   },
   escudo: {
-    macizo: { nombre: 'Macizo', texto: 'Al cubrirse frena 10 % más.', bloqueo: 0.1 },
+    macizo: { nombre: 'Macizo', texto: 'Con sus ojos, frena 10 % más lo que viene de frente.', bloqueo: 0.1 },
     espejo: { nombre: 'Espejo', texto: 'Devuelve el 30 % de cada golpe.', espinas: 0.3 },
     sagrado: { nombre: 'Sagrado', texto: 'Recupera ki 30 % más rápido.', recargaKi: 0.3 },
     vital: { nombre: 'Vital', texto: '+12 % de vida.', vida: 0.12 },

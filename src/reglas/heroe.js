@@ -247,7 +247,7 @@ function caminar(estado, h, avance) {
   const largo = Math.hypot(h.dx, h.dy);
   if (!largo) return;
   if (!h.primera) h.mirando = Math.atan2(h.dy, h.dx); // con sus ojos, camina para un lado y mira para otro
-  const paso = (avance / largo) * (h.primera ? H.primera.velocidad * (h.cubre ? H.primera.cubierto : 1) : 1);
+  const paso = (avance / largo) * (h.primera ? H.primera.velocidad : 1);
   // Volando pasa por encima de todo, menos de una puerta de sombra: tampoco la rodea.
   const libre = h.volando ? (x, y) => dentro(estado, Math.round(x), Math.round(y)) && alAlcance(estado, x, y) && estado.terreno[Math.round(y) * estado.lado + Math.round(x)] !== PUERTA : h.primera ? (x, y) => cabe(estado, h, x, y) : (x, y) => !bloqueada(estado, Math.round(x), Math.round(y)) && !tapiado(estado, h, x, y);
   const [nx, ny] = [h.x + h.dx * paso, h.y + h.dy * paso];
@@ -385,7 +385,7 @@ const tiraVolando = (h) => h.primera && tiraLejos(h) && h.ki >= H.alas.flecha;
 export const llega = (h, e) => (ENEMIGOS[e.tipo].vuela ? h.volando || tiraLejos(h) : !h.volando || tiraVolando(h));
 
 function golpear(estado, h, eventos) {
-  if (estado.tiempo < h.golpeEn || (h.primera && (!h.ataca || h.cubre))) return;
+  if (estado.tiempo < h.golpeEn || (h.primera && !h.ataca)) return;
   const { cadencia, fuerza, golpe, blancos, ...a } = atributosHeroe(h);
   const arma = armaDe(h.piezas.arma);
   const danio = golpe;
@@ -420,6 +420,21 @@ export function pedirPoder(estado, id) {
   if (h.ki < p.ki) return { ok: false, motivo: 'No te alcanza el ki: volvé a la luz para recuperarlo' };
   h.pedido = id;
   return { ok: true };
+}
+
+/** El primero de sus poderes que está listo y puede pagar, en el orden en que los eligió. */
+export function poderAMano(estado) {
+  const h = vivo(estado);
+  return h ? poderesDe(h).find((id) => estado.tiempo >= (h.listo[id] ?? 0) && h.ki >= PODERES[id].ki) : undefined;
+}
+
+/** Un solo botón para todos: tira el principal y, si está recargando, el que sigue, y así. */
+export function pedirSiguientePoder(estado) {
+  const h = vivo(estado);
+  if (!h) return { ok: false, motivo: 'Tu héroe está caído' };
+  if (!poderesDe(h).length) return { ok: false, motivo: 'Todavía no tiene poderes' };
+  const id = poderAMano(estado);
+  return id ? pedirPoder(estado, id) : { ok: false, motivo: 'Todos sus poderes se están recargando' };
 }
 
 /** Los que lo corren de lugar no salen nunca solos: mover al héroe es de quien juega. */
@@ -539,13 +554,13 @@ function zancada(estado, h, casillas) {
   }
 }
 
-/** Un enemigo le pega al héroe. El escudo frena una parte, a veces todo, y mucho más si se cubre mirando hacia el golpe. `desde`: de dónde vino. `atraviesa`: el escudo no sirve. */
+/** Un enemigo le pega al héroe. El escudo frena una parte, a veces todo; con sus ojos, además, se cubre solo de lo que le viene de frente. `desde`: de dónde vino. `atraviesa`: el escudo no sirve. */
 export function daniarHeroe(estado, cantidad, eventos, atacante, desde = atacante, { atraviesa = false } = {}) {
   const h = vivo(estado);
   if (!h) return;
   const { espinas, dolor, bloqueo, freno, para } = atributosHeroe(h);
   const parado = !atraviesa && desde && para > 0 && azar(estado) < para;
-  const cubierto = !atraviesa && bloqueo > 0 && h.cubre && desde && desvio(h, desde) <= H.primera.frente;
+  const cubierto = !atraviesa && bloqueo > 0 && h.primera && desde && desvio(h, desde) <= H.primera.frente;
   eventos.push({ tipo: 'golpeHeroe', x: h.x, y: h.y, cubierto: Boolean(cubierto || parado), ...(parado && { parado: true }) });
   if (atacante && espinas) pegar(estado, h, atacante, cantidad * espinas, eventos);
   if (!parado) herir(estado, h, cantidad * dolor * (atraviesa ? 1 : 1 - freno) * (cubierto ? 1 - bloqueo : 1) * (h.desafioHasta > estado.tiempo ? 0.5 : 1), eventos);
@@ -561,7 +576,7 @@ export function herir(estado, h, cantidad, eventos) {
   const cosas = [...RANURAS.map((r) => h.piezas[r]).filter(Boolean), ...h.mochila];
   const llevaba = cosas.length > 0;
   if (llevaba) estado.bolsas.push({ ...lugar, piezas: cosas });
-  Object.assign(h, { vida: 0, ki: 0, enSombra: false, volando: false, pideVuelo: false, luz: 0, luzPuesta: '', dx: 0, dy: 0, pedido: null, ataca: false, cubre: false, piezas: sinPiezas(), mochila: [], muertoHasta: estado.tiempo + H.revive });
+  Object.assign(h, { vida: 0, ki: 0, enSombra: false, volando: false, pideVuelo: false, luz: 0, luzPuesta: '', dx: 0, dy: 0, pedido: null, ataca: false, piezas: sinPiezas(), mochila: [], muertoHasta: estado.tiempo + H.revive });
   iluminar(estado);
   eventos.push({ tipo: 'heroeCae', ...lugar, bolsa: llevaba });
 }
