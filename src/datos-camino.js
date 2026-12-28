@@ -48,7 +48,32 @@ const RELATOS = {
     'Viene él. Dice que la brasa era suya, que se la robaron mientras dormía, y que hace mucho que tiene frío. Cuando el cielo se cierre, la única luz que aguanta es la del Faro.',
   ],
 };
-const deMisiones = (acto, misiones) => misiones.map(({ nombre, texto }, i) => ({ que: CORTOS[acto][i][0], corto: CORTOS[acto][i][1], nombre, texto, relato: RELATOS[acto][i] }));
+// Cómo se hace cada paso, en concreto: lo que el libro explica en "Tu camino". La misión en sí (datos.js) queda corta porque también se lee en el juego.
+const COMO = {
+  1: [
+    'Está atado lejos del Núcleo, donde no hay hogueras, y tu luz solo avanza con lo que construís. Poné minas para juntar madera y piedra, y con eso faroles, uno después de otro, hacia donde marca el símbolo de la misión. Cuando tu luz lo toque, sus guardias despiertan y van hacia ella: tené torres cerca. Al caer el último, queda libre.',
+    'Desde ahora movés al héroe vos. Ascua lo espera en lo oscuro, hacia donde marca el símbolo de la zorra: caminá hasta ella. Fuera de tu luz el héroe va gastando su ki, que es su fuerza y su luz propia; si se le acaba, la oscuridad lo lastima. Conviene acercarle faroles antes de mandarlo lejos.',
+    'Cada hoguera fría tiene a alguien que la cuida. Llevá tu luz hasta ella con faroles: cuando la toque, el guardián despierta y trae monstruos. Cada uno pega de una forma distinta, y antes de cada golpe se marca en el piso dónde va a caer: sacá al héroe de ahí. Al vencerlo la hoguera se enciende sola, alumbra una zona grande donde ya podés construir, y el héroe elige un poder.',
+    'Solo el héroe puede romperla: llevalo hasta ella y pegale. Antes, reforzá la base. Al romperse hay tres minutos de calma, y después llega la oleada más grande hasta ahora, por todos lados. Tener muros y torres en cada frente y todo reparado es lo que decide si aguantás.',
+    'Igual que con la primera: luz hasta la hoguera y vencer a quien la cuida. Cada una te da una región nueva, más lugar para juntar recursos y un poder más para el héroe. Hay una que no va a encender aunque le lleves luz: cuando solo quede esa, la misión está cumplida.',
+    'La cueva está marcada en el mapa, y el héroe entra solo: adentro no hay torres ni faroles, y la única luz es la que va dejando por donde pasa. Los fogones del camino lo curan, y si cae vuelve desde el último que prendió. A los costados hay cofres. El dragón duerme al fondo, y sus golpes también se marcan en el piso antes de caer.',
+    'El héroe ya trae las chispas. Llevá tu luz hasta la última hoguera y vencé a quienes la cuidan: esta vez no es uno solo. Fijate a quién le entra el daño y a quién no, y repará lo que rompan mientras tanto.',
+    'El portal está al lado de la última hoguera. No hay que pelear: llevá al héroe hasta él y atravesalo. Del otro lado vas a poder mirar con sus ojos, y volver a la vista de arriba cuando quieras.',
+    'Las lágrimas solo se pueden tomar mirando con los ojos del héroe. La brújula de arriba marca la más cercana. Están lejos y en lo oscuro, y cada una tiene guardia que despierta al acercarte. Podés viajar de una de tus luces a otra para acortar camino, y de paso hay cofres que desde arriba no se ven.',
+    'Solo se la hiere mirándola con los ojos del héroe. Cuando junta fuerza para mirarte, lo único que salva es tener algo en el medio: un muro, una torre. Plantá un farol cerca para pelear con luz y recuperar ki. No se gana apurando: se gana aguantando cada mirada y pegando entre una y otra.',
+  ],
+  2: [
+    'El pasillo va en un solo sentido y la primera hoguera está bajo llave. Buscá a la Llavera, hacia donde marca el símbolo de la llave, y acercale tu luz: sin luz no ve, y camina solo mientras la alumbres. Hacele un camino de faroles hasta la hoguera, y si la emboscan, sacale a los monstruos de encima. Cuando llega, abre; vencé a quien cuida la hoguera y el portón se abre.',
+    'La entrada a los calabozos está marcada, y el héroe baja solo. Cada atrapado cuelga en un capullo y se va apagando desde que lo ves: quedate un momento a su lado para soltarlo. Los que salves te siguen y pelean con vos. Al fondo está la Tejedora.',
+    'Sin la Tejedora, la hoguera que sigue ya puede arder. Llevale tu luz y vencé al recuerdo que la cuida. Pelea igual que el que conociste arriba, con los mismos golpes marcados en el piso.',
+    'El rayo sale de la hoguera encendida y tiene que llegar hasta el portón pasando de espejo en espejo. Quedate al lado de cada espejo hasta que su rayo pegue en el siguiente. Defendelos con muros y torres: si rompen uno, el rayo se corta ahí.',
+    'El rayo ya llega hasta su hoguera. Vencé al recuerdo que la cuida y encendela. Desde acá vas a oír voces que llaman: no son de nadie que conozcas.',
+    'La entrada al foso está marcada, y el héroe baja solo. El Coloso no deja de dar vueltas, y lo que hace caer del techo se marca en el piso antes de caer. Mové al héroe todo el tiempo y pegale entre un derrumbe y otro.',
+    'Es la última hoguera antes de la celda. Vencé al recuerdo que la cuida y encendela. Antes de abrir este portón conviene dejar la base fuerte y reparada.',
+    'No se la puede matar. Los faroles la frenan: plantalos en su camino. Pegale para cansarla, y cuando se quede sin fuerzas va a seguir al héroe. Entonces cruzá su celda de punta a punta, para que entre detrás.',
+  ],
+};
+const deMisiones = (acto, misiones) => misiones.map(({ nombre, texto }, i) => ({ que: CORTOS[acto][i][0], corto: CORTOS[acto][i][1], nombre, texto, explica: COMO[acto]?.[i], relato: RELATOS[acto][i] }));
 const deNoches = (acto) => ACTOS[acto].noches.map(({ nombre, dice }, i) => ({ que: 'noche', corto: nombre, nombre: `Noche ${i + 1}: ${nombre}`, texto: dice, relato: RELATOS[acto][i] }));
 const PASOS = { 1: deMisiones(1, MISIONES), 2: deMisiones(2, MISIONES2), 3: deNoches(3), 4: deNoches(4) };
 

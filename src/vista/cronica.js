@@ -133,11 +133,11 @@ export class Cronica {
   }
 
   /** Un paso del camino. El dibujo es el del acto entero; al pasar de un paso a otro del mismo acto ya no se vuelve a armar. */
-  contarPaso({ i, camino, como, nombre, texto, relato }) {
+  contarPaso({ i, camino, como, nombre, texto, explica, relato }) {
     if (this.actoVisto !== camino.acto) Object.assign(this, { actoVisto: camino.acto, armado: performance.now() });
     this.desde = this.armado;
     this.escena = { pintar: (c, t, s) => ESCENAS.camino.pintar(c, t, { ...s, camino, elegido: i }) };
-    return `<small>${NUMEROS[camino.acto]}: paso ${i + 1} de ${camino.pasos.length}</small><h3>${nombre}</h3><p>${relato}</p><p class="hacer ${como}"><b>${como === 'ahora' ? 'Lo que toca ahora' : 'Hecho'}</b>${texto}</p>`;
+    return `<small>${NUMEROS[camino.acto]}: paso ${i + 1} de ${camino.pasos.length}</small><h3>${nombre}</h3><p>${relato}</p><p class="hacer ${como}"><b>${como === 'ahora' ? 'Lo que toca ahora' : 'Hecho'}</b>${explica ?? texto}</p>`;
   }
 
   contarQuien(p) {
@@ -148,7 +148,7 @@ export class Cronica {
     const sabe = RECUERDOS.find((r) => r.de === p.quien);
     const conto = sabe && (!p.texto || (perfil.recuerdos.includes(p.quien) && (p.quien !== 'ella' || this.estado.amanecio || this.estado.episodio > 1) && (p.quien !== 'dueno' || this.estado.fase === 'victoria')));
     this.escena = retrato(p.quien, p.quien === 'heroe' && this.estado.heroe ? comoSeVe(this.estado.heroe) : null);
-    return `<small>${p.es}</small><h3>${p.nombre}</h3><p>${conto ? sabe.relato : p.texto}</p>${conto ? `<p class="duda">${sabe.queda}</p>` : ''}`;
+    return `<small>${p.es}</small><h3>${p.nombre}</h3><p>${conto ? sabe.relato : p.texto}</p>${p.mas ? `<p>${p.mas}</p>` : ''}${p.juego ? `<p class="hacer juego"><b>En el juego</b>${p.juego}</p>` : ''}${conto ? `<p class="duda">${sabe.queda}</p>` : ''}`;
   }
 
   contarLugar(l) {
