@@ -60,6 +60,8 @@ const ORDENES = {
 const valor = (p) => p.grado + magiaDe(p) * 0.3 + (p.fusion ?? 0) * 2;
 const textoRasgos = (p) => rasgosDe(p).map((r) => `<b>${esMagica(p) ? 'Ancestral' : r.nombre}</b> ${r.texto}`).join('<br>') || 'Sin habilidades: es una pieza normal.';
 const textoRopa = (p) => { const [clase, que] = ROPA[p.de].texto.split(': '); return `<b>${clase}</b> ${que.replace(/^./, (l) => l.toUpperCase())}`; };
+/** Lo que dice el cartelito de una pieza: su nombre, en el color de su magia, y qué es. */
+const rotulo = (p) => `<u style='color: ${color(p)}'>${nombrePieza(p)}</u>|${HEROE.magias[magiaDe(p)].nombre}, de nivel ${p.grado}.`;
 const nivelCon = (p) => `${p.grado}${p.fusion ? `<i>+${p.fusion}</i>` : ''}`;
 const enCosto = (estado, costo) => Object.entries(costo).map(([r, n]) => `<span class="${estado.recursos[r] < n ? 'falta' : ''}"><i class="punto ${r}"></i>${n}</span>`).join('');
 
@@ -282,13 +284,13 @@ export class Personaje {
     const tipo = r === 'arma' ? (p ? armaDe(p).nombre : 'Arma') : MANOS[p?.clase]?.nombre ?? HEROE.piezas[r][0];
     const magia = p ? magiaDe(p) : 0;
     // Un casillero por pieza, a la altura del cuerpo donde va, con su nivel en la esquina y qué es debajo.
-    return `<button class="${clases}${p ? ` m${magia}` : ''}" ${p ? `data-ver="${r}" style="--grado: ${color(p)}"` : 'disabled'}${inutil ? ` data-tip="No cuenta|${inutil}."` : ''}><i>${laminaPieza(p ?? { ranura: r, grado: 4 })}${p ? `<em>${nivelCon(p)}</em>` : ''}${p?.fija ? CANDADO : ''}</i><small>${tipo}</small></button>`;
+    return `<button class="${clases}" ${p ? `data-ver="${r}" style="--grado: ${color(p)}" data-tip="${inutil ? `No cuenta|${inutil}.` : rotulo(p)}"` : 'disabled'}><i>${laminaPieza(p ?? { ranura: r, grado: 4 })}${p ? `<em>${nivelCon(p)}</em>` : ''}${p?.fija ? CANDADO : ''}</i><small>${tipo}</small></button>`;
   }
 
   casillero(p, i, h) {
     if (!p) return '<span class="casillero"></span>';
     const mejor = this.mejores.has(i);
-    return `<button class="casillero lleno m${magiaDe(p)}${esRara(p) ? ' rara' : ''}${this.mirando === i ? ' mirada' : ''}${this.dudosa?.p === p ? ' dudosa' : ''}${this.fusionando && !parejaDe(h, p) ? ' sola' : ''}" data-ver="${i}" style="--grado: ${color(p)}" aria-label="${nombrePieza(p)}, nivel ${p.grado}">${laminaPieza(p)}<b>${nivelCon(p)}</b>${p.fija ? CANDADO : ''}${mejor ? '<u></u>' : ''}</button>`;
+    return `<button class="casillero lleno m${magiaDe(p)}${esRara(p) ? ' rara' : ''}${this.mirando === i ? ' mirada' : ''}${this.dudosa?.p === p ? ' dudosa' : ''}${this.fusionando && !parejaDe(h, p) ? ' sola' : ''}" data-ver="${i}" style="--grado: ${color(p)}" data-tip="${rotulo(p)}" aria-label="${nombrePieza(p)}, nivel ${p.grado}">${laminaPieza(p)}<b>${nivelCon(p)}</b>${p.fija ? CANDADO : ''}${mejor ? '<u></u>' : ''}</button>`;
   }
 
   /** La Forja: qué sale, cuánto cuesta, y un botón por pieza. */

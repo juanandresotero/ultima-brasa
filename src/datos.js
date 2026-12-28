@@ -584,7 +584,7 @@ export const HEROE = {
     escudo: ['Tapa de barril', 'Rodela de madera', 'Escudo de hierro', 'Escudo de acero', 'Escudo rúnico', 'Escudo de brasa', 'Escudo de luz', 'Muro de fuerza'],
   },
   // Los cuatro grados de magia, por cuántas habilidades trae la pieza. El color se ve en su aura, en su luz y en su nombre.
-  magias: [{ nombre: 'Normal', color: '#b08a5c' }, { nombre: 'Mágico', color: '#5aa8ff' }, { nombre: 'Especial', color: '#58d67a' }, { nombre: 'Reliquia ancestral', color: '#e58bff' }],
+  magias: [{ nombre: 'Normal', color: '#b08a5c' }, { nombre: 'Mágico', color: '#5aa8ff' }, { nombre: 'Especial', color: '#58d67a' }, { nombre: 'Reliquia ancestral', color: '#d6ffe4' }],
   // Probabilidad de cada grado de magia: en lo que suelta un enemigo cualquiera, en lo de un jefe y en lo de los que viven en una cueva.
   suerteMagia: { comun: [0.45, 0.37, 0.14, 0.04], jefe: [0.12, 0.4, 0.32, 0.16], cueva: [0.25, 0.35, 0.22, 0.18] },
   casillasPorGrado: 14, // cuanto más lejos del Núcleo aparece una pieza, mejor es
