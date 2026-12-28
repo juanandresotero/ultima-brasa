@@ -50,7 +50,7 @@ export function dibujarCueva(g, mapa, { reloj, ver }) {
     }
   }
   if (dragon?.carga) marcarGolpe(g, dragon, mapa.tiempo);
-  if (chispas && !chispas.tomadas) dibujarChispas(g, chispas, reloj);
+  if (chispas && !chispas.tomadas) dibujarChispas(g, chispas, reloj, mapa.cual);
 }
 
 function dibujarCofre(g, x, y, abierto, reloj) {
@@ -112,9 +112,25 @@ function marcarGolpe(g, { x, y, carga, tipo }, tiempo) {
   g.lineStyle(3, PELIGRO, 0.9).slice(cx, cy, aliento.radio * T, carga.angulo - aliento.angulo, carga.angulo + aliento.angulo).strokePath();
 }
 
-function dibujarChispas(g, c, reloj) {
+/** Lo que deja el jefe al caer (CUEVAS.deja): las chispas del dragón, el calor que se comió la Tejedora o el aparato que cuidaba el Coloso. */
+function dibujarChispas(g, c, reloj, cual = 'dragon') {
   const [x, y] = [medio(c.x), medio(c.y) - 8];
   const late = (reloj * 0.6) % 1;
+  if (cual === 'raices') { // una brasa gorda que late, sin destellos
+    const pulso = 1 + Math.sin(reloj * 2.4) * 0.12;
+    g.lineStyle(3, 0xff7a3c, 0.7 * (1 - late)).strokeCircle(x, y, 14 + late * 46);
+    g.fillStyle(0xff5a2a, 0.2).fillCircle(x, y, 36 * pulso).fillStyle(0xff8a3c, 0.5).fillCircle(x, y, 20 * pulso).fillStyle(0xffd27a, 0.9).fillCircle(x, y, 10 * pulso);
+    for (let i = 0; i < 5; i++) { const k = (reloj * 0.5 + i / 5) % 1; g.fillStyle(0xffb46a, 0.7 * (1 - k)).fillCircle(x + Math.sin(i * 2.3 + reloj) * 12, y - 8 - k * 34, 3 - k * 2); }
+    return;
+  }
+  if (cual === 'foso') { // bronce, con tres huecos
+    g.lineStyle(3, 0xd9a441, 0.7 * (1 - late)).strokeCircle(x, y, 16 + late * 46);
+    g.fillStyle(0xd9a441, 0.18).fillCircle(x, y, 34);
+    poligono(g, 0x7a5a22, x, y, 20, 6, reloj * 0.3);
+    poligono(g, 0xd9a441, x, y, 16, 6, reloj * 0.3);
+    for (let i = 0; i < 3; i++) { const [px, py] = hacia(x, y, reloj * 0.3 + (i / 3) * Math.PI * 2 + Math.PI / 6, 8); g.fillStyle(0x140c0a, 1).fillCircle(px, py, 3.6); }
+    return;
+  }
   g.lineStyle(3, COLOR.claro, 0.8 * (1 - late)).strokeCircle(x, y, 14 + late * 52);
   g.fillStyle(0xff9d3c, 0.22).fillCircle(x, y, 34).fillStyle(0xffe27a, 0.35).fillCircle(x, y, 17);
   for (let i = 0; i < 7; i++) {

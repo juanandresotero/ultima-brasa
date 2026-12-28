@@ -382,9 +382,8 @@ export class Interfaz {
       else if (e.tipo === 'dragonLlama') this.noticia(`${ENEMIGOS[e.que].nombre} llamó a los suyos`, 'Vienen a defender la guarida.', { mal: true });
       else if (e.tipo === 'cofreMagico') this.noticia(e.delJefe ? 'Lo que guardaba' : 'Cofre de la cueva', `${e.texto}. Con la I ves qué hace.`);
       else if (e.tipo === 'pantano' && e.primera) this.noticia('Pantano de sombra', 'Oscuridad hecha charco: adentro casi no avanzás. Tu luz lo seca, y volando se pasa por arriba.', { mal: true });
-      else if (e.tipo === 'dragonVencido') this.noticia(`Venciste: ${ENEMIGOS[e.que].nombre}`, 'Dejó dos piezas mágicas en el piso: tocalas de cerca para agarrarlas. Después tomá sus chispas.');
-      else if (e.tipo === 'chispas' && e.cual !== 'dragon') this.hablar('El héroe', 'Listo. Con estas chispas la hoguera de este tramo ya puede arder. Volvamos.');
-      else if (e.tipo === 'chispas') this.hablar('El héroe', 'Queman, pero no lastiman. Con esto sí: llevame a la última hoguera. Vamos a encenderla.');
+      else if (e.tipo === 'dragonVencido') this.noticia(`Venciste: ${ENEMIGOS[e.que].nombre}`, `Lo que guardaba ya es tuyo. Ahora tomá ${Object.values(CUEVAS).find((c) => c.jefe === e.que).deja.que}: está donde cayó.`);
+      else if (e.tipo === 'chispas') this.hablar('El héroe', CUEVAS[e.cual].deja.dice);
       else if (e.tipo === 'saleCueva' && e.vencida && sinDragon(this.partida.mundo) > 1) this.noticia('La oscuridad se quedó sin su dragón', 'Está furiosa: ahora manda monstruos más seguido.', { mal: true });
       else if (e.tipo === 'saleCueva' && !e.vencida) this.noticia(e.cayo ? 'La cueva te escupió' : 'Saliste de la cueva', e.cayo ? 'El héroe vuelve al Núcleo en unos segundos. Su equipo lo espera en la entrada de la cueva. Los monstruos que venció no vuelven.' : 'Podés volver a entrar cuando quieras: los monstruos que venciste no vuelven.');
       else if (e.tipo === 'salida') this.preguntarSalida();
@@ -839,7 +838,7 @@ export class Interfaz {
       if (estado.cofres.some((c) => !c.abierto && aca(c))) return 'Un cofre: acercá al héroe para abrirlo. Guarda una pieza mágica.';
       if (estado.partes?.some((p) => !p.tomada && aca(p))) return 'Algo raro, tirado en el piso. Acercá al héroe para levantarlo.';
       if (aca(estado.entrada)) return 'La salida. Podés irte y volver: lo que venciste no vuelve.';
-      if (estado.chispas && !estado.chispas.tomadas && aca(estado.chispas)) return 'Las chispas: tomalas para poder encender la hoguera.';
+      if (estado.chispas && !estado.chispas.tomadas && aca(estado.chispas)) return CUEVAS[estado.cual ?? 'dragon'].deja.tip;
     }
     if (estado.cueva && aca(estado.cueva)) return `${CUEVAS[estado.cueva.cual ?? 'dragon'].nombre}: ${estado.cueva.vencida ? 'ya no queda nada adentro.' : 'acercá al héroe para que entre. Va solo, y la base lo espera en pausa.'}`;
     const caido = this.partida.caidoBajoMouse();

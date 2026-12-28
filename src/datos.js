@@ -736,22 +736,27 @@ export const CUEVA = {
 // nivel: la fuerza de todo lo que vive ahí. Es fija: un héroe mejor entrenado la pasa mejor.
 // cria: una cría que escupe fuego cada tantos monstruos. manada: monstruos por trecho. arboles: cuántos obstáculos sueltos.
 // atrapados: en qué recodos cuelga la gente que hay que soltar.
+// deja: lo que queda donde cayó el jefe y hay que tomar para terminar: cómo se lo nombra ("tomá …"), lo que dice al pasarle el mouse y lo que dice el héroe al tomarlo.
+// Solo el dragón tenía chispas. En la cárcel es otra cosa cada vez: si se llamara igual, el acto dos parecería el uno repetido.
 export const CUEVAS = {
   dragon: {
     nombre: 'El bosque del dragón', jefe: 'dragon', nivel: 3.6, cria: 8, lado: 80, manada: 5, arboles: 520, radioGuarida: 8,
     camino: [[40, 74], [15, 62], [58, 56], [22, 43], [64, 34], [26, 23], [54, 10]],
     cofres: [[1, [7, 48]], [2, [72, 62]], [4, [73, 21]], [5, [9, 13]]], fogones: [3, 5],
     partes: [2, 4], // en qué recodos del camino hay algo raro tirado (reglas/actos.js); la tercera la tapaba el dragón
+    deja: { que: 'sus chispas', tip: 'Las chispas: tomalas para poder encender la hoguera.', dice: 'Queman, pero no lastiman. Con esto sí: llevame a la última hoguera. Vamos a encenderla.' },
   },
   raices: {
     nombre: 'Los calabozos', jefe: 'tejedora', nivel: 3.4, lado: 88, manada: 6, arboles: 640, radioGuarida: 9,
     camino: [[12, 78], [34, 66], [12, 50], [40, 42], [18, 26], [46, 14], [62, 34], [54, 56], [76, 70]],
     cofres: [[1, [52, 78]], [2, [7, 36]], [4, [8, 10]], [6, [80, 24]], [7, [36, 58]]], fogones: [3, 6], atrapados: [1, 2, 4, 4, 5, 7],
+    deja: { que: 'el calor que se había comido', tip: 'El calor que la Tejedora les fue sacando a todos. Tomalo: sin ella comiéndoselo, la hoguera que sigue vuelve a prender.', dice: 'Esto es lo que les fue sacando a todos: calor. Todavía está tibio. Sin ella comiéndoselo, la hoguera que sigue ya puede arder. Volvamos.' },
   },
   foso: {
     nombre: 'El foso del carcelero', jefe: 'coloso', nivel: 4, lado: 104, manada: 7, arboles: 820, radioGuarida: 10,
     camino: [[52, 98], [20, 88], [74, 78], [92, 58], [54, 62], [16, 58], [30, 36], [62, 42], [88, 28], [56, 13]],
     cofres: [[1, [7, 74]], [2, [95, 90]], [3, [97, 40]], [5, [8, 40]], [6, [10, 20]], [8, [96, 12]]], fogones: [3, 5, 7],
+    deja: { que: 'lo que cuidaba', tip: 'Lo que el Coloso cuidaba más que a la puerta. Acercá al héroe.', dice: 'Ya nadie cierra el paso: queda un solo portón antes de la celda. Pero no era eso lo que cuidaba…' },
   },
 };
 
