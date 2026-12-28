@@ -77,6 +77,19 @@ const VINIETAS = {
     caja(c, 0, 4, 26, 11, 5, M.piedra); viga(c, [0, 0], [0, -14], 6, M.cobre); ovalo(c, 0, -34, 18, 22, lineal(c, -16, -52, 16, -14, ...M.oro), '#3a2408', 1.4);
     ovalo(c, 0, -34, 13.5, 17.5, lineal(c, -12, -50, 12, -18, '#ffffff', '#bfe4f2', '#4a7a96')); linea(c, '#ffffffd0', 3, [-7, -34], [4, -46]); linea(c, '#ffffff90', 2, [-5, -27], [8, -41]); brillo(c, 0, -34, 26, '255,230,150', hecho ? 0.6 : 0.25);
   },
+  // Un portón de la cárcel. Cerrado: las dos hojas con sus herrajes y la cerradura que pide fuego. Abierto: las hojas contra los pilares, el fuego del otro lado y las antorchas prendidas.
+  porton(c, t, hecho) {
+    cara(c, [[-17, 4], [-17, -34], [-10, -46], [0, -50], [10, -46], [17, -34], [17, 4]], hecho ? lineal(c, 0, -50, 0, 4, '#ffe2a1', '#e0661c', '#3a1206') : '#08050c');
+    if (hecho) brillo(c, 0, -20, 42, '255,150,60', 0.6 + sin(t * 3) * 0.1);
+    for (const l of [-1, 1]) {
+      cara(c, hecho ? [[l * 17, 4], [l * 17, -34], [l * 24, -39], [l * 24, 9]] : [[l * 0.8, 4], [l * 0.8, -49.5], [l * 10, -46], [l * 17, -34], [l * 17, 4]], lineal(c, 0, -48, 0, 4, ...M.madera), '#1c1008', 1.2);
+      if (!hecho) for (const y of [-8, -27]) { linea(c, '#0a0808', 4.4, [l * 2, y], [l * 16, y]); linea(c, '#8d9aa3', 2.2, [l * 2, y], [l * 16, y]); }
+    }
+    for (const x of [-24, 24]) { caja(c, x, 4, 13, 9, 22, M.piedra); caja(c, x, -19, 13, 9, 22, M.roca); }
+    for (let i = 0; i <= 6; i++) { const a = PI + (i / 6) * PI; c.save(); c.translate(cos(a) * 21, -41 + sin(a) * 15); c.rotate(a + PI / 2); caja(c, 0, 4, 11, 7, 3, M.piedra); c.restore(); }
+    if (hecho) for (const x of [-24, 24]) fuego(c, x, -42, 13 + sin(t * 9 + x) * 1.5);
+    else { brillo(c, 0, -19, 15, '255,110,40', 0.4 + sin(t * 3) * 0.18); ovalo(c, 0, -19, 3, 4.2, '#ff8a3c', '#2a1408', 1); }
+  },
   coloso(c, t) { criatura(c, 'coloso', t * 0.5, 0.86); },
   celda(c, t, hecho) {
     cara(c, [[-29, 5], [-29, -36], [-19, -54], [0, -62], [19, -54], [29, -36], [29, 5]], lineal(c, -26, -58, 26, 4, ...M.piedra)); cara(c, [[-19, 4], [-19, -33], [-11, -46], [0, -50], [11, -46], [19, -33], [19, 4]], '#08050c');
