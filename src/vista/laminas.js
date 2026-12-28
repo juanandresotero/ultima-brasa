@@ -89,7 +89,8 @@ export const ARMAS_SVG = {
 };
 
 /** El dibujo de una pieza. Cambia con su nivel: humilde, forjada, con resplandor de runas y brasa, y al final hecha de luz, con chispas y su campo de fuerza. */
-export function laminaPieza({ ranura, grado, clase, de }) {
+/** `sola`: nada más que la pieza, sin halo, placa ni chispas detrás. Para los zócalos, que ya tienen su propio fondo. */
+export function laminaPieza({ ranura, grado, clase, de }, sola = false) {
   const tonos = TONOS[grado - 1];
   const e = etapa(grado);
   const arma = ranura === 'arma' && ARMAS_SVG[clase];
@@ -99,5 +100,5 @@ export function laminaPieza({ ranura, grado, clase, de }) {
   const campo = e === 3 && ranura !== 'arma' ? `<path d="M32 1 59 16v32L32 63 5 48V16z" fill="${tonos[1]}" opacity=".16"/><path d="M32 1 59 16v32L32 63 5 48V16z" fill="none" stroke="${tonos[0]}" stroke-width="1.500" opacity=".85"/><path d="M32 7 54 19v26L32 57 10 45V19z" fill="none" stroke="${tonos[3]}" stroke-width="1" stroke-dasharray="4 3" opacity=".8"/>` : '';
   const filo = e === 3 && ranura === 'arma' && !arma ? '<path d="M55 7 25 40" stroke="#fff" stroke-width="3.500" stroke-linecap="round" opacity=".9"/>' : '';
   const chispas = e === 2 ? chispa(9, 12, 4, tonos[0]) + chispa(54, 52, 3.5, tonos[0]) : e === 3 ? chispa(8, 10, 6, '#fff') + chispa(56, 50, 5, '#fff') + chispa(52, 9, 3.5, tonos[3]) + chispa(11, 54, 3.5, tonos[3]) : '';
-  return `<svg viewBox="0 0 64 64" aria-hidden="true">${halo}${campo}${dibujo}${filo}${chispas}</svg>`;
+  return `<svg viewBox="0 0 64 64" aria-hidden="true">${sola ? '' : halo + campo}${dibujo}${filo}${sola ? '' : chispas}</svg>`;
 }

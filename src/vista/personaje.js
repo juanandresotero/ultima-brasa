@@ -298,13 +298,13 @@ export class Personaje {
     const tipo = r === 'arma' ? (p ? armaDe(p).nombre : 'Arma') : MANOS[p?.clase]?.nombre ?? HEROE.piezas[r][0];
     const magia = p ? magiaDe(p) : 0;
     // Un casillero por pieza, a la altura del cuerpo donde va, con su nivel en la esquina y qué es debajo.
-    return `<button class="${clases}" ${p ? `data-ver="${r}" style="--grado: ${color(p)}" data-tip="${inutil ? `No cuenta|${inutil}.` : rotulo(p)}"` : 'disabled'}><i>${laminaPieza(p ?? { ranura: r, grado: 4 })}${p ? `<em>${nivelCon(p)}</em>` : ''}${p?.fija ? CANDADO : ''}</i><small>${tipo}</small></button>`;
+    return `<button class="${clases}" ${p ? `data-ver="${r}" style="--grado: ${color(p)}" data-tip="${inutil ? `No cuenta|${inutil}.` : rotulo(p)}"` : 'disabled'}><i>${laminaPieza(p ?? { ranura: r, grado: 4 }, true)}${p ? `<em>${nivelCon(p)}</em>` : ''}${p?.fija ? CANDADO : ''}</i><small>${tipo}</small></button>`;
   }
 
   casillero(p, i, h) {
     if (!p) return '<span class="casillero"></span>';
     const mejor = this.mejores.has(i);
-    return `<button class="casillero lleno m${magiaDe(p)}${esRara(p) ? ' rara' : ''}${this.mirando === i ? ' mirada' : ''}${this.dudosa?.p === p ? ' dudosa' : ''}${this.fusionando && !parejaDe(h, p) ? ' sola' : ''}" data-ver="${i}" style="--grado: ${color(p)}" data-tip="${rotulo(p)}" aria-label="${nombrePieza(p)}, nivel ${p.grado}">${laminaPieza(p)}<b>${nivelCon(p)}</b>${p.fija ? CANDADO : ''}${mejor ? '<u></u>' : ''}</button>`;
+    return `<button class="casillero lleno m${magiaDe(p)}${esRara(p) ? ' rara' : ''}${this.mirando === i ? ' mirada' : ''}${this.dudosa?.p === p ? ' dudosa' : ''}${this.fusionando && !parejaDe(h, p) ? ' sola' : ''}" data-ver="${i}" style="--grado: ${color(p)}" data-tip="${rotulo(p)}" aria-label="${nombrePieza(p)}, nivel ${p.grado}">${laminaPieza(p, true)}<b>${nivelCon(p)}</b>${p.fija ? CANDADO : ''}${mejor ? '<u></u>' : ''}</button>`;
   }
 
   /** La Forja: qué sale, cuánto cuesta, y un botón por pieza. */

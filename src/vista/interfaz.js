@@ -389,7 +389,7 @@ export class Interfaz {
       else if (e.tipo === 'saleCueva' && !e.vencida) this.noticia(e.cayo ? 'La cueva te escupió' : 'Saliste de la cueva', e.cayo ? 'El héroe vuelve al Núcleo en unos segundos. Su equipo lo espera en la entrada de la cueva. Los monstruos que venció no vuelven.' : 'Podés volver a entrar cuando quieras: los monstruos que venciste no vuelven.');
       else if (e.tipo === 'salida') this.preguntarSalida();
       else if (e.tipo === 'portal') this.hablar('El héroe', 'Todas arden… y se abrió algo al lado de la última. Un portal. No se cierra. Creo que me está esperando a mí: llevame.');
-      else if (e.tipo === 'portalCruzado') this.hablar('El héroe', 'Es el mismo mundo, pero ahora lo veo con mis ojos. Puedo viajar entre tus luces con la {viajar}. Siento tres lágrimas de sol escondidas: son las últimas gotas de su luz. Si las juntamos, Ella nos va a sentir llegar. También hay cofres que desde arriba no se veían. Con la {camara} volvés a ver desde el cielo.');
+      else if (e.tipo === 'portalCruzado') this.hablar('El héroe', 'Es el mismo mundo, pero ahora lo veo como lo ven ellos: desde adentro de lo oscuro. Solo así aparecen tres lágrimas de sol, las últimas gotas de su luz, y solo así las puedo tocar. Si las juntamos, Ella nos va a sentir llegar. También hay cofres que desde arriba no se veían. Viajo entre tus luces con la {viajar}; con la {camara} volvés a ver desde el cielo.');
       else if (e.tipo === 'guardia') this.noticia('La lágrima tiene guardia', 'Salieron de la oscuridad. ¡Cubrite!', { mal: true });
       else if (e.tipo === 'lagrima') this.noticia('Lágrima de sol', e.faltan ? `Está tibia. Faltan ${e.faltan}.` : 'Ya tenés las tres. Algo se despertó muy lejos.');
       else if (e.tipo === 'cofre') this.noticia('Abriste un cofre', `${e.texto}.`);
@@ -858,7 +858,7 @@ export class Interfaz {
     if (hoguera) return hoguera.encendida ? 'Hoguera encendida: ilumina una zona grande y cuenta para ganar.' : 'Hoguera apagada: iluminala y vencé a su guardián para encenderla.';
     if (estado.episodio === 2 && estado.salida && aca(estado.salida)) return 'Las piezas quieren armarse acá: llevá al héroe.';
     if (estado.portal && aca(estado.portal)) return cruzoPortal(estado) ? 'El portal: siempre se puede viajar hasta acá.' : 'El portal: llevá al héroe para cruzarlo.';
-    if (estado.lagrimas?.some((l) => !l.tomada && aca(l))) return 'Una lágrima de sol. Desde arriba no se puede tomar: hay que verla con los ojos del héroe ({camara}).';
+    if (estado.lagrimas?.some((l) => !l.tomada && aca(l))) return 'Una lágrima de sol. Cayó del lado de lo oscuro: solo se toca mirándola con los ojos del héroe ({camara}).';
     const h = estado.hallazgos?.find(aca);
     if (h?.sinLeer) return 'Una carta. Con el héroe cerca, tocala para leerla; o que pase por encima.';
     if (h?.visto) return `${queEs(estado, h.que).nombre}. Te dio: ${h.texto}.`;
