@@ -125,6 +125,7 @@ function buscar(estado, h, eventos) {
   for (const c of estado.cofres ?? []) {
     if (c.abierto || !h.primera || distancia(c, h) > F.toca) continue;
     c.abierto = true;
+    c.giro = Math.atan2(h.y - c.y, h.x - c.x); // se abre de frente a quien lo abre: la tapa queda del otro lado
     eventos.push({ tipo: 'cofre', x: c.x, y: c.y, texto: darPieza(estado, c, { ranura: c.ranura, minimo: F.gradoCofre }) });
   }
 }

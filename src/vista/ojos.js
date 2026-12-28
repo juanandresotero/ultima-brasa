@@ -232,7 +232,7 @@ export class Ojos extends Phaser.Scene {
         d: { nivel, recurso: c.recurso, mut, union, propio: true }, torre: c.id, tam: c.obra ? 0.35 + Math.floor(avanceObra(estado, c) * 4) * 0.15 : 1, luz: luz && (!c.obra || c.obra.alumbra) && [LUZ_DE[c.tipo] ?? 0xff9a48, luz * 1.35, 1.5, 1.7],
       });
     }
-    const suelto = (que, lugar, luz, id = que, zona) => poner(`${id}-${lugar.x}-${lugar.y}`, zona ? `${que}-${zona}` : que, HALLADO_3D[que], lugar, { luz, quemado: que === 'meteorito', d: { zona }, giro: id === 'meteorito' || id === 'cofre' ? 0 : fijo(lugar.x, lugar.y) * 6 });
+    const suelto = (que, lugar, luz, id = que, zona) => poner(`${id}-${lugar.x}-${lugar.y}`, zona ? `${que}-${zona}` : que, HALLADO_3D[que], lugar, { luz, quemado: que === 'meteorito', d: { zona }, giro: id === 'meteorito' ? 0 : id === 'cofre' ? -(lugar.giro ?? 0) : fijo(lugar.x, lugar.y) * 6 }); // el cofre abierto mira a quien lo abrió
     for (const v of estado.yacimientos) if (!construccionEn(estado, v.x, v.y)) suelto(v.tipo, v, v.tipo === 'cristal' && [0x6fe3e1, 3, 0.8, 0.7], v.tipo, biomaEn(estado, v.x, v.y));
     for (const h of estado.hallazgos) if (h.visto && !construccionEn(estado, h.x, h.y)) {
       if (h.que === 'altar') { suelto('altar', h, [0xb89cff, 4, 1.1, 1.1]); continue; }
