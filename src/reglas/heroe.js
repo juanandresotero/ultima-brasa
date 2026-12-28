@@ -9,7 +9,7 @@ import { iluminar } from './luz.js';
 import { golpearPiedra } from './misiones.js';
 import { multitud } from './oleadas.js';
 import { armaEnMano, conEscudo, deClase, enLaOtra, equipoInicial, pesoRasgo, rige, sirveAhora, sortearArma, sortearMano, sortearPeso, sortearRopa, vaCon, vestir } from './vocacion.js';
-import { cambiarAliento, pasoVuelo } from './vuelo.js';
+import { cambiarAliento, pasoVuelo, velocidadAlas } from './vuelo.js';
 
 const RANURAS = Object.keys(H.piezas);
 const sinPiezas = () => Object.fromEntries(RANURAS.map((r) => [r, null]));
@@ -179,7 +179,7 @@ export function atributosHeroe(h, medida) {
     cadencia: H.espada.cadencia * arma.cadencia * (1 + rasgo('cadencia')),
     alcance: H.espada.alcance + arma.alcance + rasgo('largo'),
     blancos: arma.blancos + rasgo('blancos'),
-    velocidad: H.velocidad * ligereza * (h.volando ? H.alas.velocidad : 1) * (1 + dePoder('velocidad')) * enSombra('velocidad'),
+    velocidad: H.velocidad * ligereza * (h.volando ? velocidadAlas(h) : 1) * (1 + dePoder('velocidad')) * enSombra('velocidad'),
     curaEnLuz: H.curaEnLuz * (1 + rasgo('cura')),
     kiEnLuz: H.kiEnLuz * (1 + rasgo('recargaKi')),
     kiEnSombra: H.kiEnSombra * Math.max(0.2, 1 + rasgo('gastoKi')) * (1 - don('heroeKi')),
@@ -210,7 +210,8 @@ export function pasoHeroe(estado, dt, eventos) {
   const a = atributosHeroe(h);
   if (a.regenera) h.vida = Math.min(a.vidaMax, h.vida + a.vidaMax * a.regenera * dt);
   h.vista = a.vista;
-  caminar(estado, h, a.velocidad * dt * (h.cepo?.hasta > estado.tiempo ? 1 - h.cepo.frena : 1));
+  const mareado = h.mareadoHasta > estado.tiempo; // cayó sin aliento en la oscuridad: un momento sin moverse ni pelear
+  caminar(estado, h, mareado ? 0 : a.velocidad * dt * (h.cepo?.hasta > estado.tiempo ? 1 - h.cepo.frena : 1));
   const enCasa = enLuzDeBase(estado, h);
   if (enCasa) {
     h.ki = Math.min(a.kiMax, h.ki + a.kiEnLuz * dt);
@@ -224,9 +225,9 @@ export function pasoHeroe(estado, dt, eventos) {
   const encendidas = estado.hogueras.filter((o) => o.encendida).length;
   if (encendidas > (h.logros ?? 0)) h.logros = encendidas;
   if (h.puntos >= paraSubirHeroe(h)) ganarPuntos(estado, h, 0, eventos); // cumplió el logro que le faltaba
-  if (h.auto && !h.primera && !h.pedido) decidir(estado, h, a, enCasa);
-  if (h.pedido) lanzar(estado, h, eventos);
-  golpear(estado, h, eventos);
+  if (h.auto && !h.primera && !h.pedido && !mareado) decidir(estado, h, a, enCasa);
+  if (h.pedido && !mareado) lanzar(estado, h, eventos);
+  if (!mareado) golpear(estado, h, eventos);
   recogerBolsas(estado, h, eventos);
   alumbrar(estado, h, a);
 }

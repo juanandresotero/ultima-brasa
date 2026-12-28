@@ -5,6 +5,8 @@ import { armaDe, atributosHeroe, comoSeGana, cristalDe, dadoPorFusion, esMagica,
 import { esMejor, ventaja } from '../reglas/equipo.js';
 import { costoForja, nivelForja, trabaForja } from '../reglas/forja.js';
 import { forjaAbierta } from '../reglas/heroe.js';
+import { aguante, costoAlas, nivelAlas, velocidadAlas } from '../reglas/vuelo.js';
+import { simboloSVG } from './simbolos.js';
 import { enLaOtra, nombreVocacion, noCuenta, sirveAhora } from '../reglas/vocacion.js';
 import { costoFusion, parejaDe, piezaEn, seFusiona, trabaFusion } from '../reglas/fusion.js';
 import { placasHeroe } from './datos-heroe.js';
@@ -93,6 +95,7 @@ export class Personaje {
       if ('arbolPoderes' in b.dataset) { this.alternar(false); partida.interfaz.poderes.alternar(true); return; }
       if (b.id === 'per-romper') { if (partida.ordenar({ tipo: 'desarmarPeores', ranura: this.filtro })) this.mirando = null; return; }
       if (b.id === 'per-tocando') { this.rompiendo = !this.rompiendo; this.forjando = this.fusionando = false; this.dudosa = this.mirando = null; return; }
+      if ('alas' in b.dataset) { this.partida.ordenar({ tipo: 'mejorarAlas' }); return; }
       if (b.id === 'per-forja' && !forjaAbierta(this.partida.estado.heroe)) return;
       if (b.id === 'per-forja') { this.forjando = !this.forjando; this.rompiendo = this.fusionando = false; this.forjada = this.dudosa = this.mirando = null; return; }
       if (b.id === 'per-fusion') { this.fusionando = !this.fusionando; this.rompiendo = this.forjando = false; this.dudosa = null; return; }
@@ -267,6 +270,9 @@ export class Personaje {
     $('per-exp').style.width = `${tope ? 100 : (h.puntos / (paraSubirHeroe(h))) * 100}%`;
     this.html('per-datos', placasHeroe(h));
     const { libre } = estado.mascota;
+    // Las alas, cuando ya las tiene: cuánto aguanta y qué tan rápido va, y lo que cuesta mejorarlas.
+    const costo = h.alas ? costoAlas(h) : null;
+    this.html('per-alas', h.alas ? `${simboloSVG('alas')}<span><b>Alas de ceniza</b><small>Nivel ${nivelAlas(h)} de ${HEROE.alas.aguante.length}. Vuela ${aguante(h)} segundos, ${String(velocidadAlas(h)).replace('.', ',')} veces más rápido que a pie.</small></span>${costo === null ? '<em>Al máximo</em>' : `<button data-alas class="${estado.recursos.cristal >= costo ? '' : 'caro'}" data-tip="Mejorar las alas|Pasa a aguantar ${HEROE.alas.aguante[nivelAlas(h)]} segundos y a volar ${String(HEROE.alas.velocidad[nivelAlas(h)]).replace('.', ',')} veces más rápido.">Mejorar <b>${costo}</b> <i class="punto cristal"></i></button>`}` : '');
     this.html('per-mascota', libre ? `${MASCOTA.nombre} lo acompaña. Si va perdiendo, le da +${Math.round(MASCOTA.fuerza * 100)} % de daño.` : `Le falta encontrar a ${MASCOTA.nombre}, su guardiana.`);
     const guardado = estado.modo === 'expansion' && loGuardado(h);
     this.html('per-guardado', guardado ? `<b>Guardado por las dudas</b>${guardado}` : '');

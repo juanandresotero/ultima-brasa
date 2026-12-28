@@ -1,9 +1,10 @@
 // Las alas de ceniza dejan volar al héroe. Aparecen entre la segunda y la tercera hoguera. Si no las tomó, vuelven al cruzar
-// el portal: con sus ojos los muros le cortan el paso, y ahí es cuando más sirven.
-import { EVOLUCIONES, HEROE as H } from '../datos.js';
-import { bloqueada, construccionEn, distancia } from './estado.js';
+// el portal: con sus ojos los muros le cortan el paso, y ahí es cuando más sirven. Al principio aguanta poco: se mejoran con cristal.
+// Fuera de tu luz casi no se puede volar: se cansa mucho más rápido y, si se queda sin aliento ahí, cae mareado.
+import { HEROE as H } from '../datos.js';
+import { bloqueada, construccionEn, distancia, indice } from './estado.js';
 import { alLado, cruzoPortal } from './final.js';
-import { evolucion, vivo } from './heroe.js';
+import { vivo } from './heroe.js';
 import { lugarOscuro } from './misiones.js';
 
 const A = H.alas;
@@ -38,8 +39,26 @@ export function pasoAlas(estado, eventos) {
 /** Las alas que todavía esperan en el mundo, o null. */
 export const alasSueltas = ({ alas }) => (alas && !alas.tomada && !alas.perdida ? alas : null);
 
-/** Cuántos segundos aguanta volando. Crece con cada forma del héroe. */
-export const aguante = (h) => A.aguante[Math.min(A.aguante.length - 1, Math.max(0, EVOLUCIONES.indexOf(evolucion(h))))];
+/** El nivel de sus alas, de 1 al más alto. Las de partidas de antes de que se mejoraran son de nivel 1. */
+export const nivelAlas = (h) => Math.min(A.aguante.length, Math.max(1, h.alasNivel ?? 1));
+/** Cuántos segundos aguanta volando, y cuántas veces más rápido va que a pie. Crecen con el nivel de las alas. */
+export const aguante = (h) => A.aguante[nivelAlas(h) - 1];
+export const velocidadAlas = (h) => A.velocidad[nivelAlas(h) - 1];
+/** Lo que cuesta la próxima mejora, o null si ya están al máximo. */
+export const costoAlas = (h) => A.costo[nivelAlas(h) - 1] ?? null;
+
+/** Sube las alas un nivel con cristal: aguanta más y va un poco más rápido. */
+export function mejorarAlas(estado) {
+  const h = estado.heroe;
+  if (!h?.alas) return { ok: false, motivo: 'Todavía no tenés las alas' };
+  const costo = costoAlas(h);
+  if (costo === null) return { ok: false, motivo: 'Las alas ya están al máximo' };
+  if (estado.recursos.cristal < costo) return { ok: false, motivo: `Hacen falta ${costo} de cristal` };
+  estado.recursos.cristal -= costo;
+  h.alasNivel = nivelAlas(h) + 1;
+  h.aire = aguante(h); // las alas nuevas llegan descansadas
+  return { ok: true };
+}
 /** El aliento que le queda, en segundos de vuelo. En una partida guardada de antes, lo tiene todo. */
 export const aliento = (h) => h.aire ?? aguante(h);
 /** ¿Recuperó lo suficiente como para despegar? */
@@ -54,6 +73,7 @@ export function volar(estado) {
   const h = vivo(estado);
   if (!h?.alas) return { ok: false, motivo: 'Todavía no tenés las alas' };
   if (estado.huella) return { ok: false, motivo: 'Acá adentro no hay lugar para volar' };
+  if (h.mareadoHasta > estado.tiempo) return { ok: false, motivo: 'Está mareado: en un momento se recompone' };
   if (!h.volando && !descansado(h)) return { ok: false, motivo: 'Está recuperando el aliento: en unos segundos puede volver a volar' };
   h.pideVuelo = true;
   return { ok: true };
@@ -71,14 +91,17 @@ export function pasoVuelo(estado, h, dt, golpear, eventos) {
     eventos.push({ tipo: 'volar', x: h.x, y: h.y });
     return;
   }
-  // Volar no gasta ki: cansa. Cuando se queda sin aliento, baja solo.
-  h.aire = Math.max(0, aliento(h) - dt);
+  // Volar no gasta ki: cansa. Cuando se queda sin aliento, baja solo. Fuera de tu luz se cansa mucho más rápido, y si se le acaba ahí cae mareado.
+  const aOscuras = estado.modo === 'expansion' && !estado.luzBase?.[indice(estado, Math.round(h.x), Math.round(h.y))];
+  h.aire = Math.max(0, aliento(h) - dt * (aOscuras ? A.enSombra : 1));
   if (!pide && h.aire) return;
-  if (!h.aire) eventos.push({ tipo: 'cansado', x: h.x, y: h.y });
+  const mareado = !h.aire && aOscuras;
+  if (mareado) h.mareadoHasta = estado.tiempo + A.mareo;
+  if (!h.aire) eventos.push({ tipo: mareado ? 'mareado' : 'cansado', x: h.x, y: h.y });
   h.volando = false;
   const [x, y] = [Math.round(h.x), Math.round(h.y)];
   if (bloqueada(estado, x, y) || (h.primera && construccionEn(estado, x, y))) Object.assign(h, alLado(estado, { x, y }));
-  const fuerte = estado.tiempo - h.vuelaDesde >= A.golpe.despuesDe;
+  const fuerte = !mareado && estado.tiempo - h.vuelaDesde >= A.golpe.despuesDe; // el que cae mareado no golpea a nadie
   if (fuerte) golpear(A.golpe.radio, A.golpe.danio);
   eventos.push({ tipo: 'aterrizar', x: h.x, y: h.y, radio: fuerte ? A.golpe.radio : 0 });
 }

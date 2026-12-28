@@ -15,7 +15,7 @@ import { conEscudo } from './vocacion.js';
 import { agarrar, desarmar, desarmarPeores, elegirVocacion, equipar, fijar, cambiarPoder, elegirPoder, pedirPoder, saltar } from './heroe.js';
 import { daLuz, iluminada } from './luz.js';
 import { empezarObra } from './obra.js';
-import { volar } from './vuelo.js';
+import { mejorarAlas, volar } from './vuelo.js';
 
 const bien = { ok: true };
 const mal = (motivo) => ({ ok: false, motivo });
@@ -264,6 +264,8 @@ const ORDENES = {
   fusionar: (estado, { donde }) => fusionar(estado, donde),
   agarrar: (estado, { id }) => agarrar(estado, id),
   equipar: (estado, { indice }) => equipar(estado, indice),
+  /** Sube las alas del héroe un nivel, con cristal. */
+  mejorarAlas: (estado) => mejorarAlas(estado),
   desarmar: (estado, { indice }) => desarmar(estado, indice),
   desarmarPeores,
   fijar: (estado, { donde }) => fijar(estado, donde),
@@ -278,9 +280,9 @@ const ORDENES = {
   },
 };
 
-const SIN_CONSTRUCCION = ['vocacion', 'mejorarTanda', 'forjar', 'fusionar', 'cambiarPoder', 'avivar', 'invocar', 'construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'volar', 'agarrar'];
+const SIN_CONSTRUCCION = ['vocacion', 'mejorarTanda', 'forjar', 'fusionar', 'cambiarPoder', 'avivar', 'invocar', 'construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'volar', 'mejorarAlas', 'agarrar'];
 
-const DEL_HEROE = ['vocacion', 'mover', 'poder', 'elegirPoder', 'automatico', 'volar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'agarrar']; // lo único que vale en la cueva
+const DEL_HEROE = ['vocacion', 'mover', 'poder', 'elegirPoder', 'automatico', 'volar', 'mejorarAlas', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'agarrar']; // lo único que vale en la cueva
 
 export function ejecutar(estado, orden) {
   if (estado.fase === 'victoria' || estado.fase === 'derrota') return mal('La partida terminó');

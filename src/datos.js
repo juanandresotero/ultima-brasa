@@ -459,11 +459,13 @@ export const ARBOL = {
 // cuelan; `cueva`, cuánto más duro es el dragón y su bosque; `enCueva`, cuántas veces más monstruos hay adentro; `crece`, cuánto más fuertes se hacen entre la primera hoguera y la última, porque el héroe y la base también crecen.
 // La medida: Tranquilo se gana sin comprar nada; en Brutal, sin nada de la tienda se pierde siempre y con todo al máximo se puede (tests/expedicion.js, KIT=todo).
 // Lo que sube es la fuerza y no la cantidad: más monstruos hacen lento el juego.
+// cuevaPega: cuánto más pega lo que hay en la cueva del dragón (él incluido). Sin esto, al héroe que llega bien equipado no lo tocaban:
+// medido con un héroe de nivel 16 y equipo de nivel 6 en Brutal, esquivando no bajaba del 62 % de la vida.
 export const DIFICULTADES = {
   facil: { nombre: 'Tranquilo', texto: 'Se puede ganar con lo que viene de entrada.', enemigos: 1.6, brasas: 1.5, cantidad: 1.8, crece: 1.5, cueva: 1.6, enCueva: 6 },
   normal: { nombre: 'Normal', texto: 'Conviene traer algunas compras de la tienda.', enemigos: 2.1, brasas: 2, cantidad: 1.8, crece: 1.4, cueva: 1.5, enCueva: 6 },
-  dificil: { nombre: 'Difícil', texto: 'Hace falta buena parte de la tienda.', enemigos: 2.7, brasas: 2.75, cantidad: 1.8, crece: 1.3, cueva: 1.45, enCueva: 6 },
-  brutal: { nombre: 'Brutal', texto: 'Parece imposible. Vení con todo al máximo. Solo acá se fusionan las piezas del héroe.', enemigos: 3.5, brasas: 4, cantidad: 1.8, crece: 1.25, cueva: 1.3, enCueva: 6 },
+  dificil: { nombre: 'Difícil', texto: 'Hace falta buena parte de la tienda.', enemigos: 2.7, brasas: 2.75, cantidad: 1.8, crece: 1.3, cueva: 1.45, enCueva: 6, cuevaPega: 1.6 },
+  brutal: { nombre: 'Brutal', texto: 'Parece imposible. Vení con todo al máximo. Solo acá se fusionan las piezas del héroe.', enemigos: 3.5, brasas: 4, cantidad: 1.8, crece: 1.25, cueva: 1.3, enCueva: 6, cuevaPega: 4 },
 };
 
 // Cuando el héroe anda por la oscuridad: a los `primera` segundos salen los primeros y después cada `cada`. Son `base`, más
@@ -569,11 +571,12 @@ export const HEROE = {
     esencia: 0.3, cura: 0.1, ki: 0.15, // vida y ki que devuelve, como parte del máximo
     cristal: 0.25, cuantoCristal: 4,
   },
-  // Volar gasta ki por segundo, pero arriba la oscuridad no lo consume. Nadie de a pie lo alcanza: ahí pelea con los del cielo (CIELO).
-  // A los del piso solo les llegan los poderes y las flechas, que gastan ki; al bajar golpea alrededor.
-  // aguante: segundos que aguanta volando con cada forma del héroe; la última da el salto más grande. recarga: segundos
-  // que tarda en recuperar todo el aliento en el piso. minimo: parte del aliento que necesita para volver a despegar.
-  alas: { desde: 2, min: 5, max: 16, toca: 1.2, velocidad: 1.6, aguante: [120, 140, 160, 180, 240], recarga: 8, minimo: 0.2, flecha: 4, golpe: { radio: 2.6, danio: 70, despuesDe: 1.5 } },
+  // Volar cansa. Nadie de a pie lo alcanza: ahí pelea con los del cielo (CIELO). A los del piso solo les llegan los poderes y las flechas,
+  // que gastan ki; al bajar golpea alrededor.
+  // aguante y velocidad: segundos que aguanta volando y cuánto más rápido va, por cada nivel de las alas. costo: el cristal que cuesta cada mejora.
+  // recarga: segundos que tarda en recuperar todo el aliento en el piso. minimo: parte del aliento que necesita para volver a despegar.
+  // enSombra: fuera de tu luz se cansa tantas veces más rápido; si se queda sin aliento ahí, cae mareado y tarda `mareo` segundos en recomponerse.
+  alas: { desde: 2, min: 5, max: 16, toca: 1.2, aguante: [10, 18, 28, 40, 55], velocidad: [1.5, 1.6, 1.7, 1.8, 1.9], costo: [200, 500, 1000, 2000], recarga: 8, minimo: 0.2, enSombra: 1.6, mareo: 1.5, flecha: 4, golpe: { radio: 2.6, danio: 70, despuesDe: 1.5 } },
   // Hasta `gradoPleno` cada nivel suma entero; los de más arriba, la mitad.
   grados: ['de madera', 'de hueso', 'de hierro', 'de acero', 'de runas', 'de brasa', 'de luz', 'celestial'], gradoPleno: 5,
   // Cómo se llama cada pieza según su nivel: del trapo al campo de fuerza. Las armas que no son espada llevan su nombre y el de `grados`.

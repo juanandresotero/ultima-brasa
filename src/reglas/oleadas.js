@@ -81,7 +81,7 @@ export function crearEnemigo(estado, tipo, x, y, nivel = estado.noche) {
   const vida = duro * RESISTENCIA * ENEMIGOS[tipo].vida * (1 + (expansion ? EXPANSION.peligro.vidaPorNivel : OLEADAS.vidaPorNoche) * (nivel - 1));
   const e = {
     id: estado.proximoId++, tipo, x, y, antesX: x, antesY: y, vida, vidaMax: vida, nivel,
-    fuerza: duro * (expansion ? 1 + EXPANSION.peligro.danioPorNivel * (nivel - 1) : 1), nido: null,
+    fuerza: duro * (estado.huella && (estado.cual ?? 'dragon') === 'dragon' ? DIFICULTADES[estado.dificultad].cuevaPega ?? 1 : 1) * (expansion ? 1 + EXPANSION.peligro.danioPorNivel * (nivel - 1) : 1), nido: null,
     golpeEn: 0, frenado: 0, frenadoHasta: 0, fragil: 0, quietoHasta: 0, veneno: null,
     llamaEn: estado.tiempo + (ENEMIGOS[tipo].cadaCuanto ?? 0),
   };
