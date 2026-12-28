@@ -210,7 +210,9 @@ export function pasoHeroe(estado, dt, eventos) {
   const a = atributosHeroe(h);
   if (a.regenera) h.vida = Math.min(a.vidaMax, h.vida + a.vidaMax * a.regenera * dt);
   h.vista = a.vista;
-  const mareado = h.mareadoHasta > estado.tiempo; // cayó sin aliento en la oscuridad: un momento sin moverse ni pelear
+  // Cayó sin aliento en la oscuridad: un momento sin moverse ni pelear. Un mareo que termina más lejos de lo que dura uno es una hora vieja,
+  // de otro mapa o de una partida guardada antes: no cuenta. Sin esto, al entrar a una cueva después de haberse mareado afuera quedaba clavado.
+  const mareado = h.mareadoHasta > estado.tiempo && h.mareadoHasta <= estado.tiempo + H.alas.mareo;
   const pantano = h.pantano && !h.volando && !estado.huella ? PANTANOS.paso : 1; // metido en un charco de oscuridad casi no avanza (pantanos.js)
   caminar(estado, h, mareado ? 0 : a.velocidad * dt * pantano * (h.cepo?.hasta > estado.tiempo ? 1 - h.cepo.frena : 1));
   const enCasa = enLuzDeBase(estado, h);

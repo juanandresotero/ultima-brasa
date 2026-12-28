@@ -73,7 +73,7 @@ export function volar(estado) {
   const h = vivo(estado);
   if (!h?.alas) return { ok: false, motivo: 'Todavía no tenés las alas' };
   if (estado.huella) return { ok: false, motivo: 'Acá adentro no hay lugar para volar' };
-  if (h.mareadoHasta > estado.tiempo) return { ok: false, motivo: 'Está mareado: en un momento se recompone' };
+  if (h.mareadoHasta > estado.tiempo && h.mareadoHasta <= estado.tiempo + A.mareo) return { ok: false, motivo: 'Está mareado: en un momento se recompone' };
   if (!h.volando && !descansado(h)) return { ok: false, motivo: 'Está recuperando el aliento: en unos segundos puede volver a volar' };
   h.pideVuelo = true;
   return { ok: true };

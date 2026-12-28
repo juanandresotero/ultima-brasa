@@ -64,6 +64,8 @@ function mudar(h, m, mapa, { x, y }) {
   Object.assign(h, {
     x, y, antesX: x, antesY: y, dx: 0, dy: 0, luzPuesta: '', enSombra: false, volando: false, pideVuelo: false, pedido: null,
     golpeEn: 0, listo: {}, desafioHasta: 0, pasoHasta: 0, ultimoGolpe: -Infinity, ultimoPoder: -Infinity,
+    // Lo que venía con hora del otro mapa: si no se borra, allá queda mareado, frenado o con un don por horas.
+    mareadoHasta: 0, saltaHasta: 0, cepo: null, arde: null, dones: [], pantano: false,
   });
   if (m) Object.assign(m, { x: x - 1, y, antesX: x - 1, antesY: y, huellas: [], animaHasta: 0, listaEn: 0 });
 }
