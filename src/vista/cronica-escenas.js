@@ -117,6 +117,14 @@ const PROPIAS = {
     for (const l of [-1, 1]) { fuego(c, l * 150, 84, 54 * (1 + sin(t * 8 + l) * 0.06)); luz(c, l * 150, 60, 120, '255,140,50', 0.45); }
     luz(c, 0, -20, 90 + sin(t * 2) * 12, '255,70,60', 0.2);
   },
+  // Quien cuida una hoguera de la cárcel tiene la cara de alguien que ya quedó libre: es un recuerdo, violeta y a medio borrar.
+  recuerdo(c, t, s) {
+    carcel(c, s);
+    fuego(c, 0, 86, 46 * (1 + sin(t * 8) * 0.06)); luz(c, 0, 62, 110, '255,140,50', 0.4);
+    criatura(c, 'lenador', 132, 80, t * 0.3, { tam: 2.6, lado: -1, alfa: 0.45 + sin(t * 0.9) * 0.15 });
+    luz(c, 132, 30, 130, '157,134,255', 0.34 + sin(t * 1.3) * 0.06);
+    heroe(c, -150, 82, t, { tam: 2, camina: false }); luz(c, -150, 56, 90, '255,160,70', 0.4);
+  },
   voces(c, t, s) {
     noche(c, s, '#170e26', '#05040a'); piso(c, s, 80, '#0c0814');
     const muda = 0.5 + sin(t * 0.8) * 0.5; // por momentos parece Ella, y por momentos se ve quién es
