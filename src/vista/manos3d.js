@@ -39,10 +39,10 @@ function mango(m, desde, hasta, r) {
 // Arco recurvo, fino: palas redondas de madera oscura que se afinan, puntas de cuerno y empuñadura de cuero.
 // Visto desde atrás queda de canto, así casi no tapa. La cuerda y la flecha van aparte, porque se mueven.
 // `alto`: cuánto miden las palas; `comba`: cuánto se curvan.
-const MEDIDA_ARCO = { arco: { alto: 1, comba: 1, grueso: 1 }, arcoCorto: { alto: 0.72, comba: 1.25, grueso: 1.1 }, arcoLargo: { alto: 1.28, comba: 0.8, grueso: 1.05 } };
+const MEDIDA_ARCO = { arco: { alto: 1, comba: 1, grueso: 1.55 }, arcoCorto: { alto: 0.72, comba: 1.25, grueso: 1.7 }, arcoLargo: { alto: 1.28, comba: 0.8, grueso: 1.6 } }; // gruesos: finos se perdían contra el paisaje
 const arcoDe = (cual) => (m, t) => {
   const { alto, comba, grueso } = MEDIDA_ARCO[cual];
-  const [madera, cuerno] = [mezcla('#3b2b21', t, 0.12), mezcla('#d9cdb4', t, 0.18)];
+  const [madera, cuerno] = [mezcla('#8a3f1c', t, 0.22), mezcla('#ffe9bd', t, 0.2)]; // madera rojiza y puntas claras: se tiene que ver de noche y en el desierto
   // Por dónde pasa cada pala, desde la empuñadura hasta la punta, y su grosor.
   const curva = [[0.03, 0.12, 0.046], [0.048, 0.24, 0.043], [0.01, 0.4, 0.037], [-0.082, 0.55, 0.031], [-0.176, 0.67, 0.025], [-0.2, 0.76, 0.02], [-0.14, 0.86, 0.014]];
   for (const l of [-1, 1]) {
@@ -141,15 +141,17 @@ export const ARMAS_3D = {
 
 /** La flecha: la punta en el origen, y el resto hacia atrás. Es la misma puesta en la cuerda y volando. */
 export function FLECHA_3D(m, t) {
-  m.rollo([-LARGO_FLECHA, 0, 0], [-0.08, 0, 0], 0.013, 0.013, '#d8b98a', undefined, 8);
+  // Gruesa, con una punta grande al rojo y plumas anchas: fina y pálida no se veía, y un tiro que no se ve parece un tiro flojo.
+  const filo = mezcla('#ffe2a1', t, 0.3);
+  m.rollo([-LARGO_FLECHA, 0, 0], [-0.14, 0, 0], 0.024, 0.024, '#e07a2c', undefined, 8);
   for (const giro of [0, 1]) { // punta de cuatro filos
     const p = (x, r) => (giro ? [x, 0, r] : [x, r, 0]);
-    for (const l of [-1, 1]) m.cara([[0, 0, 0], p(-0.12, 0.05), p(-0.085, 0), p(-0.12, -0.05)], tono(t, l > 0 ? 1.15 : 0.85), giro ? [-0.05, l, 0] : [-0.05, 0, l]);
+    for (const l of [-1, 1]) m.cara([[0, 0, 0], p(-0.21, 0.09), p(-0.15, 0), p(-0.21, -0.09)], tono(filo, l > 0 ? 1.1 : 0.85), giro ? [-0.05, l, 0] : [-0.05, 0, l]);
   }
-  m.rollo([-0.1, 0, 0], [-0.07, 0, 0], 0.017, 0.014, ORO, undefined, 8);
+  m.rollo([-0.19, 0, 0], [-0.13, 0, 0], 0.034, 0.028, ORO, undefined, 8);
   for (const a of [Math.PI / 2, Math.PI * 1.17, Math.PI * 1.83]) {
     const [y, z] = [Math.sin(a), Math.cos(a)];
-    for (const l of [-1, 1]) m.cara([[-LARGO_FLECHA + 0.23, 0, 0], [-LARGO_FLECHA + 0.17, y * 0.05, z * 0.05], [-LARGO_FLECHA + 0.02, y * 0.055, z * 0.055], [-LARGO_FLECHA + 0.05, 0, 0]], C.rojo[1], [-LARGO_FLECHA, z * l * 9, -y * l * 9]);
+    for (const l of [-1, 1]) m.cara([[-LARGO_FLECHA + 0.3, 0, 0], [-LARGO_FLECHA + 0.22, y * 0.09, z * 0.09], [-LARGO_FLECHA + 0.02, y * 0.1, z * 0.1], [-LARGO_FLECHA + 0.06, 0, 0]], '#ff5a2a', [-LARGO_FLECHA, z * l * 9, -y * l * 9]);
   }
 }
 export const LARGO_FLECHA = 1.14;

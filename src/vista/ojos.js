@@ -28,7 +28,7 @@ import { ELLA_3D, HALLADO_3D, RECETAS_3D, registrar } from './modelos3d.js';
 import { ARMAS_3D, BRAZO_3D, ESCUDO_3D, FLECHA_3D, GRIMORIO_3D, LARGO_FLECHA, MANO_3D, MUNECA, PUNTA_BASTON, PUNTAS_ARCO } from './manos3d.js';
 import { conEscudo, enLaOtra } from '../reglas/vocacion.js';
 import { C } from './plano.js';
-import { caeMeteorito, PODER_3D } from './poderes3d.js';
+import { caeMeteorito, fogonazo, PODER_3D } from './poderes3d.js';
 import { PODER_3D_RAMAS } from './poderes3d-ramas.js';
 import { Portal3D } from './portal3d.js';
 import { Faro3D } from './faro3d.js';
@@ -42,7 +42,7 @@ import { pintarMotas, Polvo3D, TONO_AIRE, vivir3D } from './vida3d.js';
 const MANOS = 0.31; // tamaño de lo que lleva en las manos
 const CODO = [0.36, -0.46, 0.04]; // el derecho, visto desde los ojos
 // El arco, visto desde los ojos: dónde se agarra, tamaño, inclinación, cuánto se gira de lado para que se le vea la curva, dónde queda la cuerda floja y tensa, y cuánto tarda en volver a tensarse.
-const ARCO = { en: [0.2, -0.3, -0.6], tam: 0.27, manos: 0.33, inclina: -0.5, deLado: -0.4, floja: -0.55, tensa: -0.36, espera: 0.12, tarda: 0.5, vuela: 46 };
+const ARCO = { en: [0.2, -0.3, -0.6], enVuelo: 1.35, tam: 0.27, manos: 0.33, inclina: -0.5, deLado: -0.4, floja: -0.55, tensa: -0.36, espera: 0.12, tarda: 0.5, vuela: 46 };
 const ALTURA = 0.95; // de los ojos
 const DELANTE = 1.6; // a qué distancia de los ojos se dibujan los símbolos de los lugares
 const ZORRO = 0.5; // tamaño de Ascua al lado de los monstruos
@@ -313,17 +313,18 @@ export class Ojos extends Phaser.Scene {
       return malla;
     };
     const guante = { placa: tinte(guantes, 0x8d8478), manga: tono(C[ropa][1], 0.45) };
-    pieza(this.hojaEspada, `${clase}-${arma}`, (m) => ARMAS_3D[clase](m, tinte(arma, 0xc4ccd2)));
+    const enMano = pieza(this.hojaEspada, `${clase}-${arma}`, (m) => ARMAS_3D[clase](m, tinte(arma, 0xc4ccd2)));
     this.tonoChispa = tinte(arma, 0x9fc4ff);
     const conArco = ARMAS[clase].familia === 'arco';
+    if (conArco) enMano.setTint(0xffffff); // el arco con todo su color: con el velo gris de las demás armas se perdía
     const derecha = pieza(conArco ? this.manoCuerda : this.hojaEspada, `mano-d-${guantes}`, (m) => MANO_3D(m, 1, guante));
     // El arco va a dos manos: la izquierda lo sostiene y la derecha tensa. No queda mano para un escudo.
     this.arco = conArco ? {
       desde: 9,
       sosten: pieza(this.hojaEspada, `mano-i-${guantes}`, (m) => MANO_3D(m, -1, guante)),
-      flecha: pieza(this.antebrazos, `flecha-${arma}`, (m) => FLECHA_3D(m, tinte(arma, 0xc4ccd2))).setScale(ARCO.tam, ARCO.tam, ARCO.tam),
+      flecha: pieza(this.antebrazos, `flecha-${arma}`, (m) => FLECHA_3D(m, tinte(arma, 0xc4ccd2))).setScale(ARCO.tam, ARCO.tam, ARCO.tam).setTint(0xffffff).setLighting(false), // brilla sola, como una brasa
       puntas: PUNTAS_ARCO[clase],
-      cuerdas: PUNTAS_ARCO[clase].map(() => pieza(this.antebrazos, 'cuerda', (m) => m.rollo([0, 0, 0], [0, 0, -1], 1, 1, '#efe6cf', null, 5)).setLighting(false).setTint(0xb8ad98)),
+      cuerdas: PUNTAS_ARCO[clase].map(() => pieza(this.antebrazos, 'cuerda', (m) => m.rollo([0, 0, 0], [0, 0, -1], 1, 1, '#efe6cf', null, 5)).setLighting(false).setTint(0xfff1cf)),
     } : null;
     this.brazo.setVisible(!conArco);
     if (libro) pieza(this.brazo, `grimorio-${escudo}`, (m) => GRIMORIO_3D(m, tinte(escudo, 0x7a5ab8)));
@@ -474,7 +475,7 @@ export class Ojos extends Phaser.Scene {
     const hacia = Object.values(manos.getWorldPoint(...nudo));
     arco.cuerdas.forEach((c, i) => {
       const punta = enOjos(arco.puntas[i]);
-      c.setPosition(...punta).setScale(0.0017, 0.0017, Math.hypot(...punta.map((v, n) => v - nudo[n]))).lookAt(...hacia);
+      c.setPosition(...punta).setScale(0.003, 0.003, Math.hypot(...punta.map((v, n) => v - nudo[n]))).lookAt(...hacia);
     });
     arco.flecha.setVisible(tenso > 0.04).setPosition(nudo[0], nudo[1], nudo[2] - LARGO_FLECHA * ARCO.tam);
     const lejos = 1 - Math.min(1, tenso * 4);
@@ -491,19 +492,24 @@ export class Ojos extends Phaser.Scene {
     const a = this.haciaDonde(e);
     // Dentro de una caja que mira al blanco: la flecha está dibujada hacia +x, y `lookAt` apunta con -z.
     const caja = w.addContainer(...de);
-    caja.add(w.addMesh(0, 0, 0, arco.flecha.geometry, 'materia-3d').setRotation(0, Math.PI / 2, 0).setTint(0xb4aca4));
+    caja.add(w.addMesh(0, 0, 0, arco.flecha.geometry, 'materia-3d').setRotation(0, Math.PI / 2, 0).setLighting(false));
+    this.sacude = Math.max(this.sacude, 0.16); // el arco patea
     caja.lookAt(...a);
-    const lugar = (t) => { const s = ARCO.tam + (0.75 - ARCO.tam) * t; caja.setPosition(...de.map((v, i) => v + (a[i] - v) * t)).setScale(s, s, s); };
+    const lugar = (t) => { const s = ARCO.tam + (ARCO.enVuelo - ARCO.tam) * t; caja.setPosition(...de.map((v, i) => v + (a[i] - v) * t)).setScale(s, s, s); };
     const clavada = !e.pega && a[1] < piso + 0.1;
     const vuela = Math.max(0.07, Math.hypot(...a.map((v, i) => v - de[i])) / ARCO.vuela);
-    const estela = w.addBox(...de, 1, 1, 1).setTint(0xfff1cf).setLighting(false).setTransparent().setAlpha(0.4);
+    const estela = w.addBox(...de, 1, 1, 1).setTint(0xffa040).setLighting(false).setBlendMode('ADD').setAlpha(0.8);
     let llego = false;
     this.efecto(clavada ? vuela + 4 : vuela, [caja, estela], (t) => {
       const v = Math.min(1, clavada ? (t * (vuela + 4)) / vuela : t);
       lugar(v);
       const cola = Math.min(v, 0.45); // la estela sigue a la flecha y se apaga al llegar
-      estela.setVisible(v < 1 && cola > 0.02).setPosition(...de.map((d, i) => d + (a[i] - d) * (v - cola / 2))).setScale(0.012, 0.012, Math.hypot(...a.map((d, i) => d - de[i])) * cola).lookAt(...a);
-      if (v > 0.8 && !llego && e.pega) { llego = true; polvos.sangre.explode(9, ...a); }
+      estela.setVisible(v < 1 && cola > 0.02).setPosition(...de.map((d, i) => d + (a[i] - d) * (v - cola / 2))).setScale(0.05, 0.05, Math.hypot(...a.map((d, i) => d - de[i])) * cola).lookAt(...a);
+      if (v > 0.8 && !llego) {
+        llego = true;
+        polvos.fuego.explode(e.pega ? 16 : 6, ...a); // siempre se ve dónde pegó
+        if (e.pega) { polvos.sangre.explode(12, ...a); fogonazo(this, ...a, 0xffb060, 1.5, 6, 0.25); }
+      }
     });
   }
 
