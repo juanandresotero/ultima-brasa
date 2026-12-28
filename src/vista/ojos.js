@@ -434,7 +434,7 @@ export class Ojos extends Phaser.Scene {
     // Un efecto puede empezar otro: los nuevos se suman al final.
     const siguen = [];
     for (const e of this.efectos.splice(0)) {
-      e.edad += segundos;
+      e.edad += fuera?.segundos ?? segundos; // fuera del cuerpo el mundo está quieto, pero los poderes que se tiran desde ahí se ven
       const t = e.edad / e.dura;
       if (t < 1) { e.paso(t); siguen.push(e); continue; }
       e.paso(1); // el último paso se da siempre: ahí revientan los tiros, aunque el cuadro haya venido lento

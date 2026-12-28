@@ -7,7 +7,7 @@ import { apremio, situacion } from '../reglas/peligro.js';
 import { activo } from '../reglas/cueva.js';
 import { abrirTorres, cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
 import { construccionEn, crearEstado, dentro, distancia, meteoritoEn, porId, ritmoExpansion, tope, yacimientoEn } from '../reglas/estado.js';
-import { actualizarEquipo, actualizarPoderes, alcanzaCaido, caidoEn, entraPieza, magiaDe, nombrePieza, poderesDe, vivo } from '../reglas/heroe.js';
+import { actualizarEquipo, actualizarPoderes, alcanzaCaido, caidoEn, entraPieza, lanzarDesde, magiaDe, nombrePieza, poderAMano, poderesDe, vivo } from '../reglas/heroe.js';
 import { agregarMascota } from '../reglas/mascota.js';
 import { iluminada } from '../reglas/luz.js';
 import { actualizarMisiones, agregarMisiones, venganza } from '../reglas/misiones.js';
@@ -743,7 +743,7 @@ class Partida extends Phaser.Scene {
         this.interfaz.soloUna();
       } else if (tecla === 'tab' && this.enPrimera) this.tomarMouse();
       else if (accion === 'pausa') this.enPrimera ? this.pausarConOjos() : this.cambiarVelocidad(this.velocidad ? 0 : this.ultimaVelocidad ?? 1);
-      else if (this.espiritu && (accion?.startsWith('poder') || accion === 'volar' || accion === 'viajar')) this.interfaz.avisar('Fuera del cuerpo no se puede: volvé con la {pausa}');
+      else if (this.espiritu && (accion === 'volar' || accion === 'viajar')) this.interfaz.avisar('Fuera del cuerpo no se puede: volvé con la {pausa}');
       else if (accion === 'adelantar') this.estado.modo === 'expansion' ? this.interfaz.avivar.pedir() : this.ordenar({ tipo: 'adelantar' });
       else if (accion === 'reparar' && !this.enCueva) this.ordenar({ tipo: 'repararTodo' });
       else if (accion === 'ocultar') this.interfaz.ocultar();
@@ -761,7 +761,8 @@ class Partida extends Phaser.Scene {
       else if (accion === 'volar') this.ordenar({ tipo: 'volar' });
       else if (accion?.startsWith('poder')) {
         const poder = this.estado.heroe && poderesDe(this.estado.heroe)[Number(accion.slice(5)) - 1]; // el primero que eligió, el segundo...
-        if (poder && vivo(this.estado)) this.ordenar({ tipo: 'poder', id: poder });
+        if (poder && this.espiritu) this.poderDesdeAfuera(poder);
+        else if (poder && vivo(this.estado)) this.ordenar({ tipo: 'poder', id: poder });
       }
     });
   }
@@ -778,9 +779,22 @@ class Partida extends Phaser.Scene {
     else if (e.fase !== 'vuelve') Object.assign(e, { fase: 'vuelve', t: 0, desde: { x: e.x, z: e.z, alto: e.alto } });
   }
 
+  /** Fuera del cuerpo, un poder sale ya desde donde se está y hacia donde se mira, aunque todo esté quieto. Sin `id`, el primero que esté listo. */
+  poderDesdeAfuera(id = poderAMano(this.estado)) {
+    const e = this.espiritu;
+    if (e.fase !== 'libre') return;
+    const eventos = [];
+    const r = id ? lanzarDesde(this.estado, id, { x: e.x, y: e.z, angulo: this.mando.mira.giro }, eventos) : { ok: false, motivo: 'Todos sus poderes se están recargando: vuelven cuando el tiempo corra' };
+    if (!r.ok) { this.interfaz.avisar(r.motivo); sonar('error'); return; }
+    this.efectos.recibir(eventos);
+    this.ojos.recibir(eventos);
+    sonarEventos(eventos, this.estado, this.oido());
+  }
+
   /** Un cuadro fuera del cuerpo: espera, sale, anda suelto o vuelve. */
   vagar(segundos) {
     const e = this.espiritu;
+    e.segundos = segundos; // lo que tarda este cuadro: afuera el mundo está quieto, pero lo que uno mismo tira se tiene que ver
     const { giro, alto } = this.mando.mira;
     const entre = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, alto: a.alto + (b.alto - a.alto) * k });
     const suave = (k) => k * k * (3 - 2 * k);

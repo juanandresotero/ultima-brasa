@@ -31,7 +31,7 @@ export class Mando {
     lienzo.addEventListener('mousedown', (e) => {
       if (TACTIL || !this.activo || partida.ocupada) return;
       if (!this.jugando) return this.agarrar();
-      if (e.button === 2 && !partida.obra && !partida.espiritu) partida.ordenar({ tipo: 'siguientePoder' }); // el principal y, si está recargando, el que sigue
+      if (e.button === 2 && !partida.obra) partida.espiritu ? partida.poderDesdeAfuera() : partida.ordenar({ tipo: 'siguientePoder' }); // el principal y, si está recargando, el que sigue
       if (e.button === 2 && partida.obra) partida.soltar();
       if (e.button === 0) this.actuar();
     });
@@ -181,7 +181,7 @@ export class Mando {
     }
     $('ojos').classList.toggle('peligro', Boolean(e?.cargaHasta));
     const falta = Math.ceil((h.listo.viaje ?? 0) - estado.tiempo);
-    interfaz.html('ojos-teclas', fuera && !obra && !vendiendo ? (fuera.fase === 'espera' ? '<b>En pausa</b> Todo está quieto.' : '<b>Fuera del cuerpo</b> Todo está quieto: volá, mirá y construí. <kbd>{pausa}</kbd> para volver.') : vendiendo ? '<b>Vendiendo</b> Clic para vender lo que apuntás. {vender} para terminar.'
+    interfaz.html('ojos-teclas', fuera && !obra && !vendiendo ? (fuera.fase === 'espera' ? '<b>En pausa</b> Todo está quieto.' : '<b>Fuera del cuerpo</b> Todo está quieto: volá, construí y tirá un poder con clic derecho. <kbd>{pausa}</kbd> para volver.') : vendiendo ? '<b>Vendiendo</b> Clic para vender lo que apuntás. {vender} para terminar.'
       : obra ? `<b>${CONSTRUCCIONES[obra].nombre}</b> Clic para ponerlo, clic derecho para volver a tu arma.`
         : performance.now() > this.ayudaHasta ? '' : `<kbd>Clic</kbd> pegar <kbd>Clic der.</kbd> poder <kbd>{viajar}</kbd> viajar${falta > 0 ? ` (${falta} s)` : ''} <kbd>Tab</kbd> usar el mouse <kbd>{camara}</kbd> ver desde arriba`);
   }

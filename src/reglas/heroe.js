@@ -439,6 +439,22 @@ export function pedirSiguientePoder(estado) {
   return id ? pedirPoder(estado, id) : { ok: false, motivo: 'Todos sus poderes se están recargando' };
 }
 
+/**
+ * Fuera del cuerpo (la pausa con sus ojos) el poder sale ya, desde el punto y hacia el lado que se le dice, aunque el tiempo esté quieto.
+ * El cuerpo no se mueve de donde quedó: por eso los que lo corren de lugar no valen. Como el reloj no corre, cada poder se tira una vez por pausa.
+ */
+export function lanzarDesde(estado, id, { x, y, angulo }, eventos) {
+  if (PODERES[id]?.salto) return { ok: false, motivo: 'Fuera del cuerpo ese no sirve: te mueve, y el cuerpo está quieto' };
+  const r = pedirPoder(estado, id);
+  if (!r.ok) return r;
+  const h = estado.heroe;
+  const suyo = { x: h.x, y: h.y, mirando: h.mirando, primera: h.primera };
+  Object.assign(h, { x, y, mirando: angulo, primera: true }); // como con sus ojos: va hacia donde mira, no al enemigo más cercano
+  lanzar(estado, h, eventos);
+  Object.assign(h, suyo);
+  return { ok: true };
+}
+
 /** Los que lo corren de lugar no salen nunca solos: mover al héroe es de quien juega. */
 export const siempreAMano = (id) => Boolean(PODERES[id].salto);
 
