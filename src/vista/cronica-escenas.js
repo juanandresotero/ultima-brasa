@@ -221,6 +221,42 @@ export const retrato = (quien, traje) => ({ pintar(c, t, s) {
   chispear(c, -110, 90, t, 150); chispear(c, 110, 90, t + 5, 150);
 } });
 
+// Lo que flota delante de cada pintura. Antes todas tenían brasas subiendo, y en una mañana de sol, bajo la lluvia o en la niebla no iban:
+// cada una lleva lo que hay en su aire. Las que no figuran acá tienen fuego en la escena, y llevan brasas.
+const AIRE = { carta: 'polen', atado: 'lluvia', apagado: 'ceniza', aguante: 'niebla', despierta: 'niebla', cartas: 'polvo', otrolado: 'polvo', llavera: 'polvo', portal: 'frio', lagrimas: 'oro', ella: 'oro', eterna: 'sombra' };
+const mota = (c, x, y, r, rgb, alfa) => { c.fillStyle = `rgba(${rgb},${Math.max(0, alfa)})`; c.beginPath(); c.arc(x, y, r, 0, PI * 2); c.fill(); };
+/** Motas que suben desde abajo y se apagan: de fuego, de frío o de sombra. */
+const suben = (rgb, cuantas, paso, fuerza) => (c, t, s) => {
+  for (let i = 0; i < cuantas; i++) { const v = (t * (paso + (i % 5) * paso * 0.2) + i * 0.618) % 1; mota(c, (azar(i) - 0.5) * s.ancho * 2 + sin(t + i) * 14, s.abajo - v * 280, 1 + (i % 3) * 0.7, rgb(i), sin(v * PI) * fuerza); }
+};
+const FLOTA = {
+  brasas: suben((i) => `255,${150 + (i % 4) * 22},70`, 20, 0.06, 0.85),
+  frio: suben((i) => `${150 + (i % 3) * 20},${205 + (i % 2) * 20},255`, 16, 0.04, 0.7),
+  sombra: suben(() => '128,82,200', 16, 0.03, 0.55),
+  // Pelusa al sol: cruza despacio, casi sin subir.
+  polen(c, t, s) { for (let i = 0; i < 16; i++) mota(c, (((azar(i) + t * (0.012 + (i % 4) * 0.004)) % 1) - 0.5) * s.ancho * 2, s.arriba + azar(i + 50) * (s.abajo - s.arriba) + sin(t * 0.6 + i) * 10, 1.1 + (i % 3) * 0.5, '255,250,222', 0.24 + 0.2 * sin(t * 0.9 + i * 2)); },
+  lluvia(c, t, s) {
+    c.strokeStyle = 'rgba(190,205,232,.32)'; c.lineWidth = 1; c.beginPath();
+    for (let i = 0; i < 46; i++) { const k = (t * (1.5 + (i % 5) * 0.25) + azar(i)) % 1; const [x, y] = [(azar(i + 9) - 0.5) * s.ancho * 2.4 - k * 40, s.arriba - 10 + k * (s.abajo - s.arriba) * 1.1]; c.moveTo(x, y); c.lineTo(x - 5, y + 16); }
+    c.stroke();
+  },
+  // Lo que cae de un sol que se apagó: copos grises, lentos.
+  ceniza(c, t, s) { for (let i = 0; i < 22; i++) { const k = (t * (0.035 + (i % 5) * 0.008) + azar(i)) % 1; mota(c, (azar(i + 3) - 0.5) * s.ancho * 2 + sin(t * 0.7 + i) * 18, s.arriba + k * (s.abajo - s.arriba), 1 + (i % 3) * 0.6, '176,170,164', sin(k * PI) * 0.6); } },
+  // Polvo quieto en un lugar cerrado: apenas se mueve y se lo ve cuando le da la luz.
+  polvo(c, t, s) { for (let i = 0; i < 14; i++) mota(c, (azar(i) - 0.5) * s.ancho * 2 + sin(t * 0.25 + i * 1.7) * 26, s.arriba + azar(i + 20) * (s.abajo - s.arriba) + Math.cos(t * 0.2 + i) * 16, 1 + (i % 2) * 0.6, '255,226,182', 0.1 + 0.16 * (0.5 + 0.5 * sin(t * 0.8 + i * 3))); },
+  niebla(c, t, s) {
+    for (let i = 0; i < 5; i++) {
+      const ancho = s.ancho * (0.8 + i * 0.14);
+      const x = (((i * 0.37 + t * (0.01 + i * 0.004)) % 1.6) - 0.8) * s.ancho * 2;
+      c.save(); c.translate(x, s.arriba + (s.abajo - s.arriba) * (0.3 + i * 0.14)); c.scale(1, 0.24);
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, ancho); g.addColorStop(0, 'rgba(196,206,228,.11)'); g.addColorStop(1, 'rgba(196,206,228,0)');
+      c.fillStyle = g; c.fillRect(-ancho, -ancho, ancho * 2, ancho * 2); c.restore();
+    }
+  },
+  // Destellos de sol: titilan en su lugar y suben apenas.
+  oro(c, t, s) { for (let i = 0; i < 14; i++) { const k = (t * 0.02 + azar(i)) % 1; mota(c, (azar(i + 7) - 0.5) * s.ancho * 2, s.abajo - k * (s.abajo - s.arriba), 1.2 + (i % 3) * 0.6, '255,228,150', sin(k * PI) * (0.35 + 0.35 * sin(t * 2.3 + i * 4))); } },
+};
+
 const laminas = new Map();
 function lamina(clave) {
   if (laminas.has(clave)) return laminas.get(clave);
@@ -233,7 +269,7 @@ function lamina(clave) {
     if (clase === 'arte' && !(imagen.complete && imagen.naturalWidth)) return; // todavía está llegando
     const k = Math.max((s.ancho * 2) / 1600, (s.abajo - s.arriba) / 900) * (1.02 + (1 - Math.cos(t * 0.16)) * 0.035);
     c.drawImage(imagen, -800 * k, (s.arriba + s.abajo) / 2 - 450 * k, 1600 * k, 900 * k);
-    for (let i = 0; i < 20; i++) { const v = (t * (0.06 + (i % 5) * 0.012) + i * 0.618) % 1; c.fillStyle = `rgba(255,${150 + (i % 4) * 22},70,${sin(v * PI) * 0.85})`; c.beginPath(); c.arc((azar(i) - 0.5) * s.ancho * 2 + sin(t + i) * 14, s.abajo - v * 280, 1 + (i % 3) * 0.6, 0, TAU); c.fill(); }
+    FLOTA[AIRE[cual] ?? 'brasas'](c, t, s);
   } };
   laminas.set(clave, escena);
   return escena;
