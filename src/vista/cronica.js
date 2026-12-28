@@ -119,7 +119,7 @@ export class Cronica {
     let acto = 0;
     if (this.parte === 'camino') {
       const faltan = this.caminos.at(-1).pasos.filter((p) => p.como === 'falta').length;
-      return `<div class="hitos">${this.partes.camino.map((p, i) => { const corte = p.camino.acto !== acto ? `<small>${NUMEROS[acto = p.camino.acto]}: ${p.camino.titulo}</small>` : ''; return `${corte}<button class="hito paso ${p.como}${actual(i)}" data-n="${i}">${simboloSVG(p.que)}${p.corto}</button>`; }).join('')}${faltan ? `<span class="hito paso falta">${faltan === 1 ? 'Queda un paso más' : `Quedan ${faltan} pasos más`}</span>` : ''}</div>`;
+      return `<div class="hitos">${this.partes.camino.map((p, i) => { const corte = p.camino.acto !== acto ? `<small>${NUMEROS[acto = p.camino.acto]}: ${p.camino.titulo}</small>` : ''; return `${corte}<button class="hito paso ${p.como}${actual(i)}" data-n="${i}">${simboloSVG(p.que)}<em>${p.camino.acto}.${p.i + 1}</em> ${p.corto}</button>`; }).join('')}${faltan ? `<span class="hito paso falta">${faltan === 1 ? 'Queda un paso más' : `Quedan ${faltan} pasos más`}</span>` : ''}</div>`;
     }
     // Numeradas de corrido, para que se sepa en qué orden se leen, y cada acto empieza arriba de su columna.
     const actos = Map.groupBy(this.partes.paso.map((m, i) => ({ ...m, i })), (m) => m.acto);
@@ -129,7 +129,7 @@ export class Cronica {
   contarMomento({ acto, parte, titulo, texto, duda, dibujo, eje }) {
     this.escena = escenaDe(dibujo);
     const parrafos = texto.split('\n').map((p) => `<p>${p}</p>`).join('');
-    return `<small>${NUMEROS[acto]}: ${parte}</small><h3>${titulo}</h3>${eje ? `<p class="eje"><b>${eje[0]}</b>${eje[1]}</p>` : ''}${parrafos}${duda ? `<p class="duda">${duda}</p>` : ''}`;
+    return `<small>${NUMEROS[acto]}: ${parte}</small><h3>${titulo}</h3>${eje ? `<p class="eje"><b>${eje[0].replace(/\d+/, (n) => `${acto}.${n}`)}</b>${eje[1]}</p>` : ''}${parrafos}${duda ? `<p class="duda">${duda}</p>` : ''}`;
   }
 
   /** Un paso del camino. El dibujo es el del acto entero; al pasar de un paso a otro del mismo acto ya no se vuelve a armar. */
@@ -137,7 +137,7 @@ export class Cronica {
     if (this.actoVisto !== camino.acto) Object.assign(this, { actoVisto: camino.acto, armado: performance.now() });
     this.desde = this.armado;
     this.escena = { pintar: (c, t, s) => ESCENAS.camino.pintar(c, t, { ...s, camino, elegido: i }) };
-    return `<small>${NUMEROS[camino.acto]}: paso ${i + 1} de ${camino.pasos.length}</small><h3>${nombre}</h3><p>${relato}</p><p class="hacer ${como}"><b>${como === 'ahora' ? 'Lo que toca ahora' : 'Hecho'}</b>${explica ?? texto}</p>`;
+    return `<small>${NUMEROS[camino.acto]}: ${camino.acto > 2 ? 'noche' : 'misión'} ${camino.acto}.${i + 1} de ${camino.acto}.${camino.pasos.length}</small><h3>${nombre}</h3><p>${relato}</p><p class="hacer ${como}"><b>${como === 'ahora' ? 'Lo que toca ahora' : 'Hecho'}</b>${explica ?? texto}</p>`;
   }
 
   contarQuien(p) {

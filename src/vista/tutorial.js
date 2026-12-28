@@ -14,7 +14,7 @@ const ACTO = ['', 'Acto uno', 'Acto dos', 'Acto tres', 'Acto cuatro'];
 /** Lo que dice la página del camino: cambia con la partida que llegó más lejos. */
 function porDondeVa({ acto, titulo, van, pasos }) {
   const ahora = pasos[van];
-  const donde = van || acto > 1 ? `<b>${ACTO[acto]}, ${titulo}.</b> ${ahora ? `Vas por el paso ${van + 1} de ${pasos.length}: ${ahora.nombre}.` : 'Lo completaste entero.'}` : 'Vas de un paso al otro, a tu ritmo.';
+  const donde = van || acto > 1 ? `<b>${ACTO[acto]}, ${titulo}.</b> ${ahora ? `Vas por la ${acto}.${van + 1} de ${acto}.${pasos.length}: ${ahora.nombre}.` : 'Lo completaste entero.'}` : 'Vas de un paso al otro, a tu ritmo.';
   const como = acto > 2 ? 'Cada paso es una noche que hay que aguantar.' : 'Cada paso tiene su símbolo de luz: lo ves en la oscuridad, en el mapa y arriba, al centro, con lo que hay que hacer.';
   return `${donde} ${como} Este dibujo se completa solo a medida que avanzás, y cada acto trae el suyo.`;
 }

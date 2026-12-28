@@ -52,6 +52,9 @@ export function pasoSalvados(estado, dt, eventos) {
   }
   for (const [i, s] of estado.salvados.entries()) {
     [s.antesX, s.antesY] = [s.x, s.y];
+    // Cada mapa tiene su reloj, y ellos pasan de uno a otro con el héroe: una hora que quedó del otro lado se olvida. Sin esto, al bajar al foso no pegaban más.
+    if (s.golpeEn > estado.tiempo + A.cada) s.golpeEn = 0;
+    if (s.pegoEn > estado.tiempo) s.pegoEn = undefined;
     if (!h) continue;
     if (distancia(s, h) > A.lejos) { // quedó atrás, o el héroe viajó: reaparece a su lado
       Object.assign(s, { x: h.x, y: h.y, antesX: h.x, antesY: h.y });

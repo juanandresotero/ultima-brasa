@@ -189,7 +189,7 @@ function dibujarGuerrero(criaturas, frente, estado, s, { mezcla, efectos }) {
   const lado = estado.tiempo - (s.pegoEn ?? -9) < 1.5 ? s.lado ?? 1 : efectos.mirarA(s.id, camina ? cx - yo.x : 0, s.lado ?? 1);
   Object.assign(yo, { x: cx, y: cy, vida: s.vida });
   const f = camina ? Math.floor(yo.paso) : 0;
-  const tajo = Math.max(0, 1 - (estado.tiempo - (s.pegoEn ?? -9)) / TAJO);
+  const tajo = Math.min(1, Math.max(0, 1 - (estado.tiempo - (s.pegoEn ?? -9)) / TAJO)); // con tope: de acá sale el nombre de su dibujo, y sin él una hora rara fabricaba uno nuevo por cuadro
   const pose = Math.ceil(tajo * POSES_TAJO);
   const nace = Math.min(1, yo.nace / 0.4);
   const [x, y] = [medio(cx) + lado * tajo * 5, medio(cy)];

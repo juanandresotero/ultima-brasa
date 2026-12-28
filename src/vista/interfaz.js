@@ -680,7 +680,8 @@ export class Interfaz {
       this.html('llamas', acto ? acto.noches.map((_, n) => `<i class="${n < estado.noche - 1 ? 'arde' : ''}"></i>`).join('') : '');
       const quedan = estado.enemigos.length + estado.porAparecer.length;
       const total = nochesDe(estado) < Infinity ? ` de ${nochesDe(estado)}` : '';
-      this.html('fase', dia ? `Día ${estado.noche}: ${redondo(estado.restante)} s` : `Noche ${estado.noche}${total}`);
+      const orden = acto ? `${estado.episodio}.${estado.noche} · ` : ''; // en los actos de noches, cada una es un paso: 3.1, 3.2…
+      this.html('fase', dia ? `${orden}Día ${estado.noche}: ${redondo(estado.restante)} s` : `${orden}Noche ${estado.noche}${total}`);
       this.html('detalle', dia ? nocheDe(estado)?.aCiegas ? 'La niebla no deja ver de dónde vienen' : `Atacan desde: ${estado.bordes.map((b) => BORDES[b]).join(', ')}` : `${quedan === 1 ? 'Queda 1 enemigo' : `Quedan ${quedan} enemigos`}${furia(estado) > 1 ? ' y están furiosos' : ''}`);
     }
     const { nucleo } = estado;
@@ -885,7 +886,7 @@ export class Interfaz {
     }
     $('mision').classList.toggle('grande', !estado.huella && performance.now() < this.misionHasta);
     if (m) $('mision').dataset.tip = `${m.nombre}|${m.texto} Tocá para ver dónde es.`;
-    if (m) this.html('mision', `<em>${alas ? 'Para volar' : `Misión ${estado.mision} de ${lista.length}`}</em>${simboloSVG(simboloDe(estado))}<b>${m.nombre}</b><small>${m.texto}</small>`);
+    if (m) this.html('mision', `<em>${alas ? 'Para volar' : `Misión ${estado.episodio ?? 1}.${estado.mision} de ${estado.episodio ?? 1}.${lista.length}`}</em>${simboloSVG(simboloDe(estado))}<b>${m.nombre}</b><small>${m.texto}</small>`);
   }
 
   heroe(estado) {

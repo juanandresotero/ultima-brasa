@@ -32,10 +32,24 @@ export function avivaDe(estado) {
 /** Dónde se aviva: en Expansión, afuera de las cuevas y en el primer episodio. */
 export const seAviva = (estado) => estado.modo === 'expansion' && !estado.huella && estado.episodio !== 2;
 
+const DE_BASE = { farol: ['farol', 'faroles'], mina: ['mina', 'minas'], torre: ['torre', 'torres'] };
+/** Lo que le falta poner a la base para que el Núcleo empiece a juntar su primera carga, o null si ya está. */
+function faltaDeBase(estado) {
+  const hay = {};
+  for (const { tipo } of estado.construcciones) { const que = CONSTRUCCIONES[tipo].torre ? 'torre' : CONSTRUCCIONES[tipo].familia; hay[que] = (hay[que] ?? 0) + 1; }
+  const faltan = Object.entries(A.pide.base).map(([que, n]) => [que, n - (hay[que] ?? 0)]).filter(([, n]) => n > 0).map(([que, n]) => `${n} ${DE_BASE[que][n > 1 ? 1 : 0]}`);
+  return faltan.length ? `Poné ${faltan.length > 1 ? `${faltan.slice(0, -1).join(', ')} y ${faltan.at(-1)}` : faltan[0]} más` : null;
+}
 const encendidasAlgunaVez = (estado) => (estado.hogueras ?? []).filter((h) => h.encendida || h.encendidaEn !== undefined).length;
 /** Qué hay que lograr para que siga juntando fuerza, o null si el reloj corre. */
 export function lePide(estado) {
-  const n = avivaDe(estado).juntas + 1;
+  const a = avivaDe(estado);
+  const n = a.juntas + 1;
+  if (n === 1 && !a.arranco) { // la primera espera recién empieza cuando hay una base de verdad
+    const falta = faltaDeBase(estado);
+    if (falta) return falta;
+    a.arranco = true;
+  }
   if (n >= A.pide.piedra && !estado.piedra?.rota) return estado.piedra ? 'Rompé la piedra oscura' : 'Encendé la primera hoguera';
   return n >= A.pide.segundaHoguera && encendidasAlgunaVez(estado) < 2 ? 'Encendé la segunda hoguera' : null;
 }

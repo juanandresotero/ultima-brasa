@@ -4,6 +4,8 @@
 import { BRASA, entre, pintarCielo, pintarFuerte, pintarHeroe, pintarLejos, sorteo } from './apertura-pinturas.js';
 import { Quema, bocanada } from './quema.js';
 import { sonar } from './sonido.js';
+import { pasoDe } from '../datos-camino.js';
+import { colorDe, pintarSimbolo } from './simbolos.js';
 
 const TAU = Math.PI * 2;
 const SIN_QUERER = 700; // milisegundos: el mismo toque que la abrió no la cierra
@@ -138,25 +140,48 @@ const PINTURAS = {
 const [FUEGO, SOMBRA, CELESTE] = ['255,140,50', '140,90,255', '143,180,255'];
 // Lo que dice cada una y sus luces, que laten: [x, y, radio, color]. `arte`: el nombre de su pintura; sin él, la pinta PINTURAS.
 // `ojos`: dónde se abren y se cierran en lo oscuro. `rayo`: cada cuántos segundos hay un refucilo.
+// `mision`: [acto, número] de la misión que empieza con ella: es el "1.2" que lleva arriba, para saber por dónde se va.
 const LAMINAS = {
-  1: { arte: 'nucleo', dice: ['Acto uno', 'La última brasa', 'El sol se apagó. Quedó una sola luz.'], luces: [[0, -10, 320, FUEGO]] },
-  2: { arte: 'otrolado', dice: ['Acto dos', 'El final de la oscuridad', 'Un solo camino. Y todos los portones, cerrados.'], luces: [[-30, 110, 260, FUEGO]] },
-  3: { dice: ['Acto tres', 'El Faro', 'Una luz así se ve desde cualquier parte.'], luces: [[250, -265, 380, '255,214,140']] },
-  4: { dice: ['Acto cuatro', 'El Dueño de la Noche', 'Del otro lado del mundo, algo se levantó.'], luces: [[BRASA.x, BRASA.y - SUBE, 320, FUEGO], [0, -390, 200, CELESTE]] },
+  1: { mision: [1, 1], arte: 'nucleo', dice: ['Acto uno', 'La última brasa', 'El sol se apagó. Quedó una sola luz.'], luces: [[0, -10, 320, FUEGO]] },
+  2: { mision: [2, 1], arte: 'otrolado', dice: ['Acto dos', 'El final de la oscuridad', 'Un solo camino. Y todos los portones, cerrados.'], luces: [[-30, 110, 260, FUEGO]] },
+  3: { mision: [3, 1], dice: ['Acto tres', 'El Faro', 'Una luz así se ve desde cualquier parte.'], luces: [[250, -265, 380, '255,214,140']] },
+  4: { mision: [4, 1], dice: ['Acto cuatro', 'El Dueño de la Noche', 'Del otro lado del mundo, algo se levantó.'], luces: [[BRASA.x, BRASA.y - SUBE, 320, FUEGO], [0, -390, 200, CELESTE]] },
   // Las vueltas del acto uno, una por misión. Las que todavía no tienen pintura propia no se muestran (ver `hayLamina`).
-  atado: { arte: 'atado', dice: ['Lo encontraste', 'Alguien seguía vivo', 'Leyó la carta, salió esa noche, y lo ataron lejos de toda luz.'], luces: [[-420, 160, 300, FUEGO]] },
-  ascua: { arte: 'ascua', dice: ['Su guardiana', 'Ascua', 'Lo esperó todo este tiempo, encendida en medio de lo negro.'], luces: [[-380, 120, 320, FUEGO]] },
-  hoguera: { arte: 'lenador', dice: ['La primera hoguera', 'Vuelve la luz', 'La oscuridad no inventa monstruos: se queda con la gente.'], luces: [[-300, 180, 320, FUEGO]] },
-  aguante: { arte: 'aguante', dice: ['Aguantaron', 'Hoguera por hoguera', 'Ya nada sostiene a la oscuridad. Pero tampoco se va.'], luces: [[0, 140, 340, FUEGO]] },
-  chispas: { arte: 'chispas', dice: ['Las chispas', 'La última hoguera', 'Salió de la cueva con el fuego que faltaba.'], luces: [[-200, 120, 320, FUEGO]] },
-  portal: { arte: 'portal', dice: ['Todas arden', 'Se abrió un portal', 'No se cierra. Del otro lado, alguien espera.'], luces: [[120, -60, 340, CELESTE]] },
-  lagrimas: { arte: 'lagrimas', dice: ['Del otro lado', 'Tres lágrimas de sol', 'Son las últimas gotas de su luz.'], luces: [[0, -40, 320, '255,226,140']] },
-  despierta: { arte: 'despierta', dice: ['Las tres juntas', 'Ella abrió los ojos', 'Solo recuerda una cosa: que nadie había ido.'], luces: [[0, -80, 340, FUEGO]] },
-  venganza: { arte: 'venganza', dice: ['Se rompió la piedra', 'La venganza', 'Todo lo que dormía en lo oscuro viene a cobrarla.'], luces: [[-540, 50, 300, FUEGO], [620, -150, 380, SOMBRA]], rayo: 5.5, ojos: [[-730, 330], [-600, 395], [470, 380], [640, 330], [745, 390]] },
-  dragon: { arte: 'dragon', dice: ['La última hoguera', 'El que se tragó el fuego', 'Se llevó las chispas a lo más hondo, y se durmió con ellas.'], luces: [[-330, 250, 300, FUEGO], [190, -350, 260, '255,226,180']] },
+  atado: { mision: [1, 2], arte: 'atado', dice: ['Lo encontraste', 'Alguien seguía vivo', 'Leyó la carta, salió esa noche, y lo ataron lejos de toda luz.'], luces: [[-420, 160, 300, FUEGO]] },
+  ascua: { mision: [1, 3], arte: 'ascua', dice: ['Su guardiana', 'Ascua', 'Lo esperó todo este tiempo, encendida en medio de lo negro.'], luces: [[-380, 120, 320, FUEGO]] },
+  hoguera: { mision: [1, 4], arte: 'lenador', dice: ['La primera hoguera', 'Vuelve la luz', 'La oscuridad no inventa monstruos: se queda con la gente.'], luces: [[-300, 180, 320, FUEGO]] },
+  aguante: { mision: [1, 5], arte: 'aguante', dice: ['Aguantaron', 'Hoguera por hoguera', 'Ya nada sostiene a la oscuridad. Pero tampoco se va.'], luces: [[0, 140, 340, FUEGO]] },
+  chispas: { mision: [1, 7], arte: 'chispas', dice: ['Las chispas', 'La última hoguera', 'Salió de la cueva con el fuego que faltaba.'], luces: [[-200, 120, 320, FUEGO]] },
+  portal: { mision: [1, 8], arte: 'portal', dice: ['Todas arden', 'Se abrió un portal', 'No se cierra. Del otro lado, alguien espera.'], luces: [[120, -60, 340, CELESTE]] },
+  lagrimas: { mision: [1, 9], arte: 'lagrimas', dice: ['Del otro lado', 'Tres lágrimas de sol', 'Son las últimas gotas de su luz.'], luces: [[0, -40, 320, '255,226,140']] },
+  despierta: { mision: [1, 10], arte: 'despierta', dice: ['Las tres juntas', 'Ella abrió los ojos', 'Solo recuerda una cosa: que nadie había ido.'], luces: [[0, -80, 340, FUEGO]] },
+  venganza: { mision: [1, 5], arte: 'venganza', dice: ['Se rompió la piedra', 'La venganza', 'Todo lo que dormía en lo oscuro viene a cobrarla.'], luces: [[-540, 50, 300, FUEGO], [620, -150, 380, SOMBRA]], rayo: 5.5, ojos: [[-730, 330], [-600, 395], [470, 380], [640, 330], [745, 390]] },
+  dragon: { mision: [1, 6], arte: 'dragon', dice: ['La última hoguera', 'El que se tragó el fuego', 'Se llevó las chispas a lo más hondo, y se durmió con ellas.'], luces: [[-330, 250, 300, FUEGO], [190, -350, 260, '255,226,180']] },
   ella: { arte: 'ella', dice: ['El relevo', 'La que cuidaba el sol', 'Nadie había ido a reemplazarla. Hasta hoy.'], luces: [[-520, 210, 260, FUEGO], [250, 60, 170, '255,200,110'], [560, 130, 280, FUEGO]] },
-  eterna: { arte: 'eterna', dice: ['La celda del medio', 'La Oscuridad Eterna', 'La encerraron porque no la pudieron matar.'], luces: [[-560, -80, 320, FUEGO], [620, -190, 380, SOMBRA]], rayo: 7, ojos: [[-720, 370], [-500, 400], [560, 390], [720, 340]] },
+  eterna: { mision: [2, 8], arte: 'eterna', dice: ['La celda del medio', 'La Oscuridad Eterna', 'La encerraron porque no la pudieron matar.'], luces: [[-560, -80, 320, FUEGO], [620, -190, 380, SOMBRA]], rayo: 7, ojos: [[-720, 370], [-500, 400], [560, 390], [720, 340]] },
 };
+const ACTO = ['', 'Acto uno', 'Acto dos', 'Acto tres', 'Acto cuatro'];
+/** La placa de una misión que no tiene pintura: su símbolo, grande, con su luz. `clave`: 'paso:acto:número'. Dice lo primero que se sabe al llegar. */
+function placaDe(clave) {
+  const [acto, n] = clave.split(':').slice(1).map(Number);
+  const paso = pasoDe(acto, n);
+  if (!paso) return null;
+  const color = colorDe(paso.que);
+  const rgb = [color >> 16, (color >> 8) & 255, color & 255].join(',');
+  return { mision: [acto, n], simbolo: paso.que, rgb, dice: [ACTO[acto], paso.nombre, paso.relato.split(/(?<=[.?!])\s/)[0]], luces: [[0, ALTO_PLACA, 300, rgb], [-520, 300, 240, FUEGO], [520, 300, 240, FUEGO]] };
+}
+const ALTO_PLACA = -150; // dónde va el símbolo: arriba del nombre
+function pintarPlaca(c, a, b, { simbolo, rgb }) {
+  const fondo = c.createRadialGradient(0, ALTO_PLACA, 30, 0, ALTO_PLACA, 950);
+  fondo.addColorStop(0, '#1b1512'); fondo.addColorStop(0.45, '#0b0909'); fondo.addColorStop(1, '#020307');
+  c.fillStyle = fondo; c.fillRect(-a, -b, a * 2, b * 2);
+  resplandor(c, 0, ALTO_PLACA, 460, rgb, 0.2);
+  for (const [r, ancho, alfa] of [[172, 4, 0.75], [196, 1.5, 0.3]]) { c.strokeStyle = `rgba(${rgb},${alfa})`; c.lineWidth = ancho; c.beginPath(); c.arc(0, ALTO_PLACA, r, 0, TAU); c.stroke(); }
+  c.fillStyle = '#0a0707'; c.beginPath(); c.arc(0, ALTO_PLACA, 168, 0, TAU); c.fill();
+  pintarSimbolo(c, simbolo, 0, ALTO_PLACA, 104);
+}
+/** La lámina de una clave: la de un acto, la de una vuelta de la historia o la placa de una misión. */
+const laminaDe = (clave) => LAMINAS[clave] ?? (String(clave).startsWith('paso:') ? placaDe(clave) : null);
 const BRASAS = 90;
 let humos; // las bocanadas se hacen una sola vez, con la primera lámina
 /** Rayos de luz que salen de un fuego y giran despacio. */
@@ -185,7 +210,7 @@ const CALMA = matchMedia('(prefers-reduced-motion: reduce)');
 /** Las pinturas que ya están en el juego: una lámina cuya pintura todavía no llegó, no se muestra. */
 const PINTADAS = ['nucleo', 'atado', 'ascua', 'lenador', 'venganza', 'aguante', 'dragon', 'chispas', 'portal', 'lagrimas', 'despierta', 'ella', 'eterna', 'otrolado'];
 /** ¿Hay lámina para esa vuelta de la historia? */
-export const hayLamina = (clave) => Boolean(LAMINAS[clave]) && (!LAMINAS[clave].arte || PINTADAS.includes(LAMINAS[clave].arte));
+export const hayLamina = (clave) => { const l = laminaDe(clave); return Boolean(l) && (!l.arte || PINTADAS.includes(l.arte)); };
 
 export function pinturaDe(acto) {
   const lienzo = Object.assign(document.createElement('canvas'), { width: 1600, height: 900 });
@@ -213,13 +238,15 @@ export class Comienzo {
 
   /** `acto`: su número, o la clave de una vuelta de la historia. `alSeguir()`: lo que se cuenta recién cuando se va. */
   mostrar(acto, alSeguir) {
-    Object.assign(this, { acto, alSeguir, abierto: true, desde: performance.now(), imagen: null, entra: 0, sale: 0 });
-    const { arte, luces, dice: [numero, nombre, dice] } = LAMINAS[acto];
+    const lamina = laminaDe(acto);
+    Object.assign(this, { acto, lamina, alSeguir, abierto: true, desde: performance.now(), imagen: null, entra: 0, sale: 0 });
+    const { arte, luces, mision, simbolo, dice: [numero, nombre, dice] } = lamina;
+    const empieza = mision && !simbolo && pasoDe(...mision); // la placa ya lleva el nombre de la misión: no hace falta repetirlo
     if (!CALMA.matches) this.quema = new Quema(luces);
     humos ??= [[1, [16, 14, 20]], [2, [150, 140, 150]], [3, [22, 18, 24]], [4, [205, 150, 110]]].map(([n, color]) => bocanada(n, color));
     this.caja.classList.remove('sale');
-    for (const [que, texto] of [['small', numero], ['h2', nombre], ['p', dice]]) this.caja.querySelector(que).textContent = texto;
-    this.caja.dataset.acto = acto;
+    for (const [que, texto] of [['i', mision?.join('.') ?? ''], ['small', numero], ['h2', nombre], ['p', dice], ['em', empieza ? `Ahora: ${empieza.nombre}` : '']]) this.caja.querySelector(que).textContent = texto;
+    this.caja.dataset.acto = simbolo ? 'placa' : acto;
     this.caja.hidden = false;
     this.pintar();
     this.animar();
@@ -231,8 +258,9 @@ export class Comienzo {
 
   pintar() {
     const { c, a, b } = this.preparar('.pintura', Math.min(devicePixelRatio || 1, 1.5));
-    this.caja.classList.toggle('lista', !LAMINAS[this.acto].arte || !!this.imagen);
-    if (LAMINAS[this.acto].arte) { if (this.imagen) c.drawImage(this.imagen, -800, -450, 1600, 900); return; }
+    this.caja.classList.toggle('lista', !this.lamina.arte || !!this.imagen);
+    if (this.lamina.arte) { if (this.imagen) c.drawImage(this.imagen, -800, -450, 1600, 900); return; }
+    if (this.lamina.simbolo) { pintarPlaca(c, a, b, this.lamina); return; }
     c.translate(0, -SUBE);
     PINTURAS[this.acto](c, a, b + SUBE);
   }
@@ -258,7 +286,7 @@ export class Comienzo {
       if (!this.abierto) return;
       this.pedido = requestAnimationFrame(paso);
       const t = (ahora - this.desde) / 1000;
-      const { luces, arte, ojos: miradas = [], rayo } = LAMINAS[this.acto];
+      const { luces, arte, ojos: miradas = [], rayo } = this.lamina;
       const { c, a, b } = this.preparar('.vivo', 0.6);
       if (arte && !this.imagen) { if (this.sale) this.terminar(); return; }
       if (!this.entra) { this.entra = ahora; sonar('prende'); }
@@ -310,7 +338,7 @@ export class Comienzo {
     poner(c, this.quema.tapa, saliendo ? 'destination-out' : 'source-over');
     if (saliendo) poner(this.caja.querySelector('.pintura').getContext('2d'), this.quema.tapa, 'destination-out');
     poner(c, this.quema.filo, 'source-over');
-    const [[x, y, r]] = LAMINAS[this.acto].luces;
+    const [[x, y, r]] = this.lamina.luces;
     if (!saliendo) resplandor(c, x, y, r * (1.2 + k * 3), '255,170,80', Math.sin(Math.min(1, k * 1.5) * Math.PI) * 0.85); // el fogonazo con el que prende
   }
 

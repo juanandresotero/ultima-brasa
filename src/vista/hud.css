@@ -658,6 +658,10 @@ body.en-cueva #aviva, body.en-cueva #poderio, .tactil body.con-ojos #aviva, .tac
 #per-guardado b { display: block; margin-bottom: 2px; font: 600 19px/1.1 var(--gotica); color: #ffe2a1; }
 
 /* --- La lámina con la que empieza cada acto (comienzo.js) --- */
+/* Cuando el navegador le saca el dibujo al juego por falta de memoria: un aviso en vez de la pantalla negra. */
+#sin-imagen { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px; text-align: center; background: #04060bf5; } #sin-imagen[hidden] { display: none; }
+#sin-imagen div { max-width: 560px; } #sin-imagen h1 { margin: 0 0 14px; font: 800 54px/1 var(--gotica); color: var(--brasa); } #sin-imagen p { font-size: 18px; line-height: 1.45; color: #d9d3c2; }
+#sin-imagen button { margin-top: 16px; padding: 13px 28px; font-size: 19px; color: #22150a; background: var(--brasa); clip-path: var(--corte); }
 #acto { position: fixed; inset: 0; z-index: 15; overflow: hidden; background: #020307; cursor: pointer; animation: aparecer .7s; }
 /* Al empezar un acto tapa todo desde el primer cuadro, y lo que aparece es la pintura: si no, por atrás se ve el mundo. */
 #acto:is([data-acto="1"], [data-acto="2"], [data-acto="3"], [data-acto="4"]) { animation: none; }
@@ -668,6 +672,10 @@ body.en-cueva #aviva, body.en-cueva #poderio, .tactil body.con-ojos #aviva, .tac
 #acto small { display: block; font-size: clamp(14px, 2vh, 20px); letter-spacing: .34em; margin-right: -.34em; text-transform: uppercase; color: #d8b98a; animation: acto-sube .9s 1.3s both; }
 #acto h2 { margin: .06em 0 .1em; font: 800 clamp(36px, 8vh, 92px)/1 var(--gotica); color: #ffe9bd; text-shadow: 0 0 34px #ff7a1a73, 0 3px 0 #1c0a04; animation: acto-enciende 1.6s 1.5s both; }
 #acto p { margin: 0; font-size: clamp(16px, 2.6vh, 24px); color: #e6dcc8; text-shadow: 0 1px 6px #000; animation: acto-sube 1s 2.2s both; }
+/* El número de la misión que empieza (1.2, 2.6…) y, en las pintadas, cómo se llama. */
+#acto i { display: inline-block; margin-bottom: .55em; padding: .16em .62em .2em; font: 800 clamp(20px, 3.6vh, 36px)/1 var(--gotica); font-style: normal; letter-spacing: .04em; color: #ffe1ae; background: #0a0605b3; border: 1px solid #d8b98a8c; border-radius: 4px; box-shadow: 0 0 22px #ff7a1a40; animation: acto-sube .9s 1.05s both; }
+#acto em { display: block; margin-top: .8em; font-style: normal; font-size: clamp(14px, 2.1vh, 19px); letter-spacing: .04em; color: #d8b98a; text-shadow: 0 1px 6px #000; animation: acto-sube 1s 2.6s both; }
+#acto :is(i, em):empty { display: none; }
 #acto[data-acto="4"] h2 { color: #e6f0ff; text-shadow: 0 0 34px #6f9cff8c, 0 3px 0 #060a1c; } #acto[data-acto="4"] small { color: #a9bff0; }
 #acto span { position: absolute; z-index: 1; left: 0; right: 0; bottom: 3.5vh; text-align: center; font-size: 14px; color: #a9a08f; animation: aparecer 1s 2.9s both; }
 /* Al salir se quema: lo que queda atrás es el mundo, así que el fondo y las letras se van primero. */

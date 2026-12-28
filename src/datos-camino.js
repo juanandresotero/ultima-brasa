@@ -77,6 +77,9 @@ const deMisiones = (acto, misiones) => misiones.map(({ nombre, texto }, i) => ({
 const deNoches = (acto) => ACTOS[acto].noches.map(({ nombre, dice }, i) => ({ que: 'noche', corto: nombre, nombre: `Noche ${i + 1}: ${nombre}`, texto: dice, relato: RELATOS[acto][i] }));
 const PASOS = { 1: deMisiones(1, MISIONES), 2: deMisiones(2, MISIONES2), 3: deNoches(3), 4: deNoches(4) };
 
+/** Un paso por su acto y su número, desde 1: { que, corto, nombre, texto, relato }. */
+export const pasoDe = (acto, n) => PASOS[acto]?.[n - 1];
+
 const actoDe = (estado) => estado.episodio ?? 1;
 /** Cuántos pasos de su acto lleva hechos una partida. */
 function hechos(estado) {

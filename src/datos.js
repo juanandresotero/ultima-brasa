@@ -470,11 +470,13 @@ export const ARBOL = {
 // cuevaPega: cuánto más pega lo que hay en la cueva del dragón (él incluido). Sin esto, al héroe que llega bien equipado no lo tocaban:
 // medido con un héroe de nivel 16 y equipo de nivel 6 en Brutal, esquivando no bajaba del 62 % de la vida. Desde que la cueva ya no regala equipo celestial por el
 // camino (versión 136) se midió con el héroe de una partida real (nivel 16, 5000 de vida): con 2,5 gana cayendo 8 o 9 veces si esquiva, y pierde si no.
+// carcelPega y carcelVida: lo mismo para los calabozos y el foso del acto dos, donde además aguantan más. Antes no tenían nada y se hacían caminando: medido con el héroe de una partida real
+// (nivel 20, todo el equipo de nivel 8 fusionado, 8300 de vida) no bajaba del 90 %. Con 9 y 3 gana cayendo 2 o 3 veces si esquiva, y pierde si no.
 export const DIFICULTADES = {
   facil: { nombre: 'Tranquilo', texto: 'Se puede ganar con lo que viene de entrada.', enemigos: 1.6, brasas: 1.5, cantidad: 1.8, crece: 1.5, cueva: 1.6, enCueva: 6 },
   normal: { nombre: 'Normal', texto: 'Conviene traer algunas compras de la tienda.', enemigos: 2.1, brasas: 2, cantidad: 1.8, crece: 1.4, cueva: 1.5, enCueva: 6 },
-  dificil: { nombre: 'Difícil', texto: 'Hace falta buena parte de la tienda.', enemigos: 2.7, brasas: 2.75, cantidad: 1.8, crece: 1.3, cueva: 1.45, enCueva: 6, cuevaPega: 1.3 },
-  brutal: { nombre: 'Brutal', texto: 'Parece imposible. Vení con todo al máximo. Solo acá se fusionan las piezas del héroe.', enemigos: 3.5, brasas: 4, cantidad: 1.8, crece: 1.25, cueva: 1.3, enCueva: 6, cuevaPega: 2.5 },
+  dificil: { nombre: 'Difícil', texto: 'Hace falta buena parte de la tienda.', enemigos: 2.7, brasas: 2.75, cantidad: 1.8, crece: 1.3, cueva: 1.45, enCueva: 6, cuevaPega: 1.3, carcelPega: 2.5, carcelVida: 1.5 },
+  brutal: { nombre: 'Brutal', texto: 'Parece imposible. Vení con todo al máximo. Solo acá se fusionan las piezas del héroe.', enemigos: 3.5, brasas: 4, cantidad: 1.8, crece: 1.25, cueva: 1.3, enCueva: 6, cuevaPega: 2.5, carcelPega: 9, carcelVida: 3 },
 };
 
 // Cuando el héroe anda por la oscuridad: a los `primera` segundos salen los primeros y después cada `cada`. Son `base`, más
@@ -527,12 +529,13 @@ export const FUSION = {
 // esperas: segundos que tarda el Núcleo en juntar cada carga de fuerza (la primera, la segunda, la tercera); luego: lo que tardan todas las que siguen.
 // Mientras tenga una sin usar, el reloj no corre: no se acumulan.
 // pide: desde qué carga hace falta haber avanzado, y en qué. Hasta entonces el reloj queda quieto; cuando se cumple, recién ahí empieza a contar la espera.
+// base: lo que tiene que haber puesto para que empiece a juntar la primera: antes se cargaba solo, sin un farol puesto. Una vez que arrancó, no se frena aunque después le rompan algo.
 // maximo: cuántas veces se lo puede avivar en toda la partida; después queda en su máximo esplendor.
 // horda: lo que cuesta avivarlo. A los `demora` segundos atacan por los 8 rumbos: cuántos por rumbo y cuántos jefes, según qué vez sea. La décima es
 // menos de la mitad de lo que trae romper la piedra oscura (PIEDRA.venganza), que tiene que seguir siendo lo más grande de la partida.
 export const AVIVAR = {
   horda: { demora: 10, porRumbo: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11], jefes: [0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
-  pide: { piedra: 3, segundaHoguera: 4 },
+  pide: { piedra: 3, segundaHoguera: 4, base: { farol: 15, mina: 10, torre: 10 } },
   esperas: [300, 600, 480], luego: 600, maximo: 10, brasas: 10, piedras: 2, brotes: 3, dondeBrota: [3, 8], crece: 0.3,
 };
 // Los poderes de dios: se aprenden avivando el Núcleo, quedan para toda la partida y se lanzan sobre el mapa. espera: segundos entre un uso y otro.

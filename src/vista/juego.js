@@ -102,7 +102,11 @@ const POR_MISION = { 4: 'hoguera', 7: 'chispas', 8: 'portal', 9: 'lagrimas', 10:
 function vueltaDe(e, estado) {
   const uno = (estado.episodio ?? 1) === 1 && estado.modo === 'expansion';
   const clave = { piedraRota: 'venganza', eternaEspera: 'eterna', cueva: !['raices', 'foso'].includes(e.cual) && 'dragon', heroeLibre: uno && 'atado', mascotaLibre: uno && 'ascua', oleadaVencida: uno && 'aguante', mision: uno && POR_MISION[e.numero] }[e.tipo];
-  return clave && hayLamina(clave) ? clave : null;
+  if (clave && hayLamina(clave)) return clave;
+  // Las misiones que no tienen pintura llevan su placa: en el acto dos, de la 2 a la 7 (la 1 es la lámina del acto y la 8, la de la celda); en los actos de noches, cada día desde el segundo.
+  if (e.tipo === 'mision' && estado.episodio === 2 && e.numero > 1 && e.numero < 8) return `paso:2:${e.numero}`;
+  if (e.tipo === 'dia' && actoDe(estado) && e.noche > 1) return `paso:${estado.episodio}:${e.noche}`;
+  return null;
 }
 const CADA_CUANTO_INTERFAZ = 0.1; // segundos
 const CADA_CUANTO_MINAN = 3; // segundos entre los "+N" que flotan sobre las minas
@@ -1120,6 +1124,13 @@ const juego = new Phaser.Game({
 
 // Acceso para las pruebas automáticas.
 const escena = () => juego.scene.getScene('Partida');
+// Si la computadora se queda sin memoria para dibujar, el navegador le saca el dibujo al juego y la pantalla queda negra. Se guarda la partida y se avisa; si el dibujo vuelve solo, el aviso se va.
+juego.events.once('ready', () => {
+  const aviso = document.getElementById('sin-imagen');
+  aviso.querySelector('button').onclick = () => location.reload();
+  juego.canvas.addEventListener('webglcontextlost', () => { escena().guardarAhora(); aviso.hidden = false; });
+  juego.canvas.addEventListener('webglcontextrestored', () => { aviso.hidden = true; });
+});
 window.juego = {
   escena,
   perfil,

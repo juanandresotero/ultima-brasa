@@ -31,7 +31,7 @@ function cerrar(m, que) {
   return ` Tardó ${minutos(m.tiempo - d.desde)}; la vida del héroe no bajó del ${Math.round(d.menor * 100)} %${d.caidas ? ` y cayó ${d.caidas} ${d.caidas === 1 ? 'vez' : 'veces'}` : ''}.`;
 }
 const QUE_PASO = {
-  mision: (e, m) => `Empezó la misión ${e.numero}.${fichaHeroe(m)}`,
+  mision: (e, m) => `Empezó la misión ${m.episodio ?? 1}.${e.numero}.${fichaHeroe(m)}`,
   madriguera: (e, m) => `Descubrió una cueva de la pared ${lejos(m, e)}`,
   hordaSale: (e, m) => { medir(m, 'horda'); return `Salió una horda de ${e.cantidad}`; },
   hordaVencida: (e, m) => `Venció a la horda de ${e.cantidad}.${cerrar(m, 'horda')} Luces en pie: ${m.construcciones.filter((c) => CONSTRUCCIONES[c.tipo].luz).length}`,
