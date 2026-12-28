@@ -2,15 +2,38 @@
 // Las notas van con su número de piano: 57 es el la de 220 Hz, y cada unidad es un semitono.
 const MINIMO = 0.0001;
 export const frecuencia = (nota) => 440 * 2 ** ((nota - 69) / 12);
+const COLOR = [2600, 9000]; // hasta qué agudo deja pasar la música en plena calma y con todo encima
+
+/** La respuesta de una sala grande: ruido que se apaga solo, cada vez más oscuro. Sin grabaciones. */
+function cola(ctx, segundos) {
+  const largo = Math.floor(ctx.sampleRate * segundos);
+  const sala = ctx.createBuffer(2, largo, ctx.sampleRate);
+  for (let canal = 0; canal < 2; canal++) {
+    const d = sala.getChannelData(canal);
+    let previa = 0;
+    for (let i = 0; i < largo; i++) {
+      const parte = i / largo;
+      const suave = 0.25 + 0.6 * parte; // cuanto más tarde, más tapado
+      previa += (1 - suave) * ((Math.random() * 2 - 1) - previa);
+      d[i] = i < ctx.sampleRate * 0.012 ? 0 : previa * (1 - parte) ** 2.4;
+    }
+  }
+  return sala;
+}
 
 export class Orquesta {
   constructor(ctx, salida) {
     this.ctx = ctx;
     this.volumen = this.nodo('Gain', { gain: 0 }, salida);
-    // Eco largo, para que las notas queden flotando.
-    this.eco = this.nodo('Gain', { gain: 1 }, this.volumen);
-    const demora = this.nodo('Delay', { delayTime: 0.47 }, this.volumen);
-    const retorno = this.nodo('Gain', { gain: 0.5 }, demora);
+    // Todo pasa por un filtro que se abre con la tensión: en calma la música suena tapada y lejana; cuando aprieta, presente y con filo.
+    this.color = this.nodo('BiquadFilter', { type: 'lowpass', frequency: COLOR[0], Q: 0.5 }, this.volumen);
+    this.mezcla = this.nodo('Gain', { gain: 1 }, this.color);
+    // La sala: una cola larga y oscura, como de piedra, para que las notas queden flotando; y un eco suave que las repite lejos.
+    this.eco = this.nodo('Gain', { gain: 1 });
+    const sala = this.nodo('Convolver', { buffer: cola(ctx, 3.6) }, this.nodo('Gain', { gain: 0.9 }, this.mezcla));
+    this.eco.connect(sala);
+    const demora = this.nodo('Delay', { delayTime: 0.47 }, this.nodo('Gain', { gain: 0.6 }, this.mezcla));
+    const retorno = this.nodo('Gain', { gain: 0.35 }, demora);
     this.eco.connect(demora);
     demora.connect(this.nodo('BiquadFilter', { type: 'lowpass', frequency: 1700 }, retorno));
     this.ruido = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
@@ -29,24 +52,25 @@ export class Orquesta {
 
   /** Lo que suena siempre, más o menos fuerte según la pieza: un zumbido grave que late, una nota agria y el viento. */
   fondo() {
-    this.zumbido = this.nodo('Gain', { gain: 0 }, this.volumen);
+    this.zumbido = this.nodo('Gain', { gain: 0 }, this.mezcla);
     this.grave = this.nodo('BiquadFilter', { type: 'lowpass', frequency: 170, Q: 3 }, this.zumbido);
     for (const [type, frequency] of [['sawtooth', 55], ['sawtooth', 55.35], ['triangle', 110.2]]) this.nodo('Oscillator', { type, frequency }, this.grave);
     this.nodo('Oscillator', { frequency: 0.07 }, this.nodo('Gain', { gain: 55 }, this.grave.frequency));
-    this.agria = this.nodo('Gain', { gain: 0 }, this.volumen);
+    this.agria = this.nodo('Gain', { gain: 0 }, this.mezcla);
     this.nodo('Oscillator', { frequency: 116.54 }, this.agria);
-    this.viento = this.nodo('Gain', { gain: 0 }, this.volumen);
+    this.viento = this.nodo('Gain', { gain: 0 }, this.mezcla);
     const silbido = this.nodo('BiquadFilter', { type: 'bandpass', frequency: 520, Q: 0.9 }, this.viento);
     this.nodo('BufferSource', { buffer: this.ruido, loop: true }, silbido);
     this.nodo('Oscillator', { frequency: 0.09 }, this.nodo('Gain', { gain: 260 }, silbido.frequency));
   }
 
-  /** Acomoda el fondo a una pieza. `tension`, de 0 a 1, abre el zumbido. */
+  /** Acomoda el fondo a una pieza. `tension`, de 0 a 1: el zumbido crece y se abre, asoma la nota agria aunque la pieza sea tranquila, y todo gana filo. */
   acomodar({ zumbido = 0, agria = 0, viento = 0 }, tension, t) {
-    this.zumbido.gain.setTargetAtTime(zumbido * 0.12, t, 1.2);
-    this.agria.gain.setTargetAtTime(agria * 0.045, t, 1.5);
+    this.zumbido.gain.setTargetAtTime((zumbido + tension * 0.5) * 0.12, t, 1.2);
+    this.agria.gain.setTargetAtTime((agria + tension * 0.45) * 0.045, t, 1.5);
     this.viento.gain.setTargetAtTime(viento * 0.05, t, 1.2);
     this.grave.frequency.setTargetAtTime(170 + tension * 230, t, 1.5);
+    this.color.frequency.setTargetAtTime(COLOR[0] + (COLOR[1] - COLOR[0]) * tension ** 1.3, t, 1.2);
   }
 
   banda(nivel) {
@@ -59,7 +83,7 @@ class Banda {
   constructor(orquesta, nivel = 1) {
     this.o = orquesta;
     this.ctx = orquesta.ctx;
-    this.sala = orquesta.nodo('Gain', { gain: nivel }, orquesta.volumen);
+    this.sala = orquesta.nodo('Gain', { gain: nivel }, orquesta.mezcla);
     this.lejos = orquesta.nodo('Gain', { gain: nivel }, orquesta.eco);
   }
 
@@ -127,11 +151,19 @@ class Banda {
     this.salir(g, 0.5);
   }
 
-  /** Nota corta, como de arpa. */
+  /** Nota corta, como de arpa: entra sin chasquido y sin los agudos que la hacían sonar a pitido. */
   pulso(t, nota, dura, fuerza, type = 'triangle', eco = 0.35) {
-    const g = this.forma(t, 0.008, dura, fuerza);
-    this.tono(type, frecuencia(nota), t, dura, type === 'triangle' ? g : this.filtro('lowpass', 1500, g));
+    const g = this.forma(t, 0.018, dura, fuerza);
+    this.tono(type, frecuencia(nota), t, dura, this.filtro('lowpass', type === 'triangle' ? 2400 : 1500, g));
     this.salir(g, eco);
+  }
+
+  /** Golpe de arco: cuerdas cortas y secas, para lo que corre o empuja. */
+  arco(t, nota, dura, fuerza) {
+    const g = this.forma(t, 0.02, dura, fuerza, 0.3);
+    const f = this.filtro('lowpass', 1300, g, 0.8);
+    for (const d of [-6, 6]) this.tono('sawtooth', frecuencia(nota), t, dura, f, { desafina: d });
+    this.salir(g, 0.2);
   }
 
   bajo(t, nota, dura, fuerza, brillo = 420) {

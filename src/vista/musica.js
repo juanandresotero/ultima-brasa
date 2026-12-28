@@ -13,7 +13,9 @@ let baja = false;
 let activa = leer() !== 'no';
 let equipo = null;
 let sonando = false;
-let tension = 0;
+let tension = 0; // la que suena: se acerca de a poco a la pedida
+let pedida = 0;
+const [SE_TENSA, SE_AFLOJA] = [0.3, 0.05]; // parte del camino que recorre cada vuelta (5 por segundo): se tensa en un segundo y afloja en varios
 let tema = 'portada';
 let candidata = null;
 let muestra = null; // la que se está escuchando desde la ayuda
@@ -45,7 +47,7 @@ const volumenDeseado = () => VOLUMEN * (baja ? SUAVE : 1);
 
 /** 0 = calma, 1 = te están atacando en serio. */
 export function tensar(valor) {
-  tension = valor;
+  pedida = valor;
 }
 
 /** Pide la pieza de una situación (las de TEMAS). Lo que urge más entra al instante; lo más tranquilo espera a que dure. */
@@ -113,6 +115,7 @@ function armar(ctx) {
     const t = ctx.currentTime;
     const cual = temaActual();
     if (suena?.cual !== cual) entrar(cual, t);
+    tension += (pedida - tension) * (pedida > tension ? SE_TENSA : SE_AFLOJA);
     const { paso, fondo, tocar } = TEMAS[cual];
     orquesta.acomodar(fondo, tension, t);
     if (suena.proximo < t - 0.3) suena.proximo = t + 0.05; // estuvo en pausa o en otra pestaña: no se pone al día de golpe

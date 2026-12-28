@@ -32,6 +32,25 @@ export function peligro(estado) {
   return n >= ENORME ? 2 : n >= GRANDE ? 1 : 0;
 }
 
+const LLENO = 30; // con tantos encima de tu luz, la tensión está al máximo
+const LLENO_EN_CUEVA = 8;
+
+/**
+ * De 0 a 1: cuánto aprieta lo que tenés encima. Cuenta lo que ronda tu luz y lo que persigue al héroe (en la cueva y en el cielo, solo eso);
+ * lo que duerme lejos no. Un jefe despierto ya es mucho por sí solo. Es para los matices de la música.
+ */
+export function apremio(estado) {
+  const lleno = estado.huella ? LLENO_EN_CUEVA : LLENO;
+  let n = 0;
+  for (const e of estado.enemigos) {
+    const tipo = ENEMIGOS[e.tipo];
+    if (e.dormida || e.vida <= 0 || (e.marea && e.quietoHasta > estado.tiempo)) continue;
+    const encima = estado.huella || tipo.vuela ? e.sigue : e.sigue || estado.modo !== 'expansion' || cercaDeLuz(estado, e);
+    if (encima) n += tipo.propia || tipo.amo || tipo.guardian ? lleno * 0.7 : tipo.jefe ? JEFE_VALE : tipo.vuela ? 3 : 1;
+  }
+  return Math.min(1, n / lleno);
+}
+
 const enElCielo = ({ enemigos }) => enemigos.some((e) => e.vida > 0 && e.sigue && ENEMIGOS[e.tipo].vuela);
 // En la cueva el amo persigue (`sigue`); Ella y la Oscuridad Eterna, afuera, pelean desde su lugar.
 const jefeDespierto = ({ enemigos, huella }) => enemigos.some((e) => e.vida > 0 && (ENEMIGOS[e.tipo].propia || ENEMIGOS[e.tipo].guardian) && !e.dormida && (e.sigue || !huella));

@@ -3,7 +3,7 @@
 import { MADRIGUERAS as M } from '../datos.js';
 import { azar, entero } from './azar.js';
 import { bloqueada, construccionEn, indice } from './estado.js';
-import { iluminada } from './luz.js';
+import { fuentesDeLuz, iluminada, radioLuz } from './luz.js';
 import { nivelEn, radioMundo, sortearEnemigo } from './mundo.js';
 import { crearEnemigo } from './oleadas.js';
 import { rutas } from './rutas.js';
@@ -29,8 +29,18 @@ export function crearMadrigueras(estado) {
   }
 }
 
+/**
+ * ¿La toca una luz que se puede sacar? Lo que construiste, o el héroe al pasar. La de una hoguera no cuenta: arde para siempre, y una cueva
+ * que quedara dentro de su luz no se podría callar nunca.
+ */
+function alumbrada(estado, m) {
+  if (!iluminada(estado, m.x, m.y)) return false;
+  if (!estado.luzBase[indice(estado, m.x, m.y)]) return true; // solo la luz del héroe
+  return fuentesDeLuz(estado).some((c) => c.tipo !== 'hoguera' && (c.x - m.x) ** 2 + (c.y - m.y) ** 2 <= radioLuz(estado, c.tipo) ** 2);
+}
+
 /** Las que tu luz está tocando ahora. */
-export const madriguerasDespiertas = (estado) => (hay(estado) && !estado.amanecio ? (estado.madrigueras ?? []).filter((m) => iluminada(estado, m.x, m.y)) : []);
+export const madriguerasDespiertas = (estado) => (hay(estado) && !estado.amanecio ? (estado.madrigueras ?? []).filter((m) => alumbrada(estado, m)) : []);
 
 export function pasoMadrigueras(estado, eventos) {
   if (!hay(estado)) return;

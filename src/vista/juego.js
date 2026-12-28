@@ -3,7 +3,7 @@ import { accionDe, apretada } from './controles.js';
 import { migrarArbol } from '../reglas/arbol.js';
 import { actualizarCaminos, actualizarMejoras, esperan } from '../reglas/mejoras.js';
 import { atributos } from '../reglas/atributos.js';
-import { situacion } from '../reglas/peligro.js';
+import { apremio, situacion } from '../reglas/peligro.js';
 import { activo } from '../reglas/cueva.js';
 import { abrirTorres, cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
 import { construccionEn, crearEstado, dentro, distancia, meteoritoEn, porId, ritmoExpansion, tope, yacimientoEn } from '../reglas/estado.js';
@@ -915,10 +915,6 @@ class Partida extends Phaser.Scene {
   }
 
   /** Cuántos persiguen al héroe en la cueva; el dragón despierto vale por muchos. */
-  siguen({ enemigos }) {
-    return enemigos.reduce((n, e) => n + (e.sigue ? (ENEMIGOS[e.tipo].amo ? 6 : 1) : 0), 0);
-  }
-
   /** Un error en medio de un cuadro frenaba el motor para siempre: la pantalla quedaba quieta. Ahora se avisa y el juego sigue. */
   update(tiempo, delta) {
     try {
@@ -932,7 +928,8 @@ class Partida extends Phaser.Scene {
     // A oscuras el héroe cambia el clima: música más tensa, colores fríos y bordes que se cierran.
     const perdido = !this.menu.abierto && Boolean(vivo(this.estado)?.enSombra);
     document.body.classList.toggle('en-sombra', perdido);
-    tensar(this.menu.abierto ? 0 : Math.max(perdido ? 0.6 : 0, venganza(this.estado) ? (venganza(this.estado).tanda ? 0.8 : 0.5) : 0, Math.min(1, this.enCueva ? this.siguen(this.estado) / 6 : this.estado.enemigos.length / 12)));
+    const aprieta = this.menu.abierto ? 0 : apremio(this.estado);
+    tensar(this.menu.abierto ? 0 : Math.max(perdido ? 0.5 + 0.5 * aprieta : aprieta, venganza(this.estado) ? (venganza(this.estado).tanda ? 0.8 : 0.5) : 0)); // a oscuras ya hay tensión, y sube con cada uno que lo sigue
     if (tiempo > (this.otraMusica ?? 0)) {
       this.otraMusica = tiempo + 250;
       ponerTema(this.menu.abierto && !this.menu.alVolver ? 'portada' : gano(this.estado) ? 'amanecer' : situacion(this.estado));
