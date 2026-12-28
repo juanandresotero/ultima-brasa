@@ -223,7 +223,7 @@ export const retrato = (quien, traje) => ({ pintar(c, t, s) {
 
 // Lo que flota delante de cada pintura. Antes todas tenían brasas subiendo, y en una mañana de sol, bajo la lluvia o en la niebla no iban:
 // cada una lleva lo que hay en su aire. Las que no figuran acá tienen fuego en la escena, y llevan brasas.
-const AIRE = { carta: 'polen', atado: 'lluvia', apagado: 'ceniza', aguante: 'niebla', despierta: 'niebla', cartas: 'polvo', otrolado: 'polvo', llavera: 'polvo', portal: 'frio', lagrimas: 'oro', ella: 'oro', eterna: 'sombra' };
+const AIRE = { carta: 'polen', atado: 'lluvia', apagado: 'ceniza', aguante: 'niebla', despierta: 'niebla', cartas: 'polvo', otrolado: 'polvo', llavera: 'polvo', portal: 'frio', lagrimas: 'oro', eterna: 'sombra' };
 const mota = (c, x, y, r, rgb, alfa) => { c.fillStyle = `rgba(${rgb},${Math.max(0, alfa)})`; c.beginPath(); c.arc(x, y, r, 0, PI * 2); c.fill(); };
 /** Motas que suben desde abajo y se apagan: de fuego, de frío o de sombra. */
 const suben = (rgb, cuantas, paso, fuerza) => (c, t, s) => {
