@@ -222,9 +222,11 @@ function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos, 
   const ataque = camina ? 0 : Math.sin(Math.max(0, Math.min(1, (SEGUNDOS_GOLPE - (e.golpeEn - estado.tiempo)) / 0.3)) * Math.PI);
   const respira = camina ? 0 : Math.sin(reloj * 3 + e.id) * 0.025;
   const helado = e.frenadoHasta > estado.tiempo;
+  const recuerdo = estado.episodio === 2 && Boolean(ENEMIGOS[e.tipo].guardian);
   const gesto = {
     sx: 1 + dolor * 0.16 - respira * 0.6, sy: (1 - dolor * 0.14 + respira) * (aleteo ? 1 : 0.25 + 0.75 * nace * (2 - nace)),
-    alfa: nace, blanco: yo.golpe < 0.07, tinte: helado ? 0xa9dcff : e.embiste?.sale > estado.tiempo ? 0xff9a88 : cuidado ? 0xcfb0ff : e.rendida ? 0x9a8cb0 : estado.episodio === 2 ? 0xd9a8c8 : null, vuelco: lado * ataque * 0.16,
+    // En la cárcel, los que cuidan las hogueras son recuerdos de los que ya liberaste: se los ve violetas y a medio borrar, no como eran.
+    alfa: nace * (recuerdo ? 0.74 : 1), blanco: yo.golpe < 0.07, tinte: helado ? 0xa9dcff : e.embiste?.sale > estado.tiempo ? 0xff9a88 : cuidado ? 0xcfb0ff : e.rendida ? 0x9a8cb0 : recuerdo ? 0x9d86ff : estado.episodio === 2 ? 0xd9a8c8 : null, vuelco: lado * ataque * 0.16,
   };
   const aire = carga?.que && enElAire(e, estado.tiempo);
   if (carga?.que && carga.que !== 'eclipse') marcarLugares(frente, carga, estado.tiempo);

@@ -480,7 +480,8 @@ export class Interfaz {
     const guardianes = despiertan.find((e) => e.guardianes)?.guardianes;
     if (!guardianes) return this.noticia(despiertan.some((e) => e.jefe) ? 'Despertaste a un guardián' : 'Algo despertó', vienen, { mal: true });
     const { nombre, truco, aparece } = quienCuida(guardianes);
-    this.noticia(estado.episodio === 2 ? `Un recuerdo: ${nombre}` : nombre, `Cuida esta hoguera. ${truco} ${vienen}`, { mal: true, relato: aparece });
+    const cuida = estado.episodio === 2 ? 'No es él: es el recuerdo que la Oscuridad Eterna se guardó, puesto a cuidar esta hoguera.' : 'Cuida esta hoguera.';
+    this.noticia(estado.episodio === 2 ? `Un recuerdo: ${nombre}` : nombre, `${cuida} ${truco} ${vienen}`, { mal: true, relato: aparece });
   }
 
   /** Vencer a quien cuidaba la hoguera lo libera: cuenta lo que recuerda, y su parte se suma al cuento. Del otro lado del portal son solo recuerdos. */

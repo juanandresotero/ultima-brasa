@@ -609,7 +609,7 @@ export class Ojos extends Phaser.Scene {
       b.caja.setPosition(x + cx * (ataca * 0.25 - b.dolor * 0.1), base, z + cz * (ataca * 0.25 - b.dolor * 0.1)).setRotation(0, -b.giro, 0).setScale((1 + b.dolor * 0.1) * tam, k * tam, (1 + b.dolor * 0.1) * tam);
       b.sombra.setPosition(x, suelo + 0.035, z);
       if (d < 9 || this.turno % (d < 20 ? 2 : 4) === e.id % (d < 20 ? 2 : 4)) posar(b, b.fase + (b.anda < 0.1 ? reloj * 1.5 : 0), Math.max(b.anda, ataca * 0.6), b.alza);
-      const tinte = b.dolor > 0.4 || e.embiste?.sale > estado.tiempo ? 0xff9a88 : e.frenadoHasta > estado.tiempo ? 0x9fdcff : e.veneno ? 0xc0ffb0 : ENEMIGOS[e.tipo]?.amparo && amparado(estado, e) ? 0xc9a0ff : receta.tinte ?? 0xffffff;
+      const tinte = b.dolor > 0.4 || e.embiste?.sale > estado.tiempo ? 0xff9a88 : e.frenadoHasta > estado.tiempo ? 0x9fdcff : e.veneno ? 0xc0ffb0 : ENEMIGOS[e.tipo]?.amparo && amparado(estado, e) ? 0xc9a0ff : estado.episodio === 2 && ENEMIGOS[e.tipo]?.guardian ? 0x9d86ff : receta.tinte ?? 0xffffff; // en la cárcel los guardianes son recuerdos: violetas
       if (tinte !== b.tinte) { b.tinte = tinte; for (const m of b.pieles) m.setTint(tinte); }
       const herido = e.vida < e.vidaMax && d < 16;
       if (herido) {
