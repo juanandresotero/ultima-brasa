@@ -32,6 +32,7 @@ import { caeMeteorito, PODER_3D } from './poderes3d.js';
 import { PODER_3D_RAMAS } from './poderes3d-ramas.js';
 import { Portal3D } from './portal3d.js';
 import { Faro3D } from './faro3d.js';
+import { Pantanos3D } from './pantanos3d.js';
 import { Terreno3D } from './terreno3d.js';
 import { bombita3D, tiro3D } from './tiros3d.js';
 import { Tiniebla3D } from './tiniebla3d.js';
@@ -144,6 +145,7 @@ export class Ojos extends Phaser.Scene {
     this.humos = Array.from({ length: 3 }, () => w.addParticles(0, 0, 0, 'luz', { emitting: false, frequency: 150, lifespan: { min: 2600, max: 4400 }, direction: { x: 0.12, y: 1, z: 0.05 }, speed: { min: 0.55, max: 1.15 }, spread: 13, zone: { x: 0.35, y: 0.1, z: 0.35 }, size: { start: 0.55, end: 2.4 }, alpha: { start: 0.5, end: 0 }, tint: { start: 0x4c4444, end: 0x1c1a1e }, maxParticles: 36 }));
     this.balas = Array.from({ length: 16 }, () => ({ malla: w.addSphere(0, 0, 0, 0.2, null, null, 8).setTint(0xff7a4a).setLighting(false).setGlow(1).setVisible(false), luz: w.addLight(0, 0, 0, 4, 0xff6a3a, 0) }));
     this.zorro = null;
+    this.pantanos = new Pantanos3D(w, this.terreno);
     this.marcas = Array.from({ length: 14 }, () => w.addDecal(0, 0.03, 0, 0, 1, 0, 1, 'luz').setLighting(false).setVisible(false));
     this.luzZorro = w.addLight(0, 0.6, 0, 3.5, 0xff8a30, 0);
     this.fantasma = w.addBox(0, 0.5, 0, 1.02, 1, 1.02).setLighting(false).setTransparent().setAlpha(0.35).setVisible(false);
@@ -407,6 +409,7 @@ export class Ojos extends Phaser.Scene {
     this.moverElla(estado, h, pos, reloj);
     this.marcar([eterna(estado)?.carga, estado.mano?.carga, ...estado.enemigos.map((e) => (ENEMIGOS[e.tipo].guardian || ENEMIGOS[e.tipo].semi) && e.carga)].filter(Boolean), estado.tiempo);
     this.moverPortales(estado, reloj);
+    this.pantanos.mover(estado, h, reloj);
     this.verRayo(estado, reloj);
     this.tiniebla.avanzar(x, z, reloj, this.detalle ** 1.5, mira.giro);
     this.cerrarAire(h, segundos);
@@ -592,7 +595,7 @@ export class Ojos extends Phaser.Scene {
       b.caja.setPosition(x + cx * (ataca * 0.25 - b.dolor * 0.1), base, z + cz * (ataca * 0.25 - b.dolor * 0.1)).setRotation(0, -b.giro, 0).setScale((1 + b.dolor * 0.1) * tam, k * tam, (1 + b.dolor * 0.1) * tam);
       b.sombra.setPosition(x, suelo + 0.035, z);
       if (d < 9 || this.turno % (d < 20 ? 2 : 4) === e.id % (d < 20 ? 2 : 4)) posar(b, b.fase + (b.anda < 0.1 ? reloj * 1.5 : 0), Math.max(b.anda, ataca * 0.6), b.alza);
-      const tinte = b.dolor > 0.4 || e.embiste?.sale > estado.tiempo ? 0xff9a88 : e.frenadoHasta > estado.tiempo ? 0x9fdcff : e.veneno ? 0xc0ffb0 : ENEMIGOS[e.tipo]?.amparo && amparado(estado, e) ? 0xc9a0ff : 0xffffff;
+      const tinte = b.dolor > 0.4 || e.embiste?.sale > estado.tiempo ? 0xff9a88 : e.frenadoHasta > estado.tiempo ? 0x9fdcff : e.veneno ? 0xc0ffb0 : ENEMIGOS[e.tipo]?.amparo && amparado(estado, e) ? 0xc9a0ff : receta.tinte ?? 0xffffff;
       if (tinte !== b.tinte) { b.tinte = tinte; for (const m of b.pieles) m.setTint(tinte); }
       const herido = e.vida < e.vidaMax && d < 16;
       if (herido) {
@@ -662,7 +665,7 @@ export class Ojos extends Phaser.Scene {
       ver(b.malla, Boolean(o));
       b.luz.setIntensity(o && i < 6 ? 1.5 : 0);
       if (!o) return;
-      const { tinte, tam, alto } = o.de ? { ...DARDOS[o.de], alto: this.enElAire() } : { tinte: 0xff7a4a, tam: 1, alto: 0.95 + this.terreno.piso(o.x, o.y) };
+      const { tinte, tam, alto } = o.de ? { ...DARDOS[o.de], alto: DARDOS[o.de]?.bajo ? 0.7 + this.terreno.piso(o.x, o.y) : this.enElAire() } : { tinte: 0xff7a4a, tam: 1, alto: 0.95 + this.terreno.piso(o.x, o.y) };
       b.malla.setPosition(o.x, alto, o.y).setScale(tam, tam, tam).setTint(tinte);
       b.luz.setPosition(o.x, alto, o.y);
     });
@@ -789,8 +792,8 @@ export class Ojos extends Phaser.Scene {
 }
 
 const PASO_LARGO = Math.PI / 1.3; // un paso cada 1,3 casillas, igual que el sonido de las pisadas con sus ojos
-const PASOS_POR_CASILLA = { eterna: 1, mano: 1.5, llavera: 8, soldado: 7, comun: 7, rapido: 4.2, blindado: 9, explosivo: 8, jefe: 4.5 }; // radianes de paso por casilla que avanzan
-const DARDOS = { avispon: { tinte: 0xd8ff5a, tam: 0.45 }, guiverno: { tinte: 0xff8a3a, tam: 1.1 } }; // lo que tiran los del cielo
+const PASOS_POR_CASILLA = { eterna: 1, mano: 1.5, llavera: 8, soldado: 7, comun: 7, rapido: 4.2, blindado: 9, explosivo: 8, jefe: 4.5, corredor: 3.6, escupidor: 7, espinoso: 9, chispero: 7 }; // radianes de paso por casilla que avanzan
+const DARDOS = { avispon: { tinte: 0xd8ff5a, tam: 0.45 }, guiverno: { tinte: 0xff8a3a, tam: 1.1 }, escupidor: { tinte: 0xa8ff4a, tam: 0.6, bajo: true }, espinoso: { tinte: 0xf0e2c0, tam: 0.3, bajo: true }, chispero: { tinte: 0x9fd8ff, tam: 0.5, bajo: true } }; // lo que tiran los del cielo y, bajo, los de a pie
 const EFECTOS = {
   disparo(o, e, p) { tiro3D(o, e, p); },
   explosion(o, e, p) { if (e.desde) return bombita3D(o, e, p); p.fuego.explode(40, e.x, 0.5, e.y); o.onda(e.x, e.y, e.radio, 0xff9d3c); o.sacude = Math.max(o.sacude, 0.8); },

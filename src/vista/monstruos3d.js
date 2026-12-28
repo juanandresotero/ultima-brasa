@@ -272,3 +272,8 @@ export function posar({ tronco, partes, receta }, fase, anda, alza = 0) {
     else malla.setRotation(0, 0, gira(fase) * (0.25 + 0.75 * anda) + (i ? 0 : alza * (receta.alza ?? 0)));
   });
 }
+
+// Los monstruos nuevos del primer mundo todavía no tienen cuerpo propio para verlos con los ojos del héroe: usan el de uno conocido, teñido de su color.
+for (const [nuevo, base, tinte, ojos] of [['corredor', 'rapido', 0xb9c4d2, 0xff5a3a], ['escupidor', 'comun', 0xc8ff70, 0xefffa8], ['espinoso', 'blindado', 0xd9a066, 0xffd27a], ['chispero', 'comun', 0x7fb0ff, 0xcffff5]]) {
+  MONSTRUOS_3D[nuevo] = { ...MONSTRUOS_3D[base], tinte, ojos: [...MONSTRUOS_3D[base].ojos.slice(0, 4), ojos] };
+}

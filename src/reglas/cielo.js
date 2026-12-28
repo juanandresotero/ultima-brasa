@@ -171,7 +171,7 @@ function moverDardos(estado, h, dt, eventos) {
     d.x += d.vx * dt;
     d.y += d.vy * dt;
     if (d.hasta <= estado.tiempo) return false;
-    if (!h || !h.volando || distancia(d, h) > C.toca) return true;
+    if (!d.danio || !h || !h.volando || distancia(d, h) > C.toca) return true; // sin daño: es solo lo que se ve de un golpe que ya se dio
     daniarHeroe(estado, d.danio, eventos, null, { x: d.x - d.vx, y: d.y - d.vy });
     return false;
   });

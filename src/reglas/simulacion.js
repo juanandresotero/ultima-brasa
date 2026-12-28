@@ -20,6 +20,7 @@ import { pasoObra } from './obra.js';
 import { pasoMarea } from './marea.js';
 import { pasoHordas } from './hordas.js';
 import { pasoMadrigueras } from './madrigueras.js';
+import { pasoPantanos } from './pantanos.js';
 import { pasoMisiones } from './misiones.js';
 import { pasoSalida } from './episodio2.js';
 import { pasoSalvados } from './atrapados.js';
@@ -85,6 +86,7 @@ function paso(estado, dt, eventos) {
     pasoSemijefes(estado, eventos);
     pasoHordas(estado, eventos);
     pasoMadrigueras(estado, eventos);
+    pasoPantanos(estado, eventos);
     pasoGuardianes(estado, eventos);
     pasoEmboscada(estado, dt, eventos);
     pasoCielo(estado, dt, eventos);

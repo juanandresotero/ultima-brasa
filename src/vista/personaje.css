@@ -21,6 +21,7 @@
 #per-formas { display: flex; align-items: center; gap: 0; margin: 0 0 9px; padding: 0 4px; list-style: none; } #per-formas li { position: relative; flex: 1; height: 12px; } #per-formas li:last-child { flex: none; width: 12px; }
 #per-formas li::before { content: ''; position: absolute; left: 0; top: 0; z-index: 1; width: 12px; height: 12px; transform: rotate(45deg) scale(.72); background: #2c343e; box-shadow: 0 0 0 1px #000; } #per-formas li::after { content: ''; position: absolute; left: 6px; right: -6px; top: 5px; height: 2px; background: #2c343e; } #per-formas li:last-child::after { display: none; }
 #per-formas .si::before, #per-formas .ahora::before { background: var(--clase); box-shadow: 0 0 0 1px #000, 0 0 8px var(--clase); } #per-formas .si::after { background: var(--clase); } #per-formas .ahora::before { transform: rotate(45deg); background: #fff3d0; box-shadow: 0 0 0 2px var(--clase), 0 0 12px var(--clase); }
+#per-formas li:nth-child(n+3) b { left: auto; right: calc(100% + 8px); } /* de la mitad en adelante el nombre va a la izquierda de su rombo: a la derecha tapaba la cruz de cerrar */
 #per-formas b { position: absolute; left: 20px; top: -3px; z-index: 2; padding: 0 6px; font: 600 14px/18px var(--gotica); white-space: nowrap; color: var(--hueso); background: #141a22; border-radius: 3px; }
 
 /* Él: una silueta contra el sol apagado, como las del menú del inicio, con cada pieza a la altura del cuerpo donde va y una raya hacia él. */

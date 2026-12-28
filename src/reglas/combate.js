@@ -3,6 +3,7 @@ import { bono } from './arbol.js';
 import { atributos } from './atributos.js';
 import { auras } from './auras.js';
 import { azar } from './azar.js';
+import { soltarEspinas } from './bichos.js';
 import { bloqueada, construccionEn, dentro, distancia, porId, quitarConstruccion, yacimientoEn } from './estado.js';
 import { rendir } from './eterna.js';
 import { ganarExperiencia } from './experiencia.js';
@@ -102,6 +103,7 @@ export function daniarEnemigo(estado, e, cantidad, eventos, { fuente, ignoraBlin
     estado.recursos.madera += botin;
     estado.recursos.piedra += botin;
     eventos.push({ tipo: 'muerte', que: e.tipo, x: e.x, y: e.y });
+    if (ENEMIGOS[e.tipo].espinas) soltarEspinas(estado, e, eventos);
   }
 }
 

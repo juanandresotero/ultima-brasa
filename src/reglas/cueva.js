@@ -9,7 +9,7 @@ import { azar, entero } from './azar.js';
 import { bloqueada, crearMapaVacio, distancia, indice } from './estado.js';
 import { lluviaSobre } from './eterna.js';
 import { alLado } from './final.js';
-import { atributosHeroe, crearMagica, daniarHeroe, darMagica, dejarCaer, vivo } from './heroe.js';
+import { atributosHeroe, daniarHeroe, darDeCofre, darMagica, dejarCaer, vivo } from './heroe.js';
 import { iluminar } from './luz.js';
 import { crearEnemigo, multitud } from './oleadas.js';
 
@@ -112,7 +112,7 @@ export function pasoCueva(mundo, dt, eventos) {
   for (const c of mapa.cofres) {
     if (c.abierto || distancia(c, h) > C.toca) continue;
     c.abierto = true;
-    eventos.push({ tipo: 'cofreMagico', x: c.x, y: c.y, texto: darMagica(mapa) });
+    eventos.push({ tipo: 'cofreMagico', x: c.x, y: c.y, texto: darDeCofre(mapa, c) });
   }
   for (const f of mapa.fogones ?? []) {
     if (f.prendido || distancia(f, h) > C.toca) continue;
@@ -133,8 +133,7 @@ export function pasoCueva(mundo, dt, eventos) {
   if (jefe?.vida > 0) pasoAmo(mapa, jefe, h, dt, eventos);
   else if (!chispas) {
     mapa.chispas = { ...mapa.guarida, tomadas: false };
-    // A los costados de las chispas, para que se vean.
-    for (let i = 0; i < C.magicasDelDragon; i++) dejarCaer(mapa, crearMagica(mapa), { x: mapa.guarida.x + (i % 2 ? 2 : -2), y: mapa.guarida.y + 1 }, eventos);
+    for (let i = 0; i < C.magicasDelDragon; i++) eventos.push({ tipo: 'cofreMagico', ...mapa.guarida, texto: darMagica(mapa), delJefe: true });
     eventos.push({ tipo: 'dragonVencido', ...mapa.guarida, que: CUEVAS[mapa.cual ?? 'dragon'].jefe });
   } else if (!chispas.tomadas && distancia(h, chispas) < C.toca) {
     chispas.tomadas = true;

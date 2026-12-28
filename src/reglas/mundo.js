@@ -1,5 +1,6 @@
 import { BIOMAS, ENEMIGO_DESDE, EPISODIO2, EXPANSION as X, HALLAZGOS, MUNDOS } from '../datos.js';
 import { azar, entero } from './azar.js';
+import { bichosDeAhora } from './bichos.js';
 import { tramoDe } from './camino.js';
 
 const MONTE = 1;
@@ -186,7 +187,7 @@ function crearHallazgos(estado, libre, usar) {
 export function sortearEnemigo(estado, x, y) {
   const d = lejania(estado, x, y);
   const pesos = Object.fromEntries(Object.entries(BIOMAS[biomaEn(estado, x, y)].enemigos).filter(([t]) => d >= (ENEMIGO_DESDE[t] ?? 0)));
-  return sortear(estado, pesos);
+  return sortear(estado, { ...pesos, ...bichosDeAhora(estado) }); // con cada misión se suman monstruos nuevos
 }
 
 function crearNidos(estado, libre) {

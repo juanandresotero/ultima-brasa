@@ -17,7 +17,7 @@ import { actoDe, crearActo, despuesDe, equipaje, ponerPartes } from '../reglas/a
 import { cruzarAlFinal, empezarAlFinal } from '../reglas/episodio2.js';
 import { recibirActo } from './actos.js';
 import { Carta } from './carta.js';
-import { Comienzo } from './comienzo.js';
+import { Comienzo, hayLamina } from './comienzo.js';
 import { Cronica, hayNovedad, loUltimo } from './cronica.js';
 import { avanzar, terminada } from '../reglas/simulacion.js';
 import { CASILLA, medio } from './base.js';
@@ -93,8 +93,14 @@ const SOBRANTE_POR_BRASA = 1000;
 const BRASAS_POR_FRAGMENTO = 20;
 const SUENA = { forjar: 'equipar', fusionar: 'comprar', cambiarPoder: 'mejorar', arbol: 'mejorar', elegir: 'mejorar', mejorar: 'mejorar', mejorarTanda: 'mejorar', demoler: 'vender', reparar: 'reparar', repararTodo: 'reparar', equipar: 'equipar', fijar: 'equipar', desarmar: 'vender' }; // qué se oye con cada orden
 const AUTOGUARDADO = 20; // segundos
-/** ¿Con esto da una vuelta la historia? Devuelve la lámina que le toca (comienzo.js). La cuarta, la de Ella, sale al ganar. */
-const vueltaDe = (e) => ({ piedraRota: 'venganza', eternaEspera: 'eterna', cueva: !['raices', 'foso'].includes(e.cual) && 'dragon' })[e.tipo];
+/** ¿Con esto da una vuelta la historia? Devuelve la lámina que le toca (comienzo.js), si ya tiene su pintura. La de Ella sale al ganar. */
+// En el acto uno hay una por misión: lo que la abre es lo mismo que hace empezar la misión siguiente.
+const POR_MISION = { 4: 'hoguera', 7: 'chispas', 8: 'portal', 9: 'lagrimas', 10: 'despierta' }; // la 5 empieza al romper la piedra y la 6 al aparecer la cueva: ya tienen la suya
+function vueltaDe(e, estado) {
+  const uno = (estado.episodio ?? 1) === 1 && estado.modo === 'expansion';
+  const clave = { piedraRota: 'venganza', eternaEspera: 'eterna', cueva: !['raices', 'foso'].includes(e.cual) && 'dragon', heroeLibre: uno && 'atado', mascotaLibre: uno && 'ascua', oleadaVencida: uno && 'aguante', mision: uno && POR_MISION[e.numero] }[e.tipo];
+  return clave && hayLamina(clave) ? clave : null;
+}
 const CADA_CUANTO_INTERFAZ = 0.1; // segundos
 const CADA_CUANTO_MINAN = 3; // segundos entre los "+N" que flotan sobre las minas
 const VELOCIDAD_CAMARA = 700;
@@ -811,7 +817,7 @@ class Partida extends Phaser.Scene {
     ambientar(segundos, estado);
     vocear(segundos, estado, this.oido());
     const contar = () => { this.interfaz.contar(eventos, estado); this.premiar(eventos); };
-    const vuelta = eventos.map(vueltaDe).find(Boolean);
+    const vuelta = eventos.map((e) => vueltaDe(e, estado)).find(Boolean);
     if (vuelta) this.detenerse(vuelta, contar);
     else contar();
     for (const e of eventos) {

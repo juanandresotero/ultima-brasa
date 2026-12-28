@@ -1,12 +1,13 @@
 import { salvadosDe } from '../reglas/atrapados.js';
 import { callarMurmullo, murmurar } from './sonido.js';
-import { AVIVAR, BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, EXPANSION, EXPERIENCIA, habilidadesTipo, HEROE, MASCOTA, MEJORAS, nombreTorre, PIEDRA, PODERES, RITMO, TECLAS_PODER } from '../datos.js';
+import { AVIVAR, BICHOS, BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, EXPANSION, EXPERIENCIA, habilidadesTipo, HEROE, MASCOTA, MEJORAS, nombreTorre, PIEDRA, PODERES, RITMO, TECLAS_PODER } from '../datos.js';
 import { atributos, habilidadesDe } from '../reglas/atributos.js';
 import { furia } from '../reglas/enemigos.js';
 import { alcanzaCaido, atributosHeroe, comoSeGana, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, siempreAMano } from '../reglas/heroe.js';
 import { faltaDeCalma, ruidoHecho } from '../reglas/expansion.js';
-import { construccionEn, dentro, meteoritoEn, porId, tope, yacimientoEn } from '../reglas/estado.js';
+import { construccionEn, dentro, distancia, meteoritoEn, porId, tope, yacimientoEn } from '../reglas/estado.js';
 import { iluminada } from '../reglas/luz.js';
+import { pantanoEn } from '../reglas/pantanos.js';
 import { tramoAbierto } from '../reglas/camino.js';
 import { quienCuida } from '../datos-guardianes.js';
 import { SEMIJEFES } from '../datos-semijefes.js';
@@ -379,7 +380,8 @@ export class Interfaz {
       else if (e.tipo === 'entraCueva') this.noticia(CUEVAS[e.cual].nombre, e.sigue ? 'Volvés desde el último fogón.' : 'Por donde pasás queda luz, y se apaga muy despacio. Los monstruos solo te ven si te acercás. Sueltan mucho equipo: tocalo de cerca para agarrarlo. Los cofres guardan piezas mágicas. En los fogones se descansa.');
       else if (e.tipo === 'dragonDespierta') this.noticia(`Despertó: ${ENEMIGOS[e.que].nombre}`, 'Lo que se pinta en el piso es donde va a pegar: salí de ahí antes de que se llene. Si te alejás mucho, vuelve a dormirse y se cura.', { mal: true });
       else if (e.tipo === 'dragonLlama') this.noticia(`${ENEMIGOS[e.que].nombre} llamó a los suyos`, 'Vienen a defender la guarida.', { mal: true });
-      else if (e.tipo === 'cofreMagico') this.noticia('Pieza mágica', `${e.texto}. Con la I ves qué hace.`);
+      else if (e.tipo === 'cofreMagico') this.noticia(e.delJefe ? 'Lo que guardaba' : 'Cofre de la cueva', `${e.texto}. Con la I ves qué hace.`);
+      else if (e.tipo === 'pantano' && e.primera) this.noticia('Pantano de sombra', 'Oscuridad hecha charco: adentro casi no avanzás. Tu luz lo seca, y volando se pasa por arriba.', { mal: true });
       else if (e.tipo === 'dragonVencido') this.noticia(`Venciste: ${ENEMIGOS[e.que].nombre}`, 'Dejó dos piezas mágicas en el piso: tocalas de cerca para agarrarlas. Después tomá sus chispas.');
       else if (e.tipo === 'chispas' && e.cual !== 'dragon') this.hablar('El héroe', 'Listo. Con estas chispas la hoguera de este tramo ya puede arder. Volvamos.');
       else if (e.tipo === 'chispas') this.hablar('El héroe', 'Queman, pero no lastiman. Con esto sí: llevame a la última hoguera. Vamos a encenderla.');
@@ -462,6 +464,11 @@ export class Interfaz {
         const c = porId(estado, e.id);
         if (c && habilidadesTipo(c.tipo)?.[e.nivel] && this.partida.enPrimera && aprendenJuntas(estado)) this.noticia(`${CONSTRUCCIONES[c.tipo].nombre}: nivel ${e.nivel}`, c.progreso.propio ? 'Puede elegir su camino. Tocala desde arriba ({camara}).' : 'Hay una habilidad para elegir en Mejoras. Vale para todas las de su tipo.');
       }
+    }
+    // La primera vez que aparece cada monstruo nuevo, se dice quién es y qué tiene de distinto.
+    for (const tipo of Object.keys(BICHOS)) if (!(estado.bichosVistos ??= []).includes(tipo) && estado.enemigos.some((e) => e.tipo === tipo && iluminada(estado, Math.round(e.x), Math.round(e.y)))) {
+      estado.bichosVistos.push(tipo);
+      this.noticia(`Nuevo: ${ENEMIGOS[tipo].nombre}`, ENEMIGOS[tipo].truco, { mal: true });
     }
     this.contarDespertar(eventos.filter((e) => e.tipo === 'despertar'), estado); // al final, así queda arriba de todo
   }
@@ -837,6 +844,7 @@ export class Interfaz {
     if (caido) return `${nombrePieza(caido.pieza)}: ${rasgosDe(caido.pieza).map((r) => r.texto).join(' ')} ${alcanzaCaido(estado, caido) ? 'Tocalo para agarrarlo.' : 'Acercá al héroe para poder agarrarlo.'}`;
     if (estado.bolsas.some(aca)) return 'El equipo de tu héroe: llevalo hasta acá para recuperarlo.';
     if (estado.heroe?.cautivo && aca(estado.heroe)) return 'Alguien está atado ahí. Llevá la luz de tu base hasta él y vencé a sus guardias para liberarlo.';
+    if (estado.heroe && !estado.heroe.cautivo && distancia(estado.heroe, { x, y }) < 8 && pantanoEn(estado, { x, y })) return 'Un pantano de sombra: adentro el héroe casi no avanza. La luz de lo que construyas lo seca.';
     if (estado.madrigueras?.some((m) => m.vista && aca(m))) return 'Una cueva en la pared del mundo. Mientras tu luz la toque salen monstruos de ahí; a oscuras se calla.';
     if (alasSueltas(estado) && aca(estado.alas)) return 'Alas de ceniza: llevá al héroe hasta acá para que pueda volar. Se apagan si encendés la tercera hoguera.';
     if (meteoritoEn(estado, x, y)) return conLuz ? 'Meteorito: tocalo para recoger lo que trajo.' : 'Meteorito: acercá la luz con un farol para poder recogerlo.';

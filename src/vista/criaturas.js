@@ -65,6 +65,36 @@ export const CRIATURAS = {
     c.translate(p * 1.3, rebote(f)); inclinar(c, p * 0.1); luz(c, 0, -6, 26, '255,120,40', 0.35 + l * 0.25); orbe(c, C.rojo, 0, -6, 14 + l * 1.1);
     pol(c, C.fuego, [[-7, -14], [-2, -7], [-6, -1], [-3, 4], [-9, 1], [-11, -6]], { luz: 0, sombra: 2, grosor: 1 }); barra(c, C.crema, [-1, -20], [3 - p * 1.5, -27], 2.5); orbe(c, C.fuego, 4 - p * 1.5, -29, 3.2 + l * 1.4, 1.5); cap(c, C.carbon, 6, 1, 9, 3, 1, { luz: 0, sombra: 2, grosor: 1 });
   } },
+  // Gris ceniza: el galgo. Flaco y largo, corre pegado al piso con las patas estiradas.
+  corredor: { r: 11, color: 0x9ca6ab, ojos: 0xff5a3a, mirada: [17, -7], zancada: 2.3, pintar(c, f) {
+    const p = paso(f); const T = C.gris; piso(c, 17 + p * 2, 4, 11);
+    for (const [x, d] of [[-11, 0], [-7, 0.6], [8, 2.8], [12, 3.3]]) pierna(c, C.carbon, x, 1, f, d, 9, 10, 2.6);
+    c.translate(0, -3 * Math.cos(fase(f)) ** 2); inclinar(c, p * 0.1, 2);
+    punta(c, T, -13, -4, -15, -3 + p * 5, 2.2, 0.15); cap(c, T, -1, 1, 28, 9, 4.5); for (const x of [-8, -2, 4]) punta(c, C.carbon, x, -4, -3, -6, 2);
+    c.translate(0, -p * 1.4); pol(c, T, [[7, -9], [15, -10], [28, -5], [26, -2], [9, 0]]); punta(c, C.carbon, 9, -8, -5, -8, 2.4);
+  } },
+  // Verde bilis: el escupidor. Camina encorvado, con el buche hinchado que le late; cuando tiene a qué tirarle, se planta.
+  escupidor: { r: 13, color: 0xa8df3a, ojos: 0xefffa8, mirada: [8, -13], zancada: 0.7, pintar(c, f) {
+    const p = paso(f); const l = late(f); piso(c, 12, 5, 13); pierna(c, C.carbon, -3, 4, f, 0, 4, 8); pierna(c, C.carbon, 3, 4, f, Math.PI, 4, 8);
+    c.translate(p * 0.8, rebote(f)); inclinar(c, 0.16 + p * 0.04);
+    pol(c, C.brea, [[-9, 6], [-8, -8], [4, -10], [8, 6]]); barra(c, C.brea, [-3, -4], [-10, 3 + p * 2], 4);
+    luz(c, 6, -3, 15, '190,255,90', 0.25 + l * 0.25); orbe(c, C.lima, 6, -3, 6.5 + l * 1.7);
+    orbe(c, C.brea, 4, -14, 8); cap(c, C.carbon, 9, -10, 8, 4, 1, { luz: 0, sombra: 2, grosor: 1 });
+  } },
+  // Pardo: el espinoso. Una bola de púas sobre tres patas cortas; al caer las suelta todas.
+  espinoso: { r: 15, color: 0xa26c3c, ojos: 0xffd27a, mirada: [12, -4], zancada: 0.6, pintar(c, f) {
+    const p = paso(f); const T = C.marron; piso(c, 16, 6, 13); [-7, 0, 7].forEach((x, i) => pierna(c, C.carbon, x, 6, f, i * 2.1, 3, 6, 4));
+    c.translate(0, rebote(f) * 0.5); inclinar(c, p * 0.04, 10);
+    for (let i = 0; i < 9; i++) { const a = -Math.PI + (i / 8) * Math.PI; punta(c, C.crema, Math.cos(a) * 10 - 2, -5 + Math.sin(a) * 10, Math.cos(a) * 11, Math.sin(a) * 11, 3.2); }
+    orbe(c, T, -2, -5, 12); orbe(c, C.carbon, 10, -2 + p * 0.6, 6);
+  } },
+  // Azul eléctrico: el chispero. Flaco, con dos varas en la espalda entre las que salta una chispa.
+  chispero: { r: 13, color: 0x4172dc, ojos: 0xcffff5, mirada: [6, -14], zancada: 0.85, pintar(c, f) {
+    const p = paso(f); const l = late(f); piso(c, 12, 5, 13); pierna(c, C.carbon, -3, 4, f, 0, 4.4, 8); pierna(c, C.carbon, 3, 4, f, Math.PI, 4.4, 8);
+    c.translate(p * 0.7, rebote(f)); inclinar(c, 0.05 + p * 0.05);
+    for (const x of [-8, -3]) barra(c, C.acero, [x, -6], [x - 3, -25], 2.4); luz(c, -8, -25, 13, '150,220,255', 0.3 + l * 0.5); orbe(c, C.celeste, -8, -25, 2.4 + l * 1.5, 1.2);
+    pol(c, C.azul, [[-8, 6], [-7, -9], [6, -9], [8, 6]]); orbe(c, C.azul, 3, -14, 8); barra(c, C.azul, [3, -4], [13, -3 + p * 2], 4);
+  } },
   // Violeta: el guardián. Flota: el manto ondea y los brazos cuelgan pesados.
   jefe: { r: 30, color: 0x553680, ojos: 0xff4a34, mirada: [3, -33], zancada: 1.1, pintar(c, f) {
     const p = paso(f); const q = Math.cos(fase(f)); const T = C.noche; piso(c, 30 - late(f) * 2, 11, 15); c.translate(0, -2 - late(f) * 2.2); for (const l of [-1, 1]) punta(c, C.crema, l * 9, -40, l * 17, -20, 6, -l * 0.45);

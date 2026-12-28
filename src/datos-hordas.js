@@ -13,6 +13,6 @@ export const HORDAS = {
   // Solos son más blandos que uno suelto: lo que pesa es que son muchos. `vida` y `fuerza`: contra uno común, al empezar y lo que suman con cada misión.
   vida: [0.4, 0.06], fuerza: [0.6, 0.04], alNucleo: 0.07, // y al Núcleo le pegan solo esa parte: vienen por todas tus luces
   // De qué están hechas: cuánto pesa cada uno, y desde qué misión se suma.
-  partes: { comun: [5, 0], rapido: [2.5, 0], blindado: [2.2, 5], explosivo: [1, 6] },
+  partes: { comun: [5, 0], rapido: [2.5, 0], blindado: [2.2, 5], explosivo: [1, 6], corredor: [1.5, 3], escupidor: [1.2, 4], espinoso: [0.8, 5], chispero: [0.8, 7] },
   premio: { madera: 6, piedra: 6, hierro: 2, cristal: 0.5 }, // por cada uno que vino
 };

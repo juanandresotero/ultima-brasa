@@ -16,6 +16,7 @@ import { dibujarCelda, dibujarEspejos, dibujarPorton } from './carcel.js';
 import { dibujarBoca, dibujarCueva, dibujarSalida, efectoAliento, enElAire, marcarLugares } from './cueva.js';
 import { madriguerasDespiertas } from '../reglas/madrigueras.js';
 import { cartaTirada, descubrimiento, respirar } from './hallazgos.js';
+import { dibujarPantanos } from './pantanos.js';
 import { animarConstruccion, animarYacimiento } from './dibujos.js';
 import { dibujarLlavera, dibujarMano } from './encuentros.js';
 import { alasSueltas } from '../reglas/vuelo.js';
@@ -81,6 +82,7 @@ export function dibujar(capas, estado, v) {
   if (!v.lejos) { dibujarVida(obras, frente, v.vida, ver); dibujarAire(obras, estado, v.vista, reloj); }
   dibujarLuces(luces, estado, visibles, v);
   oscuridad.dibujar(frente, v);
+  dibujarPantanos(bajo, frente, estado, v);
   for (const h of estado.hallazgos ?? []) if (h.sinLeer && ver(h.x, h.y)) cartaTirada(frente, h, reloj);
   for (const m of estado.meteoritos) if (ver(m.x, m.y) && !(estado.tiempo < m.cae)) { surcoMeteorito(bajo, m, reloj); dibujarMeteorito(frente, m, reloj); capas.meteoros.clavada(m, reloj); }
   for (const p of estado.puertas ?? []) if (!p.abierta) dibujarPorton(frente, p, reloj, ver);
@@ -285,6 +287,7 @@ function golpeSemi(g, { puntos, radio, que }, t, luz) {
 }
 
 /** Lo que tiran los del cielo: aguijones y bolas de fuego, a la altura del que vuela. */
+const PISO = { escupidor: [0x6fae1e, 0xe6ffa0], espinoso: [0x5a3c1e, 0xf2e6c8, 13], chispero: [0x3f7fe0, 0xe8f8ff, 18] }; // [oscuro, claro, largo de la estela]
 function dibujarDardo(g, d) {
   const [x, y] = [medio(d.x), medio(d.y)];
   g.fillStyle(0x000000, 0.3).fillEllipse(x, y + 14, 8, 4);
@@ -292,6 +295,11 @@ function dibujarDardo(g, d) {
     const v = Math.hypot(d.vx, d.vy);
     for (let i = 4; i >= 0; i--) g.fillStyle([0xfff0b0, 0xff9d3c, 0xff7a2a, 0xf2541f, 0xb8341a][i], 1 - i * 0.18).fillCircle(x - (d.vx / v) * i * 7, y - 6 - (d.vy / v) * i * 7, i ? 9 - i * 1.5 : 5);
     return g.fillStyle(0xff5a1f, 0.28).fillCircle(x, y - 6, 17);
+  }
+  if (PISO[d.de]) { // lo que tiran los de a pie va bajo: una gota, una púa o una chispa
+    const [v, [oscuro, claro, largo]] = [Math.hypot(d.vx, d.vy) || 1, PISO[d.de]];
+    if (!largo) return g.fillStyle(oscuro, 0.35).fillCircle(x, y - 8, 11).fillStyle(oscuro).fillCircle(x, y - 8, 6).fillStyle(claro).fillCircle(x - 1.5, y - 9.5, 2.6);
+    return g.lineStyle(5, oscuro, 1).lineBetween(x, y - 8, x - (d.vx / v) * largo, y - 8 - (d.vy / v) * largo).lineStyle(2, claro, 1).lineBetween(x, y - 8, x - (d.vx / v) * (largo - 2), y - 8 - (d.vy / v) * (largo - 2));
   }
   if (d.de === 'avispon') { const v = Math.hypot(d.vx, d.vy); g.lineStyle(4, 0x3a4410, 1).lineBetween(x, y - VUELO, x - (d.vx / v) * 14, y - VUELO - (d.vy / v) * 14).lineStyle(2, 0xe4ff7a, 1).lineBetween(x, y - VUELO, x - (d.vx / v) * 12, y - VUELO - (d.vy / v) * 12); return; }
   g.fillStyle(0xff5a1f, 0.35).fillCircle(x, y - VUELO, 13).fillStyle(0xff9d3c).fillCircle(x, y - VUELO, 7).fillStyle(0xfff0b0).fillCircle(x, y - VUELO, 3.5);

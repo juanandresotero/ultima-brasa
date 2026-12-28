@@ -200,6 +200,12 @@ export const ENEMIGOS = {
   blindado: { nombre: 'Blindado', vida: 120, danio: 12, velocidad: 0.8, blindaje: 5, desde: 4, peso: 2, agresivo: true },
   explosivo: { nombre: 'Explosivo', vida: 50, danio: 80, velocidad: 1.4, radio: 1.5, desde: 5, peso: 1.5, explota: true },
   // Solo en la cueva del dragón (reglas/crias.js). `ve`: descubre al héroe de más lejos. `tiro.aviso`: cuánto tiene la boca encendida antes de escupir.
+  // Los que llegan con cada misión del primer mundo (BICHOS). tiro: escupe de lejos, también por encima de los muros. espinas: lo que suelta al morir.
+  // chispa: a cuántas construcciones más salta su golpe, desde qué distancia y con qué parte del daño.
+  corredor: { nombre: 'Galgo de ceniza', vida: 20, danio: 6, velocidad: 4.2, corre: true, truco: 'Corre el doble que cualquiera: llega antes de que tus torres lo apunten.' },
+  escupidor: { nombre: 'Escupidor', vida: 55, danio: 9, velocidad: 1.1, tiro: { alcance: 4.5, danio: 11, cada: 2.2, velocidad: 9 }, truco: 'Se planta lejos y escupe por encima de los muros, a tus luces y al héroe.' },
+  espinoso: { nombre: 'Espinoso', vida: 90, danio: 10, velocidad: 1, blindaje: 2, espinas: { radio: 2.4, danio: 16, cuantas: 10 }, truco: 'Al caer suelta sus púas para todos lados: matalo lejos de tus muros.' },
+  chispero: { nombre: 'Chispero', vida: 70, danio: 12, velocidad: 1.3, chispa: { saltos: 2, radio: 3, parte: 0.6 }, truco: 'Su golpe salta a lo que esté cerca: no pongas todo pegado.' },
   cria: { nombre: 'Cría del dragón', vida: 45, danio: 7, velocidad: 1.7, ve: 7, distancia: 5.5, tiro: { danio: 15, desde: 7.5, velocidad: 6.5, dura: 1.6, aviso: 0.6, cada: 2.6 } },
   jefe: { nombre: 'Jefe', vida: 2500, danio: 50, velocidad: 0.6, agresivo: true, llama: 3, cadaCuanto: 10, jefe: true },
   ...GUARDIANES, // los que cuidan cada hoguera
@@ -311,6 +317,8 @@ export const BIOMAS = {
   abismo: { nombre: 'El abismo', enemigos: { comun: 3, rapido: 3, blindado: 3, explosivo: 3 }, cielo: { espectro: 5, gargola: 1, guiverno: 2 }, yacimientos: { madera: 3, piedra: 3, cristal: 4, hierro: 3 }, monte: 0.8, agua: 0.9 },
   pantano: { nombre: 'Pantano', enemigos: { comun: 5, explosivo: 4, rapido: 1 }, cielo: { avispon: 5, murcielago: 1, guiverno: 1 }, yacimientos: { madera: 4, piedra: 3, cristal: 3, hierro: 2 }, monte: 0.82, agua: 0.62 },
 };
+// Los monstruos nuevos del primer mundo: [desde qué misión salen, cuánto pesan al sortear contra los de cada zona].
+export const BICHOS = { corredor: [3, 2.5], escupidor: [4, 2], espinoso: [5, 1.5], chispero: [7, 1.5] };
 export const ENEMIGO_DESDE = { blindado: 20, explosivo: 20, rapido: 14 }; // distancia al Núcleo
 
 export const HALLAZGOS = { // `texto` se lee en el libro de la historia; en el mapa alcanza con el nombre y lo que dio
@@ -460,12 +468,13 @@ export const ARBOL = {
 // La medida: Tranquilo se gana sin comprar nada; en Brutal, sin nada de la tienda se pierde siempre y con todo al máximo se puede (tests/expedicion.js, KIT=todo).
 // Lo que sube es la fuerza y no la cantidad: más monstruos hacen lento el juego.
 // cuevaPega: cuánto más pega lo que hay en la cueva del dragón (él incluido). Sin esto, al héroe que llega bien equipado no lo tocaban:
-// medido con un héroe de nivel 16 y equipo de nivel 6 en Brutal, esquivando no bajaba del 62 % de la vida.
+// medido con un héroe de nivel 16 y equipo de nivel 6 en Brutal, esquivando no bajaba del 62 % de la vida. Desde que la cueva ya no regala equipo celestial por el
+// camino (versión 136) se midió con el héroe de una partida real (nivel 16, 5000 de vida): con 2,5 gana cayendo 8 o 9 veces si esquiva, y pierde si no.
 export const DIFICULTADES = {
   facil: { nombre: 'Tranquilo', texto: 'Se puede ganar con lo que viene de entrada.', enemigos: 1.6, brasas: 1.5, cantidad: 1.8, crece: 1.5, cueva: 1.6, enCueva: 6 },
   normal: { nombre: 'Normal', texto: 'Conviene traer algunas compras de la tienda.', enemigos: 2.1, brasas: 2, cantidad: 1.8, crece: 1.4, cueva: 1.5, enCueva: 6 },
-  dificil: { nombre: 'Difícil', texto: 'Hace falta buena parte de la tienda.', enemigos: 2.7, brasas: 2.75, cantidad: 1.8, crece: 1.3, cueva: 1.45, enCueva: 6, cuevaPega: 1.6 },
-  brutal: { nombre: 'Brutal', texto: 'Parece imposible. Vení con todo al máximo. Solo acá se fusionan las piezas del héroe.', enemigos: 3.5, brasas: 4, cantidad: 1.8, crece: 1.25, cueva: 1.3, enCueva: 6, cuevaPega: 4 },
+  dificil: { nombre: 'Difícil', texto: 'Hace falta buena parte de la tienda.', enemigos: 2.7, brasas: 2.75, cantidad: 1.8, crece: 1.3, cueva: 1.45, enCueva: 6, cuevaPega: 1.3 },
+  brutal: { nombre: 'Brutal', texto: 'Parece imposible. Vení con todo al máximo. Solo acá se fusionan las piezas del héroe.', enemigos: 3.5, brasas: 4, cantidad: 1.8, crece: 1.25, cueva: 1.3, enCueva: 6, cuevaPega: 2.5 },
 };
 
 // Cuando el héroe anda por la oscuridad: a los `primera` segundos salen los primeros y después cada `cada`. Son `base`, más
@@ -489,6 +498,10 @@ export const MUNDOS = {
 // Las madrigueras (reglas/madrigueras.js): cinco cuevas en la pared del borde del mundo. corrida: cuánto se puede correr cada una de su lugar en la ronda (1 = hasta la mitad del
 // camino a la vecina). porSegundo: cuántos monstruos salen, sumando todas las que tu luz esté tocando, según la dificultad. porPaso y tope: para no enlentecer la computadora,
 // no salen más de tantos por paso del juego ni hay más de tantos de los suyos vivos a la vez.
+// Los pantanos (reglas/pantanos.js): charcos de oscuridad en lo que nunca se alumbró. desde: a cuántas casillas del Núcleo empiezan. cuantos: en el mundo chico (crece con el
+// tamaño). radio: el de la mancha principal. mas: cuántas manchas más chicas se le pegan. aparte: lo que se separan entre sí. lejos: lo que se apartan de hogueras, cuevas y
+// demás. paso: a qué parte de su velocidad camina el héroe adentro.
+export const PANTANOS = { desde: 20, cuantos: 34, radio: [1.3, 2.3], mas: [1, 3], aparte: 6, lejos: 5, paso: 0.35 };
 export const MADRIGUERAS = { cuantas: 5, corrida: 0.5, porSegundo: { facil: 1 / 3, normal: 0.7, dificil: 1.2, brutal: 2 }, porPaso: 3, tope: 160 };
 // La Forja: cambia lo que sobra en el depósito por piezas para el héroe. El nivel de la pieza crece con cada hoguera encendida, hasta `tope`: lo celestial solo sale peleando.
 // costo: por cada nivel de la pieza. suerte: la probabilidad de cada grado de magia.
@@ -593,7 +606,7 @@ export const HEROE = {
   // Los cuatro grados de magia, por cuántas habilidades trae la pieza. El color se ve en su aura, en su luz y en su nombre.
   magias: [{ nombre: 'Normal', color: '#b08a5c' }, { nombre: 'Mágico', color: '#5aa8ff' }, { nombre: 'Especial', color: '#58d67a' }, { nombre: 'Reliquia ancestral', color: '#d6ffe4' }],
   // Probabilidad de cada grado de magia: en lo que suelta un enemigo cualquiera, en lo de un jefe y en lo de los que viven en una cueva.
-  suerteMagia: { comun: [0.45, 0.37, 0.14, 0.04], jefe: [0.12, 0.4, 0.32, 0.16], cueva: [0.25, 0.35, 0.22, 0.18] },
+  suerteMagia: { comun: [0.45, 0.37, 0.14, 0.04], jefe: [0.12, 0.4, 0.32, 0.16], cueva: [0.4, 0.38, 0.17, 0.05] },
   casillasPorGrado: 14, // cuanto más lejos del Núcleo aparece una pieza, mejor es
   piezaEnRuina: 0.4,
   mochila: 32, cristalPorGrado: 10, // lugares, y lo que da desarmar una pieza
@@ -711,7 +724,7 @@ Object.assign(FUSION.da, FUSION_MANOS);
 export const CUEVA = {
   min: 5, max: 16, toca: 1.3, alejarse: 4, pierde: 9, // a `pierde` casillas dejan de seguirlo
   luz: 3.5, dura: 420,
-  botin: 2, magica: 0.02, magicasDelDragon: 2, // cuántas veces más sueltan equipo, y la suerte de que sea mágico
+  botin: 1.5, magicasDelDragon: 1, // cuántas veces más sueltan equipo ahí adentro, y cuántas piezas celestiales deja el jefe al caer: es la única forma de conseguirlas
   manada: 6, respiro: 6, // a cuántas casillas de cada monstruo aparecen los que suma la dificultad (`enCueva`), y cuánto se despejan los fogones
   verCaer: 2.5, revive: 10, despedida: 2.5,
   fuegoToca: 0.6, // a cuánto del héroe le pega el fuego de una cría

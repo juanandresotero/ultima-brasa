@@ -3,6 +3,7 @@ import { CUEVA, EMBOSCADA, ENEMIGOS, FURIA, HEROE, PIEDRA, PODERES } from '../da
 import { bono } from './arbol.js';
 import { atributos } from './atributos.js';
 import { auras, enZona } from './auras.js';
+import { chispear, escupir } from './bichos.js';
 import { daniarConstruccion } from './combate.js';
 import { despejado } from './crias.js';
 import { bloqueada, construccionEn as loQueHay, distancia, indice } from './estado.js';
@@ -56,9 +57,10 @@ export function pasoEnemigos(estado, dt, eventos) {
 
     const lento = frenan.reduce((m, f) => (enZona(f, e) ? Math.max(m, f.frena) : m), 0);
     const ciego = encandilar && iluminada(estado, Math.round(e.x), Math.round(e.y)) ? encandilar : 0;
-    const enMasa = e.marea ?? e.horda; // van todos al mismo paso y ocupan el ancho del camino
-    const avance = (e.marea ? PIEDRA.marea.velocidad : e.horda ? HORDAS.velocidad * e.horda.paso : tipo.velocidad) * dt * (1 - lento) * (1 - ciego);
+    const enMasa = tipo.corre ? null : e.marea ?? e.horda; // van todos al mismo paso y ocupan el ancho del camino; el galgo no espera a nadie
+    const avance = (!enMasa ? tipo.velocidad : e.marea ? PIEDRA.marea.velocidad : HORDAS.velocidad * e.horda.paso) * dt * (1 - lento) * (1 - ciego);
     if (trabado(estado, e, tipo, eventos)) continue;
+    if (tipo.tiro && !tipo.propia && e.tipo !== 'cria' && escupir(estado, e, tipo, fuerzaDe(estado, e), eventos)) continue;
     if (perseguir(estado, e, tipo, avance, eventos) || estado.huella) continue; // en la cueva no buscan la luz: esperan al héroe
     const cx = Math.round(e.x);
     const cy = Math.round(e.y);
@@ -78,7 +80,9 @@ export function pasoEnemigos(estado, dt, eventos) {
     }
     else if (estado.tiempo >= e.golpeEn) {
       e.golpeEn = estado.tiempo + SEGUNDOS_POR_GOLPE;
-      daniarConstruccion(estado, blanco, tipo.danio * e.fuerza * furia(estado) * contra(estado, e, blanco), eventos, { atacante: e });
+      const golpe = tipo.danio * e.fuerza * furia(estado) * contra(estado, e, blanco);
+      daniarConstruccion(estado, blanco, golpe, eventos, { atacante: e });
+      if (tipo.chispa) chispear(estado, e, blanco, fuerzaDe(estado, e), eventos);
     }
   }
 }
@@ -96,6 +100,9 @@ function trabado(estado, e, tipo, eventos) {
   }
   return true;
 }
+
+/** Cuánto pega ese monstruo contra una construcción, o contra el héroe si no se le pasa nada. Para los que lastiman de lejos (bichos.js). */
+const fuerzaDe = (estado, e) => (c) => e.fuerza * furia(estado) * (c ? contra(estado, e, c) : 1);
 
 /** La marea viene a apagar las otras luces: al Núcleo casi no lo lastima. */
 const contra = (estado, e, c) => (c !== estado.nucleo ? 1 : e.marea ? PIEDRA.marea.alNucleo : e.horda ? HORDAS.alNucleo : 1);

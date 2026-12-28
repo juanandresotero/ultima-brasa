@@ -1,7 +1,7 @@
 // Las hordas: a partir de Ascua, cada tanto se junta una masa en lo oscuro y ataca toda del mismo lado. Con cada misión vienen más y más duros.
 // Caminan como cualquier monstruo: respetan o rompen los muros y buscan tu luz según lo que se eligió al crear la partida.
 // Acá está también cuándo te están atacando de verdad, sea una horda, la piedra o el Núcleo.
-import { ENEMIGOS } from '../datos.js';
+import { BICHOS, ENEMIGOS } from '../datos.js';
 import { HORDAS as H } from '../datos-hordas.js';
 import { azar } from './azar.js';
 import { ella } from './final.js';
@@ -60,7 +60,7 @@ function juntarHorda(estado, h, eventos) {
   const lugares = mancha(estado, desde, Math.ceil(cuantos / H.porCasilla), true);
   const nivel = nivelEn(estado, desde.x, desde.y);
   const [paso, sale] = [Math.max(0, pasoDe(estado)), estado.tiempo + H.aviso];
-  const pesos = Object.fromEntries(Object.entries(H.partes).filter(([, [, mision]]) => episodio(estado) === 2 || estado.mision >= mision).map(([t, [peso]]) => [t, peso]));
+  const pesos = Object.fromEntries(Object.entries(H.partes).filter(([t, [, mision]]) => (episodio(estado) === 2 ? !BICHOS[t] : estado.mision >= mision)).map(([t, [peso]]) => [t, peso])); // los monstruos nuevos del primer mundo no pasan al segundo
   for (let i = 0; i < cuantos; i++) {
     const en = lugares[i % lugares.length];
     const horda = { dx: (azar(estado) - 0.5) * 0.9, dy: (azar(estado) - 0.5) * 0.9, paso: 1 + (azar(estado) - 0.5) * 2 * H.varia };

@@ -143,6 +143,15 @@ const LAMINAS = {
   2: { dice: ['Acto dos', 'El final de la oscuridad', 'Un solo camino. Y todos los portones, cerrados.'], luces: [[-232, 190, 300, FUEGO], [150, -135, 110, '255,60,40']] },
   3: { dice: ['Acto tres', 'El Faro', 'Una luz así se ve desde cualquier parte.'], luces: [[250, -265, 380, '255,214,140']] },
   4: { dice: ['Acto cuatro', 'El Dueño de la Noche', 'Del otro lado del mundo, algo se levantó.'], luces: [[BRASA.x, BRASA.y - SUBE, 320, FUEGO], [0, -390, 200, CELESTE]] },
+  // Las vueltas del acto uno, una por misión. Las que todavía no tienen pintura propia no se muestran (ver `hayLamina`).
+  atado: { arte: 'atado', dice: ['Lo encontraste', 'Alguien seguía vivo', 'Leyó la carta, salió esa noche, y lo ataron lejos de toda luz.'], luces: [[-420, 160, 300, FUEGO]] },
+  ascua: { arte: 'ascua', dice: ['Su guardiana', 'Ascua', 'Lo esperó todo este tiempo, encendida en medio de lo negro.'], luces: [[-380, 120, 320, FUEGO]] },
+  hoguera: { arte: 'lenador', dice: ['La primera hoguera', 'Vuelve la luz', 'La oscuridad no inventa monstruos: se queda con la gente.'], luces: [[-300, 180, 320, FUEGO]] },
+  aguante: { arte: 'aguante', dice: ['Aguantaron', 'Hoguera por hoguera', 'Ya nada sostiene a la oscuridad. Pero tampoco se va.'], luces: [[0, 140, 340, FUEGO]] },
+  chispas: { arte: 'chispas', dice: ['Las chispas', 'La última hoguera', 'Salió de la cueva con el fuego que faltaba.'], luces: [[-200, 120, 320, FUEGO]] },
+  portal: { arte: 'portal', dice: ['Todas arden', 'Se abrió un portal', 'No se cierra. Del otro lado, alguien espera.'], luces: [[120, -60, 340, CELESTE]] },
+  lagrimas: { arte: 'lagrimas', dice: ['Del otro lado', 'Tres lágrimas de sol', 'Son las últimas gotas de su luz.'], luces: [[0, -40, 320, '255,226,140']] },
+  despierta: { arte: 'despierta', dice: ['Las tres juntas', 'Ella abrió los ojos', 'Solo recuerda una cosa: que nadie había ido.'], luces: [[0, -80, 340, FUEGO]] },
   venganza: { arte: 'venganza', dice: ['Se rompió la piedra', 'La venganza', 'Todo lo que dormía en lo oscuro viene a cobrarla.'], luces: [[-540, 50, 300, FUEGO], [620, -150, 380, SOMBRA]], rayo: 5.5, ojos: [[-730, 330], [-600, 395], [470, 380], [640, 330], [745, 390]] },
   dragon: { arte: 'dragon', dice: ['La última hoguera', 'El que se tragó el fuego', 'Se llevó las chispas a lo más hondo, y se durmió con ellas.'], luces: [[-330, 250, 300, FUEGO], [190, -350, 260, '255,226,180']] },
   ella: { arte: 'ella', dice: ['El relevo', 'La que cuidaba el sol', 'Nadie había ido a reemplazarla. Hasta hoy.'], luces: [[-520, 210, 260, FUEGO], [250, 60, 170, '255,200,110'], [560, 130, 280, FUEGO]] },
@@ -173,6 +182,11 @@ function mirada(c, [x, y], t, i) {
 const CALMA = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** La pintura de un acto en un lienzo suelto de 1600 x 900, para mostrarla en otro lado. */
+/** Las pinturas que ya están en el juego: una lámina cuya pintura todavía no llegó, no se muestra. */
+const PINTADAS = ['nucleo', 'atado', 'ascua', 'lenador', 'venganza', 'aguante', 'dragon', 'chispas', 'portal', 'lagrimas', 'despierta', 'ella', 'eterna'];
+/** ¿Hay lámina para esa vuelta de la historia? */
+export const hayLamina = (clave) => Boolean(LAMINAS[clave]) && (!LAMINAS[clave].arte || PINTADAS.includes(LAMINAS[clave].arte));
+
 export function pinturaDe(acto) {
   const lienzo = Object.assign(document.createElement('canvas'), { width: 1600, height: 900 });
   const c = lienzo.getContext('2d');

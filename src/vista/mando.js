@@ -205,7 +205,7 @@ export class Mando {
     $('ojos').classList.toggle('oscuro', oscuro);
     const queda = Math.ceil(h.ki / a.kiEnSombra);
     interfaz.html('ojos-luz', estado.amanecio || h.muertoHasta ? '' : !oscuro ? (h.volando ? `Volando: aliento para ${Math.floor(aliento(h) / 60)}:${String(Math.floor(aliento(h) % 60)).padStart(2, '0')}` : h.ki < a.kiMax - 1 ? 'En la luz: recuperás ki' : 'En la luz')
-      : queda > 0 ? `<b>En la tiniebla</b> ki para ${queda} s` : '<b>Sin ki</b> la tiniebla te lastima');
+      : h.pantano ? '<b>En el pantano</b> casi no avanzás' : queda > 0 ? `<b>En la tiniebla</b> ki para ${queda} s` : '<b>Sin ki</b> la tiniebla te lastima');
     $('ojos-luz').classList.toggle('urge', (oscuro && queda <= 4) || (h.volando && aliento(h) < 15));
   }
 

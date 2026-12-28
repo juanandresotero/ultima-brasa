@@ -1,4 +1,4 @@
-import { AUTOMATICO as A, CIELO, CONSTRUCCIONES, CUEVA, ENEMIGOS, EVOLUCIONES, FUSION, HEROE as H, MANOS, PODERES, PODERES_CLASICOS, RASGOS, RESETEAR_PODER, ROPA, SIN_ESCUDO, TECLAS_PODER, VOCACIONES } from '../datos.js';
+import { AUTOMATICO as A, CIELO, CONSTRUCCIONES, CUEVA, ENEMIGOS, EVOLUCIONES, FUSION, HEROE as H, MANOS, PANTANOS, PODERES, PODERES_CLASICOS, RASGOS, RESETEAR_PODER, ROPA, SIN_ESCUDO, TECLAS_PODER, VOCACIONES } from '../datos.js';
 import { atributos } from './atributos.js';
 import { azar, entero } from './azar.js';
 import { daniarEnemigo } from './combate.js';
@@ -211,7 +211,8 @@ export function pasoHeroe(estado, dt, eventos) {
   if (a.regenera) h.vida = Math.min(a.vidaMax, h.vida + a.vidaMax * a.regenera * dt);
   h.vista = a.vista;
   const mareado = h.mareadoHasta > estado.tiempo; // cayó sin aliento en la oscuridad: un momento sin moverse ni pelear
-  caminar(estado, h, mareado ? 0 : a.velocidad * dt * (h.cepo?.hasta > estado.tiempo ? 1 - h.cepo.frena : 1));
+  const pantano = h.pantano && !h.volando && !estado.huella ? PANTANOS.paso : 1; // metido en un charco de oscuridad casi no avanza (pantanos.js)
+  caminar(estado, h, mareado ? 0 : a.velocidad * dt * pantano * (h.cepo?.hasta > estado.tiempo ? 1 - h.cepo.frena : 1));
   const enCasa = enLuzDeBase(estado, h);
   if (enCasa) {
     h.ki = Math.min(a.kiMax, h.ki + a.kiEnLuz * dt);
@@ -325,9 +326,7 @@ function soltar(estado, h, { tipo, x, y, delHeroe, vidaMax: vida, remato }, even
   const lugar = { x: Math.round(x), y: Math.round(y) };
   const { jefe } = ENEMIGOS[tipo];
   const suerte = B.ayudo + (B.solo - B.ayudo) * Math.min(1, delHeroe / vida);
-  if (estado.huella && !jefe && azar(estado) < CUEVA.magica) {
-    dejarCaer(estado, crearMagica(estado), lugar, eventos);
-  } else if (azar(estado) < (B.pieza[tipo] * suerte * (estado.huella ? CUEVA.botin : 1)) / (jefe ? 1 : multitud(estado))) {
+  if (azar(estado) < (B.pieza[tipo] * suerte * (estado.huella ? CUEVA.botin : 1)) / (jefe ? 1 : multitud(estado))) {
     for (let i = 0; i < (jefe ? B.piezasDeJefe : 1); i++) {
       const minimo = 1 + (jefe ? 1 : 0) + (estado.modo === 'expansion' ? 0 : Math.floor(estado.noche / B.nochesPorGrado)) + (azar(estado) < B.mejor ? 1 : 0);
       const ranura = RANURAS[entero(estado, 0, RANURAS.length - 1)];
@@ -665,9 +664,16 @@ export function crearMagica(estado) {
   return { ranura, grado: H.grados.length, rasgo: 'magica', ...(clase && { clase }) };
 }
 
-/** La mágica de un cofre va directo al héroe. */
+/** La pieza celestial que deja el jefe de una cueva va directo al héroe: es la única segura, no puede quedar tirada. */
 export function darMagica(estado) {
   const pieza = crearMagica(estado);
+  entregar(estado, pieza);
+  return nombrePieza(pieza);
+}
+
+/** Lo que guarda un cofre de cueva va directo al héroe: una pieza de las de ahí, nunca de las comunes. Las celestiales las deja solo el jefe. */
+export function darDeCofre(estado, lugar) {
+  const pieza = crearPieza(estado, lugar, { ranura: RANURAS[entero(estado, 0, RANURAS.length - 1)], minimo: 2, suerte: H.suerteMagia.cueva, magia: 1 });
   entregar(estado, pieza);
   return nombrePieza(pieza);
 }
