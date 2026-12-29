@@ -229,6 +229,7 @@ export function pasoHeroe(estado, dt, eventos) {
   pasoVuelo(estado, h, dt, (radio, danio) => { for (const e of alrededor(estado, h, radio)) pegar(estado, h, e, danio * a.fuerza, eventos); }, eventos);
   const encendidas = estado.hogueras.filter((o) => o.encendida).length;
   if (encendidas > (h.logros ?? 0)) h.logros = encendidas;
+  if (!Number.isFinite(h.puntos)) h.puntos = 0;
   if (h.puntos >= paraSubirHeroe(h)) ganarPuntos(estado, h, 0, eventos); // cumplió el logro que le faltaba
   if (h.auto && !h.primera && !h.pedido && !mareado) decidir(estado, h, a, enCasa);
   if (h.pedido && !mareado) lanzar(estado, h, eventos);
@@ -362,6 +363,8 @@ export const paraSubirHeroe = (h) => Math.round(H.costoNivel * h.nivel ** H.curv
 
 function ganarPuntos(estado, h, puntos, eventos) {
   if (h.nivel >= H.nivelMax) return;
+  if (!Number.isFinite(h.puntos)) h.puntos = 0; // una cuenta que alguna vez no dio un número lo dejaba sin subir nunca más ("le faltan NaN de experiencia")
+  if (!Number.isFinite(puntos)) return;
   h.puntos += puntos;
   while (h.nivel < H.nivelMax && h.puntos >= paraSubirHeroe(h)) {
     if (evolucionTrabada(estado, h)) {
