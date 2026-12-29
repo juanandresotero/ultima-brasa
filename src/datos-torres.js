@@ -1,4 +1,4 @@
-// Las 25 torres y sus mutaciones. Regla del equilibrio (29/12/2026): las dos que vienen de entrada, flechas y cañón, son las más flojas (el cuartel no cuenta: no pega, traba);
+// Las 32 torres y sus mutaciones. Regla del equilibrio (29/12/2026): las dos que vienen de entrada, flechas y cañón, son las más flojas (el cuartel no cuenta: no pega, traba);
 // de las que se compran, cuanto más cara, más pega: su daño lleva de 5 % (la más barata) a 40 % (la más cara) más que antes de esa regla. Los campos comunes a toda construcción se explican en datos.js.
 // disparo: qué mecánica usa (combate.js). prefiere: a quién le apunta primero (por defecto, al más urgente).
 // El cuartel no dispara: saca `guardia` guerreros (reglas/soldados.js). Su daño, su cadencia y su alcance son los de ellos: lo que pega cada uno,
@@ -29,6 +29,18 @@ export const TORRES = {
   prisma: { precio: 650, nombre: 'Prisma', texto: 'Su luz atraviesa a todos los que estén en la misma línea.', costo: { piedra: 60, hierro: 25 }, vida: 80, danio: 33, cadencia: 0.6, alcance: 7, disparo: 'prisma' },
   alambique: { precio: 650, nombre: 'Alambique', texto: 'Cada enemigo que vence deja 3 de madera y 3 de piedra.', costo: { madera: 60, piedra: 60 }, vida: 90, danio: 19, cadencia: 1, alcance: 5, botin: 3, disparo: 'pocion' },
   cohetes: { precio: 700, nombre: 'Lanzacohetes', texto: 'Una andanada de 5 cohetes que caen repartidos.', costo: { madera: 60, piedra: 40, hierro: 35 }, vida: 100, danio: 34, cadencia: 0.2, alcance: 8, radio: 1.1, cohetes: 5, disparo: 'cohetes' },
+  // Las siete de la versión 198: cinco que pegan a uno y dos que pegan a varios, cada una en un hueco que no cubría ninguna.
+  // La cerbatana es la más barata y la más floja; el arco largo, la más cara y la que más pega (de lejos). Sus reglas están en combate.js.
+  // sangra: lo que pierde por segundo por cada herida (se juntan hasta 5). antiaereo: cuánto más les pega a los que vuelan. mella: blindaje que le saca por golpe, para todos.
+  // cargador: virotes que guarda mientras no tiene a quién tirarle. lejania: cuánto más pega por cada casilla de distancia.
+  // cono: media apertura del abanico, en radianes. cerca: cuánto más pega a quemarropa. comparte: qué parte del daño de un encadenado sienten los otros. cadenaDura: segundos.
+  cerbatana: { precio: 230, nombre: 'Cerbatana', texto: 'Dardos rápidos al más fuerte. Cada uno le abre una herida que sangra: se juntan hasta 5.', costo: { madera: 35 }, vida: 70, danio: 3, cadencia: 1.6, alcance: 5.5, sangra: 2, disparo: 'dardo', prefiere: 'fuerte' },
+  trabuco: { precio: 260, nombre: 'Trabuco', texto: 'Una perdigonada en abanico. Cuanto más cerca, más pega: a quemarropa, el doble.', costo: { madera: 40, piedra: 20 }, vida: 130, danio: 10, cadencia: 0.65, alcance: 3.6, cono: 0.5, cerca: 1, disparo: 'perdigones' },
+  boleadoras: { precio: 380, nombre: 'Boleadoras', texto: 'Van al más rápido y lo voltean. A los que vuelan les pegan el doble.', costo: { madera: 45, piedra: 20 }, vida: 110, danio: 22, cadencia: 0.7, alcance: 6, aturde: 0.7, sordera: 3, antiaereo: 1, disparo: 'bolas', prefiere: 'rapido' },
+  rompecorazas: { precio: 420, nombre: 'Rompecorazas', texto: 'Un mazazo de cerca al más blindado. Cada golpe le saca 1 de blindaje, para todas tus torres.', costo: { piedra: 40, hierro: 25 }, vida: 200, danio: 30, cadencia: 0.7, alcance: 2.6, mella: 1, disparo: 'mazo', prefiere: 'blindado' },
+  repetidora: { precio: 600, nombre: 'Repetidora', texto: 'Mientras espera guarda virotes, hasta 6. Cuando llega alguien, los suelta todos seguidos.', costo: { madera: 60, hierro: 30 }, vida: 100, danio: 60, cadencia: 1.2, alcance: 6.5, cargador: 6, disparo: 'virote' },
+  grilletes: { precio: 620, nombre: 'Grilletes', texto: 'Encadena a 3 enemigos. Lo que recibe uno, los otros dos lo sienten: un tercio.', costo: { piedra: 40, hierro: 40 }, vida: 120, danio: 10, cadencia: 0.3, alcance: 5.5, blancos: 3, comparte: 0.35, cadenaDura: 4, disparo: 'cadena', prefiere: 'sinCadena' },
+  arcoLargo: { precio: 720, nombre: 'Arco largo', texto: 'Llega lejísimos y busca al más lejano. Por cada casilla de distancia pega 15 % más.', costo: { madera: 80, hierro: 30 }, vida: 85, danio: 70, cadencia: 0.5, alcance: 10, lejania: 0.15, disparo: 'flechas', prefiere: 'lejano' },
 };
 for (const t of Object.values(TORRES)) Object.assign(t, { familia: 'torre', torre: true });
 
@@ -69,9 +81,17 @@ export const MUTACIONES = {
   muroPuas: [['Púas largas', {}, { espinas: 2 }], ['Madera dura', { vida: 0.15 }], ['Púas de hierro', {}, { espinas: 3 }], ['Doble hilera', { vida: 0.2 }, { espinas: 2 }], ['Zarzal de acero', { vida: 0.25 }, { espinas: 5 }]],
   muroHierro: [['Remaches', { vida: 0.1 }], ['Chapa doble', {}, { defensa: 1 }], ['Hierro templado', { vida: 0.15 }], ['Nervaduras', {}, { defensa: 1 }], ['Bastión', { vida: 0.25 }, { defensa: 2, regenera: 1 }]],
   cohetes: [['Mecha pareja', { cadencia: 0.1 }], ['Carga prensada', { danio: 0.1 }], ['Aletas', {}, { alcance: 0.6 }], ['Casco grande', { radio: 0.15 }], ['Fin de fiesta', { danio: 0.1 }, { cohetes: 2 }]],
+  cerbatana: [['Caña larga', {}, { alcance: 0.5 }], ['Dardo con púas', { sangra: 0.25 }], ['Buen pulmón', { cadencia: 0.15 }], ['Sexta herida', {}, { heridas: 1 }], ['Lengua de víbora', { sangra: 0.25 }, { heridas: 2 }]],
+  trabuco: [['Pólvora gruesa', { danio: 0.1 }], ['Boca acampanada', { cono: 0.2 }], ['Caño de bronce', {}, { alcance: 0.4 }], ['Baqueta rápida', { cadencia: 0.15 }], ['Boca del infierno', { danio: 0.15, cono: 0.2 }, { veneno: 5 }]],
+  boleadoras: [['Cuero trenzado', { danio: 0.1 }], ['Tiento largo', {}, { alcance: 0.5 }], ['Nudo firme', {}, { aturde: 0.2 }], ['Piedra pesada', { danio: 0.15 }], ['Las Tres Marías', { cadencia: 0.2 }, { antiaereo: 0.5 }]],
+  rompecorazas: [['Cabeza de hierro', { danio: 0.1 }], ['Mango largo', {}, { alcance: 0.3 }], ['Base de piedra', { vida: 0.3 }], ['Golpe seco', { cadencia: 0.15 }], ['Yunque del diablo', { danio: 0.15 }, { mella: 1 }]],
+  repetidora: [['Resorte nuevo', { cadencia: 0.1 }], ['Virote fino', { danio: 0.1 }], ['Cargador hondo', {}, { cargador: 2 }], ['Mira de hueso', {}, { alcance: 0.6 }], ['Granizo de acero', { danio: 0.15 }, { cargador: 2, perfora: 1 }]],
+  grilletes: [['Eslabón firme', { cadenaDura: 0.25 }], ['Argolla larga', {}, { alcance: 0.6 }], ['Hierro frío', {}, { freno: 0.2 }], ['Yugo', {}, { comparte: 0.05 }], ['Condena', {}, { comparte: 0.05, blancos: 1 }]],
+  arcoLargo: [['Cuerda de tripa', { cadencia: 0.1 }], ['Tejo viejo', { danio: 0.1 }], ['Ojo de águila', {}, { alcance: 0.8 }], ['Pluma de ganso', { lejania: 0.2 }], ['Vigía del fin del mundo', { danio: 0.15 }, { critico: 0.12 }]],
 };
 
-const EN_PORCENTAJE = { danio: 'daño', cadencia: 'cadencia', vida: 'vida', radio: 'radio', veneno: 'veneno', empuje: 'empuje', atrae: 'arrastre', dura: 'duración de los charcos', acelera: 'aceleración', enfoque: 'concentración', marcaDura: 'duración de la marca', aguante: 'vida de los guerreros', leva: 'rapidez para reponer guerreros' };
+const EN_PORCENTAJE = { danio: 'daño', cadencia: 'cadencia', vida: 'vida', radio: 'radio', veneno: 'veneno', empuje: 'empuje', atrae: 'arrastre', dura: 'duración de los charcos', acelera: 'aceleración', enfoque: 'concentración', marcaDura: 'duración de la marca', aguante: 'vida de los guerreros', leva: 'rapidez para reponer guerreros',
+  sangra: 'sangrado', cono: 'apertura del abanico', cadenaDura: 'duración de la cadena', lejania: 'lo que suma por casilla de distancia' };
 const coma = (n) => String(+n.toFixed(2)).replace('.', ',');
 const cien = (n) => Math.round(n * 100);
 const SUMADO = {
@@ -82,6 +102,8 @@ const SUMADO = {
   drena: (n) => `recupera ${cien(n)} % más de lo que golpea`, marca: (n) => `los marcados reciben ${cien(n)} % más de daño`, rebotes: (n) => `${n} rebote más`,
   defensa: (n) => `resiste ${n} más por golpe`, espinas: (n) => `devuelve ${n} más de daño por golpe`, regenera: (n) => `se repara solo, ${coma(n)} de vida por segundo`,
   bloqueo: (n) => `los escudos resisten ${n} más por golpe`, guardia: (n) => `${n} guerrero más`,
+  heridas: (n) => `junta ${n} ${n === 1 ? 'herida' : 'heridas'} más`, antiaereo: (n) => `${cien(n)} % más de daño a los que vuelan`, mella: (n) => `saca ${n} más de blindaje por golpe`,
+  cargador: (n) => `guarda ${n} virotes más`, comparte: (n) => `los encadenados comparten ${cien(n)} % más del daño`,
   reserva: (n) => `${n} ${n === 1 ? 'mina' : 'minas'} más`, botin: (n) => `+${n} de madera y piedra por enemigo`, cohetes: (n) => `${n} cohetes más`,
 };
 /** Qué hace una mutación, en palabras. */

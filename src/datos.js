@@ -130,8 +130,8 @@ export const PELAJES = {
 };
 // Las torres, juntas por lo que hacen: así las ordena la tienda.
 export const OFICIOS = [
-  ['Pegan a uno', 'Para los duros y los jefes', ['flechas', 'ballesta', 'guillotina', 'molinete', 'espejo']],
-  ['Pegan a varios', 'Para cuando vienen en montón', ['canon', 'brasero', 'esporas', 'tesla', 'sierra', 'catapulta', 'mortero', 'cuervos', 'minera', 'prisma', 'cohetes']],
+  ['Pegan a uno', 'Para los duros y los jefes', ['flechas', 'cerbatana', 'boleadoras', 'rompecorazas', 'ballesta', 'guillotina', 'molinete', 'espejo', 'repetidora', 'arcoLargo']],
+  ['Pegan a varios', 'Para cuando vienen en montón', ['canon', 'trabuco', 'brasero', 'esporas', 'tesla', 'sierra', 'catapulta', 'mortero', 'cuervos', 'minera', 'grilletes', 'prisma', 'cohetes']],
   ['Frenan y mueven', 'Le dan tiempo a las demás', ['cuartel', 'hielo', 'fuelle', 'brea', 'arpon', 'campana']],
   ['Ayudan', 'Curan, marcan o juntan', ['zarza', 'ojo', 'alambique']],
 ];
@@ -466,6 +466,13 @@ export const ARBOL = {
   mPrisma: { rama: 'pelea', lugar: [2, 7], torre: 'prisma', rangos: 5, nombre: 'Maestro de la luz', texto: 'Prisma: +5 % de daño y +0,15 de alcance.', en: 'prisma', mult: { danio: 0.05 }, suma: { alcance: 0.15 } },
   mAlambique: { rama: 'pelea', lugar: [3, 7], torre: 'alambique', rangos: 5, nombre: 'Maestro alquimista', texto: 'Alambique: +6 % de daño y cada vencido deja 0,5 más de madera y piedra.', en: 'alambique', mult: { danio: 0.06 }, suma: { botin: 0.5 } },
   mCohetes: { rama: 'pelea', lugar: [4, 7], torre: 'cohetes', rangos: 5, nombre: 'Maestro cohetero', texto: 'Lanzacohetes: +5 % de daño y +4 % de radio.', en: 'cohetes', mult: { danio: 0.05, radio: 0.04 } },
+  mCerbatana: { rama: 'pelea', lugar: [2, 8], torre: 'cerbatana', rangos: 5, nombre: 'Maestro del dardo', texto: 'Cerbatana: +6 % de sangrado y +0,1 de alcance.', en: 'cerbatana', mult: { sangra: 0.06 }, suma: { alcance: 0.1 } },
+  mBoleadoras: { rama: 'pelea', lugar: [3, 8], torre: 'boleadoras', rangos: 5, nombre: 'Maestro boleador', texto: 'Boleadoras: +5 % de daño y voltean 0,06 segundos más.', en: 'boleadoras', mult: { danio: 0.05 }, suma: { aturde: 0.06 } },
+  mRompecorazas: { rama: 'pelea', lugar: [4, 8], torre: 'rompecorazas', rangos: 5, nombre: 'Maestro herrero', texto: 'Rompecorazas: +5 % de daño y +6 % de vida.', en: 'rompecorazas', mult: { danio: 0.05, vida: 0.06 } },
+  mRepetidora: { rama: 'pelea', lugar: [1, 9], torre: 'repetidora', rangos: 3, nombre: 'Maestro armero', texto: 'Repetidora: +5 % de daño y guarda 1 virote más.', en: 'repetidora', mult: { danio: 0.05 }, suma: { cargador: 1 } },
+  mArcoLargo: { rama: 'pelea', lugar: [2, 9], torre: 'arcoLargo', rangos: 5, nombre: 'Maestro vigía', texto: 'Arco largo: +4 % de daño y +0,2 de alcance.', en: 'arcoLargo', mult: { danio: 0.04 }, suma: { alcance: 0.2 } },
+  mTrabuco: { rama: 'pelea', lugar: [3, 9], torre: 'trabuco', rangos: 5, nombre: 'Maestro trabuquero', texto: 'Trabuco: +5 % de daño y +5 % de apertura.', en: 'trabuco', mult: { danio: 0.05, cono: 0.05 } },
+  mGrilletes: { rama: 'pelea', lugar: [4, 9], torre: 'grilletes', rangos: 5, nombre: 'Maestro carcelero', texto: 'Grilletes: la cadena dura 8 % más y comparte 1 % más del daño.', en: 'grilletes', mult: { cadenaDura: 0.08 }, suma: { comparte: 0.01 } },
   cimientos: { rama: 'pelea', lugar: [0, 3], rangos: 5, icono: 'corazon', nombre: 'Cimientos', texto: '+6 % de vida a todo lo construido.', mult: { vida: 0.06 } },
   argamasa: { rama: 'pelea', lugar: [1, 3], pide: 'cimientos', rangos: 5, icono: 'muro', nombre: 'Argamasa', texto: '+12 % de vida a los muros.', en: 'muro', mult: { vida: 0.12 } },
   puas: { rama: 'pelea', lugar: [2, 3], pide: 'argamasa', rangos: 4, icono: 'pua', nombre: 'Púas', texto: 'Los muros devuelven 1,5 de daño por golpe.', en: 'muro', suma: { espinas: 1.5 } },

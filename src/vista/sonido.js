@@ -510,6 +510,13 @@ const TIROS = {
   campana() { metal(98, 2.4, 0.3); },
   marca() { nota(233, 220, 0.5, { onda: 'sine', fuerza: 0.09 }); nota(247, 233, 0.5, { onda: 'sine', fuerza: 0.07 }); },
   prisma() { [880, 1109, 1319].forEach((f) => nota(f, f * 1.01, 0.22, { onda: 'sine', fuerza: 0.03 })); },
+  // Las siete de la versión 198: soplidos, golpes y hierros, nada de notas.
+  dardo() { soplido(0.05, 5200, 2600, 0.07, { paso: 'bandpass', q: 4 }); },
+  virote() { soplido(0.05, 3000, 700, 0.14); golpe(120, 0.08); },
+  bolas() { [0, 0.07, 0.14].forEach((e) => soplido(0.06, 900, 500, 0.1, { paso: 'bandpass', q: 3, espera: e })); },
+  mazo() { golpe(58, 0.45); metal(140, 0.25, 0.1, 0.02); },
+  perdigones() { soplido(0.16, 1400, 120, 0.34); golpe(90, 0.3); },
+  cadena() { [0, 0.06, 0.12, 0.18, 0.24].forEach((e) => metal(alAzar(700, 1100), 0.06, 0.05, e)); },
   pocion() { soplido(0.07, 5000, 2200, 0.12); nota(240, 520, 0.12, { onda: 'sine', fuerza: 0.08 }); },
 };
 

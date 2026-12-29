@@ -131,6 +131,7 @@ export function dibujar(capas, estado, v) {
   for (const s of guerreros) if (ver(s.x, s.y)) dibujarGuerrero(criaturas, frente, estado, s, v);
   v.multitud = estado.enemigos.length > MULTITUD && estado.enemigos.filter((e) => ver(e.x, e.y)).length > MULTITUD;
   for (const e of estado.enemigos) if (ver(e.x, e.y)) dibujarEnemigo(criaturas, frente, estado, e, v);
+  dibujarCadenas(frente, estado);
   for (const e of v.efectos.lista) if (e.clase === 'muerte' && ver(e.datos.x, e.datos.y)) dibujarCaida(criaturas, frente, e);
   if (estado.piedra && !estado.piedra.rota) dibujarPiedra(frente, estado.piedra, reloj);
   if (estado.portal) dibujarPortal(frente, estado.portal, reloj);
@@ -239,6 +240,17 @@ function dibujarGuerrero(criaturas, frente, estado, s, { mezcla, efectos }) {
   }
 }
 
+/** Los eslabones entre los que comparten una cadena de los grilletes. */
+function dibujarCadenas(g, estado) {
+  const atados = estado.enemigos.filter((e) => e.vida > 0 && e.cadena?.hasta > estado.tiempo);
+  if (!atados.length) return;
+  for (const grupo of Map.groupBy(atados, (e) => e.cadena.id).values()) for (let i = 1; i < grupo.length; i++) {
+    const [a, b] = [grupo[i - 1], grupo[i]];
+    const n = Math.max(2, Math.round(Math.hypot(b.x - a.x, b.y - a.y) * 3));
+    for (let k = 0; k <= n; k++) g.lineStyle(1.5, k % 2 ? 0x3fcf8e : 0xc8ffe2, 0.85).strokeCircle(medio(a.x + ((b.x - a.x) * k) / n), medio(a.y + ((b.y - a.y) * k) / n) + 8 + Math.sin((k / n) * Math.PI) * 5, 2.6);
+  }
+}
+
 function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos, multitud }) {
   if (ENEMIGOS[e.tipo].amo) return dibujarAmo(criaturas, frente, estado, e, { mezcla, reloj, efectos });
   const { r, ojos, mirada, pintar, zancada, aleteo } = CRIATURAS[e.tipo];
@@ -301,6 +313,8 @@ function dibujarEnemigo(criaturas, frente, estado, e, { mezcla, reloj, efectos, 
     frente.lineStyle(2, 0xeafaff, 0.95).lineBetween(x - r * 0.4, y - h, x - r * 0.1, y + r * 0.4).lineBetween(x + r * 1.25, y, x - r * 0.1, y + r * 0.4);
   }
   if (e.arde) for (let i = 0; i < 4; i++) { const k = (reloj * 1.6 + i / 4) % 1; frente.fillStyle(k < 0.5 ? 0xffd45e : 0xf2541f, 1 - k).fillCircle(x + Math.sin(i * 2.1 + reloj * 4) * r * 0.7, y - k * (r + 18), 4.2 * (1 - k * 0.6)); }
+  if (e.sangre) for (let i = 0; i < Math.min(3, e.sangre.n); i++) { const k = (reloj * 1.3 + i / 3) % 1; frente.fillStyle(0xd0203c, 0.95 * (1 - k)).fillCircle(x + (i - 1) * r * 0.5, y + 2 + k * 15, 2.6 - k); }
+  if (e.cadena?.hasta > estado.tiempo) frente.lineStyle(2.4, 0x3fcf8e, 0.9).strokeEllipse(x, y + 11, r * 2.4, r);
   if (e.veneno) for (let i = 0; i < 3; i++) { const k = (reloj * 0.9 + i / 3) % 1; frente.fillStyle(0xe2579f, 0.9 * (1 - k)).fillCircle(x + Math.sin(i * 2.4 + reloj) * r * 0.7, y - r - k * 16, 2.6 * (1 - k * 0.5)); }
   if (e.tipo === 'eterna') {
     if (e.carga) marcarLugares(frente, e.carga, estado.tiempo);
@@ -423,6 +437,8 @@ function dibujarMedidores(g, c) {
   const [x, y] = [medio(c.x), medio(c.y)];
   if (c.vida < a.vidaMax - 0.5) barra(g, x, y + 20, 32, c.vida / a.vidaMax, COLOR.vida);
   if (a.escudoMax && c.escudo < a.escudoMax) barra(g, x, y + 14, 32, c.escudo / a.escudoMax, COLOR.escudo);
+  // La repetidora: una rayita por cada virote que tiene guardado.
+  if (a.cargador && c.guardados >= 1) { const n = Math.floor(c.guardados); for (let i = 0; i < n; i++) g.fillStyle(0x3c0614).fillRect(x - n * 2.5 + i * 5 - 1, y + 24, 5, 7).fillStyle(0xffb3c0).fillRect(x - n * 2.5 + i * 5, y + 25, 3, 5); }
 }
 
 const anillo = (color, radio) => (g, d, t) => {
@@ -495,6 +511,40 @@ function enCadena(g, d, t, luz, pintarViaje) {
 }
 
 const EFECTOS = {
+  // Las siete de la versión 198.
+  dardo(g, d, t) {
+    const viaje = Math.min(1, t / 0.7); const a = Math.atan2(d.ay - d.y, d.ax - d.x);
+    if (viaje < 1) { const [x, y] = va(d, viaje); g.lineStyle(1.8, 0xeef0a8).lineBetween(...hacia(x, y, a, -9), x, y); g.fillStyle(0xdb4230).fillCircle(...hacia(x, y, a, -10), 1.8); }
+    else g.fillStyle(0xd0203c, 1 - (t - 0.7) / 0.3).fillCircle(...hasta(d), 3 + (t - 0.7) * 14);
+  },
+  virote(g, d, t) {
+    const viaje = Math.min(1, t / 0.65); const a = Math.atan2(d.ay - d.y, d.ax - d.x);
+    if (viaje < 1) { const [x, y] = va(d, viaje); tramo(g, hacia(x, y, a, -14), [x, y], 2, 0xe03058, 0xfff0e0, 1); }
+    else esquirlas(g, ...hasta(d), (t - 0.65) / 0.35, 0xffb3c0, 4, 8, a);
+  },
+  bolas(g, d, t) {
+    const viaje = Math.min(1, t / 0.75); const [x, y] = va(d, viaje, 14); const r = viaje < 1 ? 8 : 8 * (1 - (t - 0.75) / 0.25) + 2;
+    for (let i = 0; i < 3; i++) { const [px, py] = hacia(x, y, t * 22 + i * 2.094, r); g.lineStyle(1.4, 0xe6bd92, 0.9).lineBetween(x, y, px, py); g.fillStyle(0x20262a).fillCircle(px, py, 3.6).fillStyle(0x9ca6ab).fillCircle(px - 0.6, py - 0.6, 2.4); }
+  },
+  mazo(g, d, t) {
+    const [x, y] = hasta(d); const k = Math.min(1, t * 3); const ancho = (d.radio ? d.radio * T * 2 : 30) * t + 8;
+    g.fillStyle(0x96406f, 0.9 * (1 - t)).fillRect(x - 7, y - 34 + 26 * k, 14, 10);
+    g.lineStyle(4 * (1 - t) + 0.6, 0xeab4d6, 0.9 * (1 - t)).strokeEllipse(x, y + 6, ancho, ancho * 0.5);
+    if (t > 0.3) esquirlas(g, x, y + 4, (t - 0.3) / 0.7, 0xdbe8f5, 6, 16, d.ax);
+  },
+  perdigones(g, d, t, luz) {
+    fogonazo(luz, d, t, 0xffd27a, 10, 18);
+    const a = Math.atan2(d.ay - d.y, d.ax - d.x); const [x, y] = desde(d, 10);
+    for (let i = 0; i < 9; i++) {
+      const b = a + ((i / 8) * 2 - 1) * d.cono; const lejos = d.largo * T * Math.min(1, t * 2.2) * (0.75 + revuelto(i, d.y) * 0.25);
+      g.lineStyle(2, 0xfff3c4, 0.9 * (1 - t)).lineBetween(...hacia(x, y, b, Math.max(10, lejos - 12)), ...hacia(x, y, b, lejos + 4));
+    }
+  },
+  cadena(g, d, t) {
+    const k = Math.min(1, t / 0.5); const [x0, y0] = desde(d, 14); const [x1, y1] = hasta(d); const alfa = 1 - Math.max(0, t - 0.5) * 2;
+    for (let i = 0; i <= 9 * k; i++) { const f = i / 9; g.lineStyle(1.6, i % 2 ? 0x3fcf8e : 0xc8ffe2, 0.95 * alfa).strokeCircle(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f - Math.sin(f * Math.PI) * 10, 3); }
+    if (k >= 1) g.lineStyle(3, 0x3fcf8e, alfa).strokeCircle(x1, y1, 10 + (t - 0.5) * 10);
+  },
   bala(g, d, t, luz) {
     fogonazo(luz, d, t, 0xffd27a, 12, 12);
     const viaje = Math.min(1, t / 0.6);

@@ -30,6 +30,9 @@ const PISA_MINA = 0.6;
 const DURA_MINA = 90;
 const DESCANSA_ATURDIDO = 2; // segundos sin que una pareja lo vuelva a dejar quieto
 const AVISA_PAREJA = 0.7; // segundos entre un aviso y otro de la misma pareja sobre el mismo enemigo
+const TOPE_HERIDAS = 5; // las de la cerbatana: cada dardo abre una y renueva todas
+const DURA_SANGRE = 4;
+const RAFAGA = 0.16; // segundos entre un virote guardado y el siguiente
 
 // Las parejas que siguen la regla común: quién prepara al enemigo y quién gana algo al pegarle preparado.
 const PAREJAS = Object.values(COMBINACIONES).filter((c) => c.ventana);
@@ -75,7 +78,13 @@ function renacer(estado, nucleo, { vidaMax, escudoMax }, eventos) {
 /** Sus socios lo cuidan: mientras quede uno de pie, casi no le entra el daño. */
 export const amparado = (estado, e) => Boolean(ENEMIGOS[e.tipo].amparo) && estado.enemigos.some((o) => o.vida > 0 && o.nido === e.nido && ENEMIGOS[o.tipo].socio);
 
-export function daniarEnemigo(estado, e, cantidad, eventos, { fuente, ignoraBlindaje, remata = 0, botin = 0, gemas = 0, contraJefes = 0 } = {}) {
+/** Encadenados: lo que recibe uno lo sienten los otros de su cadena. Ese eco no se vuelve a repartir. */
+function compartir(estado, e, real, eventos, fuente) {
+  const { id, parte } = e.cadena;
+  for (const o of estado.enemigos) if (o !== e && o.cadena?.id === id && o.cadena.hasta > estado.tiempo) daniarEnemigo(estado, o, real * parte, eventos, { fuente, ignoraBlindaje: true, eco: true });
+}
+
+export function daniarEnemigo(estado, e, cantidad, eventos, { fuente, ignoraBlindaje, remata = 0, botin = 0, gemas = 0, contraJefes = 0, eco = false } = {}) {
   const { jefe, propia, desdeTorres } = ENEMIGOS[e.tipo];
   if (e.vida <= 0 || e.dormida || e.rendida) return;
   if (propia && fuente) cantidad *= desdeTorres; // a Ella la vence el héroe: las torres apenas ayudan
@@ -83,13 +92,14 @@ export function daniarEnemigo(estado, e, cantidad, eventos, { fuente, ignoraBlin
   if (e.tipo === 'eterna' && !estado.luzBase[Math.round(e.y) * estado.lado + Math.round(e.x)]) cantidad *= ENEMIGOS.eterna.aOscuras;
   if (jefe) cantidad *= 1 + bono(estado, 'cazajefes') + contraJefes;
   if (amparado(estado, e)) cantidad *= 1 - ENEMIGOS[e.tipo].amparo;
-  const blindaje = ignoraBlindaje ? 0 : ENEMIGOS[e.tipo].blindaje ?? 0;
+  const blindaje = ignoraBlindaje ? 0 : Math.max(0, (ENEMIGOS[e.tipo].blindaje ?? 0) - (e.mella ?? 0)); // lo que le abolló el rompecorazas ya no lo cubre
   let danio = Math.max(Math.min(1, cantidad), cantidad - blindaje);
   if (e.fragil && e.frenadoHasta > estado.tiempo) danio *= 1 + e.fragil;
   if (e.marcaHasta > estado.tiempo && !propia) danio *= 1 + e.marca;
   const real = Math.min(danio, e.vida, e.entereza ?? Infinity);
   if (e.entereza !== undefined) e.entereza -= real;
   e.vida -= real;
+  if (!eco && real > 0 && e.cadena?.hasta > estado.tiempo) compartir(estado, e, real, eventos, fuente);
   if (!jefe && e.vida < e.vidaMax * Math.max(remata, bono(estado, 'remate'))) e.vida = 0;
   if (fuente) {
     ganarExperiencia(estado, fuente, real, eventos);
@@ -129,11 +139,16 @@ export function pasoTorres(estado, dt, eventos) {
     }
     const blancos = elegirBlancos(estado, c, a, tipo);
     if (!blancos.length) {
+      if (a.cargador) c.guardados = Math.min(a.cargador, (c.guardados ?? 0) + dt * a.cadencia); // la repetidora carga mientras espera
       c.recarga = 0;
       continue;
     }
     if (a.acelera || a.enfoque) seguirRacha(estado, c, a, blancos[0]);
     c.recarga += 1 / a.cadencia;
+    if (c.guardados >= 1) { // y cuando llega alguien suelta lo guardado, uno detrás del otro
+      c.guardados -= 1;
+      c.recarga = RAFAGA;
+    }
     c.tiros = (c.tiros ?? 0) + 1; // para saber si se la puede vender como nueva
     const modo = tipo.disparo ?? c.tipo;
     for (const e of blancos) {
@@ -151,6 +166,9 @@ const PREFIERE = {
   lejano: (estado, c) => (e) => -((e.x - c.x) ** 2 + (e.y - c.y) ** 2),
   mismo: (estado, c) => (e) => (e.id === c.racha?.id ? 0 : 1),
   sinMarca: (estado) => (e) => (e.marcaHasta > estado.tiempo ? 1e9 : 0) - e.vida,
+  rapido: (estado) => (e) => (e.aturdidoHasta > estado.tiempo ? 100 : 0) - (ENEMIGOS[e.tipo].vuela ? 50 : 0) - ENEMIGOS[e.tipo].velocidad, // primero lo que vuela; al que ya está en el suelo, último
+  blindado: () => (e) => -Math.max(0, (ENEMIGOS[e.tipo].blindaje ?? 0) - (e.mella ?? 0)),
+  sinCadena: (estado) => (e) => (ENEMIGOS[e.tipo].jefe ? 2 : 0) + (e.cadena?.hasta > estado.tiempo ? 1 : 0),
 };
 
 /** Tirar seguido suma: al molinete le acelera la cadencia; al espejo, que además pide el mismo blanco, le sube el daño. */
@@ -172,6 +190,12 @@ function elegirBlancos(estado, c, a, tipo) {
     .filter((e) => e.vida > 0 && !e.dormida && cerca(e, c, alcance) && !(a.alcanceMin && cerca(e, c, a.alcanceMin)))
     .sort(orden)
     .slice(0, a.blancos);
+}
+
+/** Una herida más, hasta el tope, y todas vuelven a durar lo mismo. */
+function sangrar(estado, e, a, c) {
+  const sigue = e.sangre?.hasta > estado.tiempo;
+  e.sangre = { n: Math.min(TOPE_HERIDAS + (a.heridas ?? 0), (sigue ? e.sangre.n : 0) + 1), danio: Math.max(a.sangra, sigue ? e.sangre.danio : 0), hasta: estado.tiempo + DURA_SANGRE, fuente: c };
 }
 
 function envenenar(estado, e, a, c) {
@@ -217,6 +241,9 @@ export function alcanzar(estado, c, a, x, danio, eventos) {
     aturdir(estado, x, a.aturde);
     if (a.sordera) x.sordoHasta = estado.tiempo + a.sordera;
   }
+  if (a.mella) x.mella = Math.min(ENEMIGOS[x.tipo].blindaje ?? 0, (x.mella ?? 0) + a.mella);
+  if (a.lejania) danio *= 1 + a.lejania * distancia(x, c);
+  if (a.antiaereo && ENEMIGOS[x.tipo].vuela) danio *= 1 + a.antiaereo;
   const opciones = { fuente: c, ignoraBlindaje: a.rompe || listo?.rompe, remata: a.remata + (listo?.remata ?? 0), botin: a.botin, gemas: a.gemas, contraJefes: a.contraJefes };
   if (c.tipo === 'flechas' && x.aturdidoHasta > estado.tiempo) danio *= 1 + COMBINACIONES.blancoFacil.suma;
   if (listo) danio *= 1 + (listo.suma ?? 0);
@@ -228,6 +255,7 @@ export function alcanzar(estado, c, a, x, danio, eventos) {
   if (listo) rematar(estado, c, x, listo, eventos);
   preparar(estado, x, c.tipo);
   if (a.veneno) envenenar(estado, x, a, c);
+  if (a.sangra && x.vida > 0) sangrar(estado, x, a, c);
   if (a.revienta && antes > 0 && x.vida <= 0) {
     for (const o of estado.enemigos) if (o !== x && cerca(o, x, RADIO_REVIENTA)) daniarEnemigo(estado, o, a.danio * a.revienta, eventos, { fuente: c });
     eventos.push({ tipo: 'explosion', x: x.x, y: x.y, radio: RADIO_REVIENTA * 0.7 });
@@ -295,10 +323,31 @@ function enRonda(estado, c, a, e, eventos) {
 }
 
 // Lo que devuelven se suma al evento del disparo, para dibujarlo.
+/** Al blanco y, si atraviesa, a los que tenga pegados. */
+function ensartar(estado, c, a, e, eventos) {
+  const otros = a.perfora ? estado.enemigos.filter((o) => o !== e && o.vida > 0 && cerca(o, e, RADIO_PERFORAR)).slice(0, a.perfora) : [];
+  for (const x of [e, ...otros]) alcanzar(estado, c, a, x, a.danio, eventos);
+}
+const desvio = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+
 const DISPAROS = {
-  flechas(estado, c, a, e, eventos) {
-    const otros = a.perfora ? estado.enemigos.filter((o) => o !== e && o.vida > 0 && cerca(o, e, RADIO_PERFORAR)).slice(0, a.perfora) : [];
-    for (const x of [e, ...otros]) alcanzar(estado, c, a, x, a.danio, eventos);
+  flechas: ensartar, virote: ensartar, dardo: ensartar,
+  bolas: enUnoOGrupo, mazo: enUnoOGrupo,
+
+  // El trabuco: a todos los que estén dentro del abanico que apunta al blanco. Cuanto más cerca, más pega.
+  perdigones(estado, c, a, e, eventos) {
+    const angulo = Math.atan2(e.y - c.y, e.x - c.x);
+    for (const x of estado.enemigos) {
+      const d = distancia(x, c);
+      if (d <= a.alcance && (x === e || desvio(Math.atan2(x.y - c.y, x.x - c.x), angulo) <= a.cono)) alcanzar(estado, c, a, x, a.danio * (1 + a.cerca * (1 - d / a.alcance)), eventos);
+    }
+    return { cono: a.cono, largo: a.alcance };
+  },
+
+  // Los grilletes: todos los de una misma tanda quedan en la misma cadena. A los jefes no hay cadena que los ate.
+  cadena(estado, c, a, e, eventos) {
+    alcanzar(estado, c, a, e, a.danio, eventos);
+    if (e.vida > 0 && !ENEMIGOS[e.tipo].jefe) e.cadena = { id: `${c.id}-${c.tiros}`, parte: a.comparte, hasta: estado.tiempo + a.cadenaDura };
   },
   bala: enUno, cuervo: enUno, arpon: enUno, haz: enUno, drena: enUno,
   esporas: enGrupo,
@@ -433,6 +482,10 @@ function aturdir(estado, e, segundos) {
 
 export function pasoVeneno(estado, dt, eventos) {
   for (const e of estado.enemigos) {
+    if (e.sangre) {
+      daniarEnemigo(estado, e, e.sangre.n * e.sangre.danio * dt, eventos, { fuente: e.sangre.fuente, ignoraBlindaje: true });
+      if (e.sangre.hasta <= estado.tiempo) e.sangre = null;
+    }
     if (e.arde) {
       daniarEnemigo(estado, e, e.arde.danio * dt, eventos, { fuente: e.arde.fuente, ignoraBlindaje: true });
       if (e.arde.hasta <= estado.tiempo) e.arde = null;

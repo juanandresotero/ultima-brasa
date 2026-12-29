@@ -11,6 +11,8 @@ export const C = {
   acero: ['#dbe8f5', '#8098b5', '#46597a', '#151f33'], musgo: ['#bfdb93', '#7c9b53', '#4a632f', '#1c2a12'], ocre: ['#f4c98a', '#c07f3e', '#77481c', '#2c1807'], noche: ['#a98bd0', '#553680', '#301b50', '#120822'],
   menta: ['#e0fff0', '#7fe3bb', '#3b9c7c', '#0f3a2e'], limon: ['#fffde0', '#f7e94e', '#b8a21c', '#4a3e06'], perla: ['#ffffff', '#ddd8f2', '#a19bc8', '#332f52'], brea: ['#8b7560', '#4c3b2e', '#2c2119', '#0f0a07'],
   bronce: ['#f3d49a', '#b98a45', '#765222', '#2b1c08'], malva: ['#f7c4ff', '#c353e6', '#7b2b9c', '#2c0a3c'], vino: ['#ff8fa3', '#b3214a', '#6e0f30', '#2a0412'], lima: ['#efffa8', '#a8df3a', '#66961a', '#263a06'], coral: ['#ffd0cc', '#ff7a78', '#b8404a', '#451218'],
+  oliva: ['#eef0a8', '#a9a544', '#6a6722', '#2a280a'], ciruela: ['#eab4d6', '#96406f', '#5c2145', '#240a1a'], grana: ['#ffb3c0', '#e03058', '#96183a', '#3c0614'],
+  indigo: ['#c6caff', '#5b62d8', '#343a96', '#11143f'], plomo: ['#c0cbdc', '#64738f', '#3b4762', '#131a2a'], jade: ['#c8ffe2', '#3fcf8e', '#1d8457', '#083420'],
   fuego: ['#fff0b5', '#ffab3d', '#e0561c', '#5a1a05'], piel: ['#ffe0bd', '#e6bd92', '#b58558', '#4a2c16'],
 };
 const GROSOR = 2;

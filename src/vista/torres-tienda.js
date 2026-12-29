@@ -1,6 +1,6 @@
-// Las dieciséis torres que se compran en la tienda después de las clásicas. Mismas reglas que torres.js.
+// Las veintitrés torres que se compran en la tienda después de las clásicas. Mismas reglas que torres.js.
 import { barra, borde, C, cap, cil, cris, disco, luz, orbe, piso, pol, punta } from './plano.js';
-import { banda, forma, tubo } from './torres.js';
+import { arcoGiro, banda, forma, tubo } from './torres.js';
 
 const PLANO = { luz: 0, sombra: 2 };
 
@@ -132,6 +132,84 @@ export const DE_TIENDA = {
       const e = forma(d.nivel); const T = C.coral; const [filas, cols] = [[1, 3], [2, 3], [2, 4], [3, 4]][e]; const [w, h] = [cols * 9 + 6, filas * 11 + 5]; piso(c, 23, 10); for (const a of [-13, 13]) barra(c, C.carbon, [a * 0.5, 4], [a, 16], 4.500); cap(c, banda(d.nivel), 0, 9, 22, 7, 2); cap(c, T, 0, 5, w, h, 4);
       for (let f = 0; f < filas; f++) for (let i = 0; i < cols; i++) { const [x, y] = [(i - (cols - 1) / 2) * 9, -3 - f * 11]; c.beginPath(); c.arc(x, y, 4.300, 0, 7); c.fillStyle = '#1b0608'; c.fill(); pol(c, C.crema, [[x - 2.800, y + 3], [x, y - 7], [x + 2.800, y + 3]], { grosor: 1.200 }); } if (e === 3) for (const l of [-1, 1]) punta(c, C.oro, l * w * 0.48, -8, l * 10, -14, 4, -l * 0.3);
     },
+  },
+  // ---------- Las siete de la versión 198 ----------
+  // Oliva: tres cañas atadas y, arriba, la caña larga que sopla.
+  cerbatana: {
+    color: 'oliva',
+    cuerpo(c, d) {
+      const e = forma(d.nivel); const T = C.oliva; const alto = [22, 26, 31, 34][e]; piso(c, 19, 9);
+      for (const x of [-13, 13]) barra(c, T, [x, 16], [x * 0.3, 15 - alto], 4); barra(c, T, [0, 17], [0, 15 - alto], 4);
+      for (const y of e >= 1 ? [7, -4] : [4]) barra(c, C.marron, [-(y + 26) * 0.32, y], [(y + 26) * 0.32, y], 2.4);
+      cil(c, e === 3 ? C.oro : banda(d.nivel), 0, 17 - alto, 12, 4); if (e >= 2) for (const l of [-1, 1]) punta(c, C.verde, l * 9, 13 - alto, l * 13, -8, 4.5, l * 0.3);
+    },
+    giro: (d) => { const e = forma(d.nivel); return { alto: [13, 17, 22, 25][e], pintar(c) { barra(c, C.oliva, [-11, 0], [24 + e * 2, 0], 3.2); for (const x of [-3, 9]) cap(c, C.marron, x, 3.2, 3, 6.4, 1, PLANO); pol(c, e === 3 ? C.oro : C.rojo, [[-11, 0], [-21, -6], [-17, 0], [-21, 6]], PLANO); } }; },
+  },
+  // Plomo: un caño corto de boca acampanada sobre su cureña.
+  trabuco: {
+    color: 'plomo',
+    cuerpo(c, d) {
+      const e = forma(d.nivel); piso(c, 22, 10); cil(c, C.carbon, 0, 16, 18, 5); cap(c, C.marron, 0, 12, 28, [10, 12, 15, 16][e], 3);
+      if (e >= 1) cap(c, banda(d.nivel), 0, 12, 30, 4, 2); for (const l of [-1, 1]) { orbe(c, C.marron, l * 16, 11, 6.5); orbe(c, C.carbon, l * 16, 11, 2.4, 1.2); }
+      if (e === 3) for (const l of [-1, 1]) punta(c, C.oro, l * 13, 2, l * 10, -15, 4, -l * 0.3);
+    },
+    giro: (d) => { const e = forma(d.nivel); return { alto: [8, 10, 13, 14][e], pintar(c) { const T = C.plomo; const g = 11 + e; tubo(c, T, 13 + e, g, T); pol(c, e === 3 ? C.oro : T, [[11 + e, -g * 0.5], [25 + e * 2, -g * 0.95 - 2], [25 + e * 2, g * 0.95 + 2], [11 + e, g * 0.5]], PLANO); c.beginPath(); c.ellipse(25.5 + e * 2, 0, 2.6, g * 0.8, 0, 0, 7); c.fillStyle = '#05070c'; c.fill(); cap(c, C.marron, -9, 6, 9, 12, 3); } }; },
+  },
+  // Cuero: un palo con su par colgado y, arriba, las tres bolas que se revolean.
+  boleadoras: {
+    color: 'piel',
+    cuerpo(c, d) {
+      const e = forma(d.nivel); const T = C.piel; const alto = [24, 28, 33, 36][e]; piso(c, 19, 9); cil(c, e >= 1 ? C.gris : C.carbon, 0, 16, 15, 5);
+      cap(c, C.marron, 0, 13, 9, alto, 3); if (e >= 1) cap(c, banda(d.nivel), 0, 5, 13, 5, 2);
+      for (const l of e >= 2 ? [-1, 1] : [1]) { barra(c, T, [0, 8 - alto * 0.5], [l * 13, 13 - alto * 0.5], 2.6); orbe(c, e === 3 ? C.oro : C.gris, l * 14, 16 - alto * 0.5, 4.6, 1.6); }
+      cil(c, T, 0, 16 - alto, 8, 4);
+    },
+    giro: (d) => { const e = forma(d.nivel); return { alto: [15, 19, 24, 27][e], pintar(c) { for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + 0.5; const [x, y] = [Math.cos(a) * (15 + e), Math.sin(a) * (15 + e)]; barra(c, C.piel, [0, 0], [x, y], 2); orbe(c, i === 0 && e === 3 ? C.oro : C.gris, x, y, 5 + e * 0.4, 1.6); } orbe(c, C.marron, 0, 0, 4, 1.6); } }; },
+  },
+  // Ciruela: un yunque de piedra y el mazo que cae.
+  rompecorazas: {
+    color: 'ciruela',
+    cuerpo(c, d) {
+      const e = forma(d.nivel); const T = C.ciruela; const tope = [-4, -8, -12, -14][e]; piso(c, 23, 10); cil(c, C.gris, 0, 16, 20, 5);
+      pol(c, T, [[-17, 13], [-11, tope], [11, tope], [17, 13]]); if (e >= 1) cap(c, banda(d.nivel), 0, 9, 31, 5, 2);
+      if (e >= 2) for (const l of [-1, 1]) cap(c, C.acero, l * 16, 14, 7, 20, 2); if (e === 3) for (const l of [-1, 1]) punta(c, C.oro, l * 16, -6, l * 6, -14, 4, -l * 0.3);
+    },
+    giro: (d) => { const e = forma(d.nivel); return { alto: [9, 13, 17, 19][e], pintar(c) { const [x, r] = [19 + e, 11 + e]; barra(c, C.marron, [-10, 0], [15, 0], 4.5); cap(c, C.ciruela, x, r, 13 + e, r * 2, 3); for (const y of [-r + 2, r + 2]) cap(c, e === 3 ? C.oro : C.acero, x, y, 15 + e, 4, 1, PLANO); orbe(c, C.carbon, -10, 0, 4, 1.6); } }; },
+  },
+  // Grana: una ballesta con su caja de virotes encima.
+  repetidora: {
+    color: 'grana',
+    cuerpo(c, d) {
+      const e = forma(d.nivel); const T = C.grana; const tope = [-3, -7, -12, -13][e]; piso(c, 21, 10); cil(c, C.carbon, 0, 16, 17, 5);
+      pol(c, T, [[-14, 13], [-9, tope], [9, tope], [14, 13]]); if (e >= 1) cap(c, banda(d.nivel), 0, 10, 26, 5, 2);
+      if (e >= 2) for (const l of [-1, 1]) for (const y of [12, 4]) barra(c, C.crema, [l * 18, y], [l * 18, y - 7], 1.8);
+      if (e === 3) for (const l of [-1, 1]) punta(c, C.oro, l * 11, 0, l * 13, -16, 4.5, -l * 0.3);
+    },
+    giro: (d) => { const e = forma(d.nivel); return { alto: [9, 13, 18, 19][e], pintar(c) { arcoGiro(c, [1, 1.08, 1.16, 1.24][e], e === 3 ? C.oro : C.grana); cap(c, C.marron, -2, 7, 17, 14, 2); for (const y of [-3.5, 0, 3.5]) { c.beginPath(); c.moveTo(-8, y); c.lineTo(4, y); borde(c, C.crema[0], 1.4); } cap(c, banda(d.nivel), -2, -6, 19, 3, 1, PLANO); } }; },
+  },
+  // Jade: una piedra negra con su argolla, y las cadenas que brillan.
+  grilletes: {
+    color: 'jade',
+    cuerpo(c, d) {
+      const e = forma(d.nivel); const T = C.jade; const alto = [26, 30, 35, 38][e]; const y0 = 9 - alto * 0.55; piso(c, 21, 10); cil(c, C.carbon, 0, 16, 18, 5); cap(c, C.carbon, 0, 13, 20, alto, 4);
+      if (e >= 1) cap(c, banda(d.nivel), 0, 13, 24, 5, 2); luz(c, 0, y0, 26, '63,207,142', 0.4);
+      const aro = (x, y, r, g = 3) => { c.beginPath(); c.arc(x, y, r, 0, 7); borde(c, T[3], g + 2.6); c.beginPath(); c.arc(x, y, r, 0, 7); borde(c, T[1], g); c.beginPath(); c.arc(x, y, r, 3.4, 4.9); borde(c, T[0], g * 0.5); };
+      aro(0, y0, 7.5);
+      for (const l of e >= 2 ? [-1, 1] : [1]) { for (let i = 1; i <= 3; i++) aro(l * (6 + i * 4.6), y0 + i * i * 1.5, 3, 1.8); aro(l * 23, 12, 4.6, 2.6); }
+      if (e === 3) for (const l of [-1, 1]) punta(c, C.oro, l * 8, 13 - alto, l * 7, -12, 4, -l * 0.3);
+    },
+  },
+  // Índigo: la atalaya más alta, con un arco que no entra en ninguna otra.
+  arcoLargo: {
+    color: 'indigo',
+    cuerpo(c, d) {
+      const e = forma(d.nivel); const T = C.indigo; const alto = [30, 34, 39, 42][e]; piso(c, 19, 9);
+      if (e >= 1) cil(c, banda(d.nivel), 0, 16, 15, 5); cil(c, T, 0, 13, 9, alto - 6, 7);
+      for (const y of e >= 2 ? [3, -9] : [0]) cap(c, C.carbon, 0, y, 4, 7, 1, PLANO);
+      cil(c, T, 0, 15 - alto, 14, 5); if (e >= 2) for (const x of [-11, 0, 11]) cap(c, T, x, (x ? 11 : 15) - alto, 6, 7, 1);
+      if (e === 3) for (const l of [-1, 1]) punta(c, C.oro, l * 9, 8 - alto, l * 15, -12, 4.5, l * 0.2);
+    },
+    giro: (d) => { const e = forma(d.nivel); return { alto: [24, 28, 34, 37][e], pintar: (c) => arcoGiro(c, [1.45, 1.55, 1.65, 1.8][e], e === 3 ? C.oro : C.indigo, C.crema) }; },
   },
 };
 export const RADIO_SIERRA = [15, 17, 19, 21];

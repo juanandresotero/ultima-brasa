@@ -33,6 +33,8 @@ const FORMAS = {
   },
   frasco(m) { m.bola(0, 0, 0, 0.09, '#ffffff', 7); m.rollo([0, 0.07, 0], [0, 0.17, 0], 0.03, 0.035, '#ffffff', undefined, 6); },
   gota(m) { m.bola(0, 0, 0, 0.11, '#ffffff', 5, 0.85); },
+  // Tres bolas atadas, acostadas: se revolean.
+  bolas(m) { for (let i = 0; i < 3; i++) { const a = (i / 3) * PI * 2; m.viga([0, 0, 0], [cos(a) * 0.26, 0, sin(a) * 0.26], 0.02, '#ffffff'); m.bola(cos(a) * 0.26, 0, sin(a) * 0.26, 0.08, '#ffffff', 5); } },
 };
 
 /** Una pieza de las de arriba, de un color. Brilla sola: de noche también se la ve venir. */
@@ -147,6 +149,17 @@ const TIROS = {
   },
   pocion(o, e, a, b, p) { arrojar(o, a, b, 'frasco', 0x93b84e, (q) => { p.verde.explode(14, ...q); o.onda(q[0], q[2], 0.8, 0x93b84e, 0.35); }, { rapidez: 14 }); },
   brea(o, e, a, b, p) { arrojar(o, a, [b[0], o.terreno.piso(b[0], b[2]) + 0.1, b[2]], 'gota', 0x5a4636, (q) => p.tierra.explode(6, ...q)); },
+  // Las siete de la versión 198.
+  dardo(o, e, a, b, p) { volar(o, pieza(o, 'saeta', 0xd8dc8a, 0.6), a, b, { rapidez: 40, alLlegar: (q) => p.sangre.explode(3, ...q) }); },
+  virote(o, e, a, b, p) { volar(o, pieza(o, 'saeta', 0xff9db0, 0.8), a, b, { rapidez: 46, estela: 0xe03058, alLlegar: (q) => p.sangre.explode(5, ...q) }); },
+  bolas(o, e, a, b, p) { volar(o, pieza(o, 'bolas', 0xcdb89a), a, b, { rapidez: 20, gira: 4, sube: 0.4, alLlegar: (q) => { p.tierra.explode(5, ...q); o.onda(q[0], q[2], e.radio ?? 0.5, 0xe6bd92, 0.3); } }); },
+  mazo(o, e, a, b, p) { p.tierra.explode(10, ...b); o.onda(b[0], b[2], e.radio ?? 0.7, 0xeab4d6, 0.35); o.sacude = max(o.sacude, 0.25 - hypot(o.aca.x - e.x, o.aca.y - e.y) * 0.04); },
+  perdigones(o, e, a, b) {
+    boca(o, a, 0xffd9a0, 2);
+    const g = Math.atan2(e.ay - e.y, e.ax - e.x);
+    for (let i = 0; i < 7; i++) { const h = g + ((i / 6) * 2 - 1) * e.cono; volar(o, pieza(o, 'bala', 0xffe2a1, 0.7), a, [e.x + cos(h) * e.largo, b[1], e.y + sin(h) * e.largo], { rapidez: 50, estela: 0xffe2a1 }); }
+  },
+  cadena(o, e, a, b, p) { o.linea(a, b, 0.035, 0x3fcf8e, 0.6); p.verde.explode(6, ...b); },
   siembra(o, e, a, b) { arrojar(o, a, [b[0], o.terreno.piso(b[0], b[2]) + 0.1, b[2]], 'gota', 0x8a94a0, null, { sube: 1 }); },
 };
 

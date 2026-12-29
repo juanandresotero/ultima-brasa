@@ -4,6 +4,7 @@ import { PODER_MAPA } from './poderes-mapa.js';
 const DURACION = {
   flechas: 0.26, canon: 0.3, hielo: 0.42, rayo: 0.24, fuego: 0.4, esporas: 0.6,
   bala: 0.16, tajo: 0.25, viento: 0.45, campana: 0.9, rebote: 0.6, cohetes: 0.55, prisma: 0.22, haz: 0.1, arpon: 0.35, filo: 0.25, cuervo: 0.35, drena: 0.35, marca: 0.4, pocion: 0.25, brea: 0.35, siembra: 0.4,
+  dardo: 0.22, virote: 0.2, bolas: 0.4, mazo: 0.35, perdigones: 0.25, cadena: 0.7,
   bombita: 0.2, explosion: 0.5, quemadura: 5, muerte: 0.7, golpe: 0.18, nivel: 1.2, destruida: 0.6,
   despertar: 1.4, hallazgo: 3.6, hoguera: 2.5, agotada: 1, regreso: 1.6, recogido: 0.9,
   tajoGuerrero: 0.16, guerreroCae: 0.55, recluta: 0.6, obraLista: 0.5, pareja: 0.45, nucleoFuerte: 3.6,
