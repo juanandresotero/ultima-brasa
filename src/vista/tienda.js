@@ -80,7 +80,9 @@ export class Tienda {
     $('tienda-piedras').textContent = perfil.meteoros;
     $('tienda-temas').innerHTML = Object.entries(TEMAS).map(([k, t]) => {
       const ids = t.clases.flatMap(todos);
-      return `<button data-tema="${k}" class="${k === this.tema ? 'activo' : ''}${t.propio ? ' propio' : ''}">${simbolo(t.icono)}<b>${t.nombre}</b><small>${t.propio ? `Llevás ${ids.filter(equipado).length}` : k === 'heroe' ? `${ids.reduce((s, id) => s + nivelDe(id), 0)} de ${ids.length * 5} grados` : `${ids.filter(tiene).length} de ${ids.length}`}</small></button>`;
+      // Mi equipo tiene su botón propio: elegido es grande y muestra las torres que se llevan, en su orden; en otra pestaña se achica como los demás.
+      const muestra = t.propio ? `<span class="muestra">${Array.from({ length: CUPOS.torre }, (_, i) => `<span>${llevados('torre')[i] ? this.dibujo(llevados('torre')[i]) : ''}</span>`).join('')}<em>Tocá una para moverla, sacarla o mutarla</em></span>` : '';
+      return `<button data-tema="${k}" class="${k === this.tema ? 'activo' : ''}${t.propio ? ' propio' : ''}">${simbolo(t.icono)}<b>${t.nombre}</b><small>${t.propio ? `Llevás ${ids.filter(equipado).length}` : k === 'heroe' ? `${ids.reduce((s, id) => s + nivelDe(id), 0)} de ${ids.length * 5} grados` : `${ids.filter(tiene).length} de ${ids.length}`}</small>${muestra}</button>`;
     }).join('');
     $('tienda-cupos').innerHTML = clases.filter((c) => CUPOS[c]).map((c) => `<div><span>${NOMBRES[c]}</span>${this.cupos(c)}</div>`).join('') + (texto ? `<p>${texto}</p>` : '');
     $('tienda-estante').className = clases.includes('torre') ? 'chico torres' : clases.includes('reliquia') ? 'chico' : '';
