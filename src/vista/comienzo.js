@@ -172,11 +172,29 @@ const LAMINAS = {
   eterna: { mision: [2, 8], arte: 'eterna', dice: ['La celda del medio', 'La Oscuridad Eterna', 'La encerraron porque no la pudieron matar.'], luces: [[-560, -80, 320, FUEGO], [620, -190, 380, SOMBRA]], rayo: 7, ojos: [[-720, 370], [-500, 400], [560, 390], [720, 340]] },
 };
 const ACTO = ['', 'Acto uno', 'Acto dos', 'Acto tres', 'Acto cuatro'];
-/** La placa de una misión que no tiene pintura. `clave`: 'paso:acto:número'. Dice lo primero que se sabe al llegar. */
+const LUZ_FRIA = '215,235,255';
+// Las misiones que ya tienen pintura (acto dos, hechas con Gemini el 29/12/2026). Llegaron con todos los fuegos apagados: se prenden acá.
+// Las medidas son las de la pintura sin correr; `sube` la levanta para que el título no tape lo que arde abajo. `rayos`: [x1, y1, x2, y2] de cada tramo de luz.
+const PINTURA_DE_PASO = {
+  '2:2': { arte: 'capullos', luces: [[-205, -300, 300, CELESTE], [20, 330, 240, CELESTE]], ojos: [[153, 128]] }, // la Tejedora, al fondo, abre los ojos
+  '2:3': { arte: 'porton2', sube: 100, luces: [[96, 235, 320, FUEGO], [-205, -300, 220, CELESTE]], llamas: [[96, 268, 84]] }, // la hoguera, que ya puede arder
+  '2:4': { arte: 'espejos', luces: [[-204, 19, 230, LUZ_FRIA], [260, 130, 170, LUZ_FRIA], [49, 161, 130, LUZ_FRIA]], rayos: [[125, -450, 118, -150], [-204, 19, 260, 130], [260, 130, 49, 161]] },
+  '2:5': { arte: 'porton3', luces: [[127, 57, 210, SOMBRA], [-717, -150, 220, FUEGO], [667, -150, 220, FUEGO]], llamas: [[-717, -148, 50], [-249, 22, 28], [396, 18, 28], [667, -148, 50]] }, // por la rendija sale el aliento de la que espera
+  '2:6': { arte: 'coloso', sube: 100, luces: [[253, 285, 320, FUEGO], [118, -345, 150, CELESTE]], llamas: [[253, 305, 90]], ojos: [[118, -345]] },
+};
+/** La pintura de una misión, con todo corrido lo que ella sube. */
+function pintadaDe({ sube = 0, luces, llamas = [], ojos = [], rayos = [], ...resto }) {
+  const corre = ([x, y, ...mas]) => [x, y - sube, ...mas];
+  return { ...resto, sube, luces: luces.map(corre), llamas: llamas.map(corre), ojos: ojos.map(corre), rayos: rayos.map(([x1, y1, x2, y2]) => [x1, y1 - sube, x2, y2 - sube]) };
+}
+/** La lámina de una misión: su pintura si ya la tiene, y si no, su placa. `clave`: 'paso:acto:número'. Dice lo primero que se sabe al llegar. */
 function placaDe(clave) {
   const [acto, n] = clave.split(':').slice(1).map(Number);
   const paso = pasoDe(acto, n);
-  return paso ? placa(paso.que, [ACTO[acto], paso.nombre, paso.relato.split(/(?<=[.?!])\s/)[0]], [acto, n]) : null;
+  if (!paso) return null;
+  const dice = [ACTO[acto], paso.nombre, paso.relato.split(/(?<=[.?!])\s/)[0]];
+  const pintura = PINTURA_DE_PASO[`${acto}:${n}`];
+  return pintura ? { ...pintadaDe(pintura), mision: [acto, n], dice, yaDice: true } : placa(paso.que, dice, [acto, n]);
 }
 function pintarPlaca(c, a, b, { simbolo, rgb }) {
   const fondo = c.createRadialGradient(0, ALTO_PLACA, 30, 0, ALTO_PLACA, 950);
@@ -284,6 +302,15 @@ function haces(c, [x, y, r, rgb], t, i) {
   }
   c.restore();
 }
+/** Un tramo de luz que tiembla, con un destello que lo recorre: el rayo que va de espejo en espejo. */
+function rayoDeLuz(c, [x1, y1, x2, y2], t, i) {
+  c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+  const late = 0.55 + 0.25 * sin(t * 3.1 + i) + 0.12 * sin(t * 7.7 + i * 2);
+  for (const [ancho, alfa] of [[26, 0.1], [9, 0.25], [3, 0.6]]) { c.strokeStyle = `rgba(${LUZ_FRIA},${alfa * late})`; c.lineWidth = ancho; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
+  const k = (t * 0.45 + i * 0.33) % 1;
+  resplandor(c, x1 + (x2 - x1) * k, y1 + (y2 - y1) * k, 64, '235,245,255', 0.55 * sin(k * Math.PI));
+  c.restore();
+}
 /** Dos ojos que se abren, miran un rato y se cierran. */
 function mirada(c, [x, y], t, i) {
   const k = (t * 0.16 + i * 0.37) % 1;
@@ -295,7 +322,7 @@ const CALMA = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** La pintura de un acto en un lienzo suelto de 1600 x 900, para mostrarla en otro lado. */
 /** Las pinturas que ya están en el juego: una lámina cuya pintura todavía no llegó, no se muestra. */
-const PINTADAS = ['celda', 'islas', 'final', 'sellado', 'nucleo', 'atado', 'ascua', 'lenador', 'venganza', 'aguante', 'dragon', 'chispas', 'portal', 'lagrimas', 'despierta', 'ella', 'eterna', 'otrolado'];
+const PINTADAS = ['capullos', 'porton2', 'espejos', 'porton3', 'coloso', 'celda', 'islas', 'final', 'sellado', 'nucleo', 'atado', 'ascua', 'lenador', 'venganza', 'aguante', 'dragon', 'chispas', 'portal', 'lagrimas', 'despierta', 'ella', 'eterna', 'otrolado'];
 /** ¿Hay lámina para esa vuelta de la historia? */
 export const hayLamina = (clave) => { const l = laminaDe(clave); return Boolean(l) && (!l.arte || PINTADAS.includes(l.arte)); };
 
@@ -329,7 +356,7 @@ export class Comienzo {
     const lamina = laminaDe(acto);
     Object.assign(this, { acto, lamina, alSeguir, abierto: true, desde: performance.now(), imagen: null, fuego: null, entra: 0, sale: 0 });
     const { arte, luces, mision, simbolo, dice: [numero, nombre, dice] } = lamina;
-    const empieza = mision && !simbolo && pasoDe(...mision); // la placa ya lleva el nombre de la misión: no hace falta repetirlo
+    const empieza = mision && !simbolo && !lamina.yaDice && pasoDe(...mision); // la placa y la pintura de una misión ya llevan su nombre: no hace falta repetirlo
     if (!CALMA.matches) this.quema = new Quema(luces);
     humos ??= [[1, [16, 14, 20]], [2, [150, 140, 150]], [3, [22, 18, 24]], [4, [205, 150, 110]]].map(([n, color]) => bocanada(n, color));
     this.caja.classList.remove('sale');
@@ -386,7 +413,7 @@ export class Comienzo {
       if (!this.abierto) return;
       this.pedido = requestAnimationFrame(paso);
       const t = (ahora - this.desde) / 1000;
-      const { luces, arte, ojos: miradas = [], rayo, llamas = [], gira } = this.lamina;
+      const { luces, arte, ojos: miradas = [], rayo, llamas = [], gira, rayos = [] } = this.lamina;
       const { c, a, b } = this.preparar('.vivo', 0.6);
       if (arte && !this.imagen) { if (this.sale) this.terminar(); return; }
       if (!this.entra) { this.entra = ahora; sonar('prende'); }
@@ -394,6 +421,7 @@ export class Comienzo {
       luces.forEach(([x, y, r, rgb], i) => resplandor(c, x, y, r * (1 + sin(t * 1.3 + i) * 0.08), rgb, 0.17 + sin(t * 7 + i * 2) * 0.04 + sin(t * 11.3 + i) * 0.03));
       luces.forEach((l, i) => haces(c, l, t, i));
       llamas.forEach((l, i) => llamaViva(c, l, t, i));
+      rayos.forEach((r, i) => rayoDeLuz(c, r, t, i));
       if (gira) avivarFuego(c, gira, t);
       if (rayo) { const k = (t + 1) % rayo; const fuerza = Math.max(0, 1 - k * 3.2) * (k > 0.09 && k < 0.15 ? 0.2 : 1); if (fuerza) resplandor(c, 350, -330, 1500, '176,150,255', fuerza * 0.42); }
       miradas.forEach((m, i) => mirada(c, m, t, i));
