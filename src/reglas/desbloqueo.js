@@ -35,6 +35,11 @@ export function abrirTorres(estado) {
     if (estado.tiempo > 0) estado.abiertas.push(...estado.equipo.filter((t) => CONSTRUCCIONES[t].familia === 'mina' && !estado.abiertas.includes(t)));
     estado.minasConCandado = true;
   }
+  // Sin ninguna mina o sin ninguna luz no se puede jugar: si todas las que lleva de una clase tienen candado (dejó la de entrada y lleva solo compradas), la primera arranca abierta.
+  for (const familia of ['mina', 'farol']) {
+    const suyas = estado.equipo.filter((t) => CONSTRUCCIONES[t].familia === familia);
+    if (suyas.length && suyas.every((t) => trabada(estado, t))) estado.abiertas.push(suyas[0]);
+  }
   const torres = enOrden(estado.equipo);
   const ya = estado.abiertas.filter(esTorre).length; // las que abrió alguna vez, las lleve o no: cambiar el equipo no regala espacios
   // El episodio 2 empieza con el héroe y la base ya hechos: ahí va todo abierto.

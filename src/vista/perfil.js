@@ -4,7 +4,8 @@ import { BRASAS, COMIENZOS, CONSTRUCCIONES, CUPOS, DIFICULTADES, ENEMIGOS, EQUIP
 import { claveDe } from './personajes.js';
 
 const CLAVE = claveDe('perfil'); // cada personaje tiene el suyo (personajes.js)
-const FIJOS = ['mina', 'muro', 'puerta', 'farol']; // sin esto no se puede jugar: van siempre
+// Nada va siempre: todo se puede dejar de llevar. Lo único que se cuida es no quedarse sin ninguna mina ni ninguna luz, la que sea: sin eso no se puede jugar.
+const HACE_FALTA = { mina: ['mina', 'la única mina', 'una mina'], farol: ['farol', 'la única luz', 'una luz'] }; // por familia: la de entrada, y cómo se la nombra
 /** Lo que no se construye, por clase. Sus cupos están en CUPOS, igual que los de las familias. */
 export const EXTRAS = { reliquia: RELIQUIAS, comienzo: COMIENZOS, traje: TRAJES, pelaje: PELAJES, legado: LEGADO };
 const nuevo = () => ({ brasas: BRASAS.inicial, meteoros: 0, conCuartel: true, comprados: [], equipo: [...EQUIPO_BASE], puesto: [], mutaciones: {}, legado: {}, escala: 2, dificultad: 'facil', tamanio: 'chico', laberintos: 'rompen', experiencia: 'grupo', reglas: [], heroe: { vocacion: 'caballero', sexo: 'el', nombre: '' }, record: 0, gano: false, recuerdos: [], cartas: [0, 0], conHistoria: false, apagoPoderes: 0 }) /* apagoPoderes: cuántas veces se le explicó qué cambia al apagar los automáticos */;
@@ -25,7 +26,7 @@ function leer() {
     p.puesto = p.puesto.filter((id) => claseDe(id));
     const van = {}; // si ahora entran menos de una clase, quedan las primeras; las otras siguen compradas
     p.equipo = p.equipo.filter((t) => { const c = claseDe(t); van[c] = (van[c] ?? 0) + 1; return van[c] <= CUPOS[c]; });
-    for (const t of FIJOS) if (!p.equipo.includes(t)) p.equipo.push(t);
+    for (const [familia, [base]] of Object.entries(HACE_FALTA)) if (!p.equipo.some((t) => claseDe(t) === familia)) p.equipo.push(base);
     return p;
   } catch {
     return nuevo();
@@ -65,7 +66,7 @@ export function guardarPerfil() {
 
 export const tiene = (id) => !articulo(id).precio || perfil.comprados.includes(id);
 export const equipado = (id) => nivelDe(id) > 0 && Boolean(LEGADO[id]) || perfil.equipo.includes(id) || perfil.puesto.includes(id);
-export const esFijo = (id) => FIJOS.includes(id) || Boolean(LEGADO[id]);
+export const esFijo = (id) => Boolean(LEGADO[id]); // el legado del héroe no se lleva ni se deja: se tiene
 /** Cuántas mutaciones tiene una torre, o en qué grado va algo del legado del héroe. */
 export const nivelDe = (id) => perfil[LEGADO[id] ? 'legado' : 'mutaciones'][id] ?? 0;
 /** Lo que se lleva de una clase o familia. */
@@ -128,6 +129,7 @@ export function alternar(id) {
   const donde = CONSTRUCCIONES[id] ? 'equipo' : 'puesto';
   if (equipado(id)) {
     if (esFijo(id)) return 'Eso va siempre con vos';
+    if (HACE_FALTA[clase] && llevados(clase).length === 1) return `Es ${HACE_FALTA[clase][1]} que llevás, y sin ${HACE_FALTA[clase][2]} no se puede jugar. Llevá otra antes de sacar esta.`;
     perfil[donde] = perfil[donde].filter((o) => o !== id);
   } else {
     if (donde === 'puesto' && CUPOS[clase] === 1) perfil.puesto = perfil.puesto.filter((o) => claseDe(o) !== clase);

@@ -227,6 +227,7 @@ class Partida extends Phaser.Scene {
       const equipo = equipoOrdenado();
       const nuevas = this.seSuman(equipo);
       this.mundo.equipo = equipo;
+      abrirTorres(this.mundo); // por si dejó de llevar la única mina o la única luz que tenía abierta
       this.vestir(this.mundo);
       this.ponerObras();
       this.contarNuevas(nuevas);
