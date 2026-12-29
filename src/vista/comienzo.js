@@ -213,10 +213,23 @@ function girarFuego(c, img, fuego, [x, y, r, vel], t) {
   const g = c.createRadialGradient(x, y, 0, x, y, r);
   g.addColorStop(0, 'rgba(70,26,8,0.94)'); g.addColorStop(0.62, 'rgba(30,15,10,0.9)'); g.addColorStop(0.86, 'rgba(22,15,14,0.5)'); g.addColorStop(1, 'rgba(20,14,14,0)');
   c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
-  for (const [tam, vueltas, alfa] of [[1 + sin(t * 2.1) * 0.02, vel, 1], [0.6 + sin(t * 1.7) * 0.03, -vel * 1.7, 0.75]]) {
-    c.save(); c.translate(x, y); c.rotate(t * vueltas); c.scale(tam, tam); c.globalAlpha = alfa;
+  // El de afuera late y gira; adentro, uno más chico gira al revés; y por encima pasa otro más rápido, sumando luz: así el fuego nunca se ve igual dos veces.
+  for (const [tam, vueltas, alfa, modo] of [[1 + sin(t * 2.1) * 0.035, vel, 1, 'source-over'], [0.6 + sin(t * 1.7) * 0.04, -vel * 1.7, 0.75, 'source-over'], [0.86 + sin(t * 3.3) * 0.05, vel * 2.4, 0.3 + sin(t * 5.1) * 0.1, 'lighter']]) {
+    c.save(); c.translate(x, y); c.rotate(t * vueltas); c.scale(tam, tam); c.globalAlpha = alfa; c.globalCompositeOperation = modo;
     c.drawImage(fuego, -r, -r, r * 2, r * 2); c.restore();
   }
+}
+/** Chispas que salen del remolino dando vueltas, cada vez más lejos. */
+function avivarFuego(c, [x, y, r, vel], t) {
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 54; i++) {
+    const k = (t * (0.15 + (i % 5) * 0.03) + i * 0.618) % 1;
+    const a = i * 2.4 + t * vel * 2.2 + k * 3.4;
+    const lejos = r * (0.3 + k * 1.15);
+    c.fillStyle = `rgba(255,${165 + (i % 3) * 30},80,${sin(k * Math.PI) * 0.9})`;
+    c.beginPath(); c.arc(x + Math.cos(a) * lejos, y + Math.sin(a) * lejos * 0.92 - k * 46, 1.5 + (i % 3) * 0.9, 0, TAU); c.fill();
+  }
+  c.restore();
 }
 /** Una llama que no estaba en la pintura: tres lenguas, de la naranja a la más clara, que bailan cada una a su ritmo. Las pinturas nuevas traen sus fuegos apagados y se prenden acá. */
 function llamaViva(c, [x, y, tam], t, i) {
@@ -357,6 +370,7 @@ export class Comienzo {
       luces.forEach(([x, y, r, rgb], i) => resplandor(c, x, y, r * (1 + sin(t * 1.3 + i) * 0.08), rgb, 0.17 + sin(t * 7 + i * 2) * 0.04 + sin(t * 11.3 + i) * 0.03));
       luces.forEach((l, i) => haces(c, l, t, i));
       llamas.forEach((l, i) => llamaViva(c, l, t, i));
+      if (gira) avivarFuego(c, gira, t);
       if (rayo) { const k = (t + 1) % rayo; const fuerza = Math.max(0, 1 - k * 3.2) * (k > 0.09 && k < 0.15 ? 0.2 : 1); if (fuerza) resplandor(c, 350, -330, 1500, '176,150,255', fuerza * 0.42); }
       miradas.forEach((m, i) => mirada(c, m, t, i));
       for (let i = 0; i < 5; i++) { // bruma que cruza despacio

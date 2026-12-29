@@ -9,7 +9,15 @@
 .vocacion .escena { position: relative; display: block; overflow: hidden; border-radius: 130px 130px 10px 10px / 150px 150px 10px 10px; background: var(--noche) 50% 100% / cover #04060c; box-shadow: 0 0 0 1px #000, 0 0 0 3px #2c343e, 0 2px 0 3px #ffffff14; filter: brightness(.45) saturate(.4); transition: filter .35s, box-shadow .35s; }
 .vocacion .arquero .escena { background-position: 8% 100%; } .vocacion .mago .escena { background-position: 92% 100%; }
 .vocacion .carta:is(:hover, :focus-visible) .escena { filter: brightness(.8) saturate(.8); } .vocacion .carta.elegida .escena { filter: none; box-shadow: 0 0 0 1px #000, 0 0 0 3px var(--brasa), 0 0 34px #ff9d3c73; }
-.vocacion .figura { position: absolute; left: 0; right: 0; bottom: 4%; height: 68%; } .vocacion .figura svg { display: block; width: 100%; height: 100%; filter: brightness(.92) drop-shadow(0 0 16px #000) drop-shadow(0 8px 6px #000c); }
+/* La pintura de la clase, puesta como un fondo que cubre pero con sus medidas (9:16): así la corona y el cristal caen donde están pintados, en cualquier pantalla. */
+.vocacion .escena { container-type: size; }
+.vocacion .pintura { position: absolute; left: 50%; top: 26%; width: max(100cqw, 56.25cqh); aspect-ratio: 9 / 16; translate: -50% -26%; background: center / 100% 100% no-repeat; transform-origin: 50% 36%; }
+.vocacion .elegida .pintura { animation: voc-respira 9s infinite alternate ease-in-out; } @keyframes voc-respira { to { scale: 1.05; } }
+.vocacion .corona { position: absolute; left: 50%; top: 13.8%; width: 36%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; box-shadow: 0 0 20px 4px #ff6a2a73, 0 0 46px 10px #ff7a1a2e, inset 0 0 12px 2px #ff7a1a66; animation: voc-late 4.3s infinite ease-in-out; }
+.vocacion .cristal { position: absolute; left: var(--x); top: 27.6%; width: 24%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle, #d6fbffd9 0, #6fe3e173 20%, #6fe3e126 46%, transparent 68%); mix-blend-mode: screen; animation: voc-late 3.1s -1s infinite ease-in-out; }
+@keyframes voc-late { 0%, 100% { opacity: .5; } 28% { opacity: 1; } 52% { opacity: .68; } 76% { opacity: .95; } }
+.vocacion .chispa { position: absolute; left: var(--x); bottom: 5%; width: 3px; height: 3px; border-radius: 50%; background: #ffc46b; box-shadow: 0 0 6px 1px #ff7a1a; opacity: 0; animation: voc-chispa var(--v) infinite ease-out; animation-delay: calc(var(--d) * -1); }
+@keyframes voc-chispa { 8% { opacity: 1; } 100% { transform: translate(var(--c), -42vh); opacity: 0; } }
 .vocacion .lumbre { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 26% at 50% 98%, #ff9d3c66, transparent 70%), linear-gradient(90deg, #04060c8c, transparent 26% 74%, #04060c8c); box-shadow: inset 0 0 30px 6px #000c; }
 .vocacion .cinta { display: block; padding: 10px 4px 12px; text-align: center; border-radius: 10px; background: linear-gradient(#36404c, #1a2028 55%, #12171e); box-shadow: inset 0 1px 0 #ffffff38, inset 0 -3px 0 #0006, 0 3px 5px #000c, 0 0 0 1px #000; transition: background .2s; } .vocacion .cinta b { font: 600 clamp(22px, 2.2vw, 32px)/1 'Grenze Gotisch', serif; color: #c9c3b2; }
 .vocacion .carta:is(:hover, :focus-visible) .cinta { background: linear-gradient(#485463, #252d38 55%, #181e27); } .vocacion .carta:is(:hover, :focus-visible) .cinta b { color: #fff; }
