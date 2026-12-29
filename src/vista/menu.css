@@ -302,3 +302,8 @@ body.en-menu > :not(#menu-inicio, #juego, #version) { visibility: hidden; }
 /* El jugador, abajo a la derecha: fuera de la lista de la entrada. */
 #quien-juega { position: fixed; z-index: 2; right: 28px; bottom: 24px; } #quien-juega[hidden], body.en-apertura #quien-juega { display: none; } #quien-juega .quien { min-width: 0; padding: 10px 22px 11px 18px; text-align: left; background: linear-gradient(#1a212bf2, #0e131af2); box-shadow: inset 4px 0 var(--brasa), 0 8px 22px #000a; }
 #quien-juega .quien b { font-size: 26px; } #quien-juega .quien small { display: block; max-width: 250px; font-size: 13px; }
+/* El estante es una bandeja con su marco: lo que sube y baja se esfuma en los bordes en vez de cortarse a cuchillo. */
+#tienda-estante, #tienda-estante.chico { padding: 12px 12px 14px; border: 1px solid #ff9d3c38; border-radius: 13px; background: linear-gradient(#0d1219e6, #080b10e6); box-shadow: 0 4px 12px #0009; }
+#tienda-estante::before, #tienda-estante::after { content: ''; position: sticky; z-index: 3; display: block; pointer-events: none; }
+#tienda-estante::before { top: 0; height: 28px; margin: -12px -12px -16px; background: linear-gradient(#0d1219 25%, #0d121900); } #tienda-estante::after { bottom: 0; height: 24px; margin: -10px -12px -14px; background: linear-gradient(#080b1000, #080b10); }
+@media (max-width: 900px) { #tienda-estante::before, #tienda-estante::after { display: none; } }

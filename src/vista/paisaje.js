@@ -50,7 +50,8 @@ const CAMAS = {
   desierto(t, s) { aire(t, s, { hz: 1500, q: 0.8, fuerza: 0.16, tono: [0.13, 800], vaiven: [0.19, 0.1] }); aire(t, s, { paso: 'highpass', hz: 5200, fuerza: 0.05, vaiven: [0.31, 0.035] }); aire(t, s, { hz: 300, q: 3, fuerza: 0.35, tono: [0.08, 110] }); },
   abismo(t, s) { canto(t, s, { hz: 46, onda: 'triangle', fuerza: 0.35, tono: [0.09, 3] }); canto(t, s, { hz: 48.7, onda: 'triangle', fuerza: 0.3 }); aire(t, s, { hz: 700, q: 9, fuerza: 0.3, tono: [0.05, 330], vaiven: [0.12, 0.22] }); },
   agua(t, s) { aire(t, s, { hz: 620, q: 0.9, fuerza: 0.22, tono: [0.37, 190], vaiven: [0.51, 0.08] }); aire(t, s, { hz: 1900, q: 2.5, fuerza: 0.06, tono: [1.7, 500], vaiven: [0.83, 0.04] }); },
-  fuego(t, s) { aire(t, s, { paso: 'lowpass', hz: 380, fuerza: 0.4, vaiven: [2.3, 0.12] }); aire(t, s, { hz: 2400, q: 3, fuerza: 0.05, vaiven: [7.3, 0.04] }); },
+  // El fuego no late parejo: un vaivén lento y otro más lento todavía, que no coinciden. Con uno solo y rápido sonaba a motor.
+  fuego(t, s) { aire(t, s, { paso: 'lowpass', hz: 380, fuerza: 0.26, tono: [0.13, 90], vaiven: [0.47, 0.07] }); aire(t, s, { hz: 2400, q: 3, fuerza: 0.035, tono: [0.29, 500], vaiven: [1.3, 0.02] }); },
 };
 
 export class Paisaje {
@@ -84,7 +85,7 @@ function tender(t, armar) {
 
 /** Cuánto de cada cosa hay alrededor, de 0 a 1, por lo cerca que se mira. */
 export function escuchar(estado, oido) {
-  const cerca = cercania(oido);
+  const cerca = Math.min(1.2, cercania(oido) ** 1.3); // el fondo se pierde antes que los golpes: de lejos casi no se oye
   const r = Math.min(RADIO, oido.alcance);
   const suena = {};
   let total = 0;
@@ -112,5 +113,5 @@ function masCerca(lista, { x, y }, tope) {
 /** Las minas que trabajan cerca se oyen picar. */
 function trabajar(estado, oido) {
   const mina = masCerca(estado.construcciones.filter((c) => c.recurso && iluminada(estado, c.x, c.y)), oido, 9);
-  if (mina) sonarEn('pico', mina.c, oido, 2.6);
+  if (mina) sonarEn('pico', mina.c, oido, 4 + Math.random() * 4); // cada tanto y sin compás: parejo cada dos segundos y medio era un martilleo
 }

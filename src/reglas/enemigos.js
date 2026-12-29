@@ -1,5 +1,5 @@
 import { HORDAS } from '../datos-hordas.js';
-import { CUEVA, EMBOSCADA, ENEMIGOS, FURIA, HEROE, PIEDRA, PODERES } from '../datos.js';
+import { CONSTRUCCIONES, CUEVA, EMBOSCADA, ENEMIGOS, FURIA, HEROE, PIEDRA, PODERES } from '../datos.js';
 import { bono } from './arbol.js';
 import { atributos } from './atributos.js';
 import { auras, enZona } from './auras.js';
@@ -78,9 +78,9 @@ export function pasoEnemigos(estado, dt, eventos) {
       if (distancia(e, aca) > 0.05) mover(estado, e, aca, avance);
       else explotar(estado, e, tipo, eventos);
     }
-    else if (estado.tiempo >= e.golpeEn) {
+    else if (estado.tiempo >= e.golpeEn && hayLugar(estado, blanco)) {
       e.golpeEn = estado.tiempo + SEGUNDOS_POR_GOLPE;
-      const golpe = tipo.danio * e.fuerza * furia(estado) * contra(estado, e, blanco);
+      const golpe = tipo.danio * (esMuro(blanco) ? 1 : e.fuerza) * furia(estado) * contra(estado, e, blanco);
       daniarConstruccion(estado, blanco, golpe, eventos, { atacante: e });
       if (tipo.chispa) chispear(estado, e, blanco, fuerzaDe(estado, e), eventos);
     }
@@ -103,6 +103,21 @@ function trabado(estado, e, tipo, eventos) {
 
 /** Cuánto pega ese monstruo contra una construcción, o contra el héroe si no se le pasa nada. Para los que lastiman de lejos (bichos.js). */
 const fuerzaDe = (estado, e) => (c) => e.fuerza * furia(estado) * (c ? contra(estado, e, c) : 1);
+
+/**
+ * La dureza de los muros (versión 200): al golpe de garra o de maza no le suma la fuerza que da la dificultad, y contra un mismo muro pegan
+ * de a tres. Sin esto, en Normal un muro caía en un par de segundos (los enemigos pegan casi el triple, la vida del muro no crece con ellos y
+ * se le amontonaban veinte encima) y tener muralla no cambiaba nada: medido, el primer muro caía a los 8 segundos de llegar la primera noche;
+ * ahora aguanta más de un minuto. Las explosiones, lo que escupen de lejos y las mañas de los jefes sí les llegan enteros: son los que abren la muralla.
+ */
+const esMuro = (c) => CONSTRUCCIONES[c.tipo].familia === 'muro';
+const A_LA_VEZ = 3;
+/** Contra un muro no entran todos: le pegan de a `A_LA_VEZ` por segundo y los demás esperan atrás, empujando. Devuelve si a este le toca. */
+function hayLugar(estado, c) {
+  if (!esMuro(c)) return true;
+  if (!c.turno || estado.tiempo - c.turno.desde >= SEGUNDOS_POR_GOLPE) c.turno = { desde: estado.tiempo, n: 0 };
+  return c.turno.n++ < A_LA_VEZ;
+}
 
 /** La marea viene a apagar las otras luces: al Núcleo casi no lo lastima. */
 const contra = (estado, e, c) => (c !== estado.nucleo ? 1 : e.marea ? PIEDRA.marea.alNucleo : e.horda ? HORDAS.alNucleo : 1);

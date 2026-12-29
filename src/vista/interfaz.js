@@ -755,7 +755,7 @@ export class Interfaz {
     const hay = disponibles(estado);
     $('ver-arbol').classList.toggle('gratis', hay.pendientes.length > 0);
     $('ver-arbol').classList.toggle('hay', hay.total > 0);
-    this.html('ver-arbol', `<i></i><span><b>Mejoras</b><small>${hay.pendientes.length ? 'Elegí un camino' : hay.total ? `${hay.total} para subir` : 'Nada por ahora'}</small></span><kbd>{mejoras}</kbd>`);
+    this.html('ver-arbol', `<i></i><span><b>Mejoras</b><small>${hay.pendientes.length ? 'Elegí un camino' : hay.total ? `${hay.total} para subir` : 'Nada por ahora'}<em class="paga"><u class="punto cristal"></u>con cristal</em></small></span><kbd>{mejoras}</kbd>`);
     this.avisarCaminos(estado, hay.pendientes);
   }
 

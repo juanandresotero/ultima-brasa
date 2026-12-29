@@ -45,6 +45,13 @@ function calcular({ tipo, recurso, progreso }) {
   });
 }
 
+/** Desde la 200 los muros tienen el triple de vida. A los que ya estaban en pie en una partida guardada se les triplica lo que les quedaba, una sola vez. */
+export function reforzarMuros(estado) {
+  if (estado.murosFuertes) return;
+  estado.murosFuertes = true;
+  for (const c of estado.construcciones) if (CONSTRUCCIONES[c.tipo].familia === 'muro') c.vida = Math.min(atributos(c).vidaMax, c.vida * 3);
+}
+
 /** Lo que ya sabe hacer. De un camino, los pasos a los que llegó. */
 export function habilidadesDe(tipo, { habilidades, nivel }) {
   return Object.values(habilidadesTipo(tipo) ?? {}).flat().filter((h) => habilidades.includes(h.id))

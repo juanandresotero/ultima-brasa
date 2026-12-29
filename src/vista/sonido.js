@@ -347,7 +347,7 @@ const SONIDOS = {
   rodadora() { for (let i = 0; i < 6; i++) soplido(0.13, 2400, 900, 0.17, { paso: 'bandpass', q: 1.4, espera: 0.3 + i * 0.75 }); },
   llamarada() { soplido(1.3, 200, 2300, 0.45); nota(68, 130, 1.1, { onda: 'sawtooth', fuerza: 0.12 }); },
   miradas() { SONIDOS.susurro(); },
-  pico() { golpe(alAzar(150, 190), 0.2); soplido(0.05, alAzar(2200, 3000), 600, 0.18); soplido(0.12, 900, 300, 0.08, { espera: 0.05 }); },
+  pico() { golpe(alAzar(150, 190), 0.11); soplido(0.05, alAzar(2200, 3000), 600, 0.09); soplido(0.12, 900, 300, 0.08, { espera: 0.05 }); },
 
   // Lo que se oye en la oscuridad cuando no pasa nada
   rama() { soplido(0.04, 3200, 700, 0.35); soplido(0.05, 2200, 400, 0.22, { espera: alAzar(0.06, 0.2) }); },
@@ -506,7 +506,7 @@ const TIROS = {
   filo() { soplido(0.14, 5000, 1500, 0.16, { paso: 'bandpass', q: 3 }); metal(210, 0.4, 0.14, 0.09); golpe(72, 0.35, 0.09); },
   cuervo() { garganta(alAzar(480, 560), 380, 0.16, { boca: 1300, ronca: 60, fuerza: 0.14 }); },
   siembra() { golpe(85, 0.25); metal(900, 0.06, 0.05, 0.08); },
-  haz() { nota(660, 640, 0.2, { onda: 'sine', fuerza: 0.025 }); },
+  haz() { soplido(0.5, 5200, 3800, 0.022, { paso: 'bandpass', q: 1.6 }); }, // un siseo de luz: la nota fija, repetida cuatro veces por segundo, sonaba a máquina
   campana() { metal(98, 2.4, 0.3); },
   marca() { nota(233, 220, 0.5, { onda: 'sine', fuerza: 0.09 }); nota(247, 233, 0.5, { onda: 'sine', fuerza: 0.07 }); },
   prisma() { [880, 1109, 1319].forEach((f) => nota(f, f * 1.01, 0.22, { onda: 'sine', fuerza: 0.03 })); },
@@ -519,6 +519,9 @@ const TIROS = {
   cadena() { [0, 0.06, 0.12, 0.18, 0.24].forEach((e) => metal(alAzar(700, 1100), 0.06, 0.05, e)); },
   pocion() { soplido(0.07, 5000, 2200, 0.12); nota(240, 520, 0.12, { onda: 'sine', fuerza: 0.08 }); },
 };
+
+// Las que tiran muy seguido no suenan en cada tiro: repetido parejo, cualquier ruido se vuelve un motor.
+const PAUSA_TIRO = { haz: 0.45, fuego: 0.4, bala: 0.22, flechas: 0.2, dardo: 0.25, tajo: 0.5 };
 
 /** Toca uno si pasó al menos `pausa` desde la última vez. */
 function uno(nombre, que, pausa) {
@@ -584,8 +587,11 @@ export function callarMurmullo() {
   murmullo = null;
 }
 
-/** Cuánto más fuerte se oye todo por mirar de cerca: con la cámara encima pasa de 1, y desde muy lejos queda en un murmullo. */
-export const cercania = ({ alcance }) => Math.max(0.35, Math.min(1.35, 26 / alcance));
+/**
+ * Cuánto más fuerte se oye todo por mirar de cerca: con la cámara encima pasa de 1, y al alejarla se apaga rápido
+ * (a mitad de zoom queda en menos de la mitad, y desde muy lejos, en un murmullo). Antes bajaba despacio y tenía un piso alto: de lejos seguía sonando todo.
+ */
+export const cercania = ({ alcance }) => Math.max(0.12, Math.min(1.35, (26 / alcance) ** 1.5));
 
 /** Uno que sale de un lugar del mapa. `pausa`: segundos hasta que puede repetirse. */
 export function sonarEn(nombre, lugar, oido, pausa) {
@@ -744,7 +750,7 @@ export function sonarEventos(eventos, estado, oido) {
   for (const [nombre, { d, dx }] of clases) {
     ubicar(d, dx, oido, LEJOS_SE_OYE.has(nombre) ? 0.6 : 0);
     if (nivel < 0.05 || (lento && voces > VOCES_LENTO && !LEJOS_SE_OYE.has(nombre) && !nombre.startsWith('poder-'))) continue; // el poder que tiró quien juega se oye siempre
-    if (nombre.startsWith('tiro-')) uno(nombre, TIROS[nombre.slice(5)], 0.14);
+    if (nombre.startsWith('tiro-')) uno(nombre, TIROS[nombre.slice(5)], PAUSA_TIRO[nombre.slice(5)] ?? 0.14);
     else uno(nombre, SONIDOS[nombre], PAUSA[nombre] ?? (nombre.startsWith('muerte') ? 0.14 : 0.05));
   }
   [nivel, lado] = [1, 0];

@@ -53,11 +53,13 @@ export const CONSTRUCCIONES = {
   // Ya no se construye: queda para las partidas guardadas que tengan alguno en pie.
   deposito: { familia: 'deposito', soloEn: 'expansion', retirado: true, nombre: 'Depósito', texto: 'Suma 1.500 de lugar para cada recurso.', costo: { madera: 70, piedra: 60 }, vida: 200, guarda: 1500 },
 
-  muro: { familia: 'muro', nombre: 'Muro', texto: 'Frena enemigos. Todos los muros aprenden juntos.', costo: { piedra: 5 }, vida: 150 },
-  muroPuas: { familia: 'muro', precio: 230, nombre: 'Muro de púas', texto: 'Devuelve 6 de daño por cada golpe.', costo: { piedra: 8, madera: 4 }, vida: 150, espinas: 6 },
+  // Los muros son lo que hace a la fortaleza (pedido del 29/12/2026): el triple de vida que antes y todos con dureza, que le saca 2 a cada golpe.
+  // Además, a los muros no les llega la fuerza de la dificultad y les pegan de a tres (enemigos.js). Antes, una muralla cerrada no cambiaba nada.
+  muro: { familia: 'muro', nombre: 'Muro', texto: 'Frena enemigos y le saca 3 a cada golpe. Todos los muros aprenden juntos.', costo: { piedra: 5 }, vida: 450, defensa: 3 },
+  muroPuas: { familia: 'muro', precio: 230, nombre: 'Muro de púas', texto: 'Devuelve 6 de daño por cada golpe, y le saca 3.', costo: { piedra: 8, madera: 4 }, vida: 450, espinas: 6, defensa: 3 },
   // paso: el héroe y los guerreros la cruzan; los monstruos no.
-  puerta: { familia: 'muro', nombre: 'Puerta', texto: 'Un arco en la muralla, con una brasa colgada. Pasan el héroe y tus guerreros; los monstruos, no.', costo: { piedra: 10, madera: 5 }, vida: 150, paso: true },
-  muroHierro: { familia: 'muro', precio: 350, nombre: 'Muro de hierro', texto: 'Triple de vida y resiste 2 por golpe.', costo: { piedra: 6, hierro: 4 }, vida: 450, defensa: 2 },
+  puerta: { familia: 'muro', nombre: 'Puerta', texto: 'Un arco en la muralla, con una brasa colgada. Pasan el héroe y tus guerreros; los monstruos, no.', costo: { piedra: 10, madera: 5 }, vida: 450, defensa: 3, paso: true },
+  muroHierro: { familia: 'muro', precio: 350, nombre: 'Muro de hierro', texto: 'Triple de vida que un muro, y le saca 6 a cada golpe.', costo: { piedra: 6, hierro: 4 }, vida: 1350, defensa: 6 },
 
   ...TORRES,
 

@@ -2,7 +2,7 @@ import { BRASAS, CATEGORIAS, CONSTRUCCIONES, DIOSES, ENEMIGOS, EXPANSION, HEROE,
 import { accionDe, apretada } from './controles.js';
 import { migrarArbol } from '../reglas/arbol.js';
 import { actualizarCaminos, actualizarMejoras, esperan } from '../reglas/mejoras.js';
-import { atributos } from '../reglas/atributos.js';
+import { atributos, reforzarMuros } from '../reglas/atributos.js';
 import { apremio, situacion } from '../reglas/peligro.js';
 import { activo } from '../reglas/cueva.js';
 import { abrirTorres, cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
@@ -466,6 +466,7 @@ class Partida extends Phaser.Scene {
     const canje = cambiarSobrante(estado);
     const porFragmentos = cambiarFragmentos(estado);
     estado.suelo ??= [];
+    reforzarMuros(estado);
     estado.caidos ??= [];
     if (estado.cueva?.mapa) estado.cueva.mapa.caidos ??= [];
     actualizarRitmo(estado);
