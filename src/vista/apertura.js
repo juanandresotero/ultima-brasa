@@ -3,13 +3,12 @@
 // Espera, callada, a que la toquen: nunca se enciende sola. El primer toque la enciende: aparece el mundo y entran la música y el ambiente.
 // El segundo toque lleva al menú. Si el juego está instalado, con ese primer toque pasa además a pantalla completa (sin un toque el navegador no deja).
 import { COMIDO, EscenaApertura } from './apertura-escena.js';
-import { BRASA } from './apertura-pinturas.js';
 import { despertarMusica } from './musica.js';
 import { tenderCama } from './paisaje.js';
 import { sonar, sonidoActivo } from './sonido.js';
 
 const MINIMO = 0.7; // segundos encendida antes de poder pasar al menú: un doble clic no la saltea
-const [TAPA, DESTAPA] = [560, 1000]; // milisegundos que tarda la luz en taparlo todo, y en achicarse sobre la brasa del menú
+const [SE_VA, LLEGA] = [420, 520]; // milisegundos que tarda la apertura en apagarse, y el menú en aparecer
 const [PAREJO, PACIENCIA] = [40, 2500]; // milisegundos: un cuadro que tarda menos que eso va fluido, y hasta cuándo se espera que lo sea
 const ACOMODA = 350; // milisegundos que se le da a la pantalla completa para quedarse quieta antes de encender
 const SIN_RESPUESTA = 1200;
@@ -17,18 +16,6 @@ const AMBIENTE = { fuego: 0.6, bosque: 0.45 }; // qué se oye de fondo, y cuán 
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
 const ahora = () => performance.now() / 1000;
 const instalado = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches;
-
-/** La luz de la brasa, en chico: se estira hasta tapar la pantalla, y así moverla no cuesta nada. */
-function pintarFogonazo(lienzo) {
-  const c = lienzo.getContext('2d');
-  const r = lienzo.width / 2;
-  const g = c.createRadialGradient(r, r, 0, r, r, r);
-  for (const [donde, color] of [[0, '#ffe9bd'], [0.05, '#ffc278'], [0.14, '#d9701f'], [0.3, '#84300f'], [0.55, '#3a1409'], [1, '#160805']]) g.addColorStop(donde, color);
-  c.fillStyle = g;
-  c.fillRect(0, 0, r * 2, r * 2);
-  lienzo.hidden = false;
-  return lienzo;
-}
 
 export class Apertura {
   fase = 'sin abrir'; // sin abrir -> cargando -> espera -> (acomodando) -> encendida -> saliendo -> cerrada
@@ -49,7 +36,6 @@ export class Apertura {
     this.fase = 'cargando';
     const [fondo, frente] = this.raiz.querySelectorAll('canvas');
     this.escena = new EscenaApertura(fondo, frente);
-    this.luz = pintarFogonazo(document.getElementById('fogonazo')); // lista desde antes, invisible: prepararla con el toque trababa el pase
     const medir = () => this.raiz.style.setProperty('--u', `${this.escena.medir()}px`);
     medir();
     // Al cambiar de tamaño (pasar a pantalla completa lo hace varias veces seguidas) se vuelve a pintar una sola vez, cuando se queda quieto:
@@ -116,26 +102,21 @@ export class Apertura {
     });
   }
 
-  /** Se entra por la brasa: la cámara se acerca, su luz lo tapa todo, debajo se cambia al menú y la luz se achica sobre la brasa de allá. */
+  /** Se entra sin vueltas: la apertura se apaga y aparece el menú. Antes una luz naranja tapaba todo y se corría de un lado a otro. */
   async entrar() {
     this.fase = 'saliendo';
     for (const perilla of this.camas ?? []) {
       perilla.gain.setTargetAtTime(0, perilla.context.currentTime, 0.4);
       setTimeout(() => perilla.disconnect(), 3000);
     }
-    if (quieto.matches) { this.luz.hidden = true; this.cerrar(); this.alEntrar(); return; }
+    if (quieto.matches) { this.cerrar(); this.alEntrar(); return; }
     this.raiz.classList.add('saliendo');
-    const lado = Math.max(innerWidth, innerHeight) * 2.6;
-    const { luz } = this;
-    luz.style.width = luz.style.height = `${lado}px`;
-    const en = ({ x, y }, escala) => `translate(${x - lado / 2}px, ${y - lado / 2}px) scale(${escala})`;
-    const { u } = this.escena;
-    const brasa = { x: innerWidth / 2 + BRASA.x * u, y: innerHeight / 2 + BRASA.y * u };
-    await luz.animate([{ opacity: 0, transform: en(brasa, 0.8) }, { opacity: 1, transform: en(brasa, 1) }], { duration: TAPA, easing: 'cubic-bezier(.45, 0, .8, .7)', fill: 'forwards' }).finished;
+    const apagar = this.raiz.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SE_VA, easing: 'ease-in', fill: 'forwards' });
+    await apagar.finished;
     this.cerrar();
-    const otra = this.alEntrar();
-    await luz.animate([{ opacity: 1, transform: en(brasa, 1) }, { opacity: 1, transform: en(otra, 1), offset: 0.3 }, { opacity: 0, transform: en(otra, 0.85) }], { duration: DESTAPA, easing: 'ease-in-out', fill: 'forwards' }).finished;
-    luz.hidden = true;
+    apagar.cancel();
+    this.alEntrar();
+    document.getElementById('menu-inicio').animate([{ opacity: 0 }, { opacity: 1 }], { duration: LLEGA, easing: 'ease-out' });
   }
 
   cerrar() {

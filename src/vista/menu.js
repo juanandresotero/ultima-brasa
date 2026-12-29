@@ -2,7 +2,8 @@ import { DIFICULTADES, MUNDOS, REGLAS, RITMO } from '../datos.js';
 import { bajarCopia, leerCopia, ponerCopia } from './copia.js';
 import { ganoExpansion, textoDiario } from './diario.js';
 import { actoDe } from '../reglas/actos.js';
-import { clave, LUGARES, modoGuardado, MODOS_GUARDADOS, reponer } from './guardado.js';
+import { borrarLasDe, cargarTodas, clave, LUGARES, modoGuardado, MODOS_GUARDADOS, reponer } from './guardado.js';
+import { borrarPersonaje, crearPersonaje, MAXIMO, personajeActual, personajes, renombrarPersonaje, resumenDe, usarPersonaje } from './personajes.js';
 import { Apertura } from './apertura.js';
 import { Ayuda } from './ayuda.js';
 import { alternarMusica, musicaActiva } from './musica.js';
@@ -62,6 +63,8 @@ export class Menu {
         if (guardada) this.alElegir({ guardada });
         else this.pruebas.mostrar(this.guardadas);
       }
+      else if (d.personaje || d.renombrar || d.guardarNombre || d.borrarPersonaje || b.id === 'crear-personaje') this.tocarPersonaje(d, b);
+      else if (d.partidasDe) { this.viendoA = Number(d.partidasDe); this.listarPartidas(); }
       else if (d.borrar) this.borrar(d.borrar);
       else if (d.nombrar) this.editarNombre(d.nombrar);
       else if (d.ayuda || d.cambiar || d.restaurar || d.pagina !== undefined) this.ayuda.tocar(d);
@@ -131,17 +134,80 @@ export class Menu {
     return `${e.amanecio || e.fase === 'victoria' ? `${e.episodio === 2 ? 'Acto dos. ' : ''}Ganada, con sol. ` : `Misión ${e.episodio ?? 1}.${e.mision}. `}${minutos} min, ${e.hogueras.filter((h) => h.encendida).length} de ${e.hogueras.length} hogueras, mundo ${MUNDOS[e.tamanio].nombre.toLowerCase()}, ${dificultad}, semilla ${e.semilla}.`;
   }
 
+  /** Arriba de todo en la entrada: con qué personaje se está jugando. Nunca se juega sin uno. */
+  mostrarQuienJuega() {
+    const cuantos = personajes().length;
+    $('quien-juega').innerHTML = `<button class="modo quien" data-ver="personajes"><b>${personajeActual().nombre || 'Sin nombre'}</b><small>Jugador${cuantos > 1 ? `, uno de ${cuantos}` : ''}. Tocá para cambiar de jugador o crear otro.</small></button>`;
+  }
+
+  /** Los cuatro lugares: los personajes que hay, con lo suyo, y los libres. Cada uno tiene sus partidas, sus brasas, sus compras y sus opciones. */
+  listarPersonajes(aviso = personajeActual().nombre ? `Hasta ${MAXIMO}. Cada uno tiene lo suyo: sus partidas (seis por modo), sus brasas, lo que compró y sus opciones. Uno nuevo empieza de cero.` : 'Antes de seguir, ponele un nombre a tu jugador.') {
+    if (!personajeActual().nombre) this.renombrando = personajeActual().id; // sin nombre no se sigue
+    const lista = personajes();
+    $('personajes-aviso').textContent = aviso;
+    const resumen = (p) => { const r = resumenDe(p.id); if (r && p.actual) r.brasas = perfil.brasas; return r ? `${r.brasas} brasas${r.vocacion ? `. Héroe: ${r.vocacion}` : ''}${r.gano ? '. Ya ganó el primer acto' : ''}.` : 'Todavía no jugó.'; };
+    const uno = (p) => `<article class="personaje${p.actual ? ' actual' : ''}">
+      ${this.renombrando === p.id ? `<div><input id="nombre-personaje" maxlength="18" value="${p.nombre}" placeholder="Su nombre" aria-label="Nombre del jugador"><button class="principal" data-guardar-nombre="${p.id}">Guardar nombre</button></div>` : `<h3>${p.nombre}</h3>`}
+      <p>${resumen(p)}</p>
+      <div>${p.actual ? '<em>Estás jugando con este</em>' : `<button class="principal" data-personaje="${p.id}">Jugar con este</button>`}
+        ${this.renombrando === p.id ? '' : `<button data-renombrar="${p.id}">Cambiar nombre</button>`}
+        ${lista.length > 1 ? `<button data-borrar-personaje="${p.id}" class="${this.quitando === p.id ? 'seguro' : ''}">${this.quitando === p.id ? '¿Seguro? Se borra todo lo suyo' : 'Borrar'}</button>` : ''}</div>
+    </article>`;
+    const libres = MAXIMO - lista.length;
+    const libre = (i) => `<article class="personaje libre">${i ? '<h3>Lugar libre</h3>' : '<h3>Jugador nuevo</h3><p>Empieza de cero: sin brasas, sin compras y sin partidas.</p><div><input id="personaje-nuevo" maxlength="18" placeholder="Su nombre" aria-label="Nombre del jugador nuevo"><button class="principal" id="crear-personaje">Crear</button></div>'}</article>`;
+    $('personajes').innerHTML = lista.map(uno).join('') + Array.from({ length: libres }, (_, i) => libre(i)).join('');
+  }
+
+  /** Cambiar de personaje, crear uno, ponerle nombre o borrarlo. Al cambiar se vuelve a cargar la página: todo lo que estaba en la memoria era del otro. */
+  async tocarPersonaje(d, b) {
+    if (b.id === 'crear-personaje') { if (crearPersonaje($('personaje-nuevo').value) !== null) return location.reload(); this.listarPersonajes('Para crearlo hay que ponerle un nombre.'); return $('personaje-nuevo').focus(); }
+    if (d.personaje) { if (usarPersonaje(Number(d.personaje))) location.reload(); return; }
+    if (d.renombrar) { this.renombrando = Number(d.renombrar); this.quitando = null; this.listarPersonajes(); $('nombre-personaje').select(); return; }
+    if (d.guardarNombre) {
+      if (!renombrarPersonaje(Number(d.guardarNombre), $('nombre-personaje').value)) { this.listarPersonajes('El nombre no puede quedar vacío.'); return $('nombre-personaje').focus(); }
+      this.renombrando = null;
+      this.mostrarQuienJuega();
+      return this.listarPersonajes();
+    }
+    const id = Number(d.borrarPersonaje);
+    if (this.quitando !== id) { this.quitando = id; this.renombrando = null; return this.listarPersonajes('Borrar un jugador borra sus partidas, sus brasas y todo lo que compró. No se puede deshacer.'); }
+    const eraElDeAhora = personajeActual().id === id;
+    try { await borrarLasDe(id); } catch { this.quitando = null; return this.listarPersonajes('No se pudo borrar. Sigue como estaba.'); }
+    borrarPersonaje(id);
+    if (eraElDeAhora) return location.reload();
+    this.quitando = null;
+    this.mostrarQuienJuega();
+    this.listarPersonajes();
+  }
+
   /** En la entrada va la última que jugaste; el resto está en "Mis partidas". */
   resumirGuardadas() {
+    this.mostrarQuienJuega();
+    if (!personajeActual().nombre && !this.alVolver && !document.querySelector('#menu-inicio [data-seccion="principal"]').hidden) this.ver('personajes');
     const e = this.guardadas[0]?.estado;
     $('guardadas').innerHTML = !e ? '' : `<button class="modo" data-continuar="${clave(e)}"><b>Continuar ${e.nombre ? limpio(e.nombre) : MODOS[modoGuardado(e)][0]}</b><small>${e.nombre ? `${MODOS[modoGuardado(e)][0]}. ` : ''}${this.resumen(e)}</small></button>
       <button class="modo" data-ver="partidas"><b>Mis partidas</b><small>Tenés ${this.guardadas.length} de ${MODOS_GUARDADOS.length * LUGARES} guardadas.</small></button>`;
   }
 
   listarPartidas(aviso = 'Hasta seis por modo. Cada una se guarda sola en su lugar y nunca pisa a otra.') {
+    // Con más de un jugador, primero se elige de quién: las del que juega se abren; las de otro se miran, y para jugarlas hay que cambiar de jugador.
+    const todos = personajes();
+    const de = todos.find((p) => p.id === this.viendoA) ?? personajeActual();
+    $('partidas-de').innerHTML = todos.length > 1 ? todos.map((p) => `<button data-partidas-de="${p.id}" class="${p.id === de.id ? 'activo' : ''}">${p.nombre}</button>`).join('') : '';
+    if (de.id !== personajeActual().id) return this.listarAjenas(de);
     $('partidas-aviso').textContent = aviso;
     $('partidas').innerHTML = MODOS_GUARDADOS.map((modo) => `<div><h3>${MODOS[modo][0]}</h3>${
       Array.from({ length: LUGARES }, (_, i) => this.puesto(modo, i)).join('')}</div>`).join('');
+  }
+
+  /** Las partidas de otro jugador: se ven, y un botón pasa a jugar como él. */
+  async listarAjenas(de) {
+    $('partidas-aviso').textContent = `Son las partidas de ${de.nombre}. Para jugarlas hay que pasar a jugar como ${de.nombre}.`;
+    const suyas = await cargarTodas(de.id).catch(() => []);
+    if (this.viendoA !== de.id) return; // mientras cargaba se eligió otro
+    const fecha = (g) => new Date(g.fecha).toLocaleString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const una = (g) => `<div class="puesto ajena"><div><b>${g.estado.nombre ? limpio(g.estado.nombre) : `Partida ${g.estado.lugar + 1}`}</b><small>${this.resumen(g.estado)}</small><i>${fecha(g)}</i></div></div>`;
+    $('partidas').innerHTML = `<div class="cambiar-jugador"><button class="principal" data-personaje="${de.id}">Jugar como ${de.nombre}</button></div>` + MODOS_GUARDADOS.map((modo) => `<div><h3>${MODOS[modo][0]}</h3>${suyas.filter((g) => modoGuardado(g.estado) === modo).sort((a, b) => a.estado.lugar - b.estado.lugar).map(una).join('') || '<p class="sin-partidas">Ninguna guardada.</p>'}</div>`).join('');
   }
 
   async bajarCopia() {
@@ -338,8 +404,9 @@ export class Menu {
       this.ocultar();
       return alVolver();
     }
+    if (!personajeActual().nombre && cual !== 'personajes') cual = 'personajes'; // sin nombre no se pasa de acá
     for (const s of document.querySelectorAll('#menu-inicio [data-seccion]')) s.hidden = s.dataset.seccion !== cual;
-    $('presentacion').classList.toggle('ancho', cual === 'tienda' || cual === 'partidas' || cual === 'ayuda' || cual === 'pruebas' || cual === 'heroe');
+    $('presentacion').classList.toggle('ancho', cual === 'tienda' || cual === 'partidas' || cual === 'personajes' || cual === 'ayuda' || cual === 'pruebas' || cual === 'heroe');
     $('presentacion').classList.toggle('en-heroe', cual === 'heroe');
     $('presentacion').classList.toggle('en-tienda', cual === 'tienda');
     $('presentacion').classList.toggle('en-ayuda', cual === 'ayuda');
@@ -357,6 +424,9 @@ export class Menu {
       $(`detalle-${modo}`).textContent = acto ? `Bloqueado. Se abre al ganar el acto ${acto} de Expansión.` : modo === 'asedio' && perfil.record ? `${texto} Tu récord: ${perfil.record} noches.` : texto;
     }
     $('tienda-detalle').textContent = `Tenés ${perfil.brasas} brasas. Torres, reliquias, comienzos y ropa para tu héroe.`;
+    this.renombrando = this.quitando = null;
+    this.mostrarQuienJuega();
+    if (cual === 'personajes') this.listarPersonajes();
     if (cual === 'nueva') this.opciones();
     if (cual === 'heroe') this.vocacion ??= new Vocacion($('nueva-heroe'), perfil.heroe, (elegida) => { perfil.heroe = { ...elegida }; });
     // El episodio 2 no se nombra hasta ganar el primero. El diario recuerda a quien ganó antes de que se anotara en el perfil.

@@ -5,8 +5,9 @@ import { quienCuida } from '../datos-guardianes.js';
 import { SEMIJEFES } from '../datos-semijefes.js';
 import { distancia } from '../reglas/estado.js';
 import { atributosHeroe, magiaDe, poderesDe } from '../reglas/heroe.js';
+import { claveDe } from './personajes.js';
 
-const CLAVE = 'diario';
+const CLAVE = claveDe('diario'); // cada personaje tiene el suyo
 const PARTIDAS = 8;
 const RENGLONES = 400;
 const CADA = 300; // segundos de partida entre un resumen y otro

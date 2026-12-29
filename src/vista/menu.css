@@ -244,3 +244,18 @@ body.en-menu > :not(#menu-inicio, #juego, #version) { visibility: hidden; }
   #reglas { position: absolute; left: 680px; top: 0; width: min(500px, 100vw - 790px); max-width: none; margin: 0; } #reglas h3 { font-size: 30px; margin-bottom: 18px; } #reglas .llaves { gap: 24px; }
   .llaves .regla { grid-template-columns: 74px 1fr 50px; gap: 18px; padding: 20px 20px 22px; min-height: 158px; } .llaves b { font-size: 29px; } .llaves small { font-size: 15.5px; }
 }
+/* Los personajes: quién juega, arriba de todo en la entrada, y sus cuatro lugares. */
+#quien-juega .quien { box-shadow: inset 5px 0 var(--brasa); } #quien-juega .quien b::before { content: ''; display: inline-block; width: .5em; height: .5em; margin-right: .45em; vertical-align: .12em; background: var(--brasa); transform: rotate(45deg); }
+#personajes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; max-width: 1040px; margin: 18px 0 22px; } @media (max-width: 860px) { #personajes { grid-template-columns: 1fr; } }
+.personaje { display: grid; align-content: start; gap: 8px; min-height: 150px; padding: 16px 20px 18px; background: linear-gradient(#1a212b, #0e131a); box-shadow: inset 0 2px #ffffff1f, 0 8px 22px #0008; }
+.personaje.actual { box-shadow: inset 0 2px var(--brasa), inset 5px 0 var(--brasa), 0 8px 22px #0008; background: linear-gradient(#3a2110, #15100c 70%); } .personaje.libre { background: #0d131999; box-shadow: inset 0 0 0 1px #ffffff14; }
+.personaje h3 { margin: 0; font: 600 30px/1 'Grenze Gotisch', serif; color: #ffe9bd; } .personaje.libre h3 { color: #8b938e; } .personaje p { margin: 0; font-size: 15px; color: #c9c3b2; }
+.personaje div { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 6px; } .personaje em { font-style: normal; font-size: 14px; color: var(--brasa); margin-right: 6px; }
+.personaje button { min-height: 36px; padding: 6px 16px; font-size: 14.5px; color: #ded7c5; background: linear-gradient(#232b36, #10151c); border: 0; border-radius: 0; } .personaje button:hover { color: #ffe9bd; background: linear-gradient(#4a2710, #1c1410); }
+.personaje button.principal { color: #22150a; background: linear-gradient(#ffd592, var(--brasa) 55%, #c46a1a); } .personaje button.principal:hover { filter: brightness(1.1); color: #22150a; background: linear-gradient(#ffd592, var(--brasa) 55%, #c46a1a); } .personaje button.seguro { color: #fff; background: #a8321f; }
+.personaje input { min-height: 36px; padding: 6px 12px; font: 600 16px Bahnschrift, 'Segoe UI', sans-serif; color: #ffe9bd; background: #05070c; border: 0; box-shadow: inset 0 0 0 1px #ff9d3c80; }
+/* En Mis partidas, de qué jugador se están viendo. */
+#partidas-de { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; } #partidas-de:empty { display: none; }
+#partidas-de button { padding: 8px 20px; font: 600 20px/1 'Grenze Gotisch', serif; color: #efe9d8; background: #0d1319b3; border: 0; border-radius: 0; } #partidas-de button.activo { color: #22150a; background: var(--brasa); }
+.cambiar-jugador { grid-column: 1 / -1; } .cambiar-jugador button { min-height: 40px; padding: 8px 22px; font-size: 16px; color: #22150a; background: linear-gradient(#ffd592, var(--brasa) 55%, #c46a1a); border: 0; border-radius: 0; }
+.puesto.ajena > div { min-height: 96px; padding: 9px 16px 10px; opacity: .82; } .puesto.ajena b { display: block; font: 600 22px/1.1 'Grenze Gotisch', serif; color: #ffe9bd; } .puesto.ajena small, .puesto.ajena i { display: block; font-size: 13.5px; font-style: normal; color: #a9a08f; } .sin-partidas { margin: 0; font-size: 14px; color: #8b938e; }

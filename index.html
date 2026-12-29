@@ -83,9 +83,9 @@
     <div id="cuenta" role="timer" hidden><b id="cuenta-que"></b><svg id="cuenta-rumbo" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12 9 21.500 12 12 9 2.500Z"/></svg><strong id="cuenta-num"></strong><div class="medidor"><i id="cuenta-va"></i></div><span id="cuenta-dice"></span></div>
     <div id="ataque" role="status" hidden><div id="ataque-que"></div><div class="medidor"><i id="ataque-va"></i></div><span id="ataque-quedan"></span></div>
     <button id="mision" data-tip="Ver dónde es" hidden></button>
-    <button id="ver-reglas" data-tip="Las reglas de este acto|Todavía podés cambiarlas. Cuando se acabe el tiempo quedan fijas hasta el acto que sigue." hidden></button>
     <p id="consejo"></p>
   </div>
+  <button id="ver-reglas" data-tip="Las reglas de este acto|Todavía podés cambiarlas. Cuando el reloj se acabe quedan fijas hasta el acto que sigue." hidden></button>
   <div id="noticias" role="status"></div>
   <aside id="tutor" class="placa" aria-live="polite" hidden>
     <small id="tutor-paso"></small>
@@ -248,13 +248,13 @@
       <p id="apertura-encender">Tocá para encender</p>
       <p id="apertura-entrar">Tocá para entrar</p>
     </div>
-    <canvas id="fogonazo" width="256" height="256" aria-hidden="true" hidden></canvas>
     <canvas id="portada" aria-hidden="true"></canvas>
     <div id="presentacion">
       <h1><span data-letras="Última">Última</span><span data-letras="Brasa">Brasa<i></i><i></i><i></i><i></i><i></i><i></i></span></h1>
       <p id="lema">El sol no se puso. Se apagó. Queda una sola luz, y la cuidás vos.</p>
 
       <nav data-seccion="principal">
+        <div id="quien-juega"></div>
         <div id="guardadas"></div>
         <button class="modo" data-ver="nueva"><b>Partida nueva</b><small>Elegí el modo, la dificultad y el tamaño del mundo.</small></button>
         <button class="modo" data-ver="tienda"><b>Tienda</b><small id="tienda-detalle"></small></button>
@@ -269,8 +269,15 @@
         </div>
       </nav>
 
+      <section data-seccion="personajes" hidden>
+        <h2>Jugadores</h2>
+        <p id="personajes-aviso" role="status"></p>
+        <div id="personajes"></div>
+        <div class="pie-partidas"><button class="volver" data-ver="principal">Volver</button></div>
+      </section>
       <section data-seccion="partidas" hidden>
         <h2>Mis partidas</h2>
+        <nav id="partidas-de"></nav>
         <p id="partidas-aviso" role="status"></p>
         <div id="partidas"></div>
         <div class="pie-partidas">

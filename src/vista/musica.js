@@ -2,6 +2,7 @@
 import { Orquesta } from './orquesta.js';
 import { audio } from './sonido.js';
 import { TEMAS } from './temas.js';
+import { claveDe } from './personajes.js';
 
 const VOLUMEN = 0.3; // de fondo: lo que pasa en el juego se tiene que oír por encima
 const SOSTIENE = 5; // segundos que tiene que durar una situación más tranquila para cambiar de pieza
@@ -21,14 +22,14 @@ let candidata = null;
 let muestra = null; // la que se está escuchando desde la ayuda
 
 function leer() {
-  try { return localStorage.getItem('musica'); } catch { return null; }
+  try { return localStorage.getItem(claveDe('musica')); } catch { return null; }
 }
 
 export const musicaActiva = () => activa;
 
 export function alternarMusica() {
   activa = !activa;
-  try { localStorage.setItem('musica', activa ? 'si' : 'no'); } catch { /* sin permiso para recordar: vale solo por ahora */ }
+  try { localStorage.setItem(claveDe('musica'), activa ? 'si' : 'no'); } catch { /* sin permiso para recordar: vale solo por ahora */ }
   if (activa) arrancar();
   else if (equipo) {
     sonando = false;

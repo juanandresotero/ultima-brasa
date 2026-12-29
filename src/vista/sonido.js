@@ -2,6 +2,7 @@
 import { ENEMIGOS } from '../datos.js';
 import { atributos } from '../reglas/atributos.js';
 import { biomaEn } from '../reglas/mundo.js';
+import { claveDe } from './personajes.js';
 
 let ctx;
 let salida;
@@ -16,13 +17,13 @@ let cuadroAnterior = 0;
 const ultimo = {}; // cuándo sonó por última vez cada uno
 
 function leer() {
-  try { return localStorage.getItem('sonido'); } catch { return null; }
+  try { return localStorage.getItem(claveDe('sonido')); } catch { return null; }
 }
 
 export const sonidoActivo = () => activo;
 export function alternarSonido() {
   activo = !activo;
-  try { localStorage.setItem('sonido', activo ? 'si' : 'no'); } catch { /* sin permiso para recordar: vale solo por ahora */ }
+  try { localStorage.setItem(claveDe('sonido'), activo ? 'si' : 'no'); } catch { /* sin permiso para recordar: vale solo por ahora */ }
 }
 
 /** El equipo de sonido, compartido con la música. Se crea recién cuando hace falta. */

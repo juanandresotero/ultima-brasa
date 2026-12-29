@@ -662,6 +662,7 @@ export class Interfaz {
     this.poderes.actualizar(estado);
     this.mision(estado);
     this.html('consejo', this.cartelAbierto ? '' : this.consejo(estado));
+    this.ajustarConsola();
     for (const k of document.querySelectorAll('[data-tecla]')) { // las letras de los botones
       const letra = nombreTecla(teclaDe(k.dataset.tecla));
       if (k.dataset.letra !== letra) { k.dataset.letra = letra; if (k.tagName === 'KBD') k.textContent = letra; }
@@ -841,9 +842,16 @@ export class Interfaz {
     }
   }
 
-  /** Tecla que construye algo, para nombrarla en los consejos. */
-  tecla(tipo) {
-    return (this.partida.obras.indexOf(tipo) + 1) % 10;
+  /** Si la consola no entra entre el mapa y el mando, se achica entera: así nada se pisa, tenga los botones que tenga. */
+  ajustarConsola() {
+    if (document.documentElement.classList.contains('tactil')) return;
+    const consola = $('consola');
+    const clave = `${innerWidth}:${consola.querySelectorAll('button').length}:${$('acciones').offsetWidth}`;
+    if (clave === this.claveConsola) return;
+    this.claveConsola = clave;
+    consola.style.zoom = 1;
+    const libre = $('menu').clientWidth - $('acciones').offsetWidth - 16;
+    consola.style.zoom = Math.min(1, Math.max(0.55, libre / consola.offsetWidth));
   }
 
   consejo(estado) {
@@ -862,19 +870,7 @@ export class Interfaz {
     }
     const info = this.bajoElCursor(estado);
     if (info) return info;
-    const cuantas = (condicion) => estado.construcciones.filter((c) => condicion(CONSTRUCCIONES[c.tipo], c)).length;
-    if (estado.huella || estado.noche > 2 || (estado.tiempo > 600 && !estado.calma)) return '';
-    if (!cuantas((t) => t.familia === 'mina')) return `Empezá con una mina (${this.tecla('mina')}) sobre los árboles más cercanos.`;
-    if (!cuantas((t, c) => c.recurso === 'piedra')) return 'Ahora, una mina sobre las rocas.';
-    if (estado.modo === 'expansion') {
-      const torres = cuantas((t) => t.torre);
-      if (estado.calma && torres < 10) return `Rodeá el Núcleo con unas 10 torres antes de que vengan. Llevás ${torres}.`;
-      if (!cuantas((t) => t.familia === 'farol')) return estado.calma ? estado.oido === 2 ? 'Nos oyeron. Ya vienen.' : estado.oido ? 'Algo se movió en lo oscuro. Nos están escuchando.' : 'No hagas ruido: todavía no saben que estamos acá.' : `Poné un farol (${this.tecla('farol')}) para llevar tu luz más lejos.`;
-      return '';
-    }
-    if (!cuantas((t) => t.torre)) return 'Las flechas rojas muestran por dónde atacan. Poné torres de ese lado.';
-    if (estado.noche === 2 && !cuantas((t, c) => c.recurso === 'cristal')) return 'Buscá cristales lejos del Núcleo: sirven para el árbol de mejoras y para mejorar torres.';
-    return '';
+    return ''; // lo de cómo empezar lo enseña Primeros pasos: acá arriba no se repite
   }
 
   /** Qué es lo que hay bajo el mouse y para qué sirve. */
@@ -931,7 +927,7 @@ export class Interfaz {
     const quedan = ARREPENTIRSE - estado.tiempo;
     const elige = quedan > 0 && !estado.huella && (estado.modo === 'expansion' || Boolean(actoDe(estado))) && Object.keys(REGLAS).some(reglaAbierta);
     $('ver-reglas').hidden = !elige;
-    if (elige) this.html('ver-reglas', `Reglas del acto <b>${Math.floor(quedan / 60)}:${String(Math.floor(quedan % 60)).padStart(2, '0')}</b>`);
+    if (elige) this.html('ver-reglas', `<i class="aro" style="--queda: ${(quedan / ARREPENTIRSE).toFixed(3)}"></i><span><b>${Math.floor(quedan / 60)}:${String(Math.floor(quedan % 60)).padStart(2, '0')}</b><small>Reglas del acto</small></span>`);
     // Completa cuando es nueva; después queda en un renglón para no tapar el juego.
     const cual = alas ? 'alas' : estado.mision;
     if (this.misionVista !== cual) {

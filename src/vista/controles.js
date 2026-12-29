@@ -1,6 +1,7 @@
 // Los controles: qué tecla hace cada cosa. Se cambian desde el menú (Cómo se juega > Controles) y quedan guardados en este equipo.
 // Los números (construir), Esc, Tab, las flechas (cámara) y el mouse son fijos.
-const CLAVE = 'controles';
+import { claveDe } from './personajes.js';
+const CLAVE = claveDe('controles'); // cada personaje tiene las suyas
 
 /** Cada acción: cómo se la nombra, su tecla de fábrica y en qué grupo va. */
 export const ACCIONES = {

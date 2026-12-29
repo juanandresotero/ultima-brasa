@@ -10,7 +10,7 @@ import { simboloSVG } from './simbolos.js';
 import { enLaOtra, nombreVocacion, noCuenta, sirveAhora } from '../reglas/vocacion.js';
 import { costoFusion, parejaDe, piezaEn, seFusiona, trabaFusion } from '../reglas/fusion.js';
 import { placasHeroe } from './datos-heroe.js';
-import { laminaHeroe } from './lamina-heroe.js';
+import { pintarHeroe } from './apertura-pinturas.js';
 import { laminaPieza } from './laminas.js';
 import { fondoNoche } from './heroe-escena.js';
 import { CANDADO as CANDADO_PODER, emblema, tinte } from './poderes-dibujos.js';
@@ -252,7 +252,13 @@ export class Personaje {
   }
 
   quien(estado, h) {
-    this.html('per-lamina', laminaHeroe(h));
+    // Él, como en la entrada del juego: una silueta de capa y capucha a contraluz, con Ascua al lado. El muñeco con todo lo que llevaba puesto encima
+    // quedaba recargado; lo que lleva ya se ve en los casilleros.
+    if (this.html('per-lamina', '<canvas width="440" height="440"></canvas>')) {
+      const c = $('per-lamina').firstChild.getContext('2d');
+      c.clearRect(0, 0, 440, 440);
+      pintarHeroe(c, { x: 205, y: 425, tam: 4.3, solo: true });
+    }
     $('personaje').dataset.clase = h.vocacion ?? '';
     $('per-retrato').style.setProperty('--noche', fondoNoche());
     // Las cinco formas del héroe: las que ya alcanzó, encendidas; la de ahora, con su nombre. De las que faltan no se dice cuál es.

@@ -1,7 +1,9 @@
 // Lo que queda entre partidas: brasas, piedras de meteoro, lo comprado en la tienda, lo que se lleva puesto y las opciones.
 import { BRASAS, COMIENZOS, CONSTRUCCIONES, CUPOS, DIFICULTADES, ENEMIGOS, EQUIPO_BASE, LEGADO, MUTACIONES, PELAJES, PRECIO_LEGADO, PRECIO_MUTACION, RELIQUIAS, TRAJES } from '../datos.js';
 
-const CLAVE = 'perfil';
+import { claveDe } from './personajes.js';
+
+const CLAVE = claveDe('perfil'); // cada personaje tiene el suyo (personajes.js)
 const FIJOS = ['mina', 'muro', 'puerta', 'farol']; // sin esto no se puede jugar: van siempre
 /** Lo que no se construye, por clase. Sus cupos están en CUPOS, igual que los de las familias. */
 export const EXTRAS = { reliquia: RELIQUIAS, comienzo: COMIENZOS, traje: TRAJES, pelaje: PELAJES, legado: LEGADO };
@@ -43,7 +45,7 @@ let borrado = false;
 /** Olvida las brasas, lo comprado y el diario. Después hay que volver a cargar la página. */
 export function borrarPerfil() {
   borrado = true; // nada vuelve a escribirse antes de recargar
-  try { for (const clave of [CLAVE, 'diario']) localStorage.removeItem(clave); } catch { /* sin permiso: no había nada guardado */ }
+  try { for (const clave of [CLAVE, claveDe('diario')]) localStorage.removeItem(clave); } catch { /* sin permiso: no había nada guardado */ }
 }
 
 let antes = null; // el perfil de verdad, mientras se juega una partida de prueba
