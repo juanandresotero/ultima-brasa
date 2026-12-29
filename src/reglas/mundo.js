@@ -1,4 +1,4 @@
-import { BIOMAS, ENEMIGO_DESDE, EPISODIO2, EXPANSION as X, HALLAZGOS, MUNDOS } from '../datos.js';
+import { BIOMAS, ENEMIGO_DESDE, EPISODIO2, EXPANSION as X, HALLAZGOS, ISLAS, MUNDOS } from '../datos.js';
 import { azar, entero } from './azar.js';
 import { bichosDeAhora } from './bichos.js';
 import { tramoDe } from './camino.js';
@@ -32,12 +32,13 @@ export function crearMundo(estado) {
 
 export const lejania = ({ nucleo }, x, y) => Math.hypot(x - nucleo.x, y - nucleo.y);
 export const radioMundo = (estado) => estado.lado / 2 - 3;
-export const nivelEn = (estado, x, y) => (estado.recorrido ? EPISODIO2.nivel + EPISODIO2.porTramo * Math.max(0, estado.recorrido[Math.round(y) * estado.lado + Math.round(x)] / estado.largoTramo)
+const deTramos = (estado) => (estado.episodio === 3 ? ISLAS : EPISODIO2); // los dos mundos partidos en tramos
+export const nivelEn = (estado, x, y) => (estado.recorrido ? deTramos(estado).nivel + deTramos(estado).porTramo * Math.max(0, estado.recorrido[Math.round(y) * estado.lado + Math.round(x)] / estado.largoTramo)
   : 1 + Math.max(0, lejania(estado, x, y) - X.peligro.desde) / (X.peligro.casillasPorNivel * estado.escala));
 
 export function biomaEn(estado, x, y) {
   if (estado.huella) return 'bosque'; // la cueva
-  if (estado.recorrido) return EPISODIO2.biomas[Math.max(1, tramoDe(estado, x, y)) - 1];
+  if (estado.recorrido) return deTramos(estado).biomas[Math.max(1, tramoDe(estado, x, y)) - 1];
   const { nucleo, giro, ondas } = estado;
   if (!ondas) return 'pradera'; // Oleadas y Asedio: un solo campo, sin zonas
   if (lejania(estado, x, y) < 13 + ondas[y * estado.lado + x] * 4) return 'pradera';

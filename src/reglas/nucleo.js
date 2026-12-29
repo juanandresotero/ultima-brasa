@@ -30,7 +30,7 @@ export function avivaDe(estado) {
   return a;
 }
 /** Dónde se aviva: en Expansión, afuera de las cuevas y en el primer episodio. */
-export const seAviva = (estado) => estado.modo === 'expansion' && !estado.huella && estado.episodio !== 2;
+export const seAviva = (estado) => estado.modo === 'expansion' && !estado.huella && (estado.episodio ?? 1) === 1;
 
 const DE_BASE = { farol: ['farol', 'faroles'], mina: ['mina', 'minas'], torre: ['torre', 'torres'] };
 /** Lo que le falta poner a la base para que el Núcleo empiece a juntar su primera carga, o null si ya está. */

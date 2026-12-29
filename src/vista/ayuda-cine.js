@@ -24,7 +24,7 @@ function mancha(c, x, y, r, paradas) {
 }
 /** Luz que se suma a lo pintado. */
 function brillo(c, x, y, r, rgb, fuerza) {
-  if (fuerza <= 0.004 || r <= 1) return;
+  if (!(fuerza > 0.004) || !(r > 1)) return; // también si la cuenta no dio un número: una luz de menos, no un cartel de error
   c.globalCompositeOperation = 'lighter';
   mancha(c, x, y, r, [[0, `rgba(${rgb},${min(1, fuerza)})`], [1, `rgba(${rgb},0)`]]);
   c.globalCompositeOperation = 'source-over';

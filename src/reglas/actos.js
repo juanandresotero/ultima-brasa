@@ -8,7 +8,7 @@ import { crearEstado } from './estado.js';
 import { atributosHeroe, crearHeroe } from './heroe.js';
 
 /** El acto que se está jugando (3 o 4), o null. */
-export const actoDe = (estado) => ACTOS[estado.episodio] ?? null;
+export const actoDe = (estado) => (estado.modo === 'expansion' ? null : ACTOS[estado.episodio] ?? null); // el acto tres de ahora es un mundo de misiones (islas.js); el de noches queda para las partidas guardadas de antes
 /** Lo que trae la noche actual, o undefined si no es de un acto. */
 export const nocheDe = (estado) => actoDe(estado)?.noches[estado.noche - 1];
 /** Cuántas noches hay que aguantar para ganar. En Asedio, no se termina nunca. */
@@ -106,6 +106,8 @@ export function crearActo(numero, bagaje, semilla, { dificultad, laberintos, exp
 
 /** Terminó un acto: el mismo de nuevo si lo perdió, o el que sigue. Null si ya no queda ninguno. */
 export function despuesDe(estado, semilla) {
+  // De las islas al último acto: solo si las ganó. Si pierde, sigue en su mundo, como en los otros de misiones.
+  if (estado.modo === 'expansion' && estado.episodio === 3) return estado.fase === 'victoria' ? Object.assign(crearActo(4, equipaje(estado), semilla, estado), { lugar: estado.lugar, nombre: estado.nombre, mutaciones: { ...estado.mutaciones } }) : null;
   if (!actoDe(estado)) return null;
   const gano = estado.fase === 'victoria';
   const numero = estado.episodio + (gano ? 1 : 0);

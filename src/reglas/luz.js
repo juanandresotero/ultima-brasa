@@ -1,4 +1,4 @@
-import { CONSTRUCCIONES, CUEVA, ESPEJOS, HEROE } from '../datos.js';
+import { CONSTRUCCIONES, CUEVA, ESPEJOS, HEROE, ISLAS } from '../datos.js';
 import { bono } from './arbol.js';
 
 /** En Oleadas todo cuenta como iluminado: la luz solo es regla en Expansión. */
@@ -12,6 +12,8 @@ export function luces(estado) {
   const lista = fuentesDeLuz(estado).map((c) => ({ x: c.x, y: c.y, radio: radioLuz(estado, c.tipo) }));
   const h = estado.rayoLlego && estado.hogueras[2];
   if (h && !h.encendida) lista.push({ x: h.x, y: h.y, radio: ESPEJOS.alumbra });
+  // Los puentes de las islas son de luz: una vez tendidos, alumbran solos de punta a punta.
+  if (estado.islas) for (const p of estado.puertas) if (p.abierta) for (let i = 0; i < p.casillas.length; i += 4) lista.push({ x: p.casillas[i].x, y: p.casillas[i].y, radio: ISLAS.puenteAlumbra });
   return lista;
 }
 export const radioLuz = (estado, tipo) => CONSTRUCCIONES[tipo].luz + bono(estado, 'luz');

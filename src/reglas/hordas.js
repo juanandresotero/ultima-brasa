@@ -28,6 +28,7 @@ const descansan = (estado) => !estado.heroe || estado.calma || estado.proximoSue
 const deHorda = (estado) => estado.enemigos.filter((e) => e.horda && e.vida > 0);
 
 export function pasoHordas(estado, eventos) {
+  if (estado.episodio === 3) return; // en las islas las oleadas las mandan los pozos
   if (!(tamanioDe(estado) > 0)) return;
   const h = (estado.hordas ??= { proxima: estado.tiempo + H.primera[episodio(estado)], n: 0, van: 0, mision: estado.mision });
   if (h.sale && !h.salio && estado.tiempo >= h.sale) {

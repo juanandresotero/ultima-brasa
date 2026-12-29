@@ -1,4 +1,4 @@
-import { BRASAS, CATEGORIAS, CONSTRUCCIONES, DIOSES, ENEMIGOS, EXPANSION, HEROE, PASO, REGLAS } from '../datos.js';
+import { BRASAS, CATEGORIAS, CONSTRUCCIONES, DIOSES, ENEMIGOS, EXPANSION, HEROE, ISLAS, NOCHE_DICE, PASO, REGLAS } from '../datos.js';
 import { accionDe, apretada } from './controles.js';
 import { migrarArbol } from '../reglas/arbol.js';
 import { actualizarCaminos, actualizarMejoras, esperan } from '../reglas/mejoras.js';
@@ -15,6 +15,7 @@ import { devolucion, ejecutar, impedimento, reemplaza } from '../reglas/ordenes.
 import { amanecer, gano, loDeDespues } from '../reglas/amanecer.js';
 import { actoDe, crearActo, despuesDe, equipaje, ponerPartes } from '../reglas/actos.js';
 import { cruzarAlFinal, empezarAlFinal } from '../reglas/episodio2.js';
+import { cruzarALaNoche } from '../reglas/episodio3.js';
 import { cambiarRegla, ORIGINAL, SE_ABRE } from '../reglas/reglas.js';
 import { recibirActo } from './actos.js';
 import { Carta } from './carta.js';
@@ -107,6 +108,7 @@ function vueltaDe(e, estado) {
   if (clave && hayLamina(clave)) return clave;
   // Las misiones que no tienen pintura llevan su placa: en el acto dos, de la 2 a la 7 (la 1 es la lámina del acto y la 8, la de la celda); en los actos de noches, cada día desde el segundo.
   if (e.tipo === 'mision' && estado.episodio === 2 && e.numero > 1 && e.numero < 8) return `paso:2:${e.numero}`;
+  if (e.tipo === 'mision' && estado.episodio === 3 && estado.modo === 'expansion' && e.numero > 1) return `paso:3:${e.numero}`;
   if (e.tipo === 'dia' && actoDe(estado) && e.noche > 1) return `paso:${estado.episodio}:${e.noche}`;
   return null;
 }
@@ -305,6 +307,8 @@ class Partida extends Phaser.Scene {
   empezar({ modo, guardada, semilla, lugar = this.mundo.lugar, nombre, episodio, guia, repite }) {
     const regla = (cual) => (reglaAbierta(cual) ? perfil[cual] : ORIGINAL[cual]); // las que no se destrabaron van como siempre
     const opciones = { dificultad: perfil.dificultad, tamanio: perfil.tamanio, laberintos: regla('laberintos'), experiencia: regla('experiencia'), equipo: equipoOrdenado(), heroe: { ...perfil.heroe } };
+    // El acto tres de noches, el del Faro, ya no se juega: quien lo tenía guardado empieza el de ahora, con el héroe tal como había llegado.
+    if (guardada?.episodio === 3 && guardada.modo !== 'expansion' && guardada.equipaje) guardada = Object.assign(cruzarALaNoche(guardada.equipaje, guardada.semilla, guardada), { lugar: guardada.lugar, nombre: guardada.nombre, prueba: guardada.prueba, mutaciones: { ...guardada.mutaciones } });
     // Al continuar vale el equipo de ahora: lo comprado en la tienda ya se puede construir.
     const nuevas = guardada ? this.seSuman(opciones.equipo, guardada) : [];
     if (guardada) guardada.equipo = opciones.equipo;
@@ -321,9 +325,10 @@ class Partida extends Phaser.Scene {
     const contar = () => {
       if (guia && !guardada && modo === 'expansion' && episodio !== 2) this.guia.empezar(estado);
       if (episodio === 2) this.recibirAlFinal();
+      else if (estado.episodio === 3 && estado.modo === 'expansion') { if (!estado.tiempo) this.recibirALaNoche(); }
       else if (actoDe(estado)) { if (!estado.tiempo) recibirActo(this.interfaz, estado); }
     };
-    const acto = guardada ? !repite && !estado.tiempo && actoDe(estado) && estado.episodio : modo === 'expansion' && (episodio ?? 1);
+    const acto = guardada ? !repite && !estado.tiempo && (actoDe(estado) || estado.episodio === 3) && estado.episodio : modo === 'expansion' && (episodio ?? 1);
     if (guardada && estado.tiempo && this.conCuento && !terminada(estado)) this.interfaz.noticia('Dónde quedaste', `${loUltimo(estado)} Todo lo demás está en Historia ({historia}).`);
     if (guardada) guardarCarta(estado);
     if (acto) this.comienzo.mostrar(acto, acto > 1 ? () => this.reglasDelActo(contar) : contar);
@@ -398,6 +403,12 @@ class Partida extends Phaser.Scene {
     this.guardarAhora();
   }
 
+  recibirALaNoche() {
+    this.interfaz.noticia(`Acto 3: ${ISLAS.nombre}`, 'Cinco islas en el vacío, y en cada una un pozo de donde sale la oscuridad. Sellalos de a uno: cada pozo sellado tiende el puente al que sigue. Trajiste lo que aprendieron tus construcciones; la base se empieza de cero.');
+    this.interfaz.hablar('El héroe', NOCHE_DICE.llega);
+    this.interfaz.noticia('El héroe lleva su propia luz', 'Con lo que le dejó la reliquia ya no se gasta en lo oscuro: puede caminar las islas sin perder ki. Tus torres siguen necesitando faroles.');
+  }
+
   recibirAlFinal() {
     this.interfaz.noticia('Episodio 2: El final de la oscuridad', 'Lo que hace parpadear al sol está al fondo. Hay un solo camino, y lo cierran portones de hierro: cada hoguera que prendés abre el siguiente. Trajiste lo que aprendieron tus construcciones; la base se empieza de cero.');
     this.interfaz.hablar('El héroe', 'Así que es acá. De acá salió todo. Ella no era la oscuridad: cuidando el sol, la tenía a raya. Cuando cerró los ojos, esto quedó suelto. No hay para dónde ir más que para adelante: ganamos un tramo, lo llenamos de luz, y recién ahí seguimos. Esta vez no venimos con las manos vacías.');
@@ -419,7 +430,7 @@ class Partida extends Phaser.Scene {
     const lugar = await this.guardarYBuscarLugar();
     if (lugar === undefined) return;
     recordar('faro');
-    this.empezar({ guardada: Object.assign(crearActo(3, equipaje(viejo), Date.now() % 1e9, viejo), { lugar, nombre: viejo.nombre, prueba: viejo.prueba }) });
+    this.empezar({ guardada: Object.assign(cruzarALaNoche(equipaje(viejo), Date.now() % 1e9, viejo), { lugar, nombre: viejo.nombre, prueba: viejo.prueba }) });
     this.cameras.main.fadeIn(2600, 255, 236, 190);
   }
 

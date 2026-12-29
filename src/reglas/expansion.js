@@ -3,11 +3,12 @@ import { bono } from './arbol.js';
 import { azar, entero } from './azar.js';
 import { agregarConstruccion, bloqueada, construccionEn, distancia, meteoritoEn, yacimientoEn } from './estado.js';
 import { abrirPuerta, tramoAbierto } from './camino.js';
+import { pozoVencido } from './pozos.js';
 import { faltanChispas, sinDragon } from './cueva.js';
 import { ganarExperiencia } from './experiencia.js';
 import { abrirTorres } from './desbloqueo.js';
 import { aprenderPoder, crearPieza, darPieza, entregarPieza, vivo } from './heroe.js';
-import { fuentesDeLuz, iluminada, luces as conRadio, radioLuz } from './luz.js';
+import { fuentesDeLuz, iluminada, luces as conRadio, radioLuz, iluminar } from './luz.js';
 import { repartirGuardianes } from './guardianes.js';
 import { lejania, nivelEn, sortear } from './mundo.js';
 import { crearEnemigo, multitud } from './oleadas.js';
@@ -191,6 +192,7 @@ function encenderHogueras(estado, eventos) {
     if (h.encendida && !arde) h.desde = estado.tiempo + X.hogueras.reencender; // la apagaron: hay que esperar y despejar
     h.encendida = arde;
     if (arde || estado.tiempo < h.desde || !iluminada(estado, h.x, h.y)) continue;
+    if (!pozoVencido(h)) continue; // en las islas no hay guardián: el pozo se enciende cuando se le acaban las oleadas (pozos.js)
     if (!estado.nidos[h.nido - 1].despierto || estado.enemigos.some((e) => e.nido === h.nido)) continue;
     if (estado.enemigos.some((e) => distancia(e, h) < X.hogueras.despeje)) continue;
     if (faltanChispas(estado, h)) {
@@ -206,6 +208,7 @@ function encenderHogueras(estado, eventos) {
     eventos.push({ tipo: 'hoguera', x: h.x, y: h.y, bioma: h.bioma, nueva, torres: abrirTorres(estado), pieza: pieza && { ranura: pieza.ranura, grado: pieza.grado, clase: pieza.clase, texto: entregarPieza(estado, pieza) } });
     if (nueva) aprenderPoder(estado, h, eventos);
     if (nueva) abrirPuerta(estado, estado.hogueras.indexOf(h), eventos);
+    if (nueva && estado.islas) iluminar(estado); // el puente recién tendido alumbra
   }
   // Con héroe, la historia sigue: se abre el portal (misiones.js).
   if (!estado.heroe && estado.hogueras.every((h) => h.encendida)) {

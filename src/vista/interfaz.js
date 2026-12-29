@@ -1,6 +1,6 @@
 import { salvadosDe } from '../reglas/atrapados.js';
 import { callarMurmullo, murmurar } from './sonido.js';
-import { AVIVAR, BICHOS, BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, EXPANSION, EXPERIENCIA, habilidadesTipo, HEROE, MASCOTA, MEJORAS, nombreTorre, PIEDRA, PODERES, REGLAS, RITMO, TECLAS_PODER } from '../datos.js';
+import { AVIVAR, BICHOS, BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, EXPANSION, EXPERIENCIA, habilidadesTipo, HEROE, ISLAS, MASCOTA, NOCHE_DICE, MEJORAS, nombreTorre, PIEDRA, PODERES, REGLAS, RITMO, TECLAS_PODER } from '../datos.js';
 import { atributos, habilidadesDe } from '../reglas/atributos.js';
 import { furia } from '../reglas/enemigos.js';
 import { alcanzaCaido, atributosHeroe, comoSeGana, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, siempreAMano } from '../reglas/heroe.js';
@@ -15,6 +15,7 @@ import { amoDe, faltanChispas, leFalta, sinDragon } from '../reglas/cueva.js';
 import { cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
 import { HORDAS } from '../datos-hordas.js';
 import { hordaQueViene } from '../reglas/hordas.js';
+import { selladoDe } from '../reglas/pozos.js';
 import { Asedio } from './asedio.js';
 import { faltaParaLaHorda } from '../reglas/nucleo.js';
 import { actoDe, aprendenJuntas, nocheDe, nochesDe } from '../reglas/actos.js';
@@ -340,7 +341,13 @@ export class Interfaz {
       }
       else if (e.tipo === 'nucleoFuerte') this.noticia('El Núcleo se volvió fuerte', `Juntó tanto calor que desborda${e.cargas > 1 ? `, y guarda ${e.cargas} cargas` : ''}. Avivalo y elegí qué nace de ese fuego: algo con candado, un recurso o un poder de dios.`);
       else if (e.tipo === 'bombaAprendida') this.noticia('La pieza rara hace bombas de luz', 'Cuando la toca la esencia de lo oscuro, la devuelve hecha luz. Dos toques seguidos de {arriba} y clic: sale rebotando, explota y deja un rato una nube de luz. No lastima. Sirve para ver, y a los monstruos les duelen tanto los ojos que ahí andan más lento y se cubren peor. Lleva tres: se rehacen solas, y cada esencia que junta le da una.');
+      else if (e.tipo === 'hoguera' && estado.episodio === 3) this.noticia('Pozo sellado', 'Donde salía la oscuridad ahora hay luz, y es tuya.');
       else if (e.tipo === 'hoguera') this.noticia('Hoguera encendida', `Vuelve la luz a la región: ${BIOMAS[e.bioma].nombre}.`);
+      else if (e.tipo === 'pozoDespierta') {
+        if (e.numero === 1) this.hablar('El héroe', NOCHE_DICE.pozo);
+        this.noticia('El pozo despertó', `Va a mandar ${e.tandas} oleadas${e.lados > 1 ? `, por ${e.lados} lados a la vez` : ''}. La primera sale en ${ISLAS.pozo.aviso} segundos, de la orilla de la isla.`, { mal: true });
+      } else if (e.tipo === 'pozoOleada') this.noticia(`Oleada ${e.tanda} de ${e.de}`, `Son ${e.cantidad}. ${e.tanda === e.de ? 'Es la última.' : 'Vienen por tu luz.'}`, { mal: true, toca: 'Ver dónde', hacer: () => this.partida.mirarA(e.x, e.y) });
+      else if (e.tipo === 'pozoVencido') this.noticia('El pozo se quedó sin nada', `Te dio: ${e.texto}. Cuando no quede ningún monstruo cerca, se sella.`);
       else if (e.tipo === 'semijefe') this.noticia(`Ahora sale ${SEMIJEFES[e.que].nombre}`, `${SEMIJEFES[e.que].aparece} ${SEMIJEFES[e.que].truco}`, { mal: true });
       else if (e.tipo === 'heroeLibre') this.noticia('Liberaste al héroe', 'Movelo con {arriba}, {izquierda}, {abajo} y {derecha}: la cámara lo sigue. Su ki es su fuerza y su luz; en la oscuridad lo va perdiendo. Pega solo con su arma y tira poderes con {poder1}. Con la {equipo} ves su equipo, y con la {automatico} elegís si los poderes los tira solo o los tirás vos.');
       else if (e.tipo === 'pideMascota') this.hablar('El héroe', `Gracias por soltarme. Pero no estoy completo: me falta ${MASCOTA.nombre}, mi guardiana, un zorro de fuego. Ella me encontró a mí, con una carta en la boca, y por esa carta estoy acá. Nos separaron cuando me atraparon. Puedo sentir dónde está: te la marqué en el mapa. Llevame hasta ella.`);
@@ -547,6 +554,11 @@ export class Interfaz {
 
   /** Lo que se va entendiendo del lugar con cada portón. El segundo da vuelta la historia: la cárcel no era contra el héroe. */
   contarPorton({ tramo }, estado) {
+    if (estado.episodio === 3) {
+      this.noticia('Se tendió un puente de luz', `Lleva a la isla ${tramo} de ${ISLAS.tramos}. Lo que sale de su pozo es más fuerte: llevá faroles y torres antes de pararte encima.`);
+      this.hablar('Lo que guardaba el pozo', NOCHE_DICE.guardaba[tramo - 2]);
+      return this.hablar('El héroe', NOCHE_DICE.sellados[tramo - 2]);
+    }
     const avisa = `Empieza el tramo ${tramo} de ${EPISODIO2.tramos}. Lo que vive ahí es más fuerte: llevá faroles y torres antes de avanzar.`;
     this.noticia('Se abrió el portón', avisa);
     if (tramo === 2) this.hablar('El héroe', 'Qué raro. La tranca está de este lado… y los golpes, del otro. ¿A quién no querían dejar pasar?');
@@ -605,6 +617,7 @@ export class Interfaz {
     const gano = estado.fase === 'victoria';
     const sigue = gano && estado.modo === 'expansion';
     const acto = actoDe(estado) && finDeActo(estado, gano);
+    if (gano && estado.episodio === 3 && estado.modo === 'expansion') return this.cartel('El último pozo está sellado', `<p>${this.resumen(estado, gano)}</p><p>Enemigos vencidos: ${estado.bajas}. Brasas ganadas en esta sesión: ${this.partida.ganadas}.</p><p>El último acto ya está guardado en "Mis partidas".</p><p><b>Se abrió un modo nuevo: Oleadas.</b> Está en "Partida nueva".</p>`, 'Seguir al último acto', () => this.partida.seguirActos());
     const mejor = Math.max(...estado.construcciones.map((c) => c.progreso.nivel), 1);
     if (acto) return this.cartel(acto.titulo, `${acto.texto}<p>Enemigos vencidos: ${estado.bajas}. Brasas ganadas en esta sesión: ${this.partida.ganadas}.</p>`, acto.boton, ...(acto.sigue ? [() => this.partida.seguirActos()] : [() => this.partida.irAlMenu(), ['Quedarse mirando', () => {}]]));
     this.cartel(gano ? (estado.modo === 'expansion' ? (estado.episodio === 2 ? 'La celda está cerrada' : 'Volvió el sol') : 'La brasa sigue viva') : 'La brasa se apagó', `
@@ -619,6 +632,7 @@ export class Interfaz {
     const minutos = Math.round(estado.tiempo / 60);
     if (estado.modo === 'asedio') return `Aguantaste ${estado.noche - 1} noches. Tu récord: ${perfil.record}.`;
     if (estado.modo === 'oleadas') return gano ? `Aguantaste las ${RITMO.noches} noches.` : `El Núcleo cayó en la noche ${estado.noche}.`;
+    if (gano && estado.episodio === 3) return `Sellaste los cinco pozos en ${minutos} minutos. De la primera noche ya no sale nada. Pero la reliquia estaba hecha para guardar una sola cosa, y el héroe la llenó cinco veces: lo que juntó ahí adentro despertó a quien dormía más abajo.`;
     if (gano && estado.episodio === 2) return `La Oscuridad Eterna volvió a su celda, a los ${minutos} minutos. No se la puede matar: hay que cuidar que siga cerrada, y esta vez también va a ser por turnos. El sol ya no parpadea. ${estado.llavera ? 'La última vuelta de llave la dio la Llavera. ' : ''}${quedan(salvadosDe(estado))}`;
     if (gano) return `Después de ${minutos} minutos, Ella por fin puede descansar. El sol se vuelve a prender, despacio, como una brasa que alguien sopla. Esta vez lo van a cuidar por turnos, y el primero es tuyo.`;
     return `Encendiste ${estado.hogueras.filter((h) => h.encendida).length} de ${estado.hogueras.length} hogueras en ${minutos} minutos.`;
@@ -696,7 +710,7 @@ export class Interfaz {
       const arden = hogueras.filter((h) => h.encendida).length;
       const v = venganza(estado);
       document.body.classList.toggle('venganza', Boolean(v && (v.tanda || v.faltan <= 30))); // mientras hay tiempo no hace falta alarmar
-      this.html('fase', estado.puertas ? `Tramo ${Math.min(tramoAbierto(estado), EPISODIO2.tramos)} de ${EPISODIO2.tramos}` : !v ? `Hogueras ${arden} de ${hogueras.length}` : v.tanda ? `Tanda ${v.tanda} de ${v.de}` : 'Preparate');
+      this.html('fase', estado.puertas ? `${estado.islas ? 'Isla' : 'Tramo'} ${Math.min(tramoAbierto(estado), EPISODIO2.tramos)} de ${EPISODIO2.tramos}` : !v ? `Hogueras ${arden} de ${hogueras.length}` : v.tanda ? `Tanda ${v.tanda} de ${v.de}` : 'Preparate');
       this.html('llamas', hogueras.map((_, i) => `<i class="${i < arden ? 'arde' : ''}"></i>`).join(''));
       const calma = faltaDeCalma(estado);
       this.html('detalle', v && !v.tanda ? 'Prepará la base: atacan por todos lados' : enemigos.length ? `${enemigos.length} ${enemigos.length === 1 ? 'enemigo' : 'enemigos'} afuera` : estado.calma ? (calma === undefined ? 'Nadie te vio todavía' : `Te encuentran en ${Math.floor(calma / 60)}:${String(calma % 60).padStart(2, '0')}`) + medirRuido(estado) : estado.acechan ? `Acechan ${estado.acechan} cerca de tu luz` : estado.amanecio ? 'Volvió el sol' : 'La oscuridad espera');
@@ -767,6 +781,16 @@ export class Interfaz {
 
   /** Rota la piedra oscura o avivado el Núcleo, la cuenta regresiva hasta que ataquen: grande, arriba en el medio, también con los ojos del héroe. */
   contarAtras(estado) {
+    const sella = estado.huella ? null : selladoDe(estado);
+    if (sella) { // un pozo defendiéndose: por cuál oleada va, cuántos quedan y cuánto falta para la que sigue
+      $('cuenta').hidden = false;
+      $('cuenta').className = sella.faltan && sella.faltan <= 10 ? 'ya' : '';
+      this.html('cuenta-que', sella.tanda ? `Oleada ${sella.tanda} de ${sella.de}` : 'El pozo despertó');
+      this.html('cuenta-num', sella.tanda >= sella.de ? `${sella.quedan}` : `${Math.ceil(sella.faltan)}`);
+      this.html('cuenta-dice', sella.tanda >= sella.de ? 'Es la última: quedan esos.' : sella.tanda ? `Quedan ${sella.quedan}. Segundos para la que sigue.` : 'Segundos para la primera oleada.');
+      $('cuenta-va').style.width = `${sella.tanda >= sella.de ? 0 : (sella.faltan / ISLAS.pozo.cada) * 100}%`;
+      return;
+    }
     const viene = estado.huella ? null : hordaQueViene(estado);
     if (viene) { // la horda que se junta: son diez segundos, y lo que importa es por dónde
       $('cuenta').hidden = false;

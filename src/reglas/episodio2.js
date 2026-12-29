@@ -55,7 +55,7 @@ function crear(semilla, { dificultad, laberintos, experiencia, equipo, heroe }) 
   return estado;
 }
 
-function llegar(estado, heroe) {
+export function llegar(estado, heroe) {
   const { nucleo } = estado;
   recalcular(estado);
   nucleo.vida = atributos(nucleo).vidaMax;

@@ -30,7 +30,7 @@ export const ACTOS = {
       { nombre: 'Primer aviso', dice: 'Dos lados. Está midiendo tu defensa.', tipos: { comun: 4, rapido: 3, blindado: 1 }, cuantos: 1.5, bordes: 2 },
       { nombre: 'Segundo aviso', dice: 'Tres lados, y entre ellos viene la sombra de los Mellizos.', tipos: { comun: 3, rapido: 3, explosivo: 1 }, cuantos: 1.4, bordes: 3, jefes: ['yunque', 'honda'] },
       { nombre: 'El cerco', dice: 'De los cuatro lados a la vez.', tipos: { comun: 3, rapido: 2, blindado: 2, explosivo: 1 }, cuantos: 1.6, bordes: 4 },
-      { nombre: 'La última noche', dice: 'Viene él. Cuando el cielo se cierre, refugiate con el héroe en la luz del Faro.', tipos: { comun: 3, rapido: 2, blindado: 1 }, cuantos: 1.2, bordes: 4, jefes: ['dueno'] },
+      { nombre: 'La última noche', dice: 'Viene él. Cuando el cielo se cierre, refugiate con el héroe en la luz del Núcleo.', tipos: { comun: 3, rapido: 2, blindado: 1 }, cuantos: 1.2, bordes: 4, jefes: ['dueno'] },
     ],
   },
 };
@@ -47,8 +47,8 @@ export const MEMORIAS = [
 // Lo que dice el Dueño de la Noche: al caer cada noche del acto 4 y a medida que pierde la pelea.
 export const DUENO_DICE = {
   noches: [
-    'Se ve desde muy lejos, lo que encendieron. Yo lo había roto en tres.',
-    'Sin el Faro, el sol dependía de una sola persona. No tuve que hacer nada: solo esperar a que se cansara.',
+    'Me sellaron los pozos con lo que yo había roto en tres. Eso se siente desde muy abajo.',
+    'Rota la reliquia, mi sombra quedó suelta. No tuve que hacer nada más: solo esperar a que la que cuidaba el sol se cansara.',
     'La que encerraron era mi sombra, nada más. Yo todavía no me había levantado: apenas estiré una mano, dormido.',
     'Esa brasa era mía. Me la robaron mientras dormía. Hace tanto que tengo frío…',
   ],

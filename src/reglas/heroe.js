@@ -206,7 +206,8 @@ export function pasoHeroe(estado, dt, eventos) {
     if (estado.tiempo >= h.muertoHasta) revivir(estado, h, eventos);
     return;
   }
-  h.enSombra = !h.volando && !enLuzDeBase(estado, h) && estado.tiempo >= h.pasoHasta;
+  const luzPropia = estado.episodio === 3 && estado.modo === 'expansion'; // con lo que le dejó la reliquia lleva su propia luz: lo oscuro ya no lo gasta
+  h.enSombra = !luzPropia && !h.volando && !enLuzDeBase(estado, h) && estado.tiempo >= h.pasoHasta;
   if (h.dones?.length) h.dones = h.dones.filter((d) => d.hasta > estado.tiempo);
   const a = atributosHeroe(h);
   if (a.regenera) h.vida = Math.min(a.vidaMax, h.vida + a.vidaMax * a.regenera * dt);
@@ -220,7 +221,7 @@ export function pasoHeroe(estado, dt, eventos) {
   if (enCasa) {
     h.ki = Math.min(a.kiMax, h.ki + a.kiEnLuz * dt);
     if (estado.tiempo - h.ultimoGolpe >= TREGUA) h.vida = Math.min(a.vidaMax, h.vida + a.curaEnLuz * dt);
-  } else if (!h.volando && estado.tiempo >= h.pasoHasta) { // arriba solo gasta lo que cuesta volar
+  } else if (!luzPropia && !h.volando && estado.tiempo >= h.pasoHasta) { // arriba solo gasta lo que cuesta volar
     h.ki = Math.max(0, h.ki - a.kiEnSombra * dt);
     if (!h.ki) herir(estado, h, H.vidaSinKi * dt, eventos); // sin ki, la oscuridad lo consume
   }

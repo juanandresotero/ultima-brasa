@@ -59,7 +59,7 @@ export class Minimapa {
     c.drawImage(this.fondo, 0, 0);
     const punto = (x, y, r, color) => { c.fillStyle = color; c.beginPath(); c.arc(x + 0.5, y + 0.5, r, 0, 7); c.fill(); };
     for (const o of estado.construcciones) if (CONSTRUCCIONES[o.tipo].luz) punto(o.x, o.y, o.tipo === 'nucleo' ? 2.8 : 1.3, '#ff9d3c');
-    for (const p of estado.puertas ?? []) if (!p.abierta) { c.fillStyle = '#c4a060'; for (const q of p.casillas) c.fillRect(q.x, q.y, 1.6, 1.6); }
+    for (const p of estado.puertas ?? []) if (!p.abierta && !estado.islas) { c.fillStyle = '#c4a060'; for (const q of p.casillas) c.fillRect(q.x, q.y, 1.6, 1.6); }
     if (estado.puertas) { // el camino que falta, apenas insinuado
       c.globalCompositeOperation = 'destination-over'; c.drawImage(this.senda ??= dibujarSenda(estado), 0, 0); c.globalCompositeOperation = 'source-over';
     }

@@ -1,4 +1,4 @@
-import { DIFICULTADES, ENEMIGOS, EPISODIO2, EXPANSION, MAPA, OLEADAS, RESISTENCIA, RITMO } from '../datos.js';
+import { DIFICULTADES, ENEMIGOS, EPISODIO2, EXPANSION, ISLAS, MAPA, OLEADAS, RESISTENCIA, RITMO } from '../datos.js';
 import { actoDe, nocheDe, repartoDe } from './actos.js';
 import { azar, entero } from './azar.js';
 
@@ -62,10 +62,10 @@ export function dureza(estado, tipo) {
   if (estado.huella) return enemigos * cueva;
   if (actoDe(estado)) return enemigos * actoDe(estado).fuerza;
   if (estado.frente) return enemigos * OLEADAS.deFrente;
-  const segundo = estado.episodio === 2;
-  const [desde, hasta] = segundo ? EPISODIO2.crecio : [0, 1];
+  const tramos = estado.episodio === 3 ? ISLAS : estado.episodio === 2 ? EPISODIO2 : null; // los mundos de después del primero ya llegan crecidos
+  const [desde, hasta] = tramos ? tramos.crecio : [0, 1];
   const crecido = tipo === 'ella' || tipo === 'eterna' ? 1 : 1 + crece * (desde + (hasta - desde) * avance(estado)); // las del final ya están medidas
-  return enemigos * (segundo ? EPISODIO2.dureza : 1) * crecido;
+  return enemigos * (tramos ? tramos.dureza : 1) * crecido;
 }
 
 /** Qué parte de las hogueras se encendió alguna vez, de 0 a 1. */

@@ -43,7 +43,7 @@ function pintarBasamento(c) {
 
 /** En los actos 3 y 4, la torre sobre el Núcleo con su luz que gira. Al final del 2, el basamento y el aparato que late. */
 export function dibujarFaro({ criaturas, frente, destellos }, estado, { reloj, oscuridad }) {
-  if (actoDe(estado)) {
+  if (actoDe(estado) && estado.episodio === 3) { // solo en las partidas guardadas del acto tres de antes: en el cuatro se defiende el Núcleo, que es la brasa
     const [x, y] = [medio(estado.nucleo.x), medio(estado.nucleo.y)];
     criaturas.criatura('faro', pintarFaro, x, y, 1, TAM);
     const foco = y - LAMPARA - 12;

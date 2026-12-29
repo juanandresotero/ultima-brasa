@@ -34,8 +34,10 @@ export class Premios {
     this.alCerrar = alCerrar;
     this.desde = performance.now();
     const arden = estado.hogueras.filter((h) => h.encendida).length;
-    $('premios-cuenta').textContent = `Hoguera ${arden} de ${estado.hogueras.length}`;
-    $('premios-lugar').textContent = `Vuelve la luz a la región: ${BIOMAS[hoguera.bioma].nombre}.`;
+    const pozo = Boolean(estado.islas); // en las islas no se encienden hogueras: se sellan pozos
+    $('premios-titulo').textContent = pozo ? 'Pozo sellado' : 'Hoguera encendida';
+    $('premios-cuenta').textContent = `${pozo ? 'Pozo' : 'Hoguera'} ${arden} de ${estado.hogueras.length}`;
+    $('premios-lugar').textContent = pozo ? 'Donde salía la oscuridad ahora hay luz, y es tuya.' : `Vuelve la luz a la región: ${BIOMAS[hoguera.bioma].nombre}.`;
     const tarjetas = this.tarjetas(estado, hoguera, poder);
     $('premios-lista').innerHTML = tarjetas.map(({ clase, dibujo, que, nombre, texto }, i) =>
       `<li class="${clase}" style="--i: ${i}">${dibujo}<em>${que}</em><b>${nombre}</b><small>${texto}</small></li>`).join('');

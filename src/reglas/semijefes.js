@@ -13,7 +13,7 @@ import { crearEnemigo } from './oleadas.js';
  * En el episodio 1, uno por misión cumplida; del otro lado del portal vuelven los más fuertes. */
 export function semijefeDe({ mision, episodio }) {
   const cumplidas = mision - 1;
-  if (!(cumplidas > 0)) return null;
+  if (!(cumplidas > 0) || episodio === 3) return null; // en las islas no hay: lo que sale, sale de los pozos
   if (episodio !== 2) return { tipo: TURNO[Math.min(cumplidas, TURNO.length) - 1], fuerza: 1, vida: 1, vivos: SEMI.vivos };
   const fuerza = 1 + SEMI.deVuelta * cumplidas;
   return { tipo: TURNO[Math.min(cumplidas + 1, TURNO.length - 1)], fuerza, vida: fuerza * SEMI.alla.vida, vivos: SEMI.alla.vivos };

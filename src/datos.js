@@ -329,6 +329,7 @@ export const HALLAZGOS = { // `texto` se lee en el libro de la historia; en el m
 };
 
 export { RELATOS, RELATOS_CARCEL } from './datos-historia.js';
+export { ISLAS, MISIONES3, NOCHE_DICE } from './datos-islas.js';
 
 // Cada torre del mismo tipo encarece la siguiente: conviene variar y mejorar, no amontonar.
 export const ENCARECE_TORRE = 0.15;

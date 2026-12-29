@@ -1,4 +1,4 @@
-import { CONSTRUCCIONES, CUEVA, HEROE } from '../datos.js';
+import { CONSTRUCCIONES, CUEVA, HEROE, ISLAS } from '../datos.js';
 import { daLuz, iluminada, radioLuz } from '../reglas/luz.js';
 import { biomaEn, lejania } from '../reglas/mundo.js';
 import { CASILLA as T, COLOR, fijo, medio } from './base.js';
@@ -135,6 +135,13 @@ export class Oscuridad {
       const r = this.radios.get(c.id) ?? { x: c.x, y: c.y, radio: primera ? luz - 0.01 : 0 };
       r.meta = luz;
       this.radios.set(c.id, r);
+    }
+    // Los puentes de luz de las islas alumbran solos (reglas/luz.js): acá se les abre el mismo claro.
+    if (estado.islas) for (const [k, p] of estado.puertas.entries()) if (p.abierta) for (let i = 0; i < p.casillas.length; i += 4) {
+      const id = `puente-${k}-${i}`;
+      const r = this.radios.get(id) ?? { ...p.casillas[i], radio: primera ? ISLAS.puenteAlumbra - 0.01 : 0 };
+      r.meta = ISLAS.puenteAlumbra;
+      this.radios.set(id, r);
     }
     const cerca = (h) => [...this.radios.values()].some((r) => Math.hypot(r.x - h.x, r.y - h.y) < r.meta + 11);
     this.destellos = estado.hallazgos.filter((h) => !h.visto && cerca(h));

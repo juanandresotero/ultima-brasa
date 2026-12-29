@@ -151,7 +151,7 @@ function placa(simbolo, dice, mision) {
 const LAMINAS = {
   1: { mision: [1, 1], arte: 'nucleo', dice: ['Acto uno', 'La última brasa', 'El sol se apagó. Quedó una sola luz.'], luces: [[0, -10, 320, FUEGO]] },
   2: { mision: [2, 1], arte: 'otrolado', dice: ['Acto dos', 'El final de la oscuridad', 'Un solo camino. Y todos los portones, cerrados.'], luces: [[-30, 110, 260, FUEGO]] },
-  3: { mision: [3, 1], dice: ['Acto tres', 'El Faro', 'Una luz así se ve desde cualquier parte.'], luces: [[250, -265, 380, '255,214,140']] },
+  3: { mision: [3, 1], arte: 'islas', dice: ['Acto tres', 'La Noche Primera', 'La luz de la reliquia lo llevó sola. De acá sale toda la oscuridad.'], luces: [[-508, 26, 300, '255,214,140'], [99, 26, 300, SOMBRA]] },
   4: { mision: [4, 1], dice: ['Acto cuatro', 'El Dueño de la Noche', 'Del otro lado del mundo, algo se levantó.'], luces: [[BRASA.x, BRASA.y - SUBE, 320, FUEGO], [0, -390, 200, CELESTE]] },
   // Las vueltas del acto uno, una por misión. Las que todavía no tienen pintura propia no se muestran (ver `hayLamina`).
   atado: { mision: [1, 2], arte: 'atado', dice: ['Lo encontraste', 'Alguien seguía vivo', 'Leyó la carta, salió esa noche, y lo ataron lejos de toda luz.'], luces: [[-420, 160, 300, FUEGO]] },
@@ -166,9 +166,9 @@ const LAMINAS = {
   dragon: { mision: [1, 6], arte: 'dragon', dice: ['La última hoguera', 'El que se tragó el fuego', 'Se llevó las chispas a lo más hondo, y se durmió con ellas.'], luces: [[-330, 250, 300, FUEGO], [190, -350, 260, '255,226,180']] },
   ella: { arte: 'ella', dice: ['El relevo', 'La que cuidaba el sol', 'Nadie había ido a reemplazarla. Hasta hoy.'], luces: [[-520, 210, 260, FUEGO], [250, 60, 170, '255,200,110'], [560, 130, 280, FUEGO]] },
   // Haber ganado un acto. El uno tiene la pintura de Ella; los demás, su placa hasta que llegue la suya.
-  'gano:2': placa('celda', ['Acto dos', 'Volvió a su celda', 'Entró sola, detrás de tu brasa. Y la celda se cerró.']),
-  'gano:3': placa('noche', ['Acto tres', 'Seis noches', 'El Faro no se apagó. Lo vieron desde cualquier parte.']),
-  'gano:4': placa('chispas', ['Acto cuatro', 'La noche tiene estrellas', 'No quería el mundo. Tenía frío.']),
+  'gano:2': { arte: 'celda', dice: ['Acto dos', 'Volvió a su celda', 'Entró sola, detrás de tu brasa. Y la celda se cerró.'], luces: [[-300, -22, 240, FUEGO], [510, 288, 280, FUEGO], [616, -147, 170, '255,200,110']] },
+  'gano:3': placa('pozo', ['Acto tres', 'El último pozo', 'Se cerró el corazón de la noche. Y más abajo, algo abrió los ojos.']),
+  'gano:4': { arte: 'final', dice: ['El final', 'La noche tiene estrellas', 'No quería el mundo. Tenía frío.'], luces: [[48, 8, 190, FUEGO], [206, -39, 230, FUEGO], [-360, 133, 300, '255,214,140']] },
   eterna: { mision: [2, 8], arte: 'eterna', dice: ['La celda del medio', 'La Oscuridad Eterna', 'La encerraron porque no la pudieron matar.'], luces: [[-560, -80, 320, FUEGO], [620, -190, 380, SOMBRA]], rayo: 7, ojos: [[-720, 370], [-500, 400], [560, 390], [720, 340]] },
 };
 const ACTO = ['', 'Acto uno', 'Acto dos', 'Acto tres', 'Acto cuatro'];
@@ -215,7 +215,7 @@ const CALMA = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** La pintura de un acto en un lienzo suelto de 1600 x 900, para mostrarla en otro lado. */
 /** Las pinturas que ya están en el juego: una lámina cuya pintura todavía no llegó, no se muestra. */
-const PINTADAS = ['nucleo', 'atado', 'ascua', 'lenador', 'venganza', 'aguante', 'dragon', 'chispas', 'portal', 'lagrimas', 'despierta', 'ella', 'eterna', 'otrolado'];
+const PINTADAS = ['celda', 'islas', 'final', 'nucleo', 'atado', 'ascua', 'lenador', 'venganza', 'aguante', 'dragon', 'chispas', 'portal', 'lagrimas', 'despierta', 'ella', 'eterna', 'otrolado'];
 /** ¿Hay lámina para esa vuelta de la historia? */
 export const hayLamina = (clave) => { const l = laminaDe(clave); return Boolean(l) && (!l.arte || PINTADAS.includes(l.arte)); };
 

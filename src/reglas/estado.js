@@ -1,9 +1,10 @@
 import { abrirTorres } from './desbloqueo.js';
 import { crearAviva } from './nucleo.js';
-import { CONSTRUCCIONES, EPISODIO2, EQUIPO_BASE, EXPANSION, EXPERIENCIA, MAPA, MEJORAS, MUNDOS, RECURSOS_INICIALES, RITMO } from '../datos.js';
+import { CONSTRUCCIONES, EPISODIO2, EQUIPO_BASE, ISLAS, EXPANSION, EXPERIENCIA, MAPA, MEJORAS, MUNDOS, RECURSOS_INICIALES, RITMO } from '../datos.js';
 import { bono, crearBonos } from './arbol.js';
 import { azar } from './azar.js';
 import { crearCamino, inicioDelCamino } from './camino.js';
+import { crearIslas, inicioDeIslas } from './islas.js';
 import { atributos } from './atributos.js';
 import { crearHeroe } from './heroe.js';
 import { iluminar } from './luz.js';
@@ -61,9 +62,9 @@ export const crearMapaVacio = (lado) => ({
 /** modo: 'oleadas', 'asedio' (oleadas sin fin) o 'expansion'. */
 export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'facil', tamanio = 'chico', laberintos = 'si', experiencia = 'grupo', equipo = EQUIPO_BASE, episodio, heroe } = {}) {
   const expansion = modo === 'expansion';
-  const lado = episodio === 2 ? EPISODIO2.lado : expansion ? MUNDOS[tamanio].lado : MAPA.lado;
+  const lado = episodio === 2 ? EPISODIO2.lado : episodio === 3 && expansion ? ISLAS.lado : expansion ? MUNDOS[tamanio].lado : MAPA.lado;
   const frente = modo === 'oleadas' && !episodio; // el castillo a la espalda y los monstruos, todos de enfrente
-  const inicio = episodio === 2 ? inicioDelCamino : { x: frente ? MAPA.castillo + 1 : lado / 2, y: lado / 2 };
+  const inicio = episodio === 2 ? inicioDelCamino : episodio === 3 && expansion ? inicioDeIslas : { x: frente ? MAPA.castillo + 1 : lado / 2, y: lado / 2 };
   const estado = {
     ...crearMapaVacio(lado),
     semilla,
@@ -95,7 +96,7 @@ export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'facil
   }
   estado.nucleo = agregarConstruccion(estado, 'nucleo', inicio.x, inicio.y);
   if (expansion) {
-    (episodio === 2 ? crearCamino : crearMundo)(estado);
+    (episodio === 2 ? crearCamino : episodio === 3 ? crearIslas : crearMundo)(estado);
     estado.heroe = crearHeroe(estado, heroe);
     agregarMascota(estado);
     agregarMisiones(estado);

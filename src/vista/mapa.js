@@ -67,7 +67,7 @@ export function dibujar(capas, estado, v) {
     if (altar) modelos.hallado('cristalAltar', h.x, h.y, { sube: 10 + Math.sin(reloj * 1.7 + h.x) * 2.5 });
     if (!v.lejos) respirar(destellos, h, reloj);
   }
-  for (const h of estado.hogueras ?? []) if (!h.encendida && ver(h.x, h.y)) modelos.hallado('apagada', h.x, h.y);
+  for (const h of estado.hogueras ?? []) if (!h.encendida && ver(h.x, h.y)) { if (h.pozo) dibujarPozo(bajo, frente, h, reloj); else modelos.hallado('apagada', h.x, h.y); }
   const visibles = estado.construcciones.filter((c) => ver(c.x, c.y)).sort((a, b) => a.y - b.y);
   ambiente.dibujar(estado, visibles, v);
   for (const s of estado.suelo ?? []) if (ver(s.x, s.y)) dibujarSuelo(bajo, s, estado, reloj);
@@ -87,7 +87,9 @@ export function dibujar(capas, estado, v) {
   dibujarPantanos(bajo, frente, estado, v);
   for (const h of estado.hallazgos ?? []) if (h.sinLeer && ver(h.x, h.y)) cartaTirada(frente, h, reloj);
   for (const m of estado.meteoritos) if (ver(m.x, m.y) && !(estado.tiempo < m.cae)) { surcoMeteorito(bajo, m, reloj); dibujarMeteorito(frente, m, reloj); capas.meteoros.clavada(m, reloj); }
-  for (const p of estado.puertas ?? []) if (!p.abierta) dibujarPorton(frente, p, reloj, ver);
+  // En las islas no hay portones: del puente que falta no se ve nada, y el que ya se tendió es de luz.
+  if (estado.islas) { for (const p of estado.puertas) if (p.abierta) dibujarPuente(bajo, destellos, p, reloj, ver); }
+  else for (const p of estado.puertas ?? []) if (!p.abierta) dibujarPorton(frente, p, reloj, ver);
   dibujarEspejos(capas, estado, v);
   if (estado.cueva && ver(estado.cueva.x, estado.cueva.y)) dibujarBoca(frente, estado.cueva, reloj);
   // Las cuevas de la pared que ya se descubrieron: despiertas, en rojo; a oscuras, dormidas.
@@ -148,6 +150,31 @@ function dibujarPoder({ frente, destellos, bajo }, estado, { datos: d, edad, dur
 }
 
 // Color del resplandor. En Expansión solo brilla lo que da luz; en las noches de Oleadas, también las torres.
+/** Un pozo de esencia oscura: un agujero negro en la piedra, con el borde que late. Mientras se defiende, late rápido y le sube humo. */
+function dibujarPozo(bajo, frente, h, reloj) {
+  const [x, y] = [medio(h.x), medio(h.y)];
+  const despierto = Boolean(h.oleadas) && !h.oleadas.vencida;
+  const late = 0.5 + 0.5 * Math.sin(reloj * (despierto ? 6 : 1.6));
+  bajo.fillStyle(0x05020a, 0.96).fillEllipse(x, y, 64, 42);
+  for (let i = 0; i < 3; i++) bajo.lineStyle(3 - i * 0.7, despierto ? 0xc04be0 : 0x8a4be0, (0.8 - i * 0.22) * (0.5 + 0.5 * late)).strokeEllipse(x, y, 68 + i * 15 + late * 5, 45 + i * 10 + late * 3);
+  const jirones = despierto ? 8 : 3;
+  for (let i = 0; i < jirones; i++) {
+    const k = (reloj * (despierto ? 0.5 : 0.2) + i / jirones) % 1;
+    frente.fillStyle(0x7a3cd0, 0.5 * (1 - k)).fillCircle(x + Math.sin(i * 2.4 + reloj) * 18, y - k * (despierto ? 76 : 40), 6 * (1 - k * 0.6));
+  }
+}
+
+/** Un puente de luz ya tendido: cada casilla, tibia, y un brillo que lo recorre. */
+function dibujarPuente(bajo, destellos, { casillas }, reloj, ver) {
+  for (const [i, c] of casillas.entries()) {
+    if (!ver(c.x, c.y)) continue;
+    const [x, y] = [medio(c.x), medio(c.y)];
+    bajo.fillStyle(0xfff0c8, 0.2).fillRect(x - T / 2, y - T / 2, T, T);
+    bajo.lineStyle(1, 0xffe2a1, 0.28).strokeRect(x - T / 2 + 1, y - T / 2 + 1, T - 2, T - 2);
+    destellos.fillStyle(0xffd27a, 0.05 + 0.05 * Math.sin(reloj * 2.2 - i * 0.35)).fillRect(x - T / 2, y - T / 2, T, T);
+  }
+}
+
 // Reutiliza las mismas imágenes en cada cuadro en vez de crear nuevas.
 function dibujarLuces(grupo, estado, visibles, { oscuridad, reloj }) {
   const fuerza = estado.modo === 'expansion' ? 0.15 : 0.3 * oscuridad;

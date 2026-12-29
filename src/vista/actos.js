@@ -8,7 +8,7 @@ const LLEGA = {
   3: ['Seis noches. Es lo que tarda la luz del Faro en dar la vuelta al mundo. Que el Núcleo, que ahora arde adentro del Faro, no caiga.',
     '¡Prendió! Mirá hasta dónde llega… Y si nosotros vemos tan lejos, a nosotros también nos ven. Van a venir todos. Tenemos que cuidarlo hasta que la luz dé la vuelta entera.'],
   4: ['Cuatro noches. En la última viene él. Si cae el Dueño de la Noche, se termina.',
-    'La luz dio la vuelta entera, y del otro lado del mundo algo se levantó. No es un monstruo más: es quien rompió el Faro. Viene a buscar esta luz. Preparemos los cuatro lados.'],
+    'Sellé el último pozo, y más abajo algo se levantó. No es un monstruo más: es quien rompió la reliquia. Viene a buscar esta brasa. Preparemos los cuatro lados.'],
 };
 const conPunto = ({ nombre, dice }) => [`Esta noche: ${nombre}`, dice];
 
@@ -46,21 +46,21 @@ export function contarActo(i, eventos, estado) {
       i.noticia(...conPunto(nocheDe(estado)));
       if (episodio === 3) i.hablar('Lo que muestra el Faro', MEMORIAS[e.noche - 2], faro);
     } else if (e.tipo === 'noche' && episodio === 4) el(DUENO_DICE.noches[e.noche - 1]);
-    else if (e.tipo === 'mania' && e.que === 'eclipse') i.noticia('Se cierra el cielo', 'El único lugar a salvo es el círculo dorado, alrededor del Faro. ¡Que el héroe entre!', { mal: true });
+    else if (e.tipo === 'mania' && e.que === 'eclipse') i.noticia('Se cierra el cielo', 'El único lugar a salvo es el círculo dorado, alrededor del Núcleo. ¡Que el héroe entre!', { mal: true });
     else if (e.tipo === 'duenoPierde') { el(DUENO_DICE.pierde[e.vez]); i.noticia('Llama a los suyos', 'Vienen de los cuatro lados.', { mal: true }); }
     else if (e.tipo === 'duenoCae') el(DUENO_DICE.cae);
   }
 }
 
 /** El portal del episodio 2: ahí se arma el Faro. */
-export const PREGUNTA_FARO = ['Las tres piezas encajan', `<p>Sin la oscuridad encima, el aparato que guardaste zumba y se entibia. No era un arma ni una llave: era un faro. Alguien lo rompió en tres y escondió las partes debajo de los monstruos más grandes que tenía.</p>
-  <p>Si lo encendés empieza el acto 3. El héroe va con su nivel, su equipo y sus poderes, y lo que aprendieron tus construcciones. La base se empieza de cero.</p>
-  <p>Este mundo queda guardado: podés volver cuando quieras desde "Mis partidas".</p>`, 'Encender el Faro'];
+export const PREGUNTA_FARO = ['Las tres piezas encajan', `<p>Sin la oscuridad encima, el aparato que guardaste zumba y se entibia. No era un arma ni una llave: era una reliquia, el recipiente que alguna vez contuvo a la Oscuridad Eterna. Alguien la rompió en tres y escondió las partes debajo de los monstruos más grandes que tenía. Por eso hubo que levantar una cárcel entera.</p>
+  <p>De tanto llevarla encima por lo oscuro, se contaminó. Si la armás, lo poco que le queda pasa al héroe: poder, y algo más que no es luz. Empieza el acto 3. El héroe va con su nivel, su equipo y sus poderes, y lo que aprendieron tus construcciones. La base se empieza de cero.</p>
+  <p>Este mundo queda guardado: podés volver cuando quieras desde "Mis partidas".</p>`, 'Armar la reliquia'];
 
 /** El cartel del final de un acto: { titulo, texto, boton }. `sigue`: hay otro acto, o se puede volver a intentar este. */
 export function finDeActo(estado, gano) {
   const { nombre, noches } = actoDe(estado);
-  if (!gano) return { titulo: 'El Faro se apagó', boton: 'Volver a intentarlo', sigue: true,
+  if (!gano) return { titulo: estado.episodio === 3 ? 'El Faro se apagó' : 'La brasa se apagó', boton: 'Volver a intentarlo', sigue: true,
     texto: `<p>El Núcleo cayó en la noche ${estado.noche} de ${noches.length} de "${nombre}".</p><p>El héroe vuelve a empezar este acto tal como llegó, con todo lo suyo. No perdés nada de los actos anteriores.</p>` };
   if (ACTOS[estado.episodio + 1]) return { titulo: 'La luz dio la vuelta al mundo', boton: 'Seguir al último acto', sigue: true,
     texto: '<p>Aguantaste las seis noches. En cada pueblo que quedaba, alguien miró el Faro. Y todo el que lo mira ayuda a sostener el sol: ya no depende de una sola persona.</p><p>Pero también lo vio quien lo había roto.</p><p>El último acto ya está guardado en "Mis partidas".</p><p><b>Se abrió un modo nuevo: Oleadas.</b> Está en "Partida nueva".</p>' };
