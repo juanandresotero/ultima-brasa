@@ -851,6 +851,7 @@ export class Interfaz {
     if (clave === this.claveConsola) return;
     this.claveConsola = clave;
     consola.style.zoom = 1;
+    consola.style.flex = 'none'; // con su ancho de verdad: si se la deja encoger, lo de adentro se pisa y la medida miente
     const libre = $('menu').clientWidth - $('acciones').offsetWidth - 16;
     consola.style.zoom = Math.min(1, Math.max(0.55, libre / consola.offsetWidth));
   }

@@ -475,8 +475,9 @@ body.en-cueva #guia { top: 7px; } body.en-cueva #mision { gap: 7px; padding: 0 1
 #version { position: fixed; z-index: 90; top: 0; right: max(18px, env(safe-area-inset-right)); font-size: 12px; line-height: 12px; color: #d9d3c2; text-shadow: 0 1px 2px #000, 0 0 4px #000; pointer-events: none; } #version.vieja { color: var(--brasa); } .en-menu #version { top: 12px; font-size: 16px; line-height: 1; } .en-menu:has(#tienda:not([hidden])) #version { top: 4px; font-size: 12px; }
 
 /* Torres que todavía no abrió ninguna hoguera, y las recién abiertas. */
-.obra.trabada .dibujo { filter: grayscale(1) brightness(.28); transform: none !important; }
-.obra.trabada .candado { position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; margin: -12px 0 0 -10px; color: #d9c7a4; filter: drop-shadow(0 1px 2px #000); }
+/* Con candado se tiene que reconocer igual: es una de las que elegiste. Va apagada, no negra, y el candado chico, en una esquina. */
+.obra.trabada .dibujo { filter: grayscale(.75) brightness(.6); transform: none !important; }
+.obra.trabada .candado { position: absolute; right: 2px; top: 2px; width: 15px; height: 15px; color: #ffe2a1; filter: drop-shadow(0 0 2px #000) drop-shadow(0 1px 2px #000); }
 .obra.trabada::before, .obra.trabada:hover::before { background: #4a3a34; }
 .obra.nueva::before { background: #ffd98f; animation: avisar 1s infinite; } .obra.nueva { filter: drop-shadow(0 0 9px #ff9d3c); }
 

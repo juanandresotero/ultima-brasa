@@ -8,11 +8,11 @@ import { despertarMusica } from './musica.js';
 import { tenderCama } from './paisaje.js';
 import { sonar, sonidoActivo } from './sonido.js';
 
-const MINIMO = 1.3; // segundos encendida antes de poder pasar al menú: un doble clic no la saltea
+const MINIMO = 1.0; // segundos encendida antes de poder pasar al menú: un doble clic no la saltea
 const [SE_VA, LLEGA] = [420, 520]; // milisegundos que tarda la apertura en apagarse, y el menú en aparecer
 const [PAREJO, PACIENCIA] = [40, 2500]; // milisegundos: un cuadro que tarda menos que eso va fluido, y hasta cuándo se espera que lo sea
-const ACOMODA = 350; // milisegundos que se le da a la pantalla completa para quedarse quieta antes de encender
-const [A_NEGRO, EN_NEGRO, DE_NEGRO] = [240, 160, 1250]; // milisegundos: lo que tarda en taparse todo, lo que se queda negro si no hay cambio de pantalla, y lo que tarda en prenderse
+const [QUIETA, ACOMODA] = [90, 600]; // milisegundos: cuánto tiene que estar sin cambiar de tamaño la pantalla completa para darla por quieta, y hasta cuándo se la espera
+const [A_NEGRO, EN_NEGRO, DE_NEGRO] = [200, 120, 950]; // milisegundos: lo que tarda en taparse todo, lo que se queda negro si no hay cambio de pantalla, y lo que tarda en prenderse
 // Lo que se va a ver enseguida (la primera lámina y los héroes para elegir): se trae mientras está todo negro, para que después no haya esperas.
 const ADELANTO = ['nucleo', ...['arquero', 'caballero', 'mago'].flatMap((c) => [`elegir-${c}-el`, `elegir-${c}-ella`])];
 let adelantadas;
@@ -101,7 +101,17 @@ export class Apertura {
       this.telon.animate([{ opacity: 1 }, { opacity: 0.86, offset: 0.45 }, { opacity: 0 }], { duration: DE_NEGRO, easing: 'cubic-bezier(.55, 0, .9, .45)', fill: 'forwards' });
     };
     if (!instalado() || document.fullscreenElement || !document.documentElement.requestFullscreen) return setTimeout(seguir, EN_NEGRO);
-    document.addEventListener('fullscreenchange', () => setTimeout(seguir, ACOMODA), { once: true });
+    // No se espera un tiempo fijo: se enciende apenas la pantalla deja de cambiar de tamaño (a veces son 100 milisegundos, a veces 400).
+    const cuandoQuieta = () => {
+      const desde = performance.now();
+      let [ancho, alto, igual] = [innerWidth, innerHeight, performance.now()];
+      const mirar = (ms) => {
+        if (innerWidth !== ancho || innerHeight !== alto) [ancho, alto, igual] = [innerWidth, innerHeight, ms];
+        if (ms - igual >= QUIETA || ms - desde >= ACOMODA) seguir(); else requestAnimationFrame(mirar);
+      };
+      requestAnimationFrame(mirar);
+    };
+    document.addEventListener('fullscreenchange', cuandoQuieta, { once: true });
     setTimeout(seguir, SIN_RESPUESTA); // si el navegador no la deja o no avisa, se enciende igual
     document.documentElement.requestFullscreen().catch(seguir);
   }
