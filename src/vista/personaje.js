@@ -21,14 +21,15 @@ const dibujo = (d) => `<svg viewBox="0 0 64 64" aria-hidden="true">${d}</svg>`;
 const BOLSA = dibujo('<path d="M24 16c0-10 16-10 16 0" fill="none" stroke="#5e3d20" stroke-width="5"/><path d="M12 28c0-9 9-13 20-13s20 4 20 13v20c0 6-4 9-10 9H22c-6 0-10-3-10-9z" fill="#8a5a30"/><path d="M32 15c11 0 20 4 20 13v20c0 6-4 9-10 9H32z" fill="#5e3d20"/><path d="M12 28c0-9 9-13 20-13s20 4 20 13c-4 6-11 9-20 9s-16-3-20-9z" fill="#b98350"/><path d="M26 31h12v11H26z" fill="#ffb658"/><path d="M30 35h4v4h-4z" fill="#5e3d20"/>');
 const YUNQUE = dibujo('<path d="M6 20h46c0 9-7 14-16 14v9h9v11H17V43h9v-9C15 34 6 30 6 20z" fill="#98a4ab"/><path d="M30 20h22c0 9-7 14-16 14v9h9v11H30z" fill="#4c575e"/><path d="M52 20h9l-9 8z" fill="#98a4ab"/><path d="M6 16h55v5H6z" fill="#dfe6ea"/><path d="M38 3l13 5-3 8-13-5z" fill="#ffb658"/><path d="M44 5l7 3-3 8-7-3z" fill="#c46a1a"/>');
 const JUNTAS = dibujo('<path d="M22 12 38 32 22 52 6 32z" fill="#ffb658"/><path d="M22 12 38 32 22 52z" fill="#c46a1a"/><path d="M42 12 58 32 42 52 26 32z" fill="#ffe2a1"/><path d="M42 12 58 32 42 52z" fill="#ff9d3c"/><path d="M32 23v18M23 32h18" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/>');
-// El campamento que se ve cuando no hay ninguna pieza elegida: pinos, el fogón prendido y, alrededor, la zorra y la mochila.
-const pino = (x, alto) => `<path d="M${x} ${134 - alto}l${alto * 0.2} ${alto * 0.36}h-${alto * 0.09}l${alto * 0.2} ${alto * 0.34}h-${alto * 0.09}l${alto * 0.19} ${alto * 0.3}h-${alto * 0.82}l${alto * 0.19}-${alto * 0.3}h-${alto * 0.09}l${alto * 0.2}-${alto * 0.34}h-${alto * 0.09}z"/>`;
-const FOGON = `<svg class="fogon" viewBox="0 0 400 150" preserveAspectRatio="xMidYMax slice"><g fill="#121b28">${[[18, 96], [52, 64], [84, 118], [118, 52], [286, 58], [318, 110], [352, 70], [384, 100]].map(([x, alto]) => pino(x, alto)).join('')}</g>
-  <path d="M0 132q100-9 200-5t200 3v20H0z" fill="#090d13"/><ellipse cx="200" cy="134" rx="74" ry="11" fill="#ff9d3c" opacity=".2"/>
-  <path d="M170 133l54-13 3 7-54 13z" fill="#5e3d20"/><path d="M230 133l-54-13-3 7 54 13z" fill="#8a5a30"/><path d="M176 120l-3 7 6 1.500z" fill="#c98f52"/>
-  <g class="llamas"><path d="M200 130c-24-8-24-36-7-53 1 13 7 15 9 15-3-19 6-36 19-45-2 17 6 26 13 36 9 17 2 39-17 47z" fill="#ff7a1a"/><path d="M200 130c-13-6-13-23-3-34 1 8 4 10 6 10-1-12 4-21 11-27 0 11 4 15 8 21 4 11 0 24-11 30z" fill="#ffc46b"/><path d="M201 130c-7-3-7-13-1-19 2 6 5 4 5-4 6 6 9 16 0 23z" fill="#fff3d0"/></g>
-  ${[[162, 5], [178, 6.5], [196, 5.5], [214, 6.5], [232, 5.5], [246, 4.5]].map(([x, r]) => `<ellipse cx="${x}" cy="${137 + (x % 3)}" rx="${r + 2.5}" ry="${r}" fill="#2c343e"/><ellipse cx="${x - 1}" cy="${136 + (x % 3)}" rx="${r}" ry="${r - 1.5}" fill="#48535f"/>`).join('')}</svg>`;
-const CHISPAS = Array.from({ length: 9 }, (_, i) => `<i class="chispa" style="--x: ${44 + ((i * 37) % 13)}%; --d: ${(i * 0.9) % 5}s; --v: ${4 + (i % 4)}s; --c: ${((i * 53) % 60) - 30}px"></i>`).join('');
+// El campamento pintado (src/arte/fogon.webp): la pintura trae el fogón apagado, y acá se le prende. Todo va en partes de 100 de la pintura.
+// Una llama: tres lenguas, de la más ancha a la más clara, que se mueven cada una a su ritmo.
+const LLAMA = '<path d="M30 90C6 82 6 54 23 37c1 13 7 15 9 15-3-19 6-36 19-45-2 17 6 26 13 36 9 17 2 39-17 47z" fill="#ff7a1a"/><path d="M30 90c-13-6-13-23-3-34 1 8 4 10 6 10-1-12 4-21 11-27 0 11 4 15 8 21 4 11 0 24-11 30z" fill="#ffc46b"/><path d="M31 90c-7-3-7-13-1-19 2 6 5 4 5-4 6 6 9 16 0 23z" fill="#fff3d0"/>';
+const llama = (x, y, ancho, giro = 0, clase = '') => `<svg class="llama ${clase}" viewBox="4 4 60 88" style="left: ${x}%; top: ${y}%; width: ${ancho}%; --giro: ${giro}deg">${LLAMA}</svg>`;
+const chispas = (x0, ancho, y, cuantas, semilla) => Array.from({ length: cuantas }, (_, i) => `<i class="chispa" style="left: ${(x0 + ((i * 37 + semilla) % 100) / 100 * ancho).toFixed(1)}%; bottom: ${100 - y}%; --d: ${((i * 0.9 + semilla) % 5).toFixed(1)}s; --v: ${4 + (i % 4)}s; --c: ${((i * 53) % 60) - 30}px"></i>`).join('');
+// El fogón, en el medio; y Ascua, que es de fuego: le arden la cola y el lomo, y la rodea su propio resplandor.
+const FUEGO_FOGON = `<i class="lumbre"></i>${llama(49.8, 77.8, 11)}${llama(47.2, 78.2, 5, -8, 'chica')}${llama(52.4, 78.2, 4.6, 9, 'chica')}${chispas(46, 8, 62, 9, 3)}`;
+const FUEGO_ZORRA = `<i class="lumbre de-zorra"></i>${llama(23.9, 70.5, 5.6, -24)}${llama(25.6, 74.5, 3.6, -40, 'chica')}${llama(27.2, 66.5, 2.6, -32, 'chica')}${chispas(23, 9, 58, 5, 11)}`;
+const FOTO_FOGON = new URL('../arte/fogon.webp', import.meta.url).href;
 const $ = (id) => document.getElementById(id);
 const RANURAS = Object.keys(HEROE.piezas);
 const QUE_SUBE = { arma: 'daño', armadura: 'vida', amuleto: 'ki', casco: 'vida', guantes: 'daño', rodilleras: 'velocidad', botas: 'velocidad', escudo: 'bloqueo' };
@@ -373,7 +374,8 @@ export class Personaje {
     const { mascota } = this.partida.estado;
     const zorra = mascota?.libre ? `<i class="dibujo zorra ${this.partida.iconos.zorro(mascota.pelaje)}"></i>` : '';
     const dice = h.mochila.length ? '<b>Tocá una pieza para verla.</b> Con doble clic se la pone.' : '<b>La mochila está vacía.</b> Las piezas caen de los enemigos que él lastima, y aparecen en ruinas y hogueras.';
-    return `<div class="ayuda reposo" data-tip="El campamento|Lo que junta queda acá. Si el héroe cae, su equipo queda en el lugar hasta que vayas a buscarlo."><div class="campamento" aria-hidden="true">${FOGON}${zorra}<i class="bolsa">${BOLSA}</i>${CHISPAS}</div><p>${dice}</p></div>`;
+    // La pintura trae a la zorra: mientras no la encontró, se muestra corrida para que no se la vea antes de tiempo.
+    return `<div class="ayuda reposo" data-tip="El campamento|Lo que junta queda acá. Si el héroe cae, su equipo queda en el lugar hasta que vayas a buscarlo."><div class="campamento pintado${zorra ? '' : ' sin-zorra'}" aria-hidden="true"><div class="escena-fogon" style="background-image: url(${FOTO_FOGON})">${FUEGO_FOGON}${zorra ? FUEGO_ZORRA : ''}</div></div><p>${dice}</p></div>`;
   }
 
   /** Si conviene cambiarla, contando nivel y habilidades juntos. */
