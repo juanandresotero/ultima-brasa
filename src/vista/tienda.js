@@ -4,13 +4,14 @@ import { simbolo } from './arbol.js';
 import { laminaHeroe } from './lamina-heroe.js';
 import { OBJETOS } from './objetos.js';
 import { EXPANSION } from '../datos.js';
+import { abrenAlEmpezar } from '../reglas/desbloqueo.js';
 import { alternar, articulo, comprar, equipado, esFijo, EXTRAS, faltaParaMutar, llevados, mover, mutar, nivelDe, perfil, precioMutacion, tiene } from './perfil.js';
 import { sonar } from './sonido.js';
 
 const $ = (id) => document.getElementById(id);
 // `propio`: muestra solo lo que ya es del jugador. Es "Mi equipo": dónde se elige qué va a cada partida y en qué orden.
 const TEMAS = {
-  mio: { nombre: 'Mi equipo', icono: 'caja', clases: ['torre', 'muro', 'apoyo', 'mina', 'farol'], propio: true, texto: `Lo que llevás a cada partida. Las torres van en el orden de sus espacios: en la aventura los ${EXPANSION.torres.alEmpezar} primeros arrancan abiertos y los demás se abren de a uno, en ese orden, avivando el Núcleo. Tocá una torre para moverla, sacarla o mutarla.` },
+  mio: { nombre: 'Mi equipo', icono: 'caja', clases: ['torre', 'muro', 'apoyo', 'mina', 'farol'], propio: true, texto: `Lo que llevás a cada partida. Las torres van en el orden de sus espacios: en la aventura los ${EXPANSION.torres.alEmpezar} primeros arrancan abiertos y los demás se abren de a uno, en ese orden, avivando el Núcleo. Tocá cualquier cosa para moverla de lugar, sacarla o mutarla: en la partida todo sale en el orden en que lo dejás acá.` },
   torres: { nombre: 'Torres', icono: 'mira', clases: ['torre'], texto: 'Llevás hasta seis. Cada una tiene su pareja: juntas hacen algo más (tocá una y se marca la suya). Las mutaciones se pagan con piedras de meteoro.' },
   defensa: { nombre: 'Defensa', icono: 'muro', clases: ['muro', 'apoyo'], texto: 'Los muros y las puertas también mutan, como las torres: cuestan más, sobre todo la última.' },
   heroe: { nombre: 'Héroe', icono: 'escudo', clases: ['legado'], texto: 'Lo que el héroe tiene para siempre: vale en todas las partidas, también adentro de las cuevas. Cinco grados cada una.' },
@@ -95,7 +96,8 @@ export class Tienda {
   cupos(clase) {
     const van = llevados(clase);
     // Las torres van numeradas: el número es su espacio, y el candado marca los que arrancan cerrados en la aventura.
-    const espacio = (i) => (clase === 'torre' ? `<u class="${i < EXPANSION.torres.alEmpezar ? 'abierto' : 'cerrado'}">${i + 1}</u>` : '');
+    const abren = clase === 'torre' ? abrenAlEmpezar(van) : [];
+    const espacio = (i) => (clase === 'torre' ? `<u class="${(van[i] ? abren.includes(van[i]) : i < EXPANSION.torres.alEmpezar) ? 'abierto' : 'cerrado'}">${i + 1}</u>` : '');
     return Array.from({ length: CUPOS[clase] }, (_, i) => (van[i] ? `<button data-articulo="${van[i]}" class="${van[i] === this.elegido ? 'elegido' : ''}" aria-label="${articulo(van[i]).nombre}">${this.dibujo(van[i])}${espacio(i)}</button>` : `<i>${espacio(i)}</i>`)).join('');
   }
 
@@ -146,8 +148,12 @@ export class Tienda {
     const solo = (a.soloEn ?? a.solo) === 'expansion' ? '<p class="costo">Solo para Expansión</p>' : '';
     const boton = !tiene(id) ? (falta > 0 ? `<button disabled>Te faltan ${falta} brasas</button>` : `<button data-hacer="1" class="comprar">Comprar por ${precio}</button>`)
       : esFijo(id) ? '<button disabled>Va siempre con vos</button>' : `<button data-hacer="1">${equipado(id) ? 'Dejar de llevar' : 'Llevar'}</button>`;
-    const lugar = llevados('torre').indexOf(id);
-    const orden = clase === 'torre' && lugar >= 0 ? `<div class="orden"><button data-hacer="antes"${lugar === 0 ? ' disabled' : ''}>◀ Antes</button><b>Espacio ${lugar + 1}${lugar < EXPANSION.torres.alEmpezar ? ': arranca abierta' : ''}</b><button data-hacer="despues"${lugar === llevados('torre').length - 1 ? ' disabled' : ''}>Después ▶</button></div>` : '';
+    // Todo lo que se lleva se puede acomodar: en ese orden sale en la partida. En las torres el lugar es además su espacio, el que decide cuándo se abre.
+    const lugar = llevados(clase).indexOf(id);
+    const abre = clase === 'torre' && abrenAlEmpezar(llevados('torre')).includes(id);
+    // Si ninguna de las dos primeras sirve para empezar (piden hierro o pegan poco), la segunda le deja su lugar a la primera que sí: acá se dice cuál arranca abierta de verdad.
+    const cual = clase === 'torre' ? `Espacio ${lugar + 1}${abre ? ': arranca abierta' : lugar < EXPANSION.torres.alEmpezar ? ': con candado (no sirve para empezar)' : ''}` : `Lugar ${lugar + 1} de ${llevados(clase).length}`;
+    const orden = CONSTRUCCIONES[id] && lugar >= 0 && llevados(clase).length > 1 ? `<div class="orden"><button data-hacer="antes"${lugar === 0 ? ' disabled' : ''}>◀ Antes</button><b>${cual}</b><button data-hacer="despues"${lugar === llevados(clase).length - 1 ? ' disabled' : ''}>Después ▶</button></div>` : '';
     return `<div class="vidriera">${this.dibujo(id, true)}</div><small>${NOMBRES[clase]}</small><h3>${MUTACIONES[id] ? nombreTorre(id, perfil.mutaciones[id]) : nombre}</h3><p>${texto}</p>${datos && `<div class="datos">${datos}</div>`}${costo}${solo}${orden}${clase === 'torre' ? this.parejas(id) : ''}${pasosDe(id) ? this.mutacion(id) : ''}${boton}<p id="tienda-aviso" role="status">${this.aviso ?? ''}</p>`;
   }
 }

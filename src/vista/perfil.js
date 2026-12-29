@@ -71,10 +71,11 @@ export const esFijo = (id) => Boolean(LEGADO[id]); // el legado del héroe no se
 export const nivelDe = (id) => perfil[LEGADO[id] ? 'legado' : 'mutaciones'][id] ?? 0;
 /** Lo que se lleva de una clase o familia. */
 export const llevados = (clase) => [...perfil.equipo, ...perfil.puesto].filter((id) => claseDe(id) === clase);
-/** El equipo en el orden del catálogo, así los botones salen siempre igual; salvo las torres, que van en el orden en que las acomodó el jugador (de ese orden depende cuáles se abren primero). */
+/** El equipo: las clases van en el orden del catálogo (así cada grupo de botones sale siempre en su lugar), y adentro de cada clase, en el orden en que las acomodó el jugador en Mi equipo. En las torres, de ese orden depende además cuáles se abren primero. */
 export function equipoOrdenado() {
-  const torres = perfil.equipo.filter((t) => claseDe(t) === 'torre');
-  return Object.keys(CONSTRUCCIONES).filter(equipado).map((t) => (claseDe(t) === 'torre' ? torres.shift() : t));
+  const suyas = {};
+  for (const t of perfil.equipo) (suyas[claseDe(t)] ??= []).push(t);
+  return Object.keys(CONSTRUCCIONES).filter(equipado).map((t) => suyas[claseDe(t)].shift());
 }
 /** Corre algo un lugar hacia adelante (`paso` -1) o hacia atrás (1) entre los de su clase. Devuelve el motivo si no se pudo, o null. */
 export function mover(id, paso) {

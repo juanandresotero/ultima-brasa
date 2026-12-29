@@ -87,6 +87,7 @@ export class Menu {
     // Mientras se escribe un nombre, Escape deja el que estaba en vez de salir de la lista.
     menu.addEventListener('keydown', (e) => { if (e.key === 'Escape' && e.target.closest('.poner-nombre')) { e.stopPropagation(); this.editarNombre(null); } });
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.abierto) this.ver('principal'); });
+    addEventListener('resize', () => { if (this.abierto) this.acomodar(); });
     document.addEventListener('fullscreenchange', () => this.rotulos());
     $('archivo-copia').onchange = (e) => { const [archivo] = e.target.files; e.target.value = ''; if (archivo) this.revisarCopia(archivo); };
   }
@@ -392,6 +393,14 @@ export class Menu {
     else empezar();
   }
 
+  /** Si el menú inicial no entra de alto, se aprieta (título más chico, sin lema) en vez de cortarse abajo. */
+  acomodar(cual = this.seccion) {
+    this.seccion = cual;
+    const caja = $('presentacion');
+    caja.classList.remove('justo');
+    if (cual === 'principal' && caja.scrollHeight > innerHeight + 2) caja.classList.add('justo');
+  }
+
   /** La tienda en medio de una partida: al salir no va al menú, vuelve a la partida con `alVolver`. `tema`: en cuál se abre ('mio' es Mi equipo). */
   deCompras(alVolver, tema) {
     this.alVolver = alVolver;
@@ -415,6 +424,7 @@ export class Menu {
     $('presentacion').classList.toggle('en-heroe', cual === 'heroe');
     $('presentacion').classList.toggle('en-tienda', cual === 'tienda');
     $('presentacion').classList.toggle('en-ayuda', cual === 'ayuda');
+    requestAnimationFrame(() => this.acomodar(cual)); // recién cuando ya está todo puesto
     if (cual !== 'principal') $('presentacion').classList.add('sub'); // ya pasó la presentación: título chico y sin esperas
     $('menu-inicio').scrollTop = 0;
     this.confirmar = this.nombrando = null;

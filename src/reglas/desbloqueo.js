@@ -23,6 +23,9 @@ function lasPrimeras(torres, cuantas) {
   return primeras;
 }
 
+/** Las torres de ese equipo que arrancan abiertas en la aventura. */
+export const abrenAlEmpezar = (equipo) => lasPrimeras(enOrden(equipo), EXPANSION.torres.alEmpezar);
+
 /** Deja abiertas las torres del principio. Lo abierto no se vuelve a cerrar. Devuelve las que abrió. */
 export function abrirTorres(estado) {
   if (estado.modo !== 'expansion') return [];
