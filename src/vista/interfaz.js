@@ -339,7 +339,7 @@ export class Interfaz {
         }
       }
       else if (e.tipo === 'nucleoFuerte') this.noticia('El Núcleo se volvió fuerte', `Juntó tanto calor que desborda${e.cargas > 1 ? `, y guarda ${e.cargas} cargas` : ''}. Avivalo y elegí qué nace de ese fuego: algo con candado, un recurso o un poder de dios.`);
-      else if (e.tipo === 'bombaAprendida') this.noticia('El héroe aprendió: bomba de luz', 'Dos toques seguidos de {arriba} y clic. Sale rebotando, explota y deja un rato una zona de luz. No lastima: sirve para ver, y a los monstruos les duelen tanto los ojos que ahí andan más lento. Lleva tres, y se recargan solas.');
+      else if (e.tipo === 'bombaAprendida') this.noticia('La pieza rara hace bombas de luz', 'Cuando la toca la esencia de lo oscuro, la devuelve hecha luz. Dos toques seguidos de {arriba} y clic: sale rebotando, explota y deja un rato una nube de luz. No lastima. Sirve para ver, y a los monstruos les duelen tanto los ojos que ahí andan más lento y se cubren peor. Lleva tres: se rehacen solas, y cada esencia que junta le da una.');
       else if (e.tipo === 'hoguera') this.noticia('Hoguera encendida', `Vuelve la luz a la región: ${BIOMAS[e.bioma].nombre}.`);
       else if (e.tipo === 'semijefe') this.noticia(`Ahora sale ${SEMIJEFES[e.que].nombre}`, `${SEMIJEFES[e.que].aparece} ${SEMIJEFES[e.que].truco}`, { mal: true });
       else if (e.tipo === 'heroeLibre') this.noticia('Liberaste al héroe', 'Movelo con {arriba}, {izquierda}, {abajo} y {derecha}: la cámara lo sigue. Su ki es su fuerza y su luz; en la oscuridad lo va perdiendo. Pega solo con su arma y tira poderes con {poder1}. Con la {equipo} ves su equipo, y con la {automatico} elegís si los poderes los tira solo o los tirás vos.');

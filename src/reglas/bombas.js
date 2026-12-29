@@ -1,6 +1,7 @@
 // Las bombas de luz del héroe: una bolita que sale rebotando, alumbra por donde pasa, se queda quieta y explota.
-// Donde explota queda una zona de luz por un rato: no lastima, pero a los monstruos les duelen los ojos y andan más lento.
-// La aprende con la segunda hoguera del acto uno. Se recargan solas, de a una. Todo va en cuenta regresiva y no con la hora:
+// Donde explota queda una zona de luz por un rato: no lastima, pero a los monstruos les duelen los ojos: andan más lento y se cubren peor.
+// Las hace la pieza rara que encuentra en la cueva, antes del dragón: cuando la toca la esencia de lo oscuro, la devuelve hecha luz.
+// Por eso se recargan solas, de a una, y cada esencia que junta le da una entera. Todo va en cuenta regresiva y no con la hora:
 // el héroe pasa de un mapa a otro, y cada mapa tiene su reloj.
 import { HEROE } from '../datos.js';
 import { bloqueada, cierra, construccionEn } from './estado.js';
@@ -12,8 +13,14 @@ const pasa = (estado, x, y) => !bloqueada(estado, Math.round(x), Math.round(y)) 
 
 /** Cuántas le quedan. Sin haberla aprendido, ninguna. */
 export const cargasDe = (heroe) => heroe.bombas?.cargas ?? 0;
-/** ¿Ya le toca saberla? En el acto uno, con dos hogueras que hayan ardido alguna vez; después, siempre. */
-const leToca = (estado) => (estado.episodio ?? 1) > 1 || (estado.hogueras ?? []).filter((o) => o.encendidaEn !== undefined).length >= B.hogueras;
+/** ¿Ya puede hacerlas? En el acto uno, desde que tiene su primera pieza rara; después, siempre. */
+const leToca = (estado) => (estado.episodio ?? 1) > 1 || (estado.heroe.partes ?? 0) >= 1;
+/** La esencia de un monstruo le hace una bomba, si le falta alguna. Devuelve si se la hizo. */
+export function darBomba(heroe) {
+  if (!heroe.bombas || heroe.bombas.cargas >= B.cargas) return false;
+  heroe.bombas.cargas++;
+  return true;
+}
 /** A qué altura va una bomba en este momento, en casillas: cada rebote, más bajo. */
 export const alturaBomba = (b) => (b.salto < B.saltos ? Math.sin(b.va * Math.PI) * B.alto * B.achica ** b.salto : 0);
 
@@ -33,8 +40,8 @@ export function tirarBomba(estado, dx, dy) {
 
 export function pasoBombas(estado, dt, eventos) {
   const h = estado.heroe;
-  // La aprende en el mundo, no en una cueva: ahí no hay hogueras que contar. Queda anotada en él, que es quien pasa de un mapa a otro.
-  if (h && !h.bombas && !h.cautivo && !estado.huella && leToca(estado)) {
+  // Queda anotado en él, que es quien pasa de un mapa a otro.
+  if (h && !h.bombas && !h.cautivo && leToca(estado)) {
     h.bombas = { cargas: B.cargas, falta: B.recarga };
     eventos.push({ tipo: 'bombaAprendida' });
   }
@@ -63,11 +70,13 @@ export function pasoBombas(estado, dt, eventos) {
   }
   for (const d of estado.destellos ?? []) {
     cambio ||= (d.falta -= dt) <= 0;
-    // En esa luz les duelen los ojos: andan más lento mientras estén adentro.
+    // En esa luz les duelen los ojos: mientras estén adentro andan más lento y se cubren peor.
     for (const e of estado.enemigos) {
       if ((e.x - d.x) ** 2 + (e.y - d.y) ** 2 > B.radio ** 2) continue;
       e.frenado = Math.max(e.frenadoHasta > estado.tiempo ? e.frenado : 0, B.frena);
       e.frenadoHasta = Math.max(e.frenadoHasta ?? 0, estado.tiempo + 0.4);
+      e.marca = Math.max(e.marcaHasta > estado.tiempo ? e.marca : 0, B.debilita);
+      e.marcaHasta = Math.max(e.marcaHasta ?? 0, estado.tiempo + 0.4);
     }
   }
   if (!cambio) return;

@@ -1082,12 +1082,21 @@ function dibujarBomba(g, b, reloj) {
   g.fillStyle(0x000000, 0.3).fillEllipse(medio(b.x), medio(b.y) + 3, 12, 5);
   g.fillStyle(0xfff0b0, 0.28).fillCircle(x, y, 15 + Math.sin(reloj * 20) * 3).fillStyle(0xffd27a).fillCircle(x, y, 6).fillStyle(0xffffff).fillCircle(x - 1, y - 1, 3);
 }
-/** La zona que deja al explotar: un fogonazo, y después un aro de luz que late hasta apagarse. */
+/** La zona que deja al explotar: un fogonazo, y después una nube de luz sin forma, hecha de jirones que crecen y se deshacen cada uno a su ritmo, hasta apagarse. */
 function dibujarDestello(g, d, reloj) {
   const { radio, dura } = HEROE.bomba;
   const [x, y, r] = [medio(d.x), medio(d.y), medio(d.x + radio) - medio(d.x)];
   const [queda, fogonazo] = [Math.min(1, d.falta / 1.5), Math.max(0, (d.falta - dura + 0.45) / 0.45)];
-  g.fillStyle(0xfff0b0, (0.07 + 0.03 * Math.sin(reloj * 6)) * queda).fillCircle(x, y, r);
-  g.lineStyle(2, 0xfff0b0, 0.45 * queda).strokeCircle(x, y, r * (0.97 + 0.02 * Math.sin(reloj * 6)));
-  if (fogonazo) g.fillStyle(0xffffff, 0.55 * fogonazo).fillCircle(x, y, r * (1 - fogonazo * 0.6));
+  for (let i = 0; i < 24; i++) {
+    const fase = d.x * 7.3 + d.y * 3.1 + i * 2.4;
+    const vive = 0.5 + 0.5 * Math.sin(reloj * (0.45 + (i % 5) * 0.14) + fase);
+    const borde = i < 15; // los de afuera hacen el borde, gastado y desparejo; los demás rellenan
+    const lejos = r * (borde ? 0.7 + 0.22 * Math.sin(fase * 1.7) + 0.06 * vive : 0.42 * (((i * 37) % 10) / 10));
+    const giro = fase + reloj * 0.1 * (i % 2 ? 1 : -1);
+    // Cada jirón, en tres capas: se espesa hacia el centro y no se le ve el borde.
+    g.fillStyle(i % 3 ? 0xfff0b0 : 0xffffff, (0.012 + 0.016 * vive) * queda * (1 - fogonazo));
+    for (const capa of [1, 0.74, 0.5, 0.28]) g.fillCircle(x + Math.cos(giro) * lejos, y + Math.sin(giro) * lejos * 0.92, r * (borde ? 0.22 + 0.2 * vive : 0.38 + 0.16 * vive) * capa);
+  }
+  if (!fogonazo) return;
+  for (let i = 0; i < 7; i++) g.fillStyle(0xffffff, 0.16 * fogonazo).fillCircle(x + Math.cos(i * 0.9) * r * 0.3 * (1 - fogonazo), y + Math.sin(i * 0.9) * r * 0.3 * (1 - fogonazo), r * (0.75 - fogonazo * 0.4));
 }

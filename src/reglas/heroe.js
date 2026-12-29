@@ -4,6 +4,7 @@ import { azar, entero } from './azar.js';
 import { daniarEnemigo } from './combate.js';
 import { alAlcance, PUERTA } from './camino.js';
 import { esMejor } from './equipo.js';
+import { darBomba } from './bombas.js';
 import { bloqueada, cierra, construccionEn, dentro, distancia } from './estado.js';
 import { iluminar } from './luz.js';
 import { golpearPiedra } from './misiones.js';
@@ -336,7 +337,7 @@ function soltar(estado, h, { tipo, x, y, delHeroe, vidaMax: vida, remato }, even
     const { vidaMax, kiMax } = atributosHeroe(h);
     h.vida = Math.min(vidaMax, h.vida + vidaMax * B.cura);
     h.ki = Math.min(kiMax, h.ki + kiMax * B.ki);
-    eventos.push({ tipo: 'botin', que: 'esencia', ...lugar, texto: '+vida y ki' });
+    eventos.push({ tipo: 'botin', que: 'esencia', ...lugar, texto: darBomba(h) ? '+vida, ki y una bomba de luz' : '+vida y ki' });
   } else if (azar(estado) < B.cristal) {
     estado.recursos.cristal += B.cuantoCristal;
     eventos.push({ tipo: 'botin', que: 'cristal', ...lugar, texto: `+${B.cuantoCristal} cristal` });
