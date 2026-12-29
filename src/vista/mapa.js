@@ -6,7 +6,7 @@ import { avanceObra } from '../reglas/obra.js';
 import { iluminada, radioLuz } from '../reglas/luz.js';
 import { cargas, enEsplendor, seAviva } from '../reglas/nucleo.js';
 import { barra, COLOR, figura, hacia, medio, poligono, T } from './base.js';
-import { CRIATURAS, CUADROS, GUERRERO } from './criaturas.js';
+import { CRIATURAS, CUADROS, GUERRERO, TAM_ENEMIGO } from './criaturas.js';
 import { dibujarCaidos } from './botin.js';
 import { alDescubierto } from '../reglas/eterna.js';
 import { GUARDIANES } from '../datos-guardianes.js';
@@ -173,7 +173,6 @@ function dibujarLuces(grupo, estado, visibles, { oscuridad, reloj }) {
 }
 
 const VUELO = 24; // a qué altura se dibujan los que vuelan, como el héroe
-const TAM_ENEMIGO = 1.1;
 const MULTITUD = 60; // con más que estos a la vista, lo chiquito se dibuja más simple
 const ENEMIGO_GRANDE = new Set(['jefe', 'ella', 'eterna', 'dueno', ...Object.keys(GUARDIANES), ...TURNO]);
 const SEGUNDOS_GOLPE = 1; // cada cuánto pega un enemigo: al pegar, se abalanza

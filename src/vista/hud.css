@@ -215,6 +215,12 @@ body:has(#dialogo:not([hidden])) :is(#barra, #menu, #guia, #heroe, #mando, #mini
 @keyframes avisar { 50% { background: #ffc885; } }
 
 /* --- Cartelito bajo el mouse --- */
+/* Lo que está bajo el mouse: nombre y vida */
+#quien { --tono: #7ccb6b; position: fixed; left: 0; top: 0; z-index: 9; display: grid; gap: 5px; min-width: 150px; padding: 8px 13px 9px; pointer-events: none; background: #05070cf7; box-shadow: inset 0 2px var(--tono), 0 8px 24px #000000b3; }
+#quien[hidden] { display: none; } #quien[data-bando=mal] { --tono: #ff6d57; }
+#quien b { font: 600 19px/1.05 var(--gotica); color: var(--hueso); white-space: nowrap; }
+#quien i { display: block; height: 6px; background: #1c2226; } #quien u { display: block; height: 100%; background: var(--tono); }
+#quien span { font-size: 13px; color: #c9c3b2; font-variant-numeric: tabular-nums; }
 #pista { --tono: var(--brasa); position: fixed; left: 0; top: 0; z-index: 9; display: flex; align-items: center; gap: 13px; max-width: 330px; padding: 10px 16px 11px 12px; pointer-events: none; background: #05070cf7; box-shadow: inset 0 2px var(--tono), 0 10px 30px #000000b3; }
 #pista[data-grupo=recursos] { --tono: #a5d672; } #pista[data-grupo=pelea] { --tono: #ff6d57; }
 #pista-dibujo { flex: none; width: 58px; height: 58px; }
@@ -472,7 +478,7 @@ body.en-cueva #guia { top: 7px; } body.en-cueva #mision { gap: 7px; padding: 0 1
 .obra.nueva::before { background: #ffd98f; animation: avisar 1s infinite; } .obra.nueva { filter: drop-shadow(0 0 9px #ff9d3c); }
 
 /* Presentación de premios al encender una hoguera: el centro queda libre para ver el fuego. */
-body.premiando :is(#barra, #menu, #guia, #heroe, #mando, #minimapa, #noticias, #dialogo, #velo, #aviso, #pista, #tactil, #panel, #arbol, #personaje, #viaje) { visibility: hidden !important; }
+body.premiando :is(#barra, #menu, #guia, #heroe, #mando, #minimapa, #noticias, #dialogo, #velo, #aviso, #pista, #quien, #tactil, #panel, #arbol, #personaje, #viaje) { visibility: hidden !important; }
 #premios { position: fixed; inset: 0; z-index: 7; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 34px 20px 26px; text-align: center; background: radial-gradient(ellipse 46% 40% at 50% var(--fuego), #ff8a2a1f, #04060b99 70%, #04060be8); animation: asomar .5s; }
 #premios header em { font: 600 22px/1 var(--gotica); color: var(--hueso); } #premios h1 { margin: 2px 0 4px; font: 800 72px/.9 var(--gotica); color: var(--brasa); text-shadow: 0 0 50px #ff7a1aa6; } #premios p { margin: 0; font-size: 17px; color: #d9d3c2; }
 #premios footer { display: grid; justify-items: center; gap: 14px; width: 100%; } #premios ul { margin: 0; padding: 0; list-style: none; }

@@ -31,6 +31,7 @@ import { borrar, cargarTodas, clave, guardar, LUGARES, modoGuardado, renombrar }
 import { aplicarComienzo, ponerLegado, ponerMutaciones, ponerReliquias } from '../reglas/dones.js';
 import { Iconos } from './iconos.js';
 import { Interfaz } from './interfaz.js';
+import { loQueHay, Quien } from './quien.js';
 import { crearLuz, dibujar } from './mapa.js';
 import { Mando } from './mando.js';
 import { Menu } from './menu.js';
@@ -141,6 +142,7 @@ class Partida extends Phaser.Scene {
     this.oscuridad = 0;
     this.iconos = new Iconos(this.capas.modelos);
     this.interfaz = new Interfaz(this);
+    this.quien = new Quien(this.game.canvas);
     this.minimapa = new Minimapa(document.getElementById('minimapa'), (x, y) => { this.camaraLibre = true; this.cameras.main.centerOn(x * CASILLA, y * CASILLA); });
     this.alarmas = new Alarmas(this.iconos, (x, y) => this.mirarA(x, y));
     this.ojos = this.scene.get('Ojos');
@@ -573,6 +575,13 @@ class Partida extends Phaser.Scene {
     if (this.enPrimera) this.interfaz.avisar(texto, true);
     if (r.brasas) this.ganadas += ganar(r.brasas, this.estado.dificultad);
     if (r.piedras) guardarPiedras(r.piedras);
+  }
+
+  /** El cartelito con el nombre y la vida de lo que está bajo el mouse. Mientras se elige dónde poner algo, no: taparía el lugar. */
+  nombrarLoApuntado() {
+    if (!this.quien.mouse || this.obra || this.vendiendo || this.invocando || this.apostando) return this.quien.ver(null);
+    const p = this.cameras.main.getWorldPoint(this.input.activePointer.x, this.input.activePointer.y);
+    this.quien.ver(loQueHay(this.estado, { x: p.x / CASILLA - 0.5, y: p.y / CASILLA - 0.5 }));
   }
 
   /** La pieza tirada que está bajo el mouse. De lejos se le da más margen, para que no cueste acertarle. */
@@ -1041,10 +1050,11 @@ class Partida extends Phaser.Scene {
     if (this.menu.abierto || this.comienzo.abierto || this.cronica.abierta || this.carta.abierta) return;
     const segundos = Math.min(delta / 1000, 0.1);
     this.guia.avanzar(this.mundo, this.interfaz.charlando ? 0 : segundos * (this.enPrimera ? 1 : this.velocidad));
-    if (this.enPrimera) return this.verConSusOjos(segundos, tiempo / 1000);
+    if (this.enPrimera) { this.quien.ver(null); return this.verConSusOjos(segundos, tiempo / 1000); }
     this.moverCamara(segundos);
     // La cámara se mueve con el héroe: lo que está bajo el mouse cambia aunque el mouse esté quieto.
     if (this.cursor) this.cursor = this.casillaBajo(this.input.activePointer);
+    this.nombrarLoApuntado();
     const { worldView: w } = this.cameras.main;
     const [x0, y0, x1, y1] = [w.x / CASILLA - 2, w.y / CASILLA - 2, w.right / CASILLA + 1, w.bottom / CASILLA + 1];
     const ver = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;

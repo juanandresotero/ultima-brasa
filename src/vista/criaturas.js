@@ -34,6 +34,9 @@ export const GUERRERO = { r: 11, zancada: 0.85, tam: 1, pintar(c, f, golpe = 0) 
   orbe(c, C.naranja, 7.5 - golpe * 2.5, -1.5, 7); c.beginPath(); c.arc(7.5 - golpe * 2.5, -1.5, 2.4, 0, 7); c.fillStyle = C.crema[0]; c.fill(); // el escudo, adelante
 } };
 
+/** El tamaño al que se dibuja un enemigo que no trae el suyo. */
+export const TAM_ENEMIGO = 1.1;
+
 /** pie: dónde apoya. ojos: posición de la mirada, que se dibuja por encima de la oscuridad. `zancada`: casillas que avanza en una vuelta de pasos. */
 export const CRIATURAS = {
   // Verde musgo: el zombi. Arrastra los pies, se bambolea y manotea al frente.
