@@ -25,6 +25,7 @@ import { dibujarAlas, dibujarBolsa, dibujarHeroe, dibujarMascota, lugar } from '
 import { PODER_MAPA } from './poderes-mapa.js';
 import { dueno, nocheDe } from '../reglas/actos.js';
 import { caeEclipse, dibujarFaro, dibujarPartes, marcarEclipse } from './faro.js';
+import { lucesPrendidas } from './resplandores.js';
 import { dibujarOjos } from './oscuridad.js';
 import { dibujarAire, dibujarVida } from './vida-mapa.js';
 import { dibujarSimbolos } from './simbolos.js';
@@ -147,28 +148,17 @@ function dibujarPoder({ frente, destellos, bajo }, estado, { datos: d, edad, dur
 }
 
 // Color del resplandor. En Expansión solo brilla lo que da luz; en las noches de Oleadas, también las torres.
-const BRILLO = { hielo: COLOR.hielo, farolHelado: COLOR.hielo, farolSanador: COLOR.vida, farolGuerra: COLOR.mal, tesla: 0x7fd4ff, esporas: 0x9be04b };
-const PUNTOS_POR_CASILLA = 36;
-
-function resplandor(estado, c) {
-  const tipo = CONSTRUCCIONES[c.tipo];
-  if (tipo.luz) return [BRILLO[c.tipo] ?? COLOR.brasa, radioLuz(estado, c.tipo) * PUNTOS_POR_CASILLA];
-  if (estado.modo === 'expansion') return null;
-  return tipo.cadencia ? [BRILLO[c.tipo] ?? 0xffb45e, 125] : tipo.familia === 'mina' ? [0xffb45e, 75] : null;
-}
-
 // Reutiliza las mismas imágenes en cada cuadro en vez de crear nuevas.
 function dibujarLuces(grupo, estado, visibles, { oscuridad, reloj }) {
-  const expansion = estado.modo === 'expansion';
-  const fuerza = expansion ? 0.15 : 0.3 * oscuridad;
-  const encendidas = fuerza > 0.01 ? visibles.map((c) => [c, !c.obra || c.obra.alumbra ? resplandor(estado, c) : null]).filter(([, r]) => r) : [];
+  const fuerza = estado.modo === 'expansion' ? 0.15 : 0.3 * oscuridad;
+  const encendidas = fuerza > 0.01 ? lucesPrendidas(estado, visibles, fuerza) : [];
   while (grupo.getLength() < encendidas.length) grupo.create(0, 0, 'luz').setBlendMode(Phaser.BlendModes.ADD).setDepth(6);
   for (const [i, imagen] of grupo.getChildren().entries()) {
     imagen.setVisible(i < encendidas.length);
     if (i >= encendidas.length) continue;
-    const [c, [color, radio]] = encendidas[i];
-    const tamanio = radio * 2 * (1 + Math.sin(reloj * 4 + c.id) * 0.03);
-    imagen.setPosition(medio(c.x), medio(c.y)).setDisplaySize(tamanio, tamanio).setTint(color).setAlpha(fuerza);
+    const l = encendidas[i];
+    const tamanio = l.radio * 2 * (1 + Math.sin(reloj * 4 + l.fase) * 0.03);
+    imagen.setPosition(medio(l.x), medio(l.y)).setDisplaySize(tamanio, tamanio).setTint(l.color).setAlpha(l.fuerza);
   }
 }
 
