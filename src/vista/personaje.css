@@ -154,36 +154,29 @@
 .escena-fogon .chispa { position: absolute; }
 @media (prefers-reduced-motion: reduce) { .escena-fogon *, .escena-heroe * { animation: none !important; } }
 
-/* ---------- La piel de la ventana (versión 202) ----------
-   Pedido del 29/12/2026: "le falta un paquete de texturas; nada alucinante, pero personalizarlo: es casi cubos en fondo liso; y adaptarlo más a la imagen".
-   No cambia dónde está nada. De fondo va la misma pintura del héroe, desenfocada y oscurecida, así toda la ventana toma sus colores; los paneles son piedra
-   oscura con grano y un filo de bronce, y los casilleros, nichos tallados. Todo hecho con degradados y ruido: nada pintado como botón (eso ya falló). */
-#personaje { --grano: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .17 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); --veta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='v'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .05' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 -.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23v)'/%3E%3C/svg%3E"); --canto: inset 0 1px 0 #ffdcae2e, inset 0 0 0 1px #c9a26a24, inset 0 0 22px #0009, 0 1px 0 #000, 0 5px 12px #0007; isolation: isolate; }
-#personaje::after { content: ''; position: absolute; inset: -34px; z-index: -1; clip-path: inset(34px round 18px); background: linear-gradient(#0a0e15e0, #06080cf2); pointer-events: none; }
-#personaje:is([data-clase=mago], [data-clase=caballero], [data-clase=arquero])::after { background: linear-gradient(100deg, #080b1166, #080b11a6 42%, #05070bc7), var(--pintura) 22% 34% / cover no-repeat; filter: blur(20px) saturate(1.25); }
+/* ---------- La piel de la ventana (versión 203) ----------
+   Pedido del 29/12/2026: "le falta un paquete de texturas; nada alucinante; adaptarlo más a la imagen". La primera vuelta (202: cuero marrón, piedra azulada, bronce)
+   no le gustó: "las texturas resaltan más los cubos", y pidió "un tono más negro y rojo vivo", sin alejarse de la demás interfaz. Regla que queda:
+   negro y un filo de brasa al rojo, como el resto del juego; la textura va solo en las superficies grandes, nunca casillero por casillero; y la pintura del héroe, de fondo.
+   No cambia dónde está nada, y no hay nada pintado como botón. */
+#personaje { --grano: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); --rojo: #ff4a24; --canto: inset 0 1px 0 #ff4a2466, inset 0 0 0 1px #ff4a241a, inset 0 0 24px #000c, 0 1px 0 #000, 0 5px 12px #0008; isolation: isolate; }
+#personaje::after { content: ''; position: absolute; inset: -34px; z-index: -1; clip-path: inset(34px round 18px); background: linear-gradient(#07090de6, #030406f5); pointer-events: none; }
+#personaje:is([data-clase=mago], [data-clase=caballero], [data-clase=arquero])::after { background: linear-gradient(100deg, #04050999, #040509cc 42%, #020305e6), var(--pintura) 22% 34% / cover no-repeat; filter: blur(20px) saturate(1.15); }
 #personaje[data-clase=mago]::after { --pintura: url(../arte/heroe-mago.webp); } #personaje[data-clase=caballero]::after { --pintura: url(../arte/heroe-caballero.webp); } #personaje[data-clase=arquero]::after { --pintura: url(../arte/heroe-arquero.webp); }
-/* El marco de la pintura: un canto de bronce gastado. */
-#per-retrato { box-shadow: 0 0 0 1px #000, 0 0 0 3px #6b563a, 0 0 0 4px #1c150d, 0 10px 26px #000c; }
-/* Paneles: piedra oscura con grano y vetas, filo de bronce arriba. */
-#personaje:is(#personaje) #per-datos { background: var(--grano), var(--veta), linear-gradient(#1b222de0, #0c1017eb); box-shadow: var(--canto); border-radius: 12px; }
-/* La mochila es de cuero: un tablero marrón oscuro, con su costura. */
-#personaje:is(#personaje) #per-mochila { padding: 11px; background: var(--grano), var(--veta), linear-gradient(#2a2018eb, #130f0cf2); box-shadow: inset 0 1px 0 #ffdcae33, inset 0 0 0 1px #000, inset 0 0 26px #000a, 0 1px 0 #000, 0 5px 12px #0007; border-radius: 12px; outline: 1px dashed #d9b98459; outline-offset: -5px; }
-#personaje:is(#personaje) #per-detalle > :is(.ayuda, .ficha, .forja, .fusion) { box-shadow: var(--canto); border-radius: 12px; } #personaje:is(#personaje) #per-detalle > .ayuda:not(.reposo) { background: var(--grano), var(--veta), linear-gradient(#161c26e6, #0a0d13f2); }
-/* La columna de los poderes deja de flotar: es una losa, como las otras. */
-#personaje > section:last-of-type { padding: 14px 16px 16px; border-radius: 14px; background: var(--grano), var(--veta), linear-gradient(#1a212cc7, #0b0f15de); box-shadow: var(--canto); }
-/* Los títulos, grabados: una raya de brasa que se va apagando. */
-#personaje:is(#personaje) h3 { padding-bottom: 8px; background: linear-gradient(90deg, #ff9d3ca6, #ff9d3c26 55%, transparent) left bottom / 100% 1px no-repeat; }
-/* Casilleros vacíos: nichos tallados en la piedra, no cuadrados negros. */
-#personaje .casillero:not(.lleno) { background: var(--grano), radial-gradient(circle at 50% 36%, #1d1813, #0b0907 78%); box-shadow: inset 0 3px 6px #000d, inset 0 -1px 0 #ffdcae1f, inset 0 0 0 1px #00000099; }
-#personaje .casillero.lleno { box-shadow: inset 0 1px 0 #ffdcae26, inset 0 0 0 1px #c9a26a2e, inset 0 3px 8px #000; }
-/* Pestañas y botones grises: el mismo grano, y un canto más cálido. */
-#personaje:is(#personaje) :is(#per-filtros, #per-orden) button:not(.activo), #personaje:is(#personaje) #per-mio { background: var(--grano), linear-gradient(#3b4450, #1c222b 55%, #12161d); box-shadow: inset 0 1px 0 #ffdcae40, inset 0 -2px 3px #0008, 0 2px 4px #000a, 0 0 0 1px #000; }
-#personaje:is(#personaje) :is(#per-filtros, #per-orden) button:not(.activo):hover:not(:disabled), #personaje:is(#personaje) #per-mio:hover { background: var(--grano), linear-gradient(#4c5665, #272f3a 55%, #181d25); }
-/* Los zócalos de lo que lleva puesto: bronce viejo teñido con el color de su clase; los vacíos, vidrio ahumado que deja ver la pintura. */
-#personaje .ranura:not(.vacia, :hover, .mirada) i { background: linear-gradient(color-mix(in srgb, var(--clase) 30%, #9a8a6e), #2b2419); }
-#personaje .ranura.vacia i { background: linear-gradient(#ffffff38, #ffffff14); } #personaje .ranura.vacia i::before { background: linear-gradient(#0b0f15c7, #05070ad9); }
-/* El campamento, más adentro de la noche: se oscurece en los bordes para no pelearse con la pintura de al lado. */
-#personaje .campamento::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 62% 78% at 50% 66%, transparent 38%, #05070bd1 100%), linear-gradient(#070b14e6, transparent 34%); pointer-events: none; }
-#personaje .reposo p { background: var(--grano), linear-gradient(#0c1017, #080b10); box-shadow: inset 0 1px 0 #c9a26a2e; }
-/* Los lugares de los poderes: discos de piedra, no círculos sueltos. */
-#personaje .emblema.vacio { background: var(--grano), radial-gradient(circle at 50% 36%, #1c2330, #090c11 78%); box-shadow: inset 0 2px 5px #000d, inset 0 0 0 1px #c9a26a2e; }
+/* El marco de la pintura: un filo al rojo, con su resplandor. */
+#per-retrato { box-shadow: 0 0 0 1px #000, 0 0 0 2px #ff4a24b3, 0 0 0 3px #000, 0 0 22px #ff4a2433, 0 10px 26px #000c; }
+/* Paneles: negro, apenas con grano, y el filo rojo arriba. */
+#personaje:is(#personaje) :is(#per-mochila, #per-datos) { background: var(--grano), linear-gradient(#0d0f14eb, #050608f5); box-shadow: var(--canto); border-radius: 12px; } #personaje:is(#personaje) #per-mochila { padding: 9px; }
+#personaje:is(#personaje) #per-detalle > :is(.ayuda, .ficha, .forja, .fusion) { box-shadow: var(--canto); border-radius: 12px; } #personaje:is(#personaje) #per-detalle > .ayuda:not(.reposo) { background: var(--grano), linear-gradient(#0d0f14eb, #050608f5); }
+/* La columna de los poderes deja de flotar: es una placa, como las otras. */
+#personaje > section:last-of-type { padding: 14px 16px 16px; border-radius: 14px; background: var(--grano), linear-gradient(#0d0f14d9, #050608eb); box-shadow: var(--canto); }
+/* Los títulos: una raya que arranca al rojo y se apaga. */
+#personaje:is(#personaje) h3 { padding-bottom: 8px; background: linear-gradient(90deg, var(--rojo), #ff9d3c80 34%, transparent 78%) left bottom / 100% 1px no-repeat; }
+/* Los casilleros vacíos no se dibujan uno por uno: son una reja apenas marcada en el tablero. Así el ojo va a lo que hay, no a los cuadrados. */
+#personaje .casillero:not(.lleno) { background: #ffffff05; box-shadow: inset 0 0 0 1px #ffffff0d; }
+/* Los zócalos vacíos de lo que lleva puesto: vidrio ahumado, que deja ver la pintura. */
+#personaje .ranura.vacia i { background: linear-gradient(#ffffff30, #ffffff12); } #personaje .ranura.vacia i::before { background: linear-gradient(#07090dcc, #030406de); }
+#personaje .reposo p { background: #050608; box-shadow: inset 0 1px 0 #ff4a2433; }
+/* Sin la zorra, el campamento se corre para que queden el fuego y la mochila en el medio, y el lado de ella, a oscuras. Antes, en un cuadro ancho y bajo, asomaba cortada por el borde. */
+#personaje .campamento.sin-zorra .escena-fogon { left: 39.6%; width: 130%; }
+#personaje .campamento.sin-zorra::before { content: ''; position: absolute; inset: 0 auto 0 0; z-index: 1; width: 33%; background: linear-gradient(90deg, #060a12 70%, transparent); pointer-events: none; }
