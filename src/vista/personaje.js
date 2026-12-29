@@ -75,6 +75,18 @@ const rotulo = (p) => `<u style='color: ${color(p)}'>${nombrePieza(p)}</u>|${HER
 const nivelCon = (p) => `${p.grado}${p.fusion ? `<i>+${p.fusion}</i>` : ''}`;
 const enCosto = (estado, costo) => Object.entries(costo).map(([r, n]) => `<span class="${estado.recursos[r] < n ? 'falta' : ''}"><i class="punto ${r}"></i>${n}</span>`).join('');
 
+// El escenario pintado de cada clase: su pintura (src/arte) y, encima, dónde queda el pedestal de cada pieza y su chapa, en partes de 100 de la pintura:
+// [x, y, ancho y alto del pedestal, x e y de la chapa]. La pintura ya trae las piezas y sus nombres: lo único que se le escribe es el nivel.
+// Las clases que todavía no tienen pintura usan la figura y los casilleros de siempre.
+const ESCENARIOS = {
+  arquero: { arte: 'equipo-arquero', piezas: {
+    amuleto: [21.7, 9.8, 19.6, 18, 26.5, 24.1], casco: [6.5, 19.7, 15.2, 14.8, 8.3, 30.5], armadura: [30.4, 30.3, 18.5, 13.9, 33.9, 40.5], guantes: [6.1, 38.5, 18.5, 13.1, 8.7, 47.7],
+    rodilleras: [37, 46.7, 16.3, 14.8, 39.3, 58.2], escudo: [3.9, 54.9, 18.5, 16.4, 7, 69.2], botas: [29.3, 65.6, 16.3, 9.8, 32.2, 73.3], arma: [4.3, 78.7, 37, 18, 15.2, 94.1],
+  } },
+};
+/** El escenario que le toca a ese héroe, si su clase ya tiene pintura. En pantallas de tocar, no: ahí va lo de siempre. */
+const escenarioDe = (h) => (document.documentElement.classList.contains('tactil') ? null : ESCENARIOS[h.vocacion] ?? null);
+
 /** Pantalla del héroe: él con lo que lleva puesto, la mochila en casilleros, y su camino de evolución. */
 export class Personaje {
   constructor(partida, html) {
@@ -252,7 +264,10 @@ export class Personaje {
   }
 
   quien(estado, h) {
-    this.html('per-lamina', laminaHeroe(h));
+    const escenario = escenarioDe(h);
+    $('personaje').classList.toggle('escena', Boolean(escenario));
+    $('per-retrato').style.backgroundImage = escenario ? `url(${new URL(`../arte/${escenario.arte}.webp`, import.meta.url).href})` : '';
+    this.html('per-lamina', escenario ? '' : laminaHeroe(h));
     $('personaje').dataset.clase = h.vocacion ?? '';
     $('per-retrato').style.setProperty('--noche', fondoNoche());
     // Las cinco formas del héroe: las que ya alcanzó, encendidas; la de ahora, con su nombre. De las que faltan no se dice cuál es.
@@ -297,6 +312,12 @@ export class Personaje {
     const clases = ['ranura', r, !p && 'vacia', inutil && 'inutil', this.mirando === r && 'mirada', this.recien?.[r] > performance.now() && 'nueva'].filter(Boolean).join(' ');
     const tipo = r === 'arma' ? (p ? armaDe(p).nombre : 'Arma') : MANOS[p?.clase]?.nombre ?? HEROE.piezas[r][0];
     const magia = p ? magiaDe(p) : 0;
+    // Con escenario pintado, la pieza ya está en la pintura: el casillero es su pedestal, y solo se le escribe el nivel en la chapa.
+    const lugar = escenarioDe(this.partida.estado.heroe)?.piezas[r];
+    if (lugar) {
+      const [x, y, ancho, alto, cx, cy] = lugar;
+      return `<button class="${clases} pedestal" style="left: ${x}%; top: ${y}%; width: ${ancho}%; height: ${alto}%${p ? `; --grado: ${color(p)}` : ''}" ${p ? `data-ver="${r}" data-tip="${inutil ? `No cuenta|${inutil}.` : rotulo(p)}"` : 'disabled'}>${p ? `<em style="left: ${((cx - x) / ancho) * 100}%; top: ${((cy - y) / alto) * 100}%">${nivelCon(p)}</em>` : ''}${p?.fija ? CANDADO : ''}</button>`;
+    }
     // Un casillero por pieza, a la altura del cuerpo donde va, con su nivel en la esquina y qué es debajo.
     return `<button class="${clases}" ${p ? `data-ver="${r}" style="--grado: ${color(p)}" data-tip="${inutil ? `No cuenta|${inutil}.` : rotulo(p)}"` : 'disabled'}><i>${laminaPieza(p ?? { ranura: r, grado: 4 }, true)}${p ? `<em>${nivelCon(p)}</em>` : ''}${p?.fija ? CANDADO : ''}</i><small>${tipo}</small></button>`;
   }
