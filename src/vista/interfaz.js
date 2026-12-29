@@ -339,6 +339,7 @@ export class Interfaz {
         }
       }
       else if (e.tipo === 'nucleoFuerte') this.noticia('El Núcleo se volvió fuerte', `Juntó tanto calor que desborda${e.cargas > 1 ? `, y guarda ${e.cargas} cargas` : ''}. Avivalo y elegí qué nace de ese fuego: algo con candado, un recurso o un poder de dios.`);
+      else if (e.tipo === 'bombaAprendida') this.noticia('El héroe aprendió: bomba de luz', 'Dos toques seguidos de {arriba} y clic. Sale rebotando, explota y deja un rato una zona de luz. No lastima: sirve para ver, y a los monstruos les duelen tanto los ojos que ahí andan más lento. Lleva tres, y se recargan solas.');
       else if (e.tipo === 'hoguera') this.noticia('Hoguera encendida', `Vuelve la luz a la región: ${BIOMAS[e.bioma].nombre}.`);
       else if (e.tipo === 'semijefe') this.noticia(`Ahora sale ${SEMIJEFES[e.que].nombre}`, `${SEMIJEFES[e.que].aparece} ${SEMIJEFES[e.que].truco}`, { mal: true });
       else if (e.tipo === 'heroeLibre') this.noticia('Liberaste al héroe', 'Movelo con {arriba}, {izquierda}, {abajo} y {derecha}: la cámara lo sigue. Su ki es su fuerza y su luz; en la oscuridad lo va perdiendo. Pega solo con su arma y tira poderes con {poder1}. Con la {equipo} ves su equipo, y con la {automatico} elegís si los poderes los tira solo o los tirás vos.');
@@ -927,7 +928,7 @@ export class Interfaz {
     const medir = (id, valor, max) => { $(id).style.width = `${caido ? 0 : Math.max(0, Math.min(100, (valor / max) * 100))}%`; };
     medir('h-vida', h.vida, a.vidaMax);
     medir('h-ki', h.ki, a.kiMax);
-    // Las bombas de luz no se anuncian: aparecen acá cuando tiró la primera.
+    // Las bombas de luz aparecen acá cuando las aprende.
     $('h-bombas').hidden = !h.bombas;
     if (h.bombas) this.html('h-bombas', '<i></i>'.repeat(h.bombas.cargas) + '<i class="gastada"></i>'.repeat(HEROE.bomba.cargas - h.bombas.cargas));
     medir('h-exp', h.puntos, paraSubirHeroe(h));

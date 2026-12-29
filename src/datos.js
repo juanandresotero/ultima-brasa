@@ -557,8 +557,9 @@ export const BRASAS = { inicial: 200, hoguera: 50, piedra: 30, venganza: 60, hal
 export const HEROE = {
   velocidad: 3.2, vida: 200, ki: 100,
   // Las bombas de luz (reglas/bombas.js): cuántas lleva y cada cuántos segundos vuelve una; los rebotes (cuántos, el largo y lo que tarda el primero,
-  // cuánto se achica y se apura cada uno, y a qué altura llega); cuánto espera quieta antes de explotar; el radio y lo que dura la luz que deja; y lo que alumbra mientras rebota.
-  bomba: { cargas: 3, recarga: 18, saltos: 5, largo: 3.2, tarda: 0.5, achica: 0.62, acorta: 0.82, alto: 0.9, espera: 2, radio: 5, dura: 10, chispa: 1.6 },
+  // cuánto se achica y se apura cada uno, y a qué altura llega); cuánto espera quieta antes de explotar; el radio y lo que dura la luz que deja; lo que alumbra mientras rebota; cuánto frena a los monstruos que están en esa luz (les lastima los ojos);
+  // y con cuántas hogueras encendidas la aprende, en el acto uno. Del acto dos en adelante ya la trae.
+  bomba: { cargas: 3, recarga: 18, saltos: 5, largo: 3.2, tarda: 0.5, achica: 0.62, acorta: 0.82, alto: 0.9, espera: 2, radio: 5, dura: 10, chispa: 1.6, frena: 0.4, hogueras: 2 },
   cuerpo: 0.22, // lo que ocupa visto de arriba: no se cuela entre dos muros en diagonal
   vista: 4.5, // a esta distancia los enemigos lo ven y lo persiguen
   kiEnLuz: 5, kiEnSombra: 9, vidaSinKi: 20, curaEnLuz: 4, // por segundo

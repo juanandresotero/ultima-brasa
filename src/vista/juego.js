@@ -335,7 +335,7 @@ class Partida extends Phaser.Scene {
     if (!(performance.now() < this.bombaHasta)) return false;
     this.bombaHasta = 0;
     const h = this.estado.heroe;
-    if (!h) return false;
+    if (!h?.bombas) return false; // todavía no la aprendió: el clic es un clic
     const { giro } = this.mando.mira;
     if (this.ordenar({ tipo: 'bomba', dx: hacia ? hacia.x - h.x : Math.cos(giro), dy: hacia ? hacia.y - h.y : Math.sin(giro) })) sonar('flecha');
     return true;
