@@ -12,6 +12,7 @@ import { pasoEmboscada } from './emboscada.js';
 import { pasoExpansion } from './expansion.js';
 import { ganarExperiencia } from './experiencia.js';
 import { pasoFinal } from './final.js';
+import { pasoBombas } from './bombas.js';
 import { aprenderPoder, dejarBotin, pasoHeroe } from './heroe.js';
 import { pasoGuardianes } from './guardianes.js';
 import { iluminada } from './luz.js';
@@ -59,6 +60,7 @@ function pasoAdentro(mundo, dt, eventos) {
   const mapa = activo(mundo);
   mapa.tiempo += dt;
   pasoHeroe(mapa, dt, eventos);
+  pasoBombas(mapa, dt, eventos);
   pasoMascota(mapa, dt, eventos);
   pasoSalvados(mapa, dt, eventos);
   pasoEnemigos(mapa, dt, eventos);
@@ -71,6 +73,7 @@ function paso(estado, dt, eventos) {
   estado.tiempo += dt;
   pasoConstrucciones(estado, dt, eventos);
   pasoHeroe(estado, dt, eventos);
+  pasoBombas(estado, dt, eventos);
   pasoMascota(estado, dt, eventos);
   pasoSalvados(estado, dt, eventos);
   if (estado.fase === 'dia') {

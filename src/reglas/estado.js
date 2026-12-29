@@ -146,7 +146,7 @@ export const ritmoExpansion = (tipo) => ({
 });
 
 // En la aventura todo lo de un mismo tipo aprende junto, salvo que se haya elegido que cada torre aprenda sola (REGLAS). En Oleadas y Asedio, solo los muros.
-function progresoPara(estado, tipo) {
+export function progresoPara(estado, tipo) {
   const { bonos, progresos } = estado;
   if (aprendenJuntas(estado) && tipo !== 'nucleo') {
     const grupo = (progresos[tipo] ??= crearProgreso(bonos, { compartido: true, ...ritmoExpansion(tipo) }));

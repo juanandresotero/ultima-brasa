@@ -6,7 +6,8 @@ import { clave, LUGARES, modoGuardado, MODOS_GUARDADOS, reponer } from './guarda
 import { Apertura } from './apertura.js';
 import { Ayuda } from './ayuda.js';
 import { alternarMusica, musicaActiva } from './musica.js';
-import { actoQueAbre, borrarPerfil, guardarPerfil, perfil } from './perfil.js';
+import { llaveDe } from './llaves.js';
+import { actoQueAbre, borrarPerfil, guardarPerfil, perfil, reglaAbierta } from './perfil.js';
 import { Portada } from './portada.js';
 import { MapaDePruebas } from './pruebas.js';
 import { alternarSonido, sonar, sonidoActivo } from './sonido.js';
@@ -25,10 +26,6 @@ const LARGO_NOMBRE = 28;
 const nombreDe = (texto) => texto.replace(/\s+/g, ' ').trim().slice(0, LARGO_NOMBRE) || undefined;
 const OPCIONES = { dificultad: DIFICULTADES, tamanio: MUNDOS };
 
-const DIBUJOS_REGLA = {
-  laberintos: '<svg viewBox="0 0 64 64" aria-hidden="true"><path class="piedra" d="M6 14h38v8H14v28H6zM22 30h36v8H30v12h28v8H22z"/><path class="paso" d="M54 10v13H19v31H12"/><circle class="fuego" cx="55" cy="44" r="5"/></svg>',
-  experiencia: '<svg viewBox="0 0 64 64" aria-hidden="true"><path class="piedra" d="M5 58V46h3v3h3v-3h4v3h3v-3h3v12zM24 58V36h3v3h3v-3h4v3h3v-3h3v22zM43 58V24h3v3h3v-3h4v3h3v-3h3v34z"/><path class="sube" d="m51 4 9 10h-5v6h-8v-6h-5zM32 19l7 8h-4v5h-6v-5h-4z"/></svg>',
-};
 
 /**
  * Menú de inicio: la apertura (solo al entrar al juego), partidas guardadas, partida nueva con sus opciones, tienda y ayuda.
@@ -390,15 +387,13 @@ export class Menu {
     this.reglas();
   }
 
-  /** Las dos reglas que cambian todo. En Oleadas y Asedio cada torre ya aprende sola: la segunda queda prendida y no se toca. */
+  /** Las reglas que cambian todo, de las que ya se destrabaron. En Oleadas y Asedio cada torre ya aprende sola: esa queda prendida y no se toca. */
   reglas() {
+    const abiertas = Object.keys(REGLAS).filter(reglaAbierta);
     const muros = perfil.laberintos === REGLAS.laberintos.prendida[0];
-    $('op-reglas').innerHTML = Object.entries(REGLAS).map(([opcion, { nombre, prendida, apagada }]) => {
-      const fija = opcion === 'experiencia' && this.modo !== 'expansion';
-      const si = fija || perfil[opcion] === prendida[0];
-      const texto = fija ? 'En este modo siempre es así.' : (si ? prendida : apagada)[1];
-      return `<button class="regla ${opcion}${si ? ' si' : ''}" role="switch" aria-checked="${si}" ${fija ? 'disabled' : ''} data-opcion="${opcion}" data-valor="${(si ? apagada : prendida)[0]}">${DIBUJOS_REGLA[opcion]}<span><b>${nombre}</b><small>${texto}</small></span><i class="llave"></i>${opcion === 'experiencia' && muros && !fija ? '<em>Recomendado</em>' : ''}</button>`;
-    }).join('');
+    $('reglas').hidden = !abiertas.length;
+    $('reglas').firstElementChild.textContent = abiertas.length > 1 ? 'Dos reglas que cambian todo' : 'Una regla que cambia todo';
+    $('op-reglas').innerHTML = abiertas.map((regla) => llaveDe(regla, perfil[regla], { fija: regla === 'experiencia' && this.modo !== 'expansion', recomendada: regla === 'experiencia' && muros })).join('');
   }
 
   rotulos() {

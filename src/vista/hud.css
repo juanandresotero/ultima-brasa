@@ -94,6 +94,10 @@ body.en-cueva #guia::before { display: none; }
 #mision { pointer-events: auto; padding: 0 34px; background: none; border: 0; text-align: center; text-shadow: inherit; }
 #mision:hover:not(:disabled) { background: none; } #mision:hover b { color: #fff; }
 #mision { display: flex; align-items: baseline; gap: 10px; }
+/* El rato para arrepentirse de las reglas del acto: un botón chico debajo de la misión, con lo que falta. */
+#ver-reglas { pointer-events: auto; margin-top: 8px; padding: 5px 16px 6px; font-size: 13.5px; color: #ffe9bd; background: #2a1608e6; border: 0; box-shadow: inset 0 0 0 1px var(--brasa); clip-path: var(--corte); cursor: pointer; } #ver-reglas:hover { background: #4a2710; } #ver-reglas b { margin-left: 6px; color: var(--brasa); font-variant-numeric: tabular-nums; }
+/* Las llaves de las reglas, dentro del cartel. */
+#cartel .regla { margin: 0 0 6px; padding: 12px 15px; font-size: inherit; clip-path: none; } #cartel .llaves { gap: 10px; } #cartel .llaves p { margin: 0; } #cartel .llaves .premio { color: var(--brasa); font-weight: 600; } #cartel .llaves .pie { font-size: 15px; color: #a9a392; }
 #mision em { font-style: normal; font-size: 13px; color: var(--brasa); } #mision b { font: 600 21px/1.1 var(--gotica); color: var(--hueso); transition: color .15s; } #mision small { display: none; font-size: 13px; color: #c9c3b2; }
 .simbolo { order: -1; width: 26px; height: 26px; align-self: center; vertical-align: middle; } #mision.grande { position: relative; } #mision.grande .simbolo { display: inline-block; width: 38px; height: 38px; margin: 0 8px 4px 0; filter: drop-shadow(0 0 8px #ff9d3c80); } #brujula .simbolo { width: 20px; height: 20px; margin: -4px 5px -2px 0; background: #140c0a; border-radius: 50%; }
 #mision.grande { display: block; } #mision.grande em { display: block; } #mision.grande b { display: inline; vertical-align: middle; font: 700 29px/1.05 var(--gotica); } #mision.grande small { display: block; }
@@ -135,6 +139,7 @@ body:has(#dialogo:not([hidden])) :is(#barra, #menu, #guia, #heroe, #mando, #mini
 #heroe-cara:hover { box-shadow: 0 0 0 2px var(--hueso), 0 0 22px #ff7a1a80; }
 #heroe-foto { width: 100%; height: 100%; }
 #heroe-nivel { position: absolute; right: -6px; bottom: -4px; min-width: 22px; padding: 1px 4px; text-align: center; font-size: 12px; line-height: 1.35; color: #22150a; background: var(--brasa); text-shadow: none; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+#h-bombas { display: flex; gap: 5px; margin-top: 2px; } #h-bombas[hidden] { display: none; } #h-bombas i { width: 9px; height: 9px; border-radius: 50%; background: #ffe2a0; box-shadow: 0 0 7px #ffd27a; } #h-bombas .gastada { background: #2a2f38; box-shadow: none; }
 #heroe-datos { display: grid; gap: 3px; min-width: 0; } #heroe-datos .medidor { height: 7px; } #heroe-datos .fino { height: 3px; }
 #heroe-nombre { overflow: hidden; font: 600 19px/1 var(--gotica); color: var(--hueso); text-overflow: ellipsis; white-space: nowrap; }
 #heroe.caido #heroe-cara, #heroe.caido #heroe-poderes { filter: grayscale(1) brightness(.6); }

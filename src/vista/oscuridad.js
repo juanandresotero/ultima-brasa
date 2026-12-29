@@ -1,4 +1,4 @@
-import { CONSTRUCCIONES, CUEVA } from '../datos.js';
+import { CONSTRUCCIONES, CUEVA, HEROE } from '../datos.js';
 import { daLuz, iluminada, radioLuz } from '../reglas/luz.js';
 import { biomaEn, lejania } from '../reglas/mundo.js';
 import { CASILLA as T, COLOR, fijo, medio } from './base.js';
@@ -61,6 +61,7 @@ export class Oscuridad {
     const apagandose = estado.huella && this.version !== estado.versionLuz;
     if (this.version !== estado.versionLuz) this.revisar(estado);
     let cambio = this.luzDelHeroe(estado) || apagandose || this.debe;
+    cambio = this.lucesDeBombas(estado) || cambio;
     for (const [id, r] of this.radios) {
       if (r.radio === r.meta) continue;
       cambio = true;
@@ -104,6 +105,24 @@ export class Oscuridad {
     r.x = h.x;
     r.y = h.y;
     return true;
+  }
+
+  /** Los agujeros de las bombas de luz del héroe: la chispa que va rebotando y la zona que deja al explotar. Devuelve si hay que repintar. */
+  lucesDeBombas({ bombas = [], destellos = [] }) {
+    const vivas = new Set();
+    let cambio = false;
+    const poner = (id, o, radio) => {
+      vivas.add(id);
+      let r = this.radios.get(id);
+      if (!r) this.radios.set(id, r = { x: o.x, y: o.y, radio: 0 });
+      r.meta = radio;
+      if (Math.hypot(o.x - r.x, o.y - r.y) < 0.2) return;
+      [r.x, r.y, cambio] = [o.x, o.y, true];
+    };
+    bombas.forEach((b, i) => poner(`bomba-${i}`, b, HEROE.bomba.chispa));
+    destellos.forEach((d) => poner(`destello-${d.x}-${d.y}`, d, HEROE.bomba.radio));
+    for (const [id, r] of this.radios) if (/^(bomba|destello)-/.test(id) && !vivas.has(id)) r.meta = 0;
+    return cambio;
   }
 
   revisar(estado) {

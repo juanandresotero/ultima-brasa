@@ -33,7 +33,7 @@ export class Mando {
       if (!this.jugando) return this.agarrar();
       if (e.button === 2 && !partida.obra) partida.espiritu ? partida.poderDesdeAfuera() : partida.ordenar({ tipo: 'siguientePoder' }); // el principal y, si está recargando, el que sigue
       if (e.button === 2 && partida.obra) partida.soltar();
-      if (e.button === 0) this.actuar();
+      if (e.button === 0 && !partida.tirarBomba()) this.actuar();
     });
     addEventListener('mouseup', (e) => { if (e.button === 0) this.ataca = false; });
     addEventListener('mousemove', (e) => {

@@ -7,7 +7,7 @@ import { Cine } from './ayuda-cine.js';
 import { DIBUJOS } from './ayuda-dibujos.js';
 import { pintarTarjeta } from './ayuda-tarjetas.js';
 import { laminaHeroe } from './lamina-heroe.js';
-import { perfil } from './perfil.js';
+import { perfil, reglaAbierta } from './perfil.js';
 import { Fotos } from './tutorial.js';
 
 const $ = (id) => document.getElementById(id);
@@ -59,7 +59,7 @@ const TEMAS = {
     ['torres', 'Torres', 'Pelean solas. Llevás hasta seis: empezás con dos y las demás tienen candado. Todo tarda en construirse, de 1 a 10 segundos: cuanto más caro, más tarda.'],
     ['guerreros', 'Guerreros', 'El Cuartel saca guerreros que traban a lo que entra en su zona, mientras tus torres disparan. Tocalo para decirles dónde pararse.'],
     ['puertas', 'Murallas y puertas', 'Ni el héroe ni tus guerreros atraviesan una muralla: dejales puertas. Los monstruos no pasan por ellas.'],
-    ['laberinto', 'Laberintos', 'Los monstruos van a la luz y no rompen nada más si les queda un camino, por largo que sea. Si los encerrás, rompen lo que les corta el paso. Lo que queda a oscuras también lo rompen. Se puede apagar al crear la partida.'],
+    ['laberinto', 'Laberintos', 'Los monstruos van a la luz y no rompen nada más si les queda un camino, por largo que sea. Si los encerrás, rompen lo que les corta el paso. Lo que queda a oscuras también lo rompen. Es una regla que se elige al empezar cada acto.'],
     ['reparar', 'Reparar y vender', 'Con la R se arregla todo lo dañado, si te alcanzan los recursos. Con la X vendés: una torre que casi no disparó o un muro sin golpes te devuelven todo lo que pagaste.'],
     ['meteoro', 'Meteoritos', 'Caen cada tanto y traen regalos. Tocalos cuando estén en tu luz: además, cada uno deja una piedra de meteoro.'],
   ]],
@@ -118,7 +118,7 @@ export class Ayuda {
     $('ayuda-temas').innerHTML = Object.entries(TEMAS).filter(([k]) => k !== 'episodio2' || perfil.gano).map(([k, [nombre]]) => `<button data-ayuda="${k}" class="${k === this.tema ? 'activo' : ''}">${nombre}</button>`).join('');
     $('ayuda-cuerpo').className = { controles: 'controles', mundo: 'cuento' }[this.tema] ?? 'tarjetas';
     $('ayuda-cuerpo').innerHTML = this.tema === 'controles' ? this.controles() : this.tema === 'mundo' ? this.cuento()
-      : TEMAS[this.tema][1].map(([escena, titulo, texto], i) => `<article style="--i: ${i}"><div class="escenario"><canvas data-escena="${escena}"></canvas><b>${i + 1}</b></div><h3>${titulo}</h3><p>${texto}</p></article>`).join('');
+      : TEMAS[this.tema][1].filter(([escena]) => escena !== 'laberinto' || reglaAbierta('laberintos')).map(([escena, titulo, texto], i) => `<article style="--i: ${i}"><div class="escenario"><canvas data-escena="${escena}"></canvas><b>${i + 1}</b></div><h3>${titulo}</h3><p>${texto}</p></article>`).join('');
     this.animar();
     const lienzo = $('ayuda-cuerpo').querySelector('.lamina canvas');
     this.cine = lienzo && new Cine(lienzo, lienzo.dataset.cine);

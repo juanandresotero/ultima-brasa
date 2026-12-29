@@ -5,7 +5,7 @@ const CLAVE = 'perfil';
 const FIJOS = ['mina', 'muro', 'puerta', 'farol']; // sin esto no se puede jugar: van siempre
 /** Lo que no se construye, por clase. Sus cupos están en CUPOS, igual que los de las familias. */
 export const EXTRAS = { reliquia: RELIQUIAS, comienzo: COMIENZOS, traje: TRAJES, pelaje: PELAJES, legado: LEGADO };
-const nuevo = () => ({ brasas: BRASAS.inicial, meteoros: 0, conCuartel: true, comprados: [], equipo: [...EQUIPO_BASE], puesto: [], mutaciones: {}, legado: {}, escala: 2, dificultad: 'facil', tamanio: 'chico', laberintos: 'no', experiencia: 'grupo', heroe: { vocacion: 'caballero', sexo: 'el', nombre: '' }, record: 0, gano: false, recuerdos: [], cartas: [0, 0], conHistoria: false, apagoPoderes: 0 }) /* apagoPoderes: cuántas veces se le explicó qué cambia al apagar los automáticos */;
+const nuevo = () => ({ brasas: BRASAS.inicial, meteoros: 0, conCuartel: true, comprados: [], equipo: [...EQUIPO_BASE], puesto: [], mutaciones: {}, legado: {}, escala: 2, dificultad: 'facil', tamanio: 'chico', laberintos: 'rompen', experiencia: 'grupo', reglas: [], heroe: { vocacion: 'caballero', sexo: 'el', nombre: '' }, record: 0, gano: false, recuerdos: [], cartas: [0, 0], conHistoria: false, apagoPoderes: 0 }) /* apagoPoderes: cuántas veces se le explicó qué cambia al apagar los automáticos */;
 
 const claseDe = (id) => CONSTRUCCIONES[id]?.familia ?? Object.keys(EXTRAS).find((k) => EXTRAS[k][id]);
 export const articulo = (id) => { const clase = claseDe(id); return { id, clase, ...(CONSTRUCCIONES[id] ?? EXTRAS[clase]?.[id]) }; };
@@ -144,6 +144,16 @@ export function recordar(quien) {
 const LLAVES = { oleadas: { acto: 3, recuerdo: 'magia' }, asedio: { acto: 4, recuerdo: 'dueno' } };
 /** El acto que hay que ganar para jugar ese modo, o null si ya está abierto. */
 export const actoQueAbre = (modo) => (LLAVES[modo] && !perfil.recuerdos.includes(LLAVES[modo].recuerdo) ? LLAVES[modo].acto : null);
+
+/** ¿Ya se le destrabó esa regla (REGLAS)? Se destraba al llegar a su acto; a quien llegó antes de que esto existiera, también. */
+export const reglaAbierta = (regla) => perfil.reglas.includes(regla) || (regla === 'laberintos' ? perfil.gano : perfil.recuerdos.includes('faro'));
+/** Anota que ya vio aparecer una regla. Devuelve si es la primera vez. */
+export function abrirRegla(regla) {
+  if (perfil.reglas.includes(regla)) return false;
+  perfil.reglas.push(regla);
+  guardarPerfil();
+  return true;
+}
 
 /** Guarda las piedras de meteoro que se recogieron en la partida. */
 export function guardarPiedras(cantidad) {

@@ -83,6 +83,7 @@
     <div id="cuenta" role="timer" hidden><b id="cuenta-que"></b><svg id="cuenta-rumbo" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12 9 21.500 12 12 9 2.500Z"/></svg><strong id="cuenta-num"></strong><div class="medidor"><i id="cuenta-va"></i></div><span id="cuenta-dice"></span></div>
     <div id="ataque" role="status" hidden><div id="ataque-que"></div><div class="medidor"><i id="ataque-va"></i></div><span id="ataque-quedan"></span></div>
     <button id="mision" data-tip="Ver dónde es" hidden></button>
+    <button id="ver-reglas" data-tip="Las reglas de este acto|Todavía podés cambiarlas. Cuando se acabe el tiempo quedan fijas hasta el acto que sigue." hidden></button>
     <p id="consejo"></p>
   </div>
   <div id="noticias" role="status"></div>
@@ -153,6 +154,7 @@
       <div class="medidor" data-tip="Vida del héroe"><i id="h-vida"></i></div>
       <div class="medidor" data-tip="Ki|Es su maná, su fuerza y su luz. Se recarga en la luz de tu base."><i id="h-ki" class="ki"></i></div>
       <div class="medidor fino" data-tip="Experiencia"><i id="h-exp" class="puntos"></i></div>
+      <div id="h-bombas" data-tip="Bombas de luz|Se recargan solas, de a una." hidden></div>
     </div>
     <div id="heroe-fila">
       <div id="heroe-poderes"></div>
@@ -287,7 +289,7 @@
         <button class="modo" id="jugar-episodio2" data-jugar="episodio2" hidden><b>Episodio 2</b><small>El final de la oscuridad. Un laberinto de piedra, portones de hierro y cuevas enormes. Empezás con un héroe curtido.</small></button>
         <button class="modo" data-jugar="oleadas"><b>Oleadas</b><small id="detalle-oleadas"></small></button>
         <button class="modo" data-jugar="asedio"><b>Asedio</b><small id="detalle-asedio"></small></button>
-        <aside id="reglas"><h3>Dos reglas que cambian todo</h3><div id="op-reglas"></div></aside>
+        <aside id="reglas"><h3>Dos reglas que cambian todo</h3><div id="op-reglas" class="llaves"></div></aside>
         <h3>Cómo la querés</h3>
         <div class="opciones"><span>Dificultad</span><div class="grupo" id="op-dificultad"></div></div>
         <div class="opciones" id="fila-tamanio"><span>Tamaño del mundo</span><div class="grupo" id="op-tamanio"></div></div>

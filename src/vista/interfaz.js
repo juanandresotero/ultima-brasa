@@ -1,6 +1,6 @@
 import { salvadosDe } from '../reglas/atrapados.js';
 import { callarMurmullo, murmurar } from './sonido.js';
-import { AVIVAR, BICHOS, BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, EXPANSION, EXPERIENCIA, habilidadesTipo, HEROE, MASCOTA, MEJORAS, nombreTorre, PIEDRA, PODERES, RITMO, TECLAS_PODER } from '../datos.js';
+import { AVIVAR, BICHOS, BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, EXPANSION, EXPERIENCIA, habilidadesTipo, HEROE, MASCOTA, MEJORAS, nombreTorre, PIEDRA, PODERES, REGLAS, RITMO, TECLAS_PODER } from '../datos.js';
 import { atributos, habilidadesDe } from '../reglas/atributos.js';
 import { furia } from '../reglas/enemigos.js';
 import { alcanzaCaido, atributosHeroe, comoSeGana, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, siempreAMano } from '../reglas/heroe.js';
@@ -18,6 +18,8 @@ import { hordaQueViene } from '../reglas/hordas.js';
 import { Asedio } from './asedio.js';
 import { faltaParaLaHorda } from '../reglas/nucleo.js';
 import { actoDe, aprendenJuntas, nocheDe, nochesDe } from '../reglas/actos.js';
+import { ARREPENTIRSE } from '../reglas/reglas.js';
+import { seVengan } from '../reglas/rutas.js';
 import { contarActo, contarArmador, contarParte, finDeActo, PREGUNTA_FARO } from './actos.js';
 import { Avivar } from './avivar.js';
 import { cartaSinLeer, queEs } from '../datos-cronica.js';
@@ -35,7 +37,8 @@ import { aguante, alasSueltas, aliento, descansado } from '../reglas/vuelo.js';
 import { disponibles, esperan } from '../reglas/mejoras.js';
 import { paraSubir } from '../reglas/experiencia.js';
 import { alcanza, mejorasDe, rangoMejora, costoConstruir, costoMejora, costoEn, costoReparar, reemplaza } from '../reglas/ordenes.js';
-import { guardarPerfil, perfil, recordar } from './perfil.js';
+import { llaveDe } from './llaves.js';
+import { guardarPerfil, perfil, recordar, reglaAbierta } from './perfil.js';
 import { CANDADO, Personaje } from './personaje.js';
 import { PantallaArbol } from './arbol.js';
 import { LIBRO } from './cronica.js';
@@ -130,6 +133,7 @@ export class Interfaz {
       if (e.target.closest('[data-arbol-poderes]')) this.poderes.alternar(true);
       else if (e.target.closest('[data-volar]')) partida.ordenar({ tipo: 'volar' });
     };
+    $('ver-reglas').onclick = () => this.reglas();
     $('mision').onclick = () => {
       const meta = objetivo(partida.estado);
       if (meta) partida.mirar(meta);
@@ -502,10 +506,31 @@ export class Interfaz {
     volver = this.partida.enfocar(hoguera, this.premios.hueco());
   }
 
-  /** `otro`: [texto, acción] del segundo botón; si falta, vuelve al menú. */
+  /** El cartel de las reglas del acto (reglas.js): cada una de las que ya se destrabaron, con su llave. `nuevas`: las que aparecen por primera vez; `premio`: las brasas que dieron. */
+  reglas(nuevas = [], premio = 0, alSeguir = () => {}) {
+    const estado = this.partida.mundo;
+    const pintar = () => {
+      const quedan = Math.max(0, ARREPENTIRSE - estado.tiempo);
+      const llaves = Object.keys(REGLAS).filter(reglaAbierta).map((regla) => `${nuevas.includes(regla) ? `<p><b>${REGLAS[regla].nueva[0]}</b>${REGLAS[regla].nueva[1]}</p>` : ''}${llaveDe(regla, estado[regla], { dato: 'regla', recomendada: regla === 'laberintos' ? estado.episodio === 2 : seVengan(estado) })}`).join('');
+      const cuando = estado.tiempo ? `Te quedan ${Math.floor(quedan / 60)}:${String(Math.floor(quedan % 60)).padStart(2, '0')} para cambiar de idea.` : 'Podés cambiarlas durante los primeros 10 minutos del acto, con el botón «Reglas del acto» que queda arriba, debajo de la misión.';
+      $('cartel-texto').innerHTML = `<div class="a-mano llaves">${llaves}${premio ? `<p class="premio">Por llegar hasta acá: +${premio} brasas.</p>` : ''}<p class="pie">${cuando} Después quedan fijas hasta el acto que sigue.</p></div>`;
+    };
+    this.cartel(nuevas.length > 1 ? 'Reglas nuevas' : nuevas.length ? 'Regla nueva' : 'Las reglas del acto', '', estado.tiempo ? 'Listo' : 'Empezar', alSeguir, ['', () => {}]);
+    pintar();
+    $('cartel-texto').onclick = (e) => {
+      const llave = e.target.closest('[data-regla]');
+      if (!llave) return;
+      this.partida.ponerRegla(llave.dataset.regla, llave.dataset.valor);
+      pintar();
+    };
+  }
+
+  /** `otro`: [texto, acción] del segundo botón; si falta, vuelve al menú. Con el texto vacío, no hay segundo botón. */
   cartel(titulo, texto, boton, accion = () => this.partida.empezar({ modo: this.partida.estado.modo, episodio: this.partida.estado.episodio }), otro = ['Volver al menú', () => this.partida.irAlMenu()]) {
     $('cartel-titulo').textContent = titulo;
     $('cartel-texto').innerHTML = texto;
+    $('cartel-texto').onclick = null;
+    $('cartel-menu').hidden = !otro[0];
     $('cartel-boton').textContent = boton;
     $('cartel').hidden = false;
     $('cartel-boton').onclick = () => {
@@ -877,6 +902,11 @@ export class Interfaz {
     const sigue = lista[estado.mision - 1];
     const m = alas ? { nombre: 'Buscá las alas', texto: `Cayeron en la oscuridad. ${alas.vuelven ? 'Ahora no se apagan.' : 'Se apagan si encendés la tercera hoguera.'}${sigue ? ` Después: ${sigue.nombre}.` : ''}` } : sigue;
     $('mision').hidden = !m;
+    // Mientras dure el rato para arrepentirse, queda a mano el botón de las reglas del acto, con lo que falta.
+    const quedan = ARREPENTIRSE - estado.tiempo;
+    const elige = quedan > 0 && !estado.huella && (estado.modo === 'expansion' || Boolean(actoDe(estado))) && Object.keys(REGLAS).some(reglaAbierta);
+    $('ver-reglas').hidden = !elige;
+    if (elige) this.html('ver-reglas', `Reglas del acto <b>${Math.floor(quedan / 60)}:${String(Math.floor(quedan % 60)).padStart(2, '0')}</b>`);
     // Completa cuando es nueva; después queda en un renglón para no tapar el juego.
     const cual = alas ? 'alas' : estado.mision;
     if (this.misionVista !== cual) {
@@ -897,6 +927,9 @@ export class Interfaz {
     const medir = (id, valor, max) => { $(id).style.width = `${caido ? 0 : Math.max(0, Math.min(100, (valor / max) * 100))}%`; };
     medir('h-vida', h.vida, a.vidaMax);
     medir('h-ki', h.ki, a.kiMax);
+    // Las bombas de luz no se anuncian: aparecen acá cuando tiró la primera.
+    $('h-bombas').hidden = !h.bombas;
+    if (h.bombas) this.html('h-bombas', '<i></i>'.repeat(h.bombas.cargas) + '<i class="gastada"></i>'.repeat(HEROE.bomba.cargas - h.bombas.cargas));
     medir('h-exp', h.puntos, paraSubirHeroe(h));
     $('heroe').classList.toggle('caido', caido > 0);
     $('heroe-auto').classList.toggle('activo', Boolean(h.auto));

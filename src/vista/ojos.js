@@ -1,6 +1,7 @@
 // El mismo mundo, visto con los ojos del héroe. Solo dibuja: las reglas y la partida siguen siendo las de siempre.
 // Una casilla mide 1. x del mapa es x acá; y del mapa es z; la altura es y.
 import { ARMAS, CONSTRUCCIONES, DIOSES, ENEMIGOS, HEROE, PASO, TRAJES } from '../datos.js';
+import { alturaBomba } from '../reglas/bombas.js';
 import { COLOR_GOLPE } from './semijefes.js';
 import { construccionEn, dentro } from '../reglas/estado.js';
 import { amparado } from '../reglas/combate.js';
@@ -144,6 +145,9 @@ export class Ojos extends Phaser.Scene {
     this.fogonazo = w.addLight(0, 0, 0, 10, 0xffffff, 0);
     this.humos = Array.from({ length: 3 }, () => w.addParticles(0, 0, 0, 'luz', { emitting: false, frequency: 150, lifespan: { min: 2600, max: 4400 }, direction: { x: 0.12, y: 1, z: 0.05 }, speed: { min: 0.55, max: 1.15 }, spread: 13, zone: { x: 0.35, y: 0.1, z: 0.35 }, size: { start: 0.55, end: 2.4 }, alpha: { start: 0.5, end: 0 }, tint: { start: 0x4c4444, end: 0x1c1a1e }, maxParticles: 36 }));
     this.balas = Array.from({ length: 16 }, () => ({ malla: w.addSphere(0, 0, 0, 0.2, null, null, 8).setTint(0xff7a4a).setLighting(false).setGlow(1).setVisible(false), luz: w.addLight(0, 0, 0, 4, 0xff6a3a, 0) }));
+    // Las bombas de luz del héroe: la bolita y su chispa mientras rebota, y la luz de la zona que deja.
+    this.bombas = Array.from({ length: 4 }, () => ({ malla: w.addSphere(0, 0, 0, 0.13, null, null, 8).setTint(0xfff0b0).setLighting(false).setGlow(1).setVisible(false), luz: w.addLight(0, 0, 0, 5, 0xffe2a0, 0) }));
+    this.destellos = Array.from({ length: 3 }, () => ({ malla: w.addSphere(0, 0, 0, 0.3, null, null, 8).setTint(0xfff6d8).setLighting(false).setGlow(1).setVisible(false), luz: w.addLight(0, 0, 0, HEROE.bomba.radio * 1.6, 0xfff0c8, 0) }));
     this.zorro = null;
     this.pantanos = new Pantanos3D(w, this.terreno);
     this.marcas = Array.from({ length: 14 }, () => w.addDecal(0, 0.03, 0, 0, 1, 0, 1, 'luz').setLighting(false).setVisible(false));
@@ -673,6 +677,25 @@ export class Ojos extends Phaser.Scene {
     const e = ella(estado);
     ver(this.cuerpoElla, Boolean(e));
     this.luzElla.setIntensity(e ? 1.3 : 0);
+    this.bombas.forEach((b, i) => {
+      const o = estado.bombas?.[i];
+      ver(b.malla, Boolean(o));
+      b.luz.setIntensity(o ? 2 + Math.sin(reloj * 30) * 0.5 : 0);
+      if (!o) return;
+      const alto = 0.18 + this.terreno.piso(o.x, o.y) + alturaBomba(o);
+      b.malla.setPosition(o.x + Math.sin(reloj * 43) * 0.03, alto, o.y + Math.cos(reloj * 37) * 0.03);
+      b.luz.setPosition(o.x, alto + 0.2, o.y);
+    });
+    this.destellos.forEach(({ malla, luz }, i) => {
+      const d = estado.destellos?.[i];
+      const queda = d ? Math.min(1, d.falta / 1.5) : 0; // al final se va apagando
+      ver(malla, Boolean(d));
+      luz.setIntensity(3.2 * queda * (0.92 + 0.08 * Math.sin(reloj * 7)));
+      if (!d) return;
+      const alto = this.terreno.piso(d.x, d.y) + 1.4 + Math.sin(reloj * 2) * 0.08;
+      malla.setPosition(d.x, alto, d.y).setScale(queda, queda, queda);
+      luz.setPosition(d.x, alto + 0.4, d.y);
+    });
     const balas = [...(estado.balas ?? []), ...(estado.dardos ?? [])];
     this.balas.forEach((b, i) => {
       const o = balas[i];

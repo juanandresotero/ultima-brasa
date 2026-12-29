@@ -1,4 +1,5 @@
 import { CONSTRUCCIONES, ENEMIGOS, GUERREROS, HEROE, MAPA } from '../datos.js';
+import { alturaBomba } from '../reglas/bombas.js';
 import { atributos } from '../reglas/atributos.js';
 import { construccionEn } from '../reglas/estado.js';
 import { avanceObra } from '../reglas/obra.js';
@@ -114,6 +115,8 @@ export function dibujar(capas, estado, v) {
   for (const l of estado.lagrimas ?? []) if (!l.tomada && ver(l.x, l.y)) dibujarLagrima(frente, l, reloj);
   for (const d of estado.dardos ?? []) if (ver(d.x, d.y)) dibujarDardo(frente, d);
   for (const b of estado.balas ?? []) frente.fillStyle(COLOR.mal, 0.35).fillCircle(medio(b.x), medio(b.y), 13).fillStyle(COLOR.claro).fillCircle(medio(b.x), medio(b.y), 6);
+  for (const d of estado.destellos ?? []) dibujarDestello(frente, d, reloj);
+  for (const b of estado.bombas ?? []) dibujarBomba(frente, b, reloj);
   const alas = alasSueltas(estado);
   if (alas && ver(alas.x, alas.y)) dibujarAlas(capas, alas, reloj);
   dibujarLlavera(capas, estado, v);
@@ -1071,4 +1074,20 @@ function dibujarVistaPrevia(g, estado, { que, x, y, valida }) {
   if (alcanceMin) g.lineStyle(1.5, COLOR.mal, 0.6).strokeCircle(medio(x), medio(y), alcanceMin * T);
   if (luz) circuloAlcance(g, x, y, radioLuz(estado, que), 0.13);
   if (aura && !luz) circuloAlcance(g, x, y, aura.radio, 0.1);
+}
+
+/** Una bomba de luz del héroe: una bolita que tiembla, con su sombra en el piso mientras rebota. */
+function dibujarBomba(g, b, reloj) {
+  const [x, y] = [medio(b.x) + Math.sin(reloj * 43) * 1.6, medio(b.y) - alturaBomba(b) * (medio(1) - medio(0)) + Math.cos(reloj * 37) * 1.6];
+  g.fillStyle(0x000000, 0.3).fillEllipse(medio(b.x), medio(b.y) + 3, 12, 5);
+  g.fillStyle(0xfff0b0, 0.28).fillCircle(x, y, 15 + Math.sin(reloj * 20) * 3).fillStyle(0xffd27a).fillCircle(x, y, 6).fillStyle(0xffffff).fillCircle(x - 1, y - 1, 3);
+}
+/** La zona que deja al explotar: un fogonazo, y después un aro de luz que late hasta apagarse. */
+function dibujarDestello(g, d, reloj) {
+  const { radio, dura } = HEROE.bomba;
+  const [x, y, r] = [medio(d.x), medio(d.y), medio(d.x + radio) - medio(d.x)];
+  const [queda, fogonazo] = [Math.min(1, d.falta / 1.5), Math.max(0, (d.falta - dura + 0.45) / 0.45)];
+  g.fillStyle(0xfff0b0, (0.07 + 0.03 * Math.sin(reloj * 6)) * queda).fillCircle(x, y, r);
+  g.lineStyle(2, 0xfff0b0, 0.45 * queda).strokeCircle(x, y, r * (0.97 + 0.02 * Math.sin(reloj * 6)));
+  if (fogonazo) g.fillStyle(0xffffff, 0.55 * fogonazo).fillCircle(x, y, r * (1 - fogonazo * 0.6));
 }

@@ -1,4 +1,4 @@
-import { CONSTRUCCIONES, CUEVA, ESPEJOS } from '../datos.js';
+import { CONSTRUCCIONES, CUEVA, ESPEJOS, HEROE } from '../datos.js';
 import { bono } from './arbol.js';
 
 /** En Oleadas todo cuenta como iluminado: la luz solo es regla en Expansión. */
@@ -16,6 +16,15 @@ export function luces(estado) {
 }
 export const radioLuz = (estado, tipo) => CONSTRUCCIONES[tipo].luz + bono(estado, 'luz');
 
+/** Lo que alumbran las bombas de luz del héroe (bombas.js): la chispa de las que todavía rebotan y la zona de las que ya explotaron. */
+const deBombas = (estado) => [...(estado.bombas ?? []).map((b) => [b.x, b.y, HEROE.bomba.chispa]), ...(estado.destellos ?? []).map((d) => [d.x, d.y, HEROE.bomba.radio])];
+/** Pone `valor` en todas las casillas de un círculo. */
+function pintarDisco(mapa, lado, cx, cy, r, valor) {
+  for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(lado - 1, cy + r); y++) {
+    for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(lado - 1, cx + r); x++) if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) mapa[y * lado + x] = valor;
+  }
+}
+
 /** En la cueva no hay más luz que la del héroe: por donde pasa queda encendido, y se apaga de a poco. */
 function iluminarHuella(estado) {
   const { huella, luz, lado, tiempo, heroe: h } = estado;
@@ -25,6 +34,7 @@ function iluminarHuella(estado) {
       for (let x = Math.max(0, Math.floor(h.x - r)); x <= Math.min(lado - 1, h.x + r); x++) if ((x - h.x) ** 2 + (y - h.y) ** 2 <= r * r) huella[y * lado + x] = tiempo;
     }
   }
+  for (const [x, y, r] of deBombas(estado)) pintarDisco(huella, lado, x, y, r, tiempo);
   for (let i = 0; i < luz.length; i++) luz[i] = tiempo - huella[i] < CUEVA.dura ? 1 : 0;
   estado.luzBase.set(luz); // en lo recorrido el héroe se recupera como en su base
   estado.versionLuz++;
@@ -58,5 +68,6 @@ export function iluminar(estado) {
       }
     }
   }
+  for (const [x, y, r] of deBombas(estado)) pintarDisco(luz, lado, x, y, r, 1); // como la del héroe: va y viene
   estado.versionLuz++;
 }

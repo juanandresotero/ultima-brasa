@@ -350,13 +350,16 @@ export const DISTANCIA_ENEMIGO = 2; // no se construye más cerca que esto de un
 // vista: a cuántas casillas de camino una luz más cercana desvía al que ya iba hacia otra. Más lejos ni la ve.
 // `muro` y `otra`: lo que cuesta si se eligió que no respeten los muros. Ahí rompen antes que dar una vuelta larga.
 export const RUTAS = { romper: 1e5, vista: 8, muro: 15, otra: 10 };
-// Las dos reglas que se eligen al crear la partida y cambian todo el juego. `prendida` y `apagada`: lo que queda anotado en la partida, y cómo se cuenta cada una.
+// Las dos reglas que cambian todo el juego. No están desde el principio: se destraban llegando a un acto (reglas/reglas.js) y se eligen al empezar cada uno.
+// `prendida` y `apagada`: lo que queda anotado en la partida, y cómo se cuenta cada una. `nueva`: [título, lo que se explica] la primera vez que aparece.
 // En `laberintos` hay partidas viejas con 'si': respetan los muros, y van solo a la luz.
 export const REGLAS = {
   laberintos: { nombre: 'Los monstruos respetan los muros', prendida: ['no', 'Solo rompen un muro si les tapa del todo el camino a su objetivo: una luz, o la torre que les dispara. Encerrar una luz no los manda a otra: rompen lo que la encierra. Con muros los llevás por donde quieras.'],
-    apagada: ['rompen', 'Rompen lo que se les cruza. Solo lo rodean si la vuelta es corta.'] },
+    apagada: ['rompen', 'Rompen lo que se les cruza. Solo lo rodean si la vuelta es corta.'],
+    nueva: ['La luz los enceguece', 'Acá ya no ven otra cosa. Apagarla les importa tanto que ya no se frenan a romper lo que encuentran: buscan un paso, por largo que sea, y solo rompen un muro si les tapa del todo el camino. Cambia cómo te defendés: con muros los llevás por donde quieras. Armá pasillos largos que pasen frente a tus torres, y dejales siempre una entrada.'] },
   experiencia: { nombre: 'Cada torre aprende sola', prendida: ['propia', 'Cada una gana su propia experiencia y elige su camino. Una flecha verde marca las que pueden elegir.'],
-    apagada: ['grupo', 'Las torres del mismo tipo suben todas juntas y siguen un solo camino.'] },
+    apagada: ['grupo', 'Las torres del mismo tipo suben todas juntas y siguen un solo camino.'],
+    nueva: ['Cada una por su lado', 'Hasta acá las torres del mismo tipo subían todas juntas. Desde este acto podés hacer que cada una gane su propia experiencia y elija su camino: dos torres iguales pueden terminar haciendo cosas distintas. Pide más atención, y rinde más con pocas torres bien puestas.'] },
 };
 
 // Torres, minas y muros eligen un camino, una sola vez, en el nivel 3.
@@ -547,12 +550,15 @@ export const DIOSES = {
 };
 
 // Brasas: lo que ganás jugando y gastás en la tienda. Quedan entre partidas.
-export const BRASAS = { inicial: 200, hoguera: 50, piedra: 30, venganza: 60, hallazgo: 3, jefe: 15, ella: 150, dragon: 80, tejedora: 100, coloso: 140, eterna: 300, salvado: 15, llavera: 30, mano: 40, dueno: 400, lagrima: 15, noche: 5, victoria: 100 };
+export const BRASAS = { inicial: 200, hoguera: 50, piedra: 30, venganza: 60, hallazgo: 3, jefe: 15, ella: 150, dragon: 80, tejedora: 100, coloso: 140, eterna: 300, salvado: 15, llavera: 30, mano: 40, dueno: 400, lagrima: 15, noche: 5, victoria: 100, regla: 60 };
 
 // El héroe (solo en Expansión). Su ki es su maná, su fuerza y su luz: gastarlo o perderlo en la
 // oscuridad lo deja más débil y más a ciegas.
 export const HEROE = {
   velocidad: 3.2, vida: 200, ki: 100,
+  // Las bombas de luz (reglas/bombas.js): cuántas lleva y cada cuántos segundos vuelve una; los rebotes (cuántos, el largo y lo que tarda el primero,
+  // cuánto se achica y se apura cada uno, y a qué altura llega); cuánto espera quieta antes de explotar; el radio y lo que dura la luz que deja; y lo que alumbra mientras rebota.
+  bomba: { cargas: 3, recarga: 18, saltos: 5, largo: 3.2, tarda: 0.5, achica: 0.62, acorta: 0.82, alto: 0.9, espera: 2, radio: 5, dura: 10, chispa: 1.6 },
   cuerpo: 0.22, // lo que ocupa visto de arriba: no se cuela entre dos muros en diagonal
   vista: 4.5, // a esta distancia los enemigos lo ven y lo persiguen
   kiEnLuz: 5, kiEnSombra: 9, vidaSinKi: 20, curaEnLuz: 4, // por segundo

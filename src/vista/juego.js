@@ -1,4 +1,4 @@
-import { CATEGORIAS, CONSTRUCCIONES, DIOSES, ENEMIGOS, EXPANSION, HEROE, PASO } from '../datos.js';
+import { BRASAS, CATEGORIAS, CONSTRUCCIONES, DIOSES, ENEMIGOS, EXPANSION, HEROE, PASO, REGLAS } from '../datos.js';
 import { accionDe, apretada } from './controles.js';
 import { migrarArbol } from '../reglas/arbol.js';
 import { actualizarCaminos, actualizarMejoras, esperan } from '../reglas/mejoras.js';
@@ -15,6 +15,7 @@ import { devolucion, ejecutar, impedimento, reemplaza } from '../reglas/ordenes.
 import { amanecer, gano, loDeDespues } from '../reglas/amanecer.js';
 import { actoDe, crearActo, despuesDe, equipaje, ponerPartes } from '../reglas/actos.js';
 import { cruzarAlFinal, empezarAlFinal } from '../reglas/episodio2.js';
+import { cambiarRegla, ORIGINAL, SE_ABRE } from '../reglas/reglas.js';
 import { recibirActo } from './actos.js';
 import { Carta } from './carta.js';
 import { Comienzo, hayLamina } from './comienzo.js';
@@ -38,7 +39,7 @@ import { Minimapa } from './minimapa.js';
 import { Ojos } from './ojos.js';
 import { apaciguar, nivelMusica, ponerTema, temaActual, tensar } from './musica.js';
 import { Oscuridad } from './oscuridad.js';
-import { brasasDe, ensayar, equipoOrdenado, ganar, guardarCarta, guardarPerfil, guardarPiedras, llevados, perfil, recordar } from './perfil.js';
+import { abrirRegla, brasasDe, ensayar, equipoOrdenado, ganar, guardarCarta, guardarPerfil, guardarPiedras, llevados, perfil, recordar, reglaAbierta } from './perfil.js';
 import { Rotulos } from './rotulos.js';
 import { Paisaje } from './paisaje.js';
 import { ambientar, sonar, sonarEventos, vocear } from './sonido.js';
@@ -294,7 +295,8 @@ class Partida extends Phaser.Scene {
 
   /** `repite`: es un acto que se vuelve a intentar, no hace falta presentarlo de nuevo. `guardada` es una partida a continuar; si falta, arranca una nueva en ese modo con lo elegido en el menú. */
   empezar({ modo, guardada, semilla, lugar = this.mundo.lugar, nombre, episodio, guia, repite }) {
-    const opciones = { dificultad: perfil.dificultad, tamanio: perfil.tamanio, laberintos: perfil.laberintos, experiencia: perfil.experiencia, equipo: equipoOrdenado(), heroe: { ...perfil.heroe } };
+    const regla = (cual) => (reglaAbierta(cual) ? perfil[cual] : ORIGINAL[cual]); // las que no se destrabaron van como siempre
+    const opciones = { dificultad: perfil.dificultad, tamanio: perfil.tamanio, laberintos: regla('laberintos'), experiencia: regla('experiencia'), equipo: equipoOrdenado(), heroe: { ...perfil.heroe } };
     // Al continuar vale el equipo de ahora: lo comprado en la tienda ya se puede construir.
     const nuevas = guardada ? this.seSuman(opciones.equipo, guardada) : [];
     if (guardada) guardada.equipo = opciones.equipo;
@@ -316,8 +318,35 @@ class Partida extends Phaser.Scene {
     const acto = guardada ? !repite && !estado.tiempo && actoDe(estado) && estado.episodio : modo === 'expansion' && (episodio ?? 1);
     if (guardada && estado.tiempo && this.conCuento && !terminada(estado)) this.interfaz.noticia('Dónde quedaste', `${loUltimo(estado)} Todo lo demás está en Historia ({historia}).`);
     if (guardada) guardarCarta(estado);
-    if (acto) this.comienzo.mostrar(acto, contar);
+    if (acto) this.comienzo.mostrar(acto, acto > 1 ? () => this.reglasDelActo(contar) : contar);
     else contar();
+  }
+
+  /** Al llegar a un acto se destraban reglas, y se pueden tocar las que ya había (reglas.js): un cartel, antes de dejar mover a nadie. */
+  reglasDelActo(alSeguir) {
+    const estado = this.mundo;
+    const nuevas = Object.keys(SE_ABRE).filter((regla) => (estado.episodio ?? 1) >= SE_ABRE[regla] && abrirRegla(regla));
+    if (nuevas.includes('laberintos')) this.ponerRegla('laberintos', REGLAS.laberintos.prendida[0]); // llega prendida: es lo recomendado para lo que viene
+    this.interfaz.reglas(nuevas, nuevas.length ? ganar(BRASAS.regla * nuevas.length, estado.dificultad) : 0, alSeguir);
+  }
+
+  /** Si el combo está listo, tira una bomba de luz (reglas/bombas.js): hacia `hacia` o, con sus ojos, hacia donde mira. Devuelve si el clic era para eso. */
+  tirarBomba(hacia) {
+    if (!(performance.now() < this.bombaHasta)) return false;
+    this.bombaHasta = 0;
+    const h = this.estado.heroe;
+    if (!h) return false;
+    const { giro } = this.mando.mira;
+    if (this.ordenar({ tipo: 'bomba', dx: hacia ? hacia.x - h.x : Math.cos(giro), dy: hacia ? hacia.y - h.y : Math.sin(giro) })) sonar('flecha');
+    return true;
+  }
+
+  /** Cambia una regla en la partida, y queda así para las que vengan. */
+  ponerRegla(regla, valor) {
+    sonar('tocar');
+    cambiarRegla(this.mundo, regla, valor);
+    perfil[regla] = valor;
+    guardarPerfil();
   }
 
   async irAlMenu() {
@@ -400,7 +429,7 @@ class Partida extends Phaser.Scene {
     this.usar(Object.assign(cruzarAlFinal(viejo, Date.now() % 1e9), { lugar, nombre: viejo.nombre, prueba: viejo.prueba }));
     this.vestir(this.mundo);
     this.cameras.main.fadeIn(2200, 20, 6, 34);
-    this.comienzo.mostrar(2, () => this.recibirAlFinal());
+    this.comienzo.mostrar(2, () => this.reglasDelActo(() => this.recibirAlFinal()));
     this.guardarAhora();
   }
 
@@ -640,6 +669,7 @@ class Partida extends Phaser.Scene {
     this.input.addPointer(1); // el segundo dedo
     this.input.on('pointerdown', (p) => {
       if (this.ocupada || this.enPrimera) return;
+      if (p.leftButtonDown() && this.tirarBomba(this.casillaBajo(p))) return;
       this.arrastre = { x: p.x, y: p.y, movio: false, mueve: !(this.obra || this.vendiendo) || !p.leftButtonDown() };
       if (this.vendiendo && p.leftButtonDown()) this.venderEn(this.casillaBajo(p), true);
       if (this.obra && p.leftButtonDown()) this.construirEn(this.casillaBajo(p), true);
@@ -740,6 +770,8 @@ class Partida extends Phaser.Scene {
       if (this.ocupada || ev.repeat) return;
       const tecla = ev.key.toLowerCase();
       const accion = accionDe(tecla); // qué hace esa tecla: se puede cambiar desde el menú (controles.js)
+      // El combo secreto: dos toques seguidos de "arriba" dejan lista una bomba de luz, y el clic que sigue la tira.
+      if (accion === 'arriba') { const ahora = performance.now(); if (ahora - this.toqueArriba < 320) this.bombaHasta = ahora + 1600; this.toqueArriba = ahora; }
       const obra = /^\d$/.test(tecla) && this.obras[(Number(tecla) + 9) % 10]; // 1 a 9 y después el 0
       if (obra) this.elegirObra(obra);
       else if (tecla === 'escape') {
@@ -880,6 +912,7 @@ class Partida extends Phaser.Scene {
     this.alarmas.recibir(eventos, estado);
     this.guia.recibir(eventos);
     sonarEventos(eventos, estado, this.oido());
+    if (eventos.some((e) => e.tipo === 'bombaExplota')) sonar('farol');
     ambientar(segundos, estado);
     vocear(segundos, estado, this.oido());
     const contar = () => { this.interfaz.contar(eventos, estado); this.premiar(eventos); };
