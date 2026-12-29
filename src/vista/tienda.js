@@ -86,8 +86,8 @@ export class Tienda {
     }).join('');
     $('tienda-cupos').innerHTML = clases.filter((c) => CUPOS[c]).map((c) => `<div><span>${NOMBRES[c]}</span>${this.cupos(c)}</div>`).join('') + (texto ? `<p>${texto}</p>` : '');
     $('tienda-estante').className = clases.includes('torre') ? 'chico torres' : clases.includes('reliquia') ? 'chico' : '';
-    const grupos = propio ? clases.map((c) => [NOMBRES[c], 'Lo que es tuyo', todos(c).filter(tiene)]).filter(([, , ids]) => ids.length) : clases.includes('torre') ? OFICIOS.map(([nombre, para, ids]) => [nombre, para, [...ids].sort((p, q) => (articulo(p).precio ?? 0) - (articulo(q).precio ?? 0))]) : clases.map((c) => [clases.length > 1 ? NOMBRES[c] : '', '', todos(c)]);
-    $('tienda-estante').innerHTML = grupos.map(([nombre, para, ids]) => `<section>${nombre ? `<h3>${nombre}<small>${para ? `${para}. ` : ''}Tenés ${ids.filter(tiene).length} de ${ids.length}</small></h3>` : ''}<div class="rejilla">${ids.map((id) => this.tarjeta(id)).join('')}</div></section>`).join('');
+    const grupos = propio ? clases.map((c) => [NOMBRES[c], '', todos(c).filter(tiene)]).filter(([, , ids]) => ids.length) : clases.includes('torre') ? OFICIOS.map(([nombre, para, ids]) => [nombre, para, [...ids].sort((p, q) => (articulo(p).precio ?? 0) - (articulo(q).precio ?? 0))]) : clases.map((c) => [clases.length > 1 ? NOMBRES[c] : '', '', todos(c)]);
+    $('tienda-estante').innerHTML = grupos.map(([nombre, para, ids]) => `<section>${nombre ? `<h3>${nombre}<small>${propio ? `Llevás ${ids.filter(equipado).length} de ${ids.length}` : `${para ? `${para}. ` : ''}Tenés ${ids.filter(tiene).length} de ${ids.length}`}</small></h3>` : ''}<div class="rejilla">${ids.map((id) => this.tarjeta(id)).join('')}</div></section>`).join('');
     $('tienda-detalle-grande').innerHTML = this.detalle(this.elegido);
   }
 
@@ -110,7 +110,9 @@ export class Tienda {
   tarjeta(id) {
     const { nombre, precio } = articulo(id);
     const clase = !tiene(id) ? (perfil.brasas < precio ? 'cara' : 'venta') : equipado(id) ? 'puesta' : 'guardada';
-    const pie = { cara: `<em>${precio}</em>`, venta: `<em>${precio}</em>`, puesta: 'Lo llevás', guardada: LEGADO[id] ? 'Sin empezar' : 'Es tuyo' }[clase];
+    // En Mi equipo todo lo que se ve es propio: decirlo en cada tarjeta sobra. Solo se marca lo que va equipado.
+    const propio = TEMAS[this.tema].propio;
+    const pie = { cara: `<em>${precio}</em>`, venta: `<em>${precio}</em>`, puesta: propio ? 'Equipado' : 'Lo llevás', guardada: propio ? '' : LEGADO[id] ? 'Sin empezar' : 'Es tuyo' }[clase];
     const pareja = id !== this.elegido && parejasDe(this.elegido).some((p) => p.otra === id);
     return `<button class="articulo ${clase}${id === this.elegido ? ' elegido' : ''}${pareja ? ' pareja' : ''}" data-articulo="${id}">${pareja ? '<u>Su pareja</u>' : ''}${this.dibujo(id)}<b>${nombre}</b><small>${pie}</small>${clase !== 'cara' && clase !== 'venta' && pasosDe(id) ? gemas(id) : ''}</button>`;
   }

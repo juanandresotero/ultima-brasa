@@ -9,7 +9,7 @@ export const ACCIONES = {
   poder1: ['Primer poder', 'q', 'heroe'], poder2: ['Segundo poder', 'e', 'heroe'], poder3: ['Tercer poder', 'f', 'heroe'], poder4: ['Cuarto poder', 'c', 'heroe'], poder5: ['Quinto poder', 'v', 'heroe'],
   volar: ['Volar (con las alas)', 'z', 'heroe'], automatico: ['Poderes automáticos', 'g', 'heroe'], equipo: ['Equipo del héroe', 'i', 'heroe'], poderes: ['Árbol de poderes', 'p', 'heroe'],
   pausa: ['Pausa', ' ', 'base'], mejoras: ['Mejoras', 't', 'base'], sugerida: ['Subir lo sugerido', 'u', 'base'], vender: ['Vender varias', 'x', 'base'], reparar: ['Reparar todo', 'r', 'base'], adelantar: ['Avivar el Núcleo (en Oleadas, adelantar el día)', 'n', 'base'],
-  historia: ['La historia hasta acá', 'j', 'vista'], camara: ['Ver con los ojos del héroe', 'b', 'vista'], viajar: ['Viajar entre tus luces', 'm', 'vista'], ocultar: ['Ocultar la interfaz', 'h', 'vista'], tienda: ['Tienda', 'k', 'vista'],
+  historia: ['La historia hasta acá', 'j', 'vista'], camara: ['Ver con los ojos del héroe', 'b', 'vista'], viajar: ['Viajar entre tus luces', 'm', 'vista'], ocultar: ['Ocultar la interfaz', 'h', 'vista'], tienda: ['Mi equipo', 'k', 'vista'],
 };
 export const GRUPOS = { heroe: 'El héroe', base: 'La base', vista: 'La vista' };
 export const FIJAS = [['1 a 0', 'Elegir qué construir'], ['Flechas', 'Mover la cámara'], ['Rueda', 'Acercar y alejar'], ['Esc', 'Soltar lo elegido y cerrar ventanas'], ['Tab', 'Con los ojos del héroe: usar el mouse']];

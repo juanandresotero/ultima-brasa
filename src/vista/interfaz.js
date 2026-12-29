@@ -646,7 +646,7 @@ export class Interfaz {
     const novedad = carta || (!$('ver-historia').hidden && hayNovedad(estado));
     $('ver-historia').classList.toggle('nuevo', Boolean(novedad));
     this.html('ver-historia', `${LIBRO}<span><b>Historia</b><small>${carta ? 'Hay una carta en el mapa' : novedad ? 'Hay algo nuevo' : 'Lo que ya se sabe'}</small></span><kbd>${nombreTecla(teclaDe('historia'))}</kbd>`);
-    this.html('ver-tienda', `${PUESTO}<span><b>Tienda</b><small>Tenés ${perfil.brasas} ${perfil.brasas === 1 ? 'brasa' : 'brasas'}</small></span><kbd>${nombreTecla(teclaDe('tienda'))}</kbd>`);
+    this.html('ver-tienda', `${PUESTO}<span><b>Mi equipo</b><small>Tenés ${perfil.brasas} ${perfil.brasas === 1 ? 'brasa' : 'brasas'}</small></span><kbd>${nombreTecla(teclaDe('tienda'))}</kbd>`);
     document.body.classList.toggle('noche', estado.fase === 'noche' || (expansion && estado.enemigos.some((e) => (estado.huella ? e.sigue : !e.dormida))));
     if (!this.explicoPuertas && estado.tiempo - (estado.heroe?.topoMuro ?? -9) < 1) { // chocó con una muralla: se le cuenta de las puertas, una vez
       this.explicoPuertas = true;

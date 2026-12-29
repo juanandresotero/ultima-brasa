@@ -214,8 +214,8 @@ class Partida extends Phaser.Scene {
     this.cronica.abrir(this.mundo, donde);
   }
 
-  /** La tienda, en medio de la partida: queda en pausa, y al volver ya vale lo que se compró. */
-  verTienda(tema) {
+  /** Mi equipo (y la tienda, que va adentro), en medio de la partida: queda en pausa, y al volver ya vale lo que se compró o se cambió. */
+  verTienda(tema = 'mio') {
     if (this.enCueva) return this.interfaz.avisar('En la cueva el héroe está solo');
     if (this.ocupada || this.interfaz.charlando) return;
     this.mando.soltar();

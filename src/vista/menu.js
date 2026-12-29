@@ -428,7 +428,7 @@ export class Menu {
       boton.setAttribute('aria-disabled', Boolean(acto));
       $(`detalle-${modo}`).textContent = acto ? `Bloqueado. Se abre al ganar el acto ${acto} de Expansión.` : modo === 'asedio' && perfil.record ? `${texto} Tu récord: ${perfil.record} noches.` : texto;
     }
-    $('tienda-detalle').textContent = `Tenés ${perfil.brasas} brasas. Torres, reliquias, comienzos y ropa para tu héroe.`;
+    $('tienda-detalle').textContent = `Lo que llevás a cada partida, y la tienda para sumar más. Tenés ${perfil.brasas} brasas.`;
     this.renombrando = this.quitando = null;
     this.mostrarQuienJuega();
     if (cual === 'personajes') this.listarPersonajes();
