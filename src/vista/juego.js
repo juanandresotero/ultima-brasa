@@ -1065,9 +1065,13 @@ class Partida extends Phaser.Scene {
     const callado = this.menu.abierto || document.hidden;
     this.paisaje.avanzar(delta / 1000, callado ? null : this.estado, callado ? null : this.oido());
     this.sys.setVisible(!this.menu.tapa); // la portada tapa todo: el motor tampoco tiene que dibujar el mapa detrás
-    if (this.menu.abierto || this.comienzo.abierto || this.cronica.abierta || this.carta.abierta) return;
+    if (this.menu.abierto || this.cronica.abierta || this.carta.abierta) return;
+    // Con una lámina puesta el juego no avanza, pero el mapa se sigue dibujando: cuando la lámina se quema, lo que asoma atrás es lo de ahora
+    // y no el último cuadro de antes (un mapa a medio armar, sin el Núcleo ni el héroe).
+    const enLamina = this.comienzo.abierto;
+    if (enLamina && this.enPrimera) return;
     const segundos = Math.min(delta / 1000, 0.1);
-    this.guia.avanzar(this.mundo, this.interfaz.charlando ? 0 : segundos * (this.enPrimera ? 1 : this.velocidad));
+    if (!enLamina) this.guia.avanzar(this.mundo, this.interfaz.charlando ? 0 : segundos * (this.enPrimera ? 1 : this.velocidad));
     if (this.enPrimera) { this.quien.ver(null); return this.verConSusOjos(segundos, tiempo / 1000); }
     this.moverCamara(segundos);
     // La cámara se mueve con el héroe: lo que está bajo el mouse cambia aunque el mouse esté quieto.
@@ -1077,7 +1081,7 @@ class Partida extends Phaser.Scene {
     const [x0, y0, x1, y1] = [w.x / CASILLA - 2, w.y / CASILLA - 2, w.right / CASILLA + 1, w.bottom / CASILLA + 1];
     const ver = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
     const lejos = this.cameras.main.zoom < 0.62; // lo chiquito no se alcanza a ver: no se anima
-    if (this.velocidad && !this.interfaz.premios.abierta && !this.interfaz.charlando) {
+    if (this.velocidad && !enLamina && !this.interfaz.premios.abierta && !this.interfaz.charlando) {
       this.simular(segundos * this.velocidad);
       this.mostrarMinado(segundos * this.velocidad, ver);
       if (!lejos) this.vivir(segundos);
