@@ -42,7 +42,11 @@ export const GOLPES_SEMI = {
 
 // cada: segundos entre uno y otro (cinco por minuto). primero: lo que tarda el primero de cada misión. vivos: cuántos puede haber a la vez.
 // deVuelta: del otro lado del portal vuelven los más fuertes, y cada misión de allá les suma esa parte de fuerza.
-export const SEMI = { cada: 12, primero: 8, vivos: 10, borde: 3, deVuelta: 0.1, experiencia: 45, porTurno: 12, pieza: 0.35 };
+// alla: lo que cambia del otro lado del portal: qué parte de su vida traen y cuántos puede haber a la vez. Allá todo crece mucho más (la dificultad, el nivel de la zona
+// y `deVuelta`, uno encima del otro). Medido el 29/12/2026 en una partida real, en Brutal, con todo comprado y 333 torres al máximo: con deVuelta 0,1, la vida entera y
+// 10 a la vez, cada Guardia del Sol traía 520.000 de vida, la base mataba uno cada dos minutos y había siempre diez encima. Con vida 0,4 (148.000) mataba cinco en dos minutos
+// y quedaban dos; quedó en 0,535 (unos 198.000 cada Guardia) porque Brutal gustaba difícil.
+export const SEMI = { cada: 12, primero: 8, vivos: 10, borde: 3, deVuelta: 0.03, alla: { vida: 0.535, vivos: 5 }, experiencia: 45, porTurno: 12, pieza: 0.35 };
 /** Lo que deja vencer a cada uno, en el formato que usa HEROE. */
 export const experienciaSemi = Object.fromEntries(TURNO.map((t, i) => [t, SEMI.experiencia + SEMI.porTurno * i]));
 export const piezaSemi = Object.fromEntries(TURNO.map((t) => [t, SEMI.pieza]));

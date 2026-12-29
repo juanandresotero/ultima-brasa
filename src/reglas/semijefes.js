@@ -9,18 +9,34 @@ import { bordeDeLuz, venganza } from './misiones.js';
 import { nivelEn } from './mundo.js';
 import { crearEnemigo } from './oleadas.js';
 
-/** Cuál sale ahora: { tipo, fuerza }, o null si todavía no toca. En el episodio 1, uno por misión cumplida; del otro lado del portal vuelven los más fuertes. */
+/** Cuál sale ahora: { tipo, fuerza, vida, vivos }, o null si todavía no toca. `fuerza` y `vida`: cuántas veces lo suyo pega y aguanta; `vivos`: cuántos puede haber a la vez.
+ * En el episodio 1, uno por misión cumplida; del otro lado del portal vuelven los más fuertes. */
 export function semijefeDe({ mision, episodio }) {
   const cumplidas = mision - 1;
   if (!(cumplidas > 0)) return null;
-  if (episodio !== 2) return { tipo: TURNO[Math.min(cumplidas, TURNO.length) - 1], fuerza: 1 };
-  return { tipo: TURNO[Math.min(cumplidas + 1, TURNO.length - 1)], fuerza: 1 + SEMI.deVuelta * cumplidas };
+  if (episodio !== 2) return { tipo: TURNO[Math.min(cumplidas, TURNO.length) - 1], fuerza: 1, vida: 1, vivos: SEMI.vivos };
+  const fuerza = 1 + SEMI.deVuelta * cumplidas;
+  return { tipo: TURNO[Math.min(cumplidas + 1, TURNO.length - 1)], fuerza, vida: fuerza * SEMI.alla.vida, vivos: SEMI.alla.vivos };
+}
+
+/** Las partidas guardadas antes de la 164 traen, del otro lado del portal, semi jefes con la fuerza de antes (0,1 por misión y la vida entera): se los pasa a la de ahora, una sola vez. */
+function aflojarLosDeAntes(estado) {
+  if (estado.episodio !== 2 || estado.semisMedidos) return;
+  estado.semisMedidos = true;
+  const ahora = semijefeDe(estado);
+  if (!ahora) return;
+  const antes = 1 + 0.1 * (estado.mision - 1);
+  for (const e of estado.enemigos) {
+    if (!ENEMIGOS[e.tipo].semi) continue;
+    Object.assign(e, { vida: e.vida * ahora.vida / antes, vidaMax: e.vidaMax * ahora.vida / antes, fuerza: e.fuerza * ahora.fuerza / antes });
+  }
 }
 
 /** Mientras llega la venganza de la piedra, o si nada se cuela (`proximoSuelto` infinito), no salen. */
 const descansan = (estado) => !estado.heroe || estado.calma || estado.proximoSuelto === Infinity || estado.amanecio || Boolean(venganza(estado));
 
 export function pasoSemijefes(estado, eventos) {
+  aflojarLosDeAntes(estado);
   arder(estado, eventos);
   const toca = !descansan(estado) && semijefeDe(estado);
   if (!toca) { if (estado.semi) estado.semi.proximo = Math.max(estado.semi.proximo, estado.tiempo + SEMI.primero); return; }
@@ -28,11 +44,11 @@ export function pasoSemijefes(estado, eventos) {
   const s = estado.semi;
   if (estado.tiempo < s.proximo) return;
   s.proximo = estado.tiempo + SEMI.cada;
-  if (estado.enemigos.filter((e) => ENEMIGOS[e.tipo].semi).length >= SEMI.vivos) return;
+  if (estado.enemigos.filter((e) => ENEMIGOS[e.tipo].semi).length >= toca.vivos) return;
   const lugar = bordeDeLuz(estado, azar(estado) * Math.PI * 2, SEMI.borde);
   if (!lugar) return;
   const e = crearEnemigo(estado, toca.tipo, lugar.x, lugar.y, nivelEn(estado, lugar.x, lugar.y));
-  Object.assign(e, { vida: e.vida * toca.fuerza, vidaMax: e.vidaMax * toca.fuerza, fuerza: e.fuerza * toca.fuerza });
+  Object.assign(e, { vida: e.vida * toca.vida, vidaMax: e.vidaMax * toca.vida, fuerza: e.fuerza * toca.fuerza });
   if (s.nuevo) eventos.push({ tipo: 'semijefe', que: toca.tipo, x: lugar.x, y: lugar.y });
   delete s.nuevo;
 }
