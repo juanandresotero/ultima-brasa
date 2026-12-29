@@ -85,7 +85,9 @@ export class Tienda {
       return `<button data-tema="${k}" class="${k === this.tema ? 'activo' : ''}${t.propio ? ' propio' : ''}">${simbolo(t.icono)}<b>${t.nombre}</b><small>${t.propio ? `Llevás ${ids.filter(equipado).length}` : k === 'heroe' ? `${ids.reduce((s, id) => s + nivelDe(id), 0)} de ${ids.length * 5} grados` : `${ids.filter(tiene).length} de ${ids.length}`}</small>${muestra}</button>`;
     }).join('');
     $('tienda-cupos').className = propio ? 'formacion' : ''; // en Mi equipo esta es la zona que manda: va grande, clase por clase
-    $('tienda-cupos').innerHTML = clases.filter((c) => CUPOS[c]).map((c) => `<div class="${c}"><span>${NOMBRES[c]}${propio ? `<small>${llevados(c).length} de ${CUPOS[c]}</small>` : ''}</span>${this.cupos(c)}</div>`).join('') + (texto ? `<p>${texto}</p>` : '');
+    // En Mi equipo no va el párrafo: la zona entera es la formación, y las torres arriba, grandes y con nombre, y lo demás abajo; el número y el candado de cada lugar dicen cuáles arrancan abiertos. La explicación larga queda al pasar el mouse.
+    const abre = (c) => (c === 'torre' ? '<em>Los lugares con candado se abren de a uno, avivando el Núcleo</em>' : '');
+    $('tienda-cupos').innerHTML = clases.filter((c) => CUPOS[c]).map((c) => `<div class="${c}" style="--n: ${CUPOS[c]}"${propio ? ` title="${texto}"` : ''}><span>${NOMBRES[c]}${propio ? `<small>${llevados(c).length} de ${CUPOS[c]}</small>${abre(c)}` : ''}</span>${this.cupos(c)}</div>`).join('') + (texto && !propio ? `<p>${texto}</p>` : '');
     $('tienda-estante').className = clases.includes('torre') ? 'chico torres' : clases.includes('reliquia') ? 'chico' : '';
     const grupos = propio ? clases.map((c) => [NOMBRES[c], '', todos(c).filter(tiene)]).filter(([, , ids]) => ids.length) : clases.includes('torre') ? OFICIOS.map(([nombre, para, ids]) => [nombre, para, [...ids].sort((p, q) => (articulo(p).precio ?? 0) - (articulo(q).precio ?? 0))]) : clases.map((c) => [clases.length > 1 ? NOMBRES[c] : '', '', todos(c)]);
     $('tienda-estante').innerHTML = grupos.map(([nombre, para, ids]) => `<section>${nombre ? `<h3>${nombre}<small>${propio ? `Llevás ${ids.filter(equipado).length} de ${ids.length}` : `${para ? `${para}. ` : ''}Tenés ${ids.filter(tiene).length} de ${ids.length}`}</small></h3>` : ''}<div class="rejilla">${ids.map((id) => this.tarjeta(id)).join('')}</div></section>`).join('');
@@ -98,7 +100,7 @@ export class Tienda {
     // Los lugares van numerados, y el candado marca los que arrancan cerrados en la aventura: es del lugar, esté lo que esté.
     const abiertos = EXPANSION.espacios[clase];
     const espacio = (i) => (abiertos ? `<u class="${i < abiertos ? 'abierto' : 'cerrado'}">${i + 1}</u>` : '');
-    return Array.from({ length: CUPOS[clase] }, (_, i) => (van[i] ? `<button data-articulo="${van[i]}" class="${van[i] === this.elegido ? 'elegido' : ''}" aria-label="${articulo(van[i]).nombre}">${this.dibujo(van[i])}${espacio(i)}</button>` : `<i>${espacio(i)}</i>`)).join('');
+    return Array.from({ length: CUPOS[clase] }, (_, i) => (van[i] ? `<button data-articulo="${van[i]}" class="${van[i] === this.elegido ? 'elegido' : ''}" aria-label="${articulo(van[i]).nombre}">${this.dibujo(van[i])}<b>${articulo(van[i]).nombre}</b>${espacio(i)}</button>` : `<i>${espacio(i)}</i>`)).join('');
   }
 
   dibujo(id, grande = false) {
