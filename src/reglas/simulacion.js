@@ -8,6 +8,7 @@ import { pasoSuelo, pasoTorres, pasoVeneno } from './combate.js';
 import { activo, pasoCueva, pasoEntrada } from './cueva.js';
 import { pasoEnemigos } from './enemigos.js';
 import { construccionEn, quitarConstruccion, tope, yacimientoEn } from './estado.js';
+import { quitarYacimiento } from './yacimientos.js';
 import { pasoEmboscada } from './emboscada.js';
 import { pasoExpansion } from './expansion.js';
 import { ganarExperiencia } from './experiencia.js';
@@ -186,9 +187,9 @@ function extraer(estado, c, a, dt, eventos) {
     if (estado.calma) estado.ruido = (estado.ruido ?? 0) + cantidad;
     ganarExperiencia(estado, c, cantidad * (c.recurso === 'cristal' ? EXPERIENCIA.puntosCristal : 1), eventos);
     if (rica && (veta.queda -= cantidad / (1 + bono(estado, 'vetas'))) <= 0) {
-      estado.yacimientos = estado.yacimientos.filter((v) => v !== veta);
       eventos.push({ tipo: 'agotada', x: c.x, y: c.y });
       quitarConstruccion(estado, c);
+      quitarYacimiento(estado, veta);
       return;
     }
   }

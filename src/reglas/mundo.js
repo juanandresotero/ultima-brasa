@@ -2,6 +2,7 @@ import { BIOMAS, ENEMIGO_DESDE, EPISODIO2, EXPANSION as X, HALLAZGOS, ISLAS, MUN
 import { azar, entero } from './azar.js';
 import { bichosDeAhora } from './bichos.js';
 import { tramoDe } from './camino.js';
+import { ponerYacimiento } from './yacimientos.js';
 
 const MONTE = 1;
 const AGUA = 2;
@@ -149,9 +150,12 @@ export function sortear(estado, pesos) {
 }
 
 function crearYacimientos(estado, libre, usar) {
+  // Ni pegados al Núcleo ni encima de una hoguera: ahí hace falta lugar para defender.
+  const sirve = (x, y) => libre(x, y) && lejania(estado, x, y) >= 3 && estado.hogueras.every((h) => Math.hypot(h.x - x, h.y - y) >= 4);
   const poner = (x, y, tipo, queda) => {
-    usar(x, y);
-    estado.yacimientos.push(queda ? { x, y, tipo, queda } : { x, y, tipo });
+    const v = ponerYacimiento(estado, x, y, tipo, sirve, queda);
+    for (const i of v?.casillas ?? []) usar(i % estado.lado, Math.floor(i / estado.lado));
+    return v;
   };
   const ponerCerca = (tipo, min, max, angulo) => {
     for (let intento = 0; intento < 400; intento++) {
@@ -159,11 +163,11 @@ function crearYacimientos(estado, libre, usar) {
       const r = min + azar(estado) * (max - min);
       const x = Math.round(estado.nucleo.x + Math.cos(a) * r);
       const y = Math.round(estado.nucleo.y + Math.sin(a) * r);
-      if (libre(x, y) && estado.yacimientos.every((v) => Math.hypot(v.x - x, v.y - y) >= 2)) return poner(x, y, tipo);
+      if (poner(x, y, tipo)) return;
     }
   };
-  for (const tipo of ['madera', 'piedra', 'madera', 'piedra']) ponerCerca(tipo, 3, 6);
-  for (const tipo of ['madera', 'piedra']) ponerCerca(tipo, 6, 8);
+  for (const tipo of ['madera', 'piedra', 'madera', 'piedra']) ponerCerca(tipo, 4, 7);
+  for (const tipo of ['madera', 'piedra']) ponerCerca(tipo, 7, 10);
   for (let i = 0; i < 2; i++) ponerCerca('hierro', 10, 15);
   // Un cristal a mano hacia cada hoguera: ningún rumbo arranca en desventaja.
   for (const h of estado.hogueras) ponerCerca('cristal', 13, 18, Math.atan2(h.y - estado.nucleo.y, h.x - estado.nucleo.x));

@@ -4,6 +4,7 @@ import { ISLAS as I, EXPANSION as X, BIOMAS } from '../datos.js';
 import { azar, entero } from './azar.js';
 import { PUERTA } from './camino.js';
 import { ruido, sortear, sortearEnemigo } from './mundo.js';
+import { ponerYacimiento } from './yacimientos.js';
 
 const [LIBRE, MONTE] = [0, 1]; // el vacío es monte: no se pisa ni se construye
 const LARGO = 100; // lo que mide una isla en `recorrido`: da igual cuánto, mientras cada una tenga lo suyo
@@ -87,10 +88,10 @@ export function crearIslas(estado) {
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) usar(llegada.x + dx, llegada.y + dy);
 
   // Yacimientos: los de siempre alrededor del Núcleo, y unos cuantos en cada isla.
-  const veta = (x, y, tipo, queda) => { usar(x, y); estado.yacimientos.push(queda ? { x, y, tipo, queda } : { x, y, tipo }); };
-  for (const [tipo, min, max] of [['madera', 3, 6], ['piedra', 3, 6], ['madera', 4, 8], ['piedra', 4, 8], ['hierro', 6, 10], ['hierro', 6, 10], ['cristal', 7, 11], ['cristal', 7, 11]]) for (let i = 0; i < 300; i++) {
+  const veta = (x, y, tipo, queda) => ponerYacimiento(estado, x, y, tipo, libre, queda);
+  for (const [tipo, min, max] of [['madera', 5, 8], ['piedra', 5, 8], ['madera', 6, 10], ['piedra', 6, 10], ['hierro', 7, 11], ['hierro', 7, 11], ['cristal', 8, 12], ['cristal', 8, 12]]) for (let i = 0; i < 300; i++) {
     const p = lugarEn(0, min + azar(estado) * (max - min), azar(estado) * Math.PI * 2);
-    if (libre(p.x, p.y) && estado.yacimientos.every((v) => Math.hypot(v.x - p.x, v.y - p.y) >= 2)) { veta(p.x, p.y, tipo); break; }
+    if (veta(p.x, p.y, tipo)) break;
   }
   for (const [k, c] of islas.entries()) for (let i = 0; i < (k ? 9 : 5); i++) {
     const p = lugarEn(k, 5 + azar(estado) * (c.radio - 8), azar(estado) * Math.PI * 2);

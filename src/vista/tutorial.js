@@ -28,14 +28,14 @@ const PAGINAS = [
   ['La oscuridad', 'oscuridad', 'La oscuridad está habitada', 'Solo podés construir donde hay luz. Un farol ilumina una zona nueva, pero <b>despierta a todo lo que dormía ahí</b>. Por eso, primero las torres y después el farol.'],
   ['La oscuridad', 'moverse', 'Probá: mové al héroe', () => `${tactil() ? 'Arrastrá el dedo hacia donde quieras ir' : 'Usá las teclas <kbd>{arriba}</kbd> <kbd>{izquierda}</kbd> <kbd>{abajo}</kbd> <kbd>{derecha}</kbd>'} y juntá las tres brasas. La barra celeste es su <b>ki</b>, que es su fuerza y su luz: en lo oscuro se gasta y camina más lento; en la luz de tu base se recarga.`],
   ['La oscuridad', 'mirar', 'Mirar el mundo', () => `${tactil() ? 'Arrastrá para recorrer el mapa y usá dos dedos para acercar.' : 'Arrastrá con el mouse o usá las flechas para recorrer el mapa.'} El mapita de la esquina muestra hacia dónde ir. Si algo te supera, poné pausa: con el juego quieto también se construye.`],
-  ['Tu base', 'base', 'Minas, torres y faroles', 'Las minas van sobre árboles, rocas, hierro o cristales y no se agotan. Con eso construís torres para defenderte y faroles para llegar más lejos.'],
+  ['Tu base', 'base', 'Minas, torres y faroles', 'Las minas van en el borde de un bosque, una cantera o una veta: una sola lo trabaja entero, y no se agota. Con eso construís torres para defenderte y faroles para llegar más lejos.'],
   ['Tu base', 'pelea', 'Las torres pelean solas', 'Cada una tiene lo suyo: unas pegan fuerte, otras frenan o golpean a varios. Combinalas y poné muros adelante. En Expansión empezás con dos; las otras tienen candado y se abren avivando el Núcleo.'],
   ['Crecer', 'niveles', '1. Tus construcciones', 'Ganan experiencia con el uso y suben hasta el nivel 10. En el nivel 3, muchas torres eligen uno de dos caminos, y es para siempre. Mirá todos con la {mejoras} antes de decidir. También podés mejorar cada una con cristal: tocala para ver sus opciones.'],
   ['Crecer', 'arbol', '2. El árbol de Mejoras', () => `Se paga con cristal y vale para toda la base. Tiene tres ramas: Luz, Recursos y Pelea. ${tactil() ? 'Se abre con el botón de abajo a la derecha' : 'Se abre con la tecla <kbd>{mejoras}</kbd>'}, y el número te dice cuántas cosas ya podés subir.`],
   ['Crecer', 'brasas', '3. Lo que queda para siempre', 'Jugando ganás brasas, aunque pierdas. En la tienda del menú comprás torres, mutaciones, reliquias y mejoras del héroe que sirven en todas las partidas.'],
   ['La misión', 'camino', 'Tu camino', porDondeVa],
   ['La misión', 'cartas', 'El cuento se arma jugando', 'Cuando tu luz llega a una ruina, te da materiales y a veces una carta. Los altares le enseñan a una de tus torres. Todo lo que se va sabiendo queda en <b>Historia</b> ({historia}): lo que pasó, y cada carta para volver a leerla.'],
-  ['La misión', 'vuelve', 'Volvé a encender el mundo', 'Encendé las hogueras, una por una, y averiguá qué pasó con el sol. Empezá con una mina sobre los árboles más cercanos: el juego te va guiando.'],
+  ['La misión', 'vuelve', 'Volvé a encender el mundo', 'Encendé las hogueras, una por una, y averiguá qué pasó con el sol. Empezá con una mina en el borde del bosque más cercano: el juego te va guiando.'],
 ];
 const TECLAS = { w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0], arrowup: [0, -1], arrowdown: [0, 1], arrowleft: [-1, 0], arrowright: [1, 0] };
 

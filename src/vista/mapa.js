@@ -2,6 +2,7 @@ import { CONSTRUCCIONES, ENEMIGOS, GUERREROS, HEROE, MAPA } from '../datos.js';
 import { alturaBomba } from '../reglas/bombas.js';
 import { atributos } from '../reglas/atributos.js';
 import { construccionEn } from '../reglas/estado.js';
+import { alBorde, casillasDe, minaDe } from '../reglas/yacimientos.js';
 import { avanceObra } from '../reglas/obra.js';
 import { iluminada, radioLuz } from '../reglas/luz.js';
 import { cargas, enEsplendor, seAviva } from '../reglas/nucleo.js';
@@ -55,10 +56,17 @@ export function dibujar(capas, estado, v) {
   const { ver, reloj } = v;
   modelos.empezar();
   capas.meteoros.empezar();
+  // Un yacimiento es un macizo: cada una de sus casillas lleva su árbol o su roca. La marca de «acá va una mina» va en una sola: la primera del borde con luz, si todavía no tiene mina.
   for (const y of estado.yacimientos) {
-    if (!ver(y.x, y.y) || construccionEn(estado, y.x, y.y)) continue;
-    modelos.hallado(y.tipo, y.x, y.y, { vaiven: y.tipo === 'madera' && !v.lejos ? Math.sin(reloj * 1.3 + y.x * 0.7 + y.y * 0.4) * 0.022 : 0 });
-    animarYacimiento(obras, y, reloj, !v.lejos && iluminada(estado, y.x, y.y));
+    let marca = v.lejos ? -1 : undefined; // se busca recién si alguna de sus casillas está en pantalla
+    for (const i of casillasDe(estado, y)) {
+      const px = i % estado.lado;
+      const py = (i - px) / estado.lado;
+      if (!ver(px, py) || estado.casillas[i]) continue;
+      marca ??= minaDe(estado, y) ? -1 : casillasDe(estado, y).find((j) => iluminada(estado, j % estado.lado, Math.floor(j / estado.lado)) && alBorde(estado, j % estado.lado, Math.floor(j / estado.lado))) ?? -1;
+      modelos.hallado(y.tipo, px, py, { vaiven: y.tipo === 'madera' && !v.lejos ? Math.sin(reloj * 1.3 + px * 0.7 + py * 0.4) * 0.022 : 0 });
+      animarYacimiento(obras, { x: px, y: py, tipo: y.tipo, queda: y.queda }, reloj, i === marca);
+    }
   }
   for (const h of estado.hallazgos ?? []) {
     if (!h.visto || !ver(h.x, h.y) || construccionEn(estado, h.x, h.y)) continue;

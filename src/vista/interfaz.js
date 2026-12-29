@@ -1,11 +1,12 @@
 import { salvadosDe } from '../reglas/atrapados.js';
 import { callarMurmullo, murmurar } from './sonido.js';
-import { AVIVAR, BICHOS, BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, EXPANSION, EXPERIENCIA, habilidadesTipo, HEROE, ISLAS, MASCOTA, NOCHE_DICE, MEJORAS, nombreTorre, PIEDRA, PODERES, REGLAS, RITMO, TECLAS_PODER } from '../datos.js';
+import { AVIVAR, BICHOS, BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, EXPANSION, EXPERIENCIA, habilidadesTipo, HEROE, ISLAS, MACIZOS, MASCOTA, NOCHE_DICE, MEJORAS, nombreTorre, PIEDRA, PODERES, REGLAS, RITMO, TECLAS_PODER } from '../datos.js';
 import { atributos, habilidadesDe } from '../reglas/atributos.js';
 import { furia } from '../reglas/enemigos.js';
 import { alcanzaCaido, atributosHeroe, comoSeGana, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, siempreAMano } from '../reglas/heroe.js';
 import { faltaDeCalma, ruidoHecho } from '../reglas/expansion.js';
 import { construccionEn, dentro, distancia, meteoritoEn, porId, tope, yacimientoEn } from '../reglas/estado.js';
+import { minaDe } from '../reglas/yacimientos.js';
 import { iluminada } from '../reglas/luz.js';
 import { pantanoEn } from '../reglas/pantanos.js';
 import { tramoAbierto } from '../reglas/camino.js';
@@ -912,9 +913,10 @@ export class Interfaz {
     if (h && this.partida.capas.oscuridad.destellos.includes(h)) return 'Algo brilla ahí. Acercá la luz para descubrir qué es.';
     const v = conLuz && !construccionEn(estado, x, y) && yacimientoEn(estado, x, y);
     if (!v) return '';
+    const mina = minaDe(estado, v) ? 'Ya tiene su mina: una sola lo trabaja entero.' : 'Poné una mina en su borde: una sola lo trabaja entero.';
     return v.queda
-      ? `Veta rica de ${v.tipo}: rinde ${EXPANSION.vetaRica.factor} veces más, pero se agota. Le quedan ${Math.ceil(v.queda)}.`
-      : `Yacimiento de ${v.tipo}: poné una mina encima. No se agota.`;
+      ? `${MACIZOS[v.tipo][1]}: rinde ${EXPANSION.vetaRica.factor} veces más, pero se agota. Le quedan ${Math.ceil(v.queda)}. ${mina}`
+      : `${MACIZOS[v.tipo][0]}. ${mina} No se agota, y no se lo atraviesa.`;
   }
 
   mision(estado) {

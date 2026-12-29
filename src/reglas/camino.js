@@ -4,6 +4,7 @@ import { EPISODIO2 as E, EXPANSION as X, BIOMAS, LLAVERA } from '../datos.js';
 import { azar, entero } from './azar.js';
 import { ponerLlavera } from './llavera.js';
 import { ruido, sortear, sortearEnemigo } from './mundo.js';
+import { ponerYacimiento } from './yacimientos.js';
 
 const [LIBRE, MONTE, AGUA] = [0, 1, 2];
 export const PUERTA = 3;
@@ -135,12 +136,13 @@ function cerrarSueltos({ lado, terreno, nucleo }) {
 
 function ponerYacimientos(estado, libre, usar) {
   const { lado, nucleo } = estado;
-  const poner = (x, y, tipo, queda) => { usar(x, y); estado.yacimientos.push(queda ? { x, y, tipo, queda } : { x, y, tipo }); };
-  const cerca = [['madera', 3, 6], ['piedra', 3, 6], ['madera', 3, 7], ['piedra', 3, 7], ['hierro', 6, 10], ['hierro', 6, 10], ['cristal', 7, 11], ['cristal', 7, 11]];
+  const sirve = (x, y) => libre(x, y) && Math.hypot(x - nucleo.x, y - nucleo.y) >= 3;
+  const poner = (x, y, tipo, queda) => ponerYacimiento(estado, x, y, tipo, sirve, queda);
+  const cerca = [['madera', 4, 7], ['piedra', 4, 7], ['madera', 5, 9], ['piedra', 5, 9], ['hierro', 7, 11], ['hierro', 7, 11], ['cristal', 8, 12], ['cristal', 8, 12]];
   for (const [tipo, min, max] of cerca) for (let i = 0; i < 300; i++) {
     const [a, r] = [azar(estado) * Math.PI * 2, min + azar(estado) * (max - min)];
     const [x, y] = [Math.round(nucleo.x + Math.cos(a) * r), Math.round(nucleo.y + Math.sin(a) * r)];
-    if (libre(x, y) && estado.yacimientos.every((v) => Math.hypot(v.x - x, v.y - y) >= 2)) { poner(x, y, tipo); break; }
+    if (poner(x, y, tipo)) break;
   }
   for (let cy = 0; cy < lado; cy += 6) for (let cx = 0; cx < lado; cx += 6) {
     const [x, y] = [cx + entero(estado, 0, 4), cy + entero(estado, 0, 4)];

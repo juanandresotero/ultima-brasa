@@ -4,6 +4,7 @@ import { ARMAS, CONSTRUCCIONES, DIOSES, ENEMIGOS, HEROE, PASO, TRAJES } from '..
 import { alturaBomba } from '../reglas/bombas.js';
 import { COLOR_GOLPE } from './semijefes.js';
 import { construccionEn, dentro } from '../reglas/estado.js';
+import { casillasDe } from '../reglas/yacimientos.js';
 import { amparado } from '../reglas/combate.js';
 import { eterna } from '../reglas/eterna.js';
 import { rayo } from '../reglas/espejos.js';
@@ -237,7 +238,13 @@ export class Ojos extends Phaser.Scene {
       });
     }
     const suelto = (que, lugar, luz, id = que, zona) => poner(`${id}-${lugar.x}-${lugar.y}`, zona ? `${que}-${zona}` : que, HALLADO_3D[que], lugar, { luz, quemado: que === 'meteorito', d: { zona }, giro: id === 'meteorito' ? 0 : id === 'cofre' ? -(lugar.giro ?? 0) : fijo(lugar.x, lugar.y) * 6 }); // el cofre abierto mira a quien lo abrió
-    for (const v of estado.yacimientos) if (!construccionEn(estado, v.x, v.y)) suelto(v.tipo, v, v.tipo === 'cristal' && [0x6fe3e1, 3, 0.8, 0.7], v.tipo, biomaEn(estado, v.x, v.y));
+    // Cada casilla del macizo lleva lo suyo. La luz del cristal, una sola por veta: las luces son pocas.
+    for (const v of estado.yacimientos) for (const i of casillasDe(estado, v)) {
+      const x = i % estado.lado;
+      const y = (i - x) / estado.lado;
+      if ((x - hx) ** 2 + (y - hy) ** 2 >= (LEJOS + 3) ** 2 || estado.casillas[i]) continue;
+      suelto(v.tipo, { x, y }, v.tipo === 'cristal' && x === v.x && y === v.y && [0x6fe3e1, 3, 0.8, 0.7], v.tipo, biomaEn(estado, x, y));
+    }
     for (const h of estado.hallazgos) if (h.visto && !construccionEn(estado, h.x, h.y)) {
       if (h.que === 'altar') { suelto('altar', h, [0xb89cff, 4, 1.1, 1.1]); continue; }
       const [zona, forma3d] = [biomaEn(estado, h.x, h.y), (h.x + h.y * 2) % 3];

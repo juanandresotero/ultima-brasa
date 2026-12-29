@@ -10,6 +10,7 @@ import { bloqueada, construccionEn, dentro, distancia, meteoritoEn, yacimientoEn
 import { atributosHeroe, vivo } from './heroe.js';
 import { iluminada } from './luz.js';
 import { rodearBase } from './misiones.js';
+import { ponerYacimiento } from './yacimientos.js';
 
 export const RECURSOS = { madera: 'Árboles', piedra: 'Piedra', hierro: 'Hierro', cristal: 'Cristales' };
 
@@ -102,15 +103,14 @@ export function avivar(estado, { que, cual }) {
 function florecer(estado, tipo) {
   const { x, y } = estado.nucleo;
   const [cerca, lejos] = A.dondeBrota;
+  // Donde no hay nada ni nadie: un macizo no se pisa, y no puede brotar encima de alguien ni cerrarle el paso.
+  const cosas = [...(estado.hallazgos ?? []), ...(estado.hogueras ?? []), ...estado.enemigos, ...estado.soldados, ...[vivo(estado), estado.mascota].filter(Boolean)].map((s) => Math.round(s.y) * estado.lado + Math.round(s.x));
+  const vacia = (cx, cy) => dentro(estado, cx, cy) && !bloqueada(estado, cx, cy) && !construccionEn(estado, cx, cy) && !yacimientoEn(estado, cx, cy) && !meteoritoEn(estado, cx, cy) && !cosas.includes(cy * estado.lado + cx);
   let brotes = 0;
-  for (let intento = 0; intento < 200 && brotes < A.brotes; intento++) {
+  for (let intento = 0; intento < 400 && brotes < A.brotes; intento++) {
     const [angulo, r] = [azar(estado) * Math.PI * 2, cerca + azar(estado) * (lejos - cerca)];
     const [cx, cy] = [Math.round(x + Math.cos(angulo) * r), Math.round(y + Math.sin(angulo) * r)];
-    const ocupada = !dentro(estado, cx, cy) || bloqueada(estado, cx, cy) || !iluminada(estado, cx, cy) || construccionEn(estado, cx, cy) || yacimientoEn(estado, cx, cy) || meteoritoEn(estado, cx, cy)
-      || [...(estado.hallazgos ?? []), ...(estado.hogueras ?? [])].some((s) => s.x === cx && s.y === cy);
-    if (ocupada) continue;
-    estado.yacimientos.push({ x: cx, y: cy, tipo });
-    brotes++;
+    if (iluminada(estado, cx, cy) && ponerYacimiento(estado, cx, cy, tipo, vacia, 0, A.brote)) brotes++; // un brote es chico, sea de lo que sea: no viene a taparte la base
   }
   if (brotes) estado.versionMapa++;
   return brotes;

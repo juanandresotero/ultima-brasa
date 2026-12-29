@@ -9,6 +9,7 @@ import { HEROE } from '../datos.js';
 import { dondeVaLaHorda } from '../reglas/hordas.js';
 import { magiaDe } from '../reglas/heroe.js';
 import { iluminada } from '../reglas/luz.js';
+import { yacimientoEn } from '../reglas/estado.js';
 import { BIOMA_COLOR, CASILLA } from './base.js';
 import { colorDe, pintarSimbolo, simboloDe } from './simbolos.js';
 
@@ -16,6 +17,7 @@ const REFRESCO = 0.3; // segundos
 const ESCALA = 1.5;
 
 /** Mapita de Expansión: lo iluminado, las hogueras, los enemigos y dónde está la cámara. */
+const MACIZO = { madera: [44, 74, 52], piedra: [150, 156, 160], hierro: [150, 88, 60], cristal: [96, 210, 208] }; // los yacimientos, por lo que dan
 export class Minimapa {
   constructor(lienzo, alTocar) {
     this.lienzo = lienzo;
@@ -41,6 +43,7 @@ export class Minimapa {
     const punto = ([r, g, b]) => ((255 << 24) | (Math.min(255, b) << 16) | (Math.min(255, g) << 8) | Math.min(255, r)) >>> 0;
     this.colores = Uint32Array.from({ length: estado.lado ** 2 }, (_, i) => {
       if (estado.terreno[i] === 2) return punto([43, 100, 112]);
+      if (estado.terreno[i] === 4) return punto(MACIZO[yacimientoEn(estado, i % estado.lado, Math.floor(i / estado.lado))?.tipo] ?? MACIZO.piedra);
       if (estado.terreno[i] === 1) return punto(esCarcel(estado) ? [96, 98, 110] : estado.huella ? [34, 52, 46] : [120, 128, 134]);
       return punto(BIOMA_COLOR[biomaEn(estado, i % estado.lado, Math.floor(i / estado.lado))].map((c) => c * 1.25));
     });

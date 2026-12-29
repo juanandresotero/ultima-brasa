@@ -17,12 +17,17 @@ export const MAPA = {
   castillo: 3, // en Oleadas, cuántas columnas ocupa la muralla del castillo, a la izquierda del mapa
   alcanceConstruir: 6,
   yacimientos: [
-    { tipo: 'madera', cantidad: 8, min: 3, max: 10, cercanos: 2 },
-    { tipo: 'piedra', cantidad: 7, min: 3, max: 10, cercanos: 2 },
-    { tipo: 'cristal', cantidad: 6, min: 12, max: 17, cercanos: 0 },
-    { tipo: 'hierro', cantidad: 4, min: 8, max: 14, cercanos: 0 },
+    { tipo: 'madera', cantidad: 6, min: 4, max: 13, cercanos: 2 },
+    { tipo: 'piedra', cantidad: 6, min: 4, max: 13, cercanos: 2 },
+    { tipo: 'cristal', cantidad: 5, min: 13, max: 20, cercanos: 0 },
+    { tipo: 'hierro', cantidad: 4, min: 9, max: 17, cercanos: 0 },
   ],
 };
+
+// Cuántas casillas ocupa un yacimiento de cada recurso, de tanto a tanto: un bosque es grande y una veta de cristal, chica (reglas/yacimientos.js).
+export const YACIMIENTOS = { madera: [7, 13], piedra: [5, 6], hierro: [4, 5], cristal: [2, 3] };
+// Cómo se llama cada uno, y el que rinde más pero se agota.
+export const MACIZOS = { madera: ['Bosque', 'Bosque tupido'], piedra: ['Cantera', 'Cantera rica'], hierro: ['Veta de hierro', 'Veta rica de hierro'], cristal: ['Veta de cristal', 'Veta rica de cristal'] };
 
 export const RECURSOS_INICIALES = { madera: 100, piedra: 60, cristal: 0, hierro: 0 };
 
@@ -41,7 +46,7 @@ export const CONSTRUCCIONES = {
   espejoLuz: { nombre: 'Espejo', texto: 'Lleva la luz hasta el que sigue. Si lo rompen, hay que volver a girarlo.', costoReparar: { piedra: 40, cristal: 5 }, vida: 2600, luz: 6, sinMejoras: true },
   santuario: { nombre: 'Santuario', texto: 'Las torres a 4 casillas hacen 30 % más de daño.', costoReparar: { piedra: 60 }, vida: 600, aura: { radio: 4, danio: 0.3 } },
 
-  mina: { familia: 'mina', nombre: 'Mina', texto: 'Extrae recursos. Va sobre un yacimiento.', costo: { madera: 25 }, vida: 80, produccion: 1 },
+  mina: { familia: 'mina', nombre: 'Mina', texto: 'Extrae recursos. Va en el borde de un yacimiento: una sola lo trabaja entero.', costo: { madera: 25 }, vida: 80, produccion: 1 },
   minaProfunda: { familia: 'mina', precio: 290, nombre: 'Mina profunda', texto: 'Rinde el doble. Cara y frágil.', costo: { madera: 60, piedra: 30 }, vida: 60, produccion: 2 },
   minaFortin: { familia: 'mina', precio: 350, nombre: 'Mina fortín', texto: 'Mucha vida, escudo y una ballesta chica.', costo: { madera: 40, piedra: 40 }, vida: 220, escudo: 40, produccion: 1, danio: 5, cadencia: 1, alcance: 3.5, disparo: 'flechas' },
 
@@ -529,7 +534,7 @@ export const FUSION = {
   },
 };
 // Avivar el Núcleo (reglas/nucleo.js). espera: segundos desde que empieza la partida, y entre una vez y otra. brasas y piedras: lo que cuesta
-// cada vez, de lo que queda entre partidas. brotes: yacimientos que nacen al hacer florecer un recurso, a `dondeBrota` casillas del Núcleo.
+// cada vez, de lo que queda entre partidas. brotes: yacimientos que nacen al hacer florecer un recurso, a `dondeBrota` casillas del Núcleo, de `brote` casillas cada uno.
 // crece: cuánto más fuerte pega un poder de dios por cada vez que se avivó.
 // esperas: segundos que tarda el Núcleo en juntar cada carga de fuerza (la primera, la segunda, la tercera); luego: lo que tardan todas las que siguen.
 // Mientras tenga una sin usar, el reloj no corre: no se acumulan.
@@ -541,7 +546,7 @@ export const FUSION = {
 export const AVIVAR = {
   horda: { demora: 10, porRumbo: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11], jefes: [0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
   pide: { piedra: 3, segundaHoguera: 4, base: { farol: 15, mina: 10, torre: 10 } },
-  esperas: [300, 600, 480], luego: 600, maximo: 10, brasas: 10, piedras: 2, brotes: 3, dondeBrota: [3, 8], crece: 0.3,
+  esperas: [300, 600, 480], luego: 600, maximo: 10, brasas: 10, piedras: 2, brotes: 3, brote: 2, dondeBrota: [3, 9], crece: 0.3,
 };
 // Los poderes de dios: se aprenden avivando el Núcleo, quedan para toda la partida y se lanzan sobre el mapa. espera: segundos entre un uso y otro.
 // contraPropios: qué parte del golpe siente un gran jefe de la historia (a ésos los vence el héroe). demora: lo que tarda en caer. dura: cuánto queda la zona. quema: daño por segundo. cura: parte de la vida por segundo.

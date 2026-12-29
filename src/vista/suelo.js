@@ -95,7 +95,7 @@ export class Suelo {
     const expansion = estado.modo === 'expansion';
     const caminos = estado.huella ? [] : trazarCaminos(estado);
     this.pintarTinte(estado, expansion, caminos);
-    const ocupadas = new Set([...estado.yacimientos, ...(estado.hallazgos ?? []), ...(estado.hogueras ?? []), estado.nucleo].map((v) => v.y * lado + v.x));
+    const ocupadas = new Set([...estado.yacimientos.flatMap((v) => v.casillas ?? []), ...[...estado.yacimientos, ...(estado.hallazgos ?? []), ...(estado.hogueras ?? []), estado.nucleo].map((v) => v.y * lado + v.x)]);
     if (!estado.huella) this.ponerObras(estado, caminos, ocupadas);
     const enBloque = (estado.huella && !carcel) || estado.frente ? new Set() : this.ponerCumbres(estado, carcel);
     for (let y = 0; y < lado; y++) {
@@ -238,7 +238,7 @@ export class Suelo {
     // Lomas y bajos: la luz viene de arriba a la izquierda.
     ctx.drawImage(pintarRelieve(estado), 0, 0, lado * PX, lado * PX);
     // Debajo de cada yacimiento, el suelo de lo que da: pinocha, cascote, óxido o resplandor.
-    for (const y of estado.yacimientos) difusa((y.x + 0.5) * PX, (y.y + 0.5) * PX, PX * 1.7, PARCHE[y.tipo] ?? PARCHE.piedra);
+    for (const y of estado.yacimientos) for (const i of y.casillas ?? [y.y * lado + y.x]) difusa(((i % lado) + 0.5) * PX, (Math.floor(i / lado) + 0.5) * PX, PX * 1.7, PARCHE[y.tipo] ?? PARCHE.piedra);
     // Caminos viejos: tierra pisada, más marcada donde todavía quedan losas.
     for (const camino of caminos) for (const p of camino) {
       difusa((p.x + 0.5) * PX, (p.y + 0.5) * PX, PX * 1.05, p.roto ? '50,40,28,0.12' : '50,40,28,0.26');

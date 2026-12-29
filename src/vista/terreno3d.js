@@ -44,7 +44,7 @@ export class Terreno3D {
     const { lado } = estado;
     this.colores = coloresDelPiso(estado);
     this.altos = alturasDelPiso(estado);
-    const ocupadas = new Set([...estado.yacimientos, ...estado.hallazgos, ...estado.hogueras, ...estado.construcciones].map((v) => v.y * lado + v.x));
+    const ocupadas = new Set([...estado.yacimientos.flatMap((v) => v.casillas ?? []), ...[...estado.yacimientos, ...estado.hallazgos, ...estado.hogueras, ...estado.construcciones].map((v) => v.y * lado + v.x)]);
     const n = Math.ceil(lado / TROZO);
     // Las parcelas se arman recién cuando hacen falta: así entrar a esta vista es rápido.
     this.trozos = Array.from({ length: n * n }, (_, k) => ({ i: k % n, j: Math.floor(k / n), x: ((k % n) + 0.5) * TROZO, y: (Math.floor(k / n) + 0.5) * TROZO, formas: null, suelo: null, plantas: null, agua: null }));

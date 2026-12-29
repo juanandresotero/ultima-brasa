@@ -1,6 +1,6 @@
 import { abrirTorres } from './desbloqueo.js';
 import { crearAviva } from './nucleo.js';
-import { CONSTRUCCIONES, EPISODIO2, EQUIPO_BASE, ISLAS, EXPANSION, EXPERIENCIA, MAPA, MEJORAS, MUNDOS, RECURSOS_INICIALES, RITMO } from '../datos.js';
+import { CONSTRUCCIONES, EPISODIO2, EQUIPO_BASE, ISLAS, EXPANSION, EXPERIENCIA, MAPA, MEJORAS, MUNDOS, RECURSOS_INICIALES, RITMO, YACIMIENTOS } from '../datos.js';
 import { bono, crearBonos } from './arbol.js';
 import { azar } from './azar.js';
 import { crearCamino, inicioDelCamino } from './camino.js';
@@ -13,6 +13,7 @@ import { agregarMisiones } from './misiones.js';
 import { aprendenJuntas, sumarHeroe } from './actos.js';
 import { crearMundo } from './mundo.js';
 import { sortearBordes } from './oleadas.js';
+import { asentar, crecer, ponerYacimiento } from './yacimientos.js';
 
 export const distancia = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const dentro = ({ lado }, x, y) => x >= 0 && y >= 0 && x < lado && y < lado;
@@ -21,7 +22,18 @@ export const familia = (c) => CONSTRUCCIONES[c.tipo].familia;
 
 export const construccionEn = (estado, x, y) => (dentro(estado, x, y) ? estado.casillas[indice(estado, x, y)] : null);
 export const bloqueada = (estado, x, y) => !dentro(estado, x, y) || estado.terreno[indice(estado, x, y)] !== 0;
-export const yacimientoEn = (estado, x, y) => estado.yacimientos.find((v) => v.x === x && v.y === y);
+const vetasPorCasilla = new WeakMap(); // para cada lista de yacimientos, cuál hay en cada casilla: se pregunta en cada paso del juego
+/** El yacimiento que ocupa esa casilla, si hay. */
+export function yacimientoEn(estado, x, y) {
+  const lista = estado.yacimientos;
+  let r = vetasPorCasilla.get(lista);
+  if (!r || r.cuantos !== lista.length) {
+    r = { cuantos: lista.length, en: new Map() };
+    for (const v of lista) for (const i of v.casillas ?? [v.y * estado.lado + v.x]) r.en.set(i, v);
+    vetasPorCasilla.set(lista, r);
+  }
+  return dentro(estado, x, y) ? r.en.get(y * estado.lado + x) : undefined;
+}
 /** ¿Es una muralla que corta el paso? Las puertas no. */
 export const cierra = (c) => Boolean(c) && CONSTRUCCIONES[c.tipo].familia === 'muro' && !CONSTRUCCIONES[c.tipo].paso;
 export const meteoritoEn = (estado, x, y) => estado.meteoritos.find((m) => m.x === x && m.y === y);
@@ -115,21 +127,30 @@ export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'facil
 }
 
 function crearYacimientos(estado) {
+  const { nucleo, lado } = estado;
+  const libre = (x, y) => !bloqueada(estado, x, y) && distancia({ x, y }, nucleo) >= 3;
+  // Los primeros de cada recurso quedan cerca para que siempre se pueda empezar: alguna de sus casillas, al alcance de la primera mina. Van antes que los demás, mientras hay lugar,
+  // son de los chicos (no tapan el frente de la base) y prueban todos los lugares posibles, no algunos al azar: no pueden faltar.
+  const aMano = (casillas) => casillas.some((c) => Math.hypot((c % lado) - nucleo.x, Math.floor(c / lado) - nucleo.y) <= MAPA.alcanceConstruir);
+  for (const { tipo, min, max, cercanos } of MAPA.yacimientos) {
+    for (let i = 0; i < cercanos; i++) {
+      const lugares = [];
+      for (let y = 0; y < lado; y++) for (let x = 0; x < lado; x++) if (distancia({ x, y }, nucleo) <= MAPA.alcanceConstruir + 2) lugares.push({ x, y, orden: azar(estado) });
+      for (const lugar of lugares.sort((a, b) => a.orden - b.orden)) {
+        const casillas = lugarValido(estado, lugar, min, max) && crecer(estado, lugar.x, lugar.y, tipo, libre, YACIMIENTOS[tipo][0]);
+        if (!casillas || !aMano(casillas)) continue;
+        asentar(estado, lugar.x, lugar.y, tipo, casillas);
+        break;
+      }
+    }
+  }
   for (const { tipo, cantidad, min, max, cercanos } of MAPA.yacimientos) {
-    for (let i = 0; i < cantidad; i++) {
-      // Los primeros quedan cerca para que siempre se pueda empezar.
-      const tope = i < cercanos ? MAPA.alcanceConstruir - 1 : max;
-      let lugar;
-      do {
-        const angulo = azar(estado) * Math.PI * 2;
-        const radio = min + azar(estado) * (tope - min);
-        lugar = {
-          x: Math.round(estado.nucleo.x + Math.cos(angulo) * radio),
-          y: Math.round(estado.nucleo.y + Math.sin(angulo) * radio),
-          tipo,
-        };
-      } while (!lugarValido(estado, lugar, min, max));
-      estado.yacimientos.push(lugar);
+    for (let i = cercanos; i < cantidad; i++) {
+      for (let intento = 0; intento < 900; intento++) {
+        const [angulo, radio] = [azar(estado) * Math.PI * 2, min + azar(estado) * (max - min)];
+        const lugar = { x: Math.round(nucleo.x + Math.cos(angulo) * radio), y: Math.round(nucleo.y + Math.sin(angulo) * radio) };
+        if (lugarValido(estado, lugar, min, max) && ponerYacimiento(estado, lugar.x, lugar.y, tipo, libre)) break;
+      }
     }
   }
 }
