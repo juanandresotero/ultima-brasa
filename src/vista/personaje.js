@@ -29,7 +29,8 @@ const chispas = (x0, ancho, y, cuantas, semilla) => Array.from({ length: cuantas
 // El fogón, en el medio; y Ascua, que es de fuego: le arden la cola y el lomo, y la rodea su propio resplandor.
 const FUEGO_FOGON = `<i class="lumbre"></i>${llama(49.8, 77.8, 11)}${llama(47.2, 78.2, 5, -8, 'chica')}${llama(52.4, 78.2, 4.6, 9, 'chica')}${chispas(46, 8, 62, 9, 3)}`;
 const FUEGO_ZORRA = `<i class="lumbre de-zorra"></i>${llama(23.9, 70.5, 5.6, -24)}${llama(25.6, 74.5, 3.6, -40, 'chica')}${llama(27.2, 66.5, 2.6, -32, 'chica')}${chispas(23, 9, 58, 5, 11)}`;
-const FOTO_FOGON = new URL('../arte/fogon.webp', import.meta.url).href;
+const foto = (nombre) => new URL(`../arte/${nombre}.webp`, import.meta.url).href;
+const FOTO_FOGON = foto('fogon');
 const $ = (id) => document.getElementById(id);
 const RANURAS = Object.keys(HEROE.piezas);
 const QUE_SUBE = { arma: 'daño', armadura: 'vida', amuleto: 'ki', casco: 'vida', guantes: 'daño', rodilleras: 'velocidad', botas: 'velocidad', escudo: 'bloqueo' };
@@ -76,7 +77,11 @@ const rotulo = (p) => `<u style='color: ${color(p)}'>${nombrePieza(p)}</u>|${HER
 const nivelCon = (p) => `${p.grado}${p.fusion ? `<i>+${p.fusion}</i>` : ''}`;
 const enCosto = (estado, costo) => Object.entries(costo).map(([r, n]) => `<span class="${estado.recursos[r] < n ? 'falta' : ''}"><i class="punto ${r}"></i>${n}</span>`).join('');
 
-const PINTURAS_DE_CLASE = ['arquero', 'caballero']; // las clases cuya pintura ya está en src/arte como heroe-<clase>.webp
+// Las clases que ya tienen su pintura en src/arte (heroe-<clase>.webp), y dónde arde algo en ella, en partes de 100 de la pintura: de ahí suben las chispas.
+// Las que tienen `par` vienen de a dos: la misma escena con la luz cálida apagada (heroe-<clase>-apagado.webp) va abajo, y la prendida encima, latiendo.
+// Las que no, llevan un resplandor que late sobre cada fuego.
+const PINTURAS_DE_CLASE = { arquero: { fuegos: [[76, 70]] }, caballero: { fuegos: [[23, 90], [72, 92]], par: true }, mago: { fuegos: [[66, 47]], par: true } };
+const escenaHeroe = (clase, { fuegos, par }) => `<div class="escena-heroe" style="background-image: url(${foto(par ? `heroe-${clase}-apagado` : `heroe-${clase}`)})">${par ? `<i class="prendida" style="background-image: url(${foto(`heroe-${clase}`)})"></i>` : fuegos.map(([x, y]) => `<i class="lumbre" style="left: ${x}%; top: ${y}%"></i>`).join('')}<i class="niebla"></i>${fuegos.map(([x, y], i) => chispas(x - 3, 6, y, 5, i * 7 + 2)).join('')}</div>`;
 
 /** Pantalla del héroe: él con lo que lleva puesto, la mochila en casilleros, y su camino de evolución. */
 export class Personaje {
@@ -258,15 +263,15 @@ export class Personaje {
     // Él, como en la entrada del juego: una silueta de capa y capucha a contraluz, con Ascua al lado. El muñeco con todo lo que llevaba puesto encima
     // quedaba recargado; lo que lleva ya se ve en los casilleros.
     // Las clases que ya tienen su pintura (src/arte) la llevan de fondo: él está ahí, de espaldas, frente al sol apagado. Las demás, la silueta.
-    const pintura = PINTURAS_DE_CLASE.includes(h.vocacion) ? h.vocacion : '';
+    const pintura = h.vocacion in PINTURAS_DE_CLASE ? h.vocacion : '';
     $('personaje').classList.toggle('pintado', Boolean(pintura));
-    if (this.html('per-lamina', pintura ? '' : '<canvas width="440" height="440"></canvas>') && !pintura) {
+    if (this.html('per-lamina', pintura ? escenaHeroe(pintura, PINTURAS_DE_CLASE[pintura]) : '<canvas width="440" height="440"></canvas>') && !pintura) {
       const c = $('per-lamina').firstChild.getContext('2d');
       c.clearRect(0, 0, 440, 440);
       pintarHeroe(c, { x: 205, y: 425, tam: 4.3, solo: true });
     }
     $('personaje').dataset.clase = h.vocacion ?? '';
-    $('per-retrato').style.setProperty('--noche', pintura ? `url(${new URL(`../arte/heroe-${pintura}.webp`, import.meta.url).href})` : fondoNoche());
+    $('per-retrato').style.setProperty('--noche', fondoNoche());
     // Las cinco formas del héroe: las que ya alcanzó, encendidas; la de ahora, con su nombre. De las que faltan no se dice cuál es.
     const forma = EVOLUCIONES.indexOf(evolucion(h));
     this.html('per-formas', EVOLUCIONES.map((e, i) => `<li class="${i < forma ? 'si' : i === forma ? 'ahora' : ''}" data-tip="${i <= forma ? `${e.nombre}|${i === forma ? 'Su forma de ahora.' : 'Ya pasó por esta forma.'}` : `Forma ${i + 1} de ${EVOLUCIONES.length}|Todavía no la alcanzó.`}">${i === forma ? `<b>${e.nombre}</b>` : ''}</li>`).join(''));
