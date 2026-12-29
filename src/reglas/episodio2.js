@@ -1,5 +1,5 @@
 // El episodio 2, "El final de la oscuridad": cómo se llega y con qué. El mapa está en camino.js.
-import { CONSTRUCCIONES, EPISODIO2 as E, FINAL, habilidadesTipo, HEROE, RASGOS } from '../datos.js';
+import { EPISODIO2 as E, FINAL, habilidadesTipo, HEROE, RASGOS } from '../datos.js';
 import { PARTES } from '../datos-actos.js';
 import { equipaje } from './actos.js';
 import { recalcular } from './arbol.js';
@@ -9,6 +9,7 @@ import { alLado } from './final.js';
 import { atributosHeroe, vivo } from './heroe.js';
 import { iluminar } from './luz.js';
 import { equipoInicial } from './vocacion.js';
+import { abrirTodo } from './desbloqueo.js';
 
 /** Se abre al volver el sol, cerca del héroe. En el episodio 2 no es un portal: es el lugar donde se arma el Faro (actos.js). */
 export function abrirSalida(estado) {
@@ -51,7 +52,7 @@ export function empezarAlFinal(semilla, opciones) {
 function crear(semilla, { dificultad, laberintos, experiencia, equipo, heroe }) {
   const estado = crearEstado(semilla, 'expansion', { dificultad, tamanio: 'grande', laberintos, experiencia, equipo, episodio: 2, heroe });
   estado.recursos = { ...estado.recursos, ...E.recursos };
-  estado.abiertas = estado.equipo.filter((t) => CONSTRUCCIONES[t].torre);
+  abrirTodo(estado, ['torre']); // todas las torres que lleva, abiertas
   return estado;
 }
 

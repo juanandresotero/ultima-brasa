@@ -5,7 +5,7 @@ import { AVIVAR as A, CONSTRUCCIONES, DIOSES, ENEMIGOS, EXPANSION } from '../dat
 import { atributos } from './atributos.js';
 import { azar } from './azar.js';
 import { daniarEnemigo } from './combate.js';
-import { porAbrir } from './desbloqueo.js';
+import { abrirLugar, porAbrir } from './desbloqueo.js';
 import { bloqueada, construccionEn, dentro, distancia, meteoritoEn, yacimientoEn } from './estado.js';
 import { atributosHeroe, vivo } from './heroe.js';
 import { iluminada } from './luz.js';
@@ -87,7 +87,7 @@ export function avivar(estado, { que, cual }) {
   if (!opcionesAvivar(estado)[que]?.includes(cual)) return { ok: false, motivo: 'Eso no se puede elegir' };
   const a = avivaDe(estado);
   let texto;
-  if (que === 'abrir') { estado.abiertas.push(cual); texto = `Ya podés construir: ${CONSTRUCCIONES[cual].nombre}`; }
+  if (que === 'abrir') { abrirLugar(estado, cual); texto = `Se abrió un lugar: ya podés construir ${CONSTRUCCIONES[cual].nombre}`; }
   else if (que === 'dios') { a.dioses.push(cual); texto = `Poder nuevo: ${DIOSES[cual].nombre}`; }
   else {
     const brotes = florecer(estado, cual);

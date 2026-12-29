@@ -281,7 +281,8 @@ export const OLEADAS = {
 export const EXPANSION = {
   recursos: { madera: 140, piedra: 90, cristal: 0, hierro: 0 },
   hogueras: { escolta: 8, reencender: 45, despeje: 8 },
-  torres: { alEmpezar: 2 }, // cuántas de las que llevás se pueden construir desde el principio; el resto se abren avivando el Núcleo
+  // Cuántos lugares de cada clase arrancan abiertos, en el orden en que se lleva el equipo; los demás se abren de a uno avivando el Núcleo (reglas/desbloqueo.js).
+  espacios: { torre: 2, muro: 2, mina: 1, farol: 1 },
   nidos: { separacion: 7, desde: 13, base: 3, porCasilla: 0.16, avisa: 2, espera: 2.5, regreso: 120 },
   // Caen cada tanto, a veces dentro de tu luz y a veces lejos. Quedan ahí hasta que los recogés.
   // piedras: las de meteoro que deja cada uno, para las mutaciones de la tienda. golpe: lo que les hace a los monstruos que agarra abajo; a lo tuyo, nada.

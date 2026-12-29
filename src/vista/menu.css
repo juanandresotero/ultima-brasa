@@ -149,6 +149,15 @@ body.en-menu > :not(#menu-inicio, #juego, #version) { visibility: hidden; }
 /* El menú inicial, cuando no entra de alto (con muchas partidas o pantalla baja): el título se achica y el lema se va, en vez de cortarse abajo. Lo decide menu.js midiendo. */
 #presentacion.justo > h1 { font-size: clamp(54px, 9.5vh, 104px); margin-bottom: 3vh; } #presentacion.justo > #lema { position: absolute; visibility: hidden; }
 /* Mi equipo: los espacios de las torres van numerados, con candado los que arrancan cerrados; y la torre elegida se corre con dos botones. */
+/* En Mi equipo, la formación: cada clase en su placa, con los lugares grandes. Es lo que se lleva a la batalla, y tiene que pesar más que el estante de abajo. */
+#tienda-cupos.formacion { gap: 10px 12px; align-items: stretch; margin-bottom: 4px; }
+#tienda-cupos.formacion > div { display: grid; grid-template-columns: repeat(6, auto); justify-content: start; align-content: start; gap: 7px 9px; padding: 9px 13px 13px; border-radius: 12px; background: linear-gradient(#1d232c, #0d1117); box-shadow: inset 0 2px 0 #ff9d3cb3, inset 0 0 0 1px #000, 0 4px 10px #000b; }
+#tienda-cupos.formacion > div > span:first-child { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; margin: 0 0 2px; font: 600 24px/1 'Grenze Gotisch', serif; color: var(--brasa); } #tienda-cupos.formacion > div > span small { font: 13px Bahnschrift, 'Segoe UI', sans-serif; color: var(--suave); }
+#tienda-cupos.formacion > div > :is(button, i) { width: 74px; height: 74px; padding: 6px; border-radius: 10px; background: radial-gradient(circle at 50% 40%, #3a2412, #120d0a 75%); box-shadow: inset 0 0 0 1px #ff9d3c99, 0 2px 4px #000a; } #tienda-cupos.formacion > div > i { background: #0a0e14; box-shadow: inset 0 0 0 1px #ffffff1f; }
+#tienda-cupos.formacion > div > button:hover { box-shadow: inset 0 0 0 1px var(--brasa), 0 0 12px #ff9d3c66; } #tienda-cupos.formacion > div > button.elegido { box-shadow: inset 0 0 0 2px var(--brasa), 0 0 16px #ff9d3c99; }
+#tienda-cupos.formacion u { left: -5px; top: -7px; min-width: 20px; padding: 2px 4px; font-size: 14px; } #tienda-cupos.formacion u.cerrado::after { font-size: 11px; }
+#tienda-cupos.formacion > p { flex-basis: 100%; }
+@media (max-height: 820px) { #tienda-cupos.formacion > div > :is(button, i) { width: 58px; height: 58px; } #tienda-cupos.formacion > div > span:first-child { font-size: 20px; } }
 #tienda-cupos div > :is(button, i) { position: relative; } #tienda-cupos div > button.elegido { box-shadow: inset 0 0 0 2px var(--brasa), 0 0 10px #ff9d3c80; }
 #tienda-cupos u { position: absolute; left: -4px; top: -6px; min-width: 15px; padding: 1px 3px; font: 700 11px/1.1 Bahnschrift, 'Segoe UI', sans-serif; text-decoration: none; text-align: center; color: #22150a; background: var(--brasa); border-radius: 4px; box-shadow: 0 0 0 1px #000; }
 #tienda-cupos u.cerrado { color: #c9c3b2; background: #2b333d; } #tienda-cupos u.cerrado::after { content: ' 🔒'; font-size: 9px; }

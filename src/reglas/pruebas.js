@@ -2,7 +2,7 @@
 // No se inventa nada: cumple las misiones una por una, con las reglas de siempre, y deja al héroe donde hace falta.
 import { equipoInicial } from './vocacion.js';
 import { ACTOS } from '../datos-actos.js';
-import { CONSTRUCCIONES, ENEMIGOS, HEROE, RASGOS } from '../datos.js';
+import { ENEMIGOS, HEROE, RASGOS } from '../datos.js';
 import { crearActo, desempacar, equipaje } from './actos.js';
 import { abrirPuerta } from './camino.js';
 import { activo } from './cueva.js';
@@ -13,6 +13,7 @@ import { actualizarPoderes, atributosHeroe } from './heroe.js';
 import { iluminada } from './luz.js';
 import { objetivo } from './misiones.js';
 import { avanzar } from './simulacion.js';
+import { abrirTodo } from './desbloqueo.js';
 
 /** `mision`: la que está por cumplirse. `enBase`: el héroe queda en la base. `heroe`: nivel, grado del equipo y brasas de quien llega ahí jugando. `fondo`: en el último fogón, antes del jefe. */
 export const PARADAS = [
@@ -53,7 +54,7 @@ export function saltarA(id, { semilla, dificultad, tamanio, laberintos, experien
   if (P.cerca) acercar(estado);
   if (P.mision > 1) {
     estado.recursos = { ...RESERVA };
-    estado.abiertas = estado.equipo.filter((t) => CONSTRUCCIONES[t].torre);
+    abrirTodo(estado, ['torre']); // todas las torres que lleva, abiertas
     cumplirHasta(estado, P.mision);
     if (P.en) dejarEn(estado, alLado(estado, estado.lugares[P.en], 3));
     else if (!P.enBase) acercar(estado);

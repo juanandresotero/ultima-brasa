@@ -4,14 +4,13 @@ import { simbolo } from './arbol.js';
 import { laminaHeroe } from './lamina-heroe.js';
 import { OBJETOS } from './objetos.js';
 import { EXPANSION } from '../datos.js';
-import { abrenAlEmpezar } from '../reglas/desbloqueo.js';
 import { alternar, articulo, comprar, equipado, esFijo, EXTRAS, faltaParaMutar, llevados, mover, mutar, nivelDe, perfil, precioMutacion, tiene } from './perfil.js';
 import { sonar } from './sonido.js';
 
 const $ = (id) => document.getElementById(id);
 // `propio`: muestra solo lo que ya es del jugador. Es "Mi equipo": dónde se elige qué va a cada partida y en qué orden.
 const TEMAS = {
-  mio: { nombre: 'Mi equipo', icono: 'caja', clases: ['torre', 'muro', 'apoyo', 'mina', 'farol'], propio: true, texto: `Lo que llevás a cada partida. Las torres van en el orden de sus espacios: en la aventura los ${EXPANSION.torres.alEmpezar} primeros arrancan abiertos y los demás se abren de a uno, en ese orden, avivando el Núcleo. Tocá cualquier cosa para moverla de lugar, sacarla o mutarla: en la partida todo sale en el orden en que lo dejás acá.` },
+  mio: { nombre: 'Mi equipo', icono: 'caja', clases: ['torre', 'muro', 'apoyo', 'mina', 'farol'], propio: true, texto: 'Lo que llevás a cada partida, en el orden en que sale. El candado es del lugar, no de la cosa: en la aventura arrancan abiertos los lugares sin candado y los demás se abren de a uno, en orden, avivando el Núcleo. Lo que pongas en un lugar abierto lo tenés desde el principio.' },
   torres: { nombre: 'Torres', icono: 'mira', clases: ['torre'], texto: 'Llevás hasta seis. Cada una tiene su pareja: juntas hacen algo más (tocá una y se marca la suya). Las mutaciones se pagan con piedras de meteoro.' },
   defensa: { nombre: 'Defensa', icono: 'muro', clases: ['muro', 'apoyo'], texto: 'Los muros y las puertas también mutan, como las torres: cuestan más, sobre todo la última.' },
   heroe: { nombre: 'Héroe', icono: 'escudo', clases: ['legado'], texto: 'Lo que el héroe tiene para siempre: vale en todas las partidas, también adentro de las cuevas. Cinco grados cada una.' },
@@ -85,7 +84,8 @@ export class Tienda {
       const muestra = t.propio ? `<span class="muestra">${Array.from({ length: CUPOS.torre }, (_, i) => `<span>${llevados('torre')[i] ? this.dibujo(llevados('torre')[i]) : ''}</span>`).join('')}<em>Tocá una para moverla, sacarla o mutarla</em></span>` : '';
       return `<button data-tema="${k}" class="${k === this.tema ? 'activo' : ''}${t.propio ? ' propio' : ''}">${simbolo(t.icono)}<b>${t.nombre}</b><small>${t.propio ? `Llevás ${ids.filter(equipado).length}` : k === 'heroe' ? `${ids.reduce((s, id) => s + nivelDe(id), 0)} de ${ids.length * 5} grados` : `${ids.filter(tiene).length} de ${ids.length}`}</small>${muestra}</button>`;
     }).join('');
-    $('tienda-cupos').innerHTML = clases.filter((c) => CUPOS[c]).map((c) => `<div><span>${NOMBRES[c]}</span>${this.cupos(c)}</div>`).join('') + (texto ? `<p>${texto}</p>` : '');
+    $('tienda-cupos').className = propio ? 'formacion' : ''; // en Mi equipo esta es la zona que manda: va grande, clase por clase
+    $('tienda-cupos').innerHTML = clases.filter((c) => CUPOS[c]).map((c) => `<div class="${c}"><span>${NOMBRES[c]}${propio ? `<small>${llevados(c).length} de ${CUPOS[c]}</small>` : ''}</span>${this.cupos(c)}</div>`).join('') + (texto ? `<p>${texto}</p>` : '');
     $('tienda-estante').className = clases.includes('torre') ? 'chico torres' : clases.includes('reliquia') ? 'chico' : '';
     const grupos = propio ? clases.map((c) => [NOMBRES[c], '', todos(c).filter(tiene)]).filter(([, , ids]) => ids.length) : clases.includes('torre') ? OFICIOS.map(([nombre, para, ids]) => [nombre, para, [...ids].sort((p, q) => (articulo(p).precio ?? 0) - (articulo(q).precio ?? 0))]) : clases.map((c) => [clases.length > 1 ? NOMBRES[c] : '', '', todos(c)]);
     $('tienda-estante').innerHTML = grupos.map(([nombre, para, ids]) => `<section>${nombre ? `<h3>${nombre}<small>${propio ? `Llevás ${ids.filter(equipado).length} de ${ids.length}` : `${para ? `${para}. ` : ''}Tenés ${ids.filter(tiene).length} de ${ids.length}`}</small></h3>` : ''}<div class="rejilla">${ids.map((id) => this.tarjeta(id)).join('')}</div></section>`).join('');
@@ -95,9 +95,9 @@ export class Tienda {
   /** Un casillero por cupo: con el dibujo de lo que lleva, o vacío. */
   cupos(clase) {
     const van = llevados(clase);
-    // Las torres van numeradas: el número es su espacio, y el candado marca los que arrancan cerrados en la aventura.
-    const abren = clase === 'torre' ? abrenAlEmpezar(van) : [];
-    const espacio = (i) => (clase === 'torre' ? `<u class="${(van[i] ? abren.includes(van[i]) : i < EXPANSION.torres.alEmpezar) ? 'abierto' : 'cerrado'}">${i + 1}</u>` : '');
+    // Los lugares van numerados, y el candado marca los que arrancan cerrados en la aventura: es del lugar, esté lo que esté.
+    const abiertos = EXPANSION.espacios[clase];
+    const espacio = (i) => (abiertos ? `<u class="${i < abiertos ? 'abierto' : 'cerrado'}">${i + 1}</u>` : '');
     return Array.from({ length: CUPOS[clase] }, (_, i) => (van[i] ? `<button data-articulo="${van[i]}" class="${van[i] === this.elegido ? 'elegido' : ''}" aria-label="${articulo(van[i]).nombre}">${this.dibujo(van[i])}${espacio(i)}</button>` : `<i>${espacio(i)}</i>`)).join('');
   }
 
@@ -150,10 +150,11 @@ export class Tienda {
       : esFijo(id) ? '<button disabled>Va siempre con vos</button>' : `<button data-hacer="1">${equipado(id) ? 'Dejar de llevar' : 'Llevar'}</button>`;
     // Todo lo que se lleva se puede acomodar: en ese orden sale en la partida. En las torres el lugar es además su espacio, el que decide cuándo se abre.
     const lugar = llevados(clase).indexOf(id);
-    const abre = clase === 'torre' && abrenAlEmpezar(llevados('torre')).includes(id);
-    // Si ninguna de las dos primeras sirve para empezar (piden hierro o pegan poco), la segunda le deja su lugar a la primera que sí: acá se dice cuál arranca abierta de verdad.
-    const cual = clase === 'torre' ? `Espacio ${lugar + 1}${abre ? ': arranca abierta' : lugar < EXPANSION.torres.alEmpezar ? ': con candado (no sirve para empezar)' : ''}` : `Lugar ${lugar + 1} de ${llevados(clase).length}`;
+    const abiertos = EXPANSION.espacios[clase];
+    const cual = `Lugar ${lugar + 1}${!abiertos ? '' : lugar < abiertos ? ': arranca abierto' : ': con candado'}`;
+    // Lo que pide hierro en un lugar abierto se puede construir, pero al empezar no hay hierro: se avisa, no se impide.
+    const ojo = abiertos && lugar >= 0 && lugar < abiertos && a.costo?.hierro ? '<p class="costo">Ojo: pide hierro, y al empezar no hay. Vas a necesitar una mina de hierro antes de construirla.</p>' : '';
     const orden = CONSTRUCCIONES[id] && lugar >= 0 && llevados(clase).length > 1 ? `<div class="orden"><button data-hacer="antes"${lugar === 0 ? ' disabled' : ''}>◀ Antes</button><b>${cual}</b><button data-hacer="despues"${lugar === llevados(clase).length - 1 ? ' disabled' : ''}>Después ▶</button></div>` : '';
-    return `<div class="vidriera">${this.dibujo(id, true)}</div><small>${NOMBRES[clase]}</small><h3>${MUTACIONES[id] ? nombreTorre(id, perfil.mutaciones[id]) : nombre}</h3><p>${texto}</p>${datos && `<div class="datos">${datos}</div>`}${costo}${solo}${orden}${clase === 'torre' ? this.parejas(id) : ''}${pasosDe(id) ? this.mutacion(id) : ''}${boton}<p id="tienda-aviso" role="status">${this.aviso ?? ''}</p>`;
+    return `<div class="vidriera">${this.dibujo(id, true)}</div><small>${NOMBRES[clase]}</small><h3>${MUTACIONES[id] ? nombreTorre(id, perfil.mutaciones[id]) : nombre}</h3><p>${texto}</p>${datos && `<div class="datos">${datos}</div>`}${costo}${solo}${orden}${ojo}${clase === 'torre' ? this.parejas(id) : ''}${pasosDe(id) ? this.mutacion(id) : ''}${boton}<p id="tienda-aviso" role="status">${this.aviso ?? ''}</p>`;
   }
 }
