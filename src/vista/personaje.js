@@ -75,6 +75,8 @@ const rotulo = (p) => `<u style='color: ${color(p)}'>${nombrePieza(p)}</u>|${HER
 const nivelCon = (p) => `${p.grado}${p.fusion ? `<i>+${p.fusion}</i>` : ''}`;
 const enCosto = (estado, costo) => Object.entries(costo).map(([r, n]) => `<span class="${estado.recursos[r] < n ? 'falta' : ''}"><i class="punto ${r}"></i>${n}</span>`).join('');
 
+const PINTURAS_DE_CLASE = ['arquero', 'caballero']; // las clases cuya pintura ya está en src/arte como heroe-<clase>.webp
+
 /** Pantalla del héroe: él con lo que lleva puesto, la mochila en casilleros, y su camino de evolución. */
 export class Personaje {
   constructor(partida, html) {
@@ -254,13 +256,16 @@ export class Personaje {
   quien(estado, h) {
     // Él, como en la entrada del juego: una silueta de capa y capucha a contraluz, con Ascua al lado. El muñeco con todo lo que llevaba puesto encima
     // quedaba recargado; lo que lleva ya se ve en los casilleros.
-    if (this.html('per-lamina', '<canvas width="440" height="440"></canvas>')) {
+    // Las clases que ya tienen su pintura (src/arte) la llevan de fondo: él está ahí, de espaldas, frente al sol apagado. Las demás, la silueta.
+    const pintura = PINTURAS_DE_CLASE.includes(h.vocacion) ? h.vocacion : '';
+    $('personaje').classList.toggle('pintado', Boolean(pintura));
+    if (this.html('per-lamina', pintura ? '' : '<canvas width="440" height="440"></canvas>') && !pintura) {
       const c = $('per-lamina').firstChild.getContext('2d');
       c.clearRect(0, 0, 440, 440);
       pintarHeroe(c, { x: 205, y: 425, tam: 4.3, solo: true });
     }
     $('personaje').dataset.clase = h.vocacion ?? '';
-    $('per-retrato').style.setProperty('--noche', fondoNoche());
+    $('per-retrato').style.setProperty('--noche', pintura ? `url(${new URL(`../arte/heroe-${pintura}.webp`, import.meta.url).href})` : fondoNoche());
     // Las cinco formas del héroe: las que ya alcanzó, encendidas; la de ahora, con su nombre. De las que faltan no se dice cuál es.
     const forma = EVOLUCIONES.indexOf(evolucion(h));
     this.html('per-formas', EVOLUCIONES.map((e, i) => `<li class="${i < forma ? 'si' : i === forma ? 'ahora' : ''}" data-tip="${i <= forma ? `${e.nombre}|${i === forma ? 'Su forma de ahora.' : 'Ya pasó por esta forma.'}` : `Forma ${i + 1} de ${EVOLUCIONES.length}|Todavía no la alcanzó.`}">${i === forma ? `<b>${e.nombre}</b>` : ''}</li>`).join(''));
