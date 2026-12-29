@@ -157,7 +157,7 @@ export class Tutorial {
     }).join('');
     $('tuto-atras').disabled = n === 0;
     $('tuto-seguir').textContent = !ultima ? 'Seguir' : this.conGuia ? 'Empezar a jugar' : 'Volver al menú';
-    $('tuto-saltar').textContent = this.conGuia ? 'Saltar la historia' : 'Salir del tutorial';
+    $('tuto-saltar').textContent = this.conGuia ? 'Saltar la historia' : 'Salir';
     $('tuto-saltar').hidden = ultima;
     $('tuto-seguir').focus({ preventScroll: true });
   }

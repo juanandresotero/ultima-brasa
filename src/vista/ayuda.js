@@ -115,7 +115,8 @@ export class Ayuda {
   mostrar() {
     if (this.tema !== 'controles') this.cambiando = null;
     this.cine?.parar();
-    $('ayuda-temas').innerHTML = Object.entries(TEMAS).filter(([k]) => k !== 'episodio2' || perfil.gano).map(([k, [nombre]]) => `<button data-ayuda="${k}" class="${k === this.tema ? 'activo' : ''}">${nombre}</button>`).join('');
+    // El recorrido guiado (tutorial.js) vive acá adentro, primero: en el menú no hay dos botones para lo mismo.
+    $('ayuda-temas').innerHTML = '<button id="ver-tutorial" title="El recorrido guiado: la historia, moverse y lo primero que hay que hacer. Unos cinco minutos, con práctica.">Primeros pasos</button>' + Object.entries(TEMAS).filter(([k]) => k !== 'episodio2' || perfil.gano).map(([k, [nombre]]) => `<button data-ayuda="${k}" class="${k === this.tema ? 'activo' : ''}">${nombre}</button>`).join('');
     $('ayuda-cuerpo').className = { controles: 'controles', mundo: 'cuento' }[this.tema] ?? 'tarjetas';
     $('ayuda-cuerpo').innerHTML = this.tema === 'controles' ? this.controles() : this.tema === 'mundo' ? this.cuento()
       : TEMAS[this.tema][1].filter(([escena]) => escena !== 'laberinto' || reglaAbierta('laberintos')).map(([escena, titulo, texto], i) => `<article style="--i: ${i}"><div class="escenario"><canvas data-escena="${escena}"></canvas><b>${i + 1}</b></div><h3>${titulo}</h3><p>${texto}</p></article>`).join('');
