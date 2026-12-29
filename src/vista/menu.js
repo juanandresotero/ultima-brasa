@@ -183,7 +183,9 @@ export class Menu {
   /** En la entrada va la última que jugaste; el resto está en "Mis partidas". */
   resumirGuardadas() {
     this.mostrarQuienJuega();
-    if (!personajeActual().nombre && !this.alVolver && !document.querySelector('#menu-inicio [data-seccion="principal"]').hidden) this.ver('personajes');
+    const enEntrada = !document.querySelector('#menu-inicio [data-seccion="principal"]').hidden;
+    $('quien-juega').hidden = !enEntrada;
+    if (!personajeActual().nombre && !this.alVolver && enEntrada) this.ver('personajes');
     const e = this.guardadas[0]?.estado;
     $('guardadas').innerHTML = !e ? '' : `<button class="modo" data-continuar="${clave(e)}"><b>Continuar ${e.nombre ? limpio(e.nombre) : MODOS[modoGuardado(e)][0]}</b><small>${e.nombre ? `${MODOS[modoGuardado(e)][0]}. ` : ''}${this.resumen(e)}</small></button>
       <button class="modo" data-ver="partidas"><b>Mis partidas</b><small>Tenés ${this.guardadas.length} de ${MODOS_GUARDADOS.length * LUGARES} guardadas.</small></button>`;
@@ -406,6 +408,7 @@ export class Menu {
     }
     if (!personajeActual().nombre && cual !== 'personajes') cual = 'personajes'; // sin nombre no se pasa de acá
     for (const s of document.querySelectorAll('#menu-inicio [data-seccion]')) s.hidden = s.dataset.seccion !== cual;
+    $('quien-juega').hidden = cual !== 'principal'; // el jugador va en la esquina, solo en la entrada
     $('presentacion').classList.toggle('ancho', cual === 'tienda' || cual === 'partidas' || cual === 'personajes' || cual === 'ayuda' || cual === 'pruebas' || cual === 'heroe');
     $('presentacion').classList.toggle('en-heroe', cual === 'heroe');
     $('presentacion').classList.toggle('en-tienda', cual === 'tienda');

@@ -1,40 +1,43 @@
-// Las 25 torres y sus mutaciones. Los campos comunes a toda construcción se explican en datos.js.
+// Las 25 torres y sus mutaciones. Regla del equilibrio (29/12/2026): las dos que vienen de entrada, flechas y cañón, son las más flojas (el cuartel no cuenta: no pega, traba);
+// de las que se compran, cuanto más cara, más pega: su daño lleva de 5 % (la más barata) a 40 % (la más cara) más que antes de esa regla. Los campos comunes a toda construcción se explican en datos.js.
 // disparo: qué mecánica usa (combate.js). prefiere: a quién le apunta primero (por defecto, al más urgente).
 // El cuartel no dispara: saca `guardia` guerreros (reglas/soldados.js). Su daño, su cadencia y su alcance son los de ellos: lo que pega cada uno,
 // cuántas veces por segundo y hasta dónde cuidan. aguante: vida de cada guerrero. bloqueo: lo que su escudo le saca a cada golpe. leva: qué tan rápido se reponen.
 export const TORRES = {
-  flechas: { nombre: 'Torre de flechas', texto: 'Rápida. Floja contra blindados.', costo: { madera: 30, piedra: 10 }, vida: 100, danio: 8, cadencia: 2, alcance: 5 },
+  flechas: { nombre: 'Torre de flechas', texto: 'Rápida. Floja contra blindados.', costo: { madera: 30, piedra: 10 }, vida: 100, danio: 6, cadencia: 2, alcance: 5 },
   cuartel: { nombre: 'Cuartel', texto: 'Saca 5 guerreros con espada y escudo. Cuidan la zona y traban a todo lo que entra.', costo: { madera: 50, piedra: 30 }, vida: 180, danio: 6, cadencia: 1, alcance: 4.5, guardia: 5, aguante: 70, bloqueo: 2, leva: 1, disparo: 'guardia' },
-  canon: { nombre: 'Cañón', texto: 'Lento, con daño en área.', costo: { madera: 30, piedra: 50 }, vida: 120, danio: 30, cadencia: 0.5, alcance: 6, radio: 1.5 },
-  hielo: { precio: 220, nombre: 'Torre de hielo', texto: 'Frena a los enemigos.', costo: { madera: 30, piedra: 30 }, vida: 100, danio: 3, cadencia: 1, alcance: 4, freno: 0.4, frenoDura: 2 },
-  brasero: { precio: 220, nombre: 'Brasero', texto: 'Quema sin parar a todo lo que tiene cerca.', costo: { madera: 60, piedra: 40 }, vida: 160, danio: 5, cadencia: 4, alcance: 2.4, disparo: 'fuego' },
-  esporas: { precio: 270, nombre: 'Nido de esporas', texto: 'Envenena a un grupo. El veneno ignora el blindaje.', costo: { madera: 45, piedra: 25 }, vida: 90, danio: 2, cadencia: 0.6, alcance: 5, radio: 1.6, veneno: 9 },
-  tesla: { precio: 270, nombre: 'Torre de rayos', texto: 'El rayo salta entre 4 enemigos.', costo: { madera: 40, piedra: 30, hierro: 20 }, vida: 110, danio: 14, cadencia: 0.9, alcance: 4.5, saltos: 3, disparo: 'rayo' },
-  fuelle: { precio: 270, nombre: 'Fuelle', texto: 'Una ráfaga que empuja hacia atrás a todo lo que se arrima.', costo: { madera: 60, piedra: 20 }, vida: 130, danio: 5, cadencia: 0.5, alcance: 3.5, empuje: 1.3, disparo: 'viento' },
-  sierra: { precio: 320, nombre: 'Sierra', texto: 'Corta fuerte a todo lo que la toca. Muy corta de alcance.', costo: { madera: 40, piedra: 30, hierro: 20 }, vida: 220, danio: 26, cadencia: 1, alcance: 1.9, disparo: 'tajo' },
-  catapulta: { precio: 320, nombre: 'Catapulta', texto: 'La piedra rebota: golpea en tres lugares seguidos.', costo: { madera: 80, piedra: 40 }, vida: 110, danio: 26, cadencia: 0.4, alcance: 7, radio: 1.1, rebotes: 2, disparo: 'rebote' },
-  brea: { precio: 320, nombre: 'Caldero de brea', texto: 'Deja charcos que frenan y queman a quien los pisa.', costo: { madera: 50, piedra: 40 }, vida: 120, danio: 7, cadencia: 0.25, alcance: 5, radio: 1.4, freno: 0.35, dura: 5, disparo: 'brea' },
-  zarza: { precio: 320, nombre: 'Corazón de zarza', texto: 'Chupa vida: se cura, y lo que le sobra cura a una vecina.', costo: { madera: 50, piedra: 30 }, vida: 140, danio: 16, cadencia: 1, alcance: 4, drena: 0.5, disparo: 'drena' },
-  ballesta: { precio: 360, nombre: 'Ballesta pesada', texto: 'Un tiro lento y brutal al enemigo más fuerte.', costo: { madera: 70, piedra: 20, hierro: 25 }, vida: 90, danio: 160, cadencia: 0.3, alcance: 8, disparo: 'flechas', prefiere: 'fuerte' },
-  arpon: { precio: 360, nombre: 'Arpón', texto: 'Engancha al que está más lejos y lo arrastra hacia tus torres.', costo: { madera: 50, hierro: 20 }, vida: 110, danio: 45, cadencia: 0.4, alcance: 7, atrae: 2.5, disparo: 'arpon', prefiere: 'lejano' },
-  guillotina: { precio: 360, nombre: 'Guillotina', texto: 'Busca al más débil. Al que le queda un cuarto de vida, lo termina.', costo: { madera: 40, hierro: 30 }, vida: 130, danio: 40, cadencia: 0.5, alcance: 3.2, remata: 0.25, disparo: 'filo', prefiere: 'debil' },
-  mortero: { precio: 400, nombre: 'Mortero', texto: 'Alcance enorme y gran explosión. No dispara de cerca.', costo: { madera: 50, piedra: 80, hierro: 30 }, vida: 120, danio: 70, cadencia: 0.25, alcance: 10, alcanceMin: 3.5, radio: 2.2, disparo: 'canon' },
-  cuervos: { precio: 400, nombre: 'Torre de cuervos', texto: 'Suelta tres cuervos por vez, y llegan lejísimos.', costo: { madera: 70, piedra: 20 }, vida: 80, danio: 9, cadencia: 0.8, alcance: 9, blancos: 3, disparo: 'cuervo' },
-  molinete: { precio: 400, nombre: 'Molinete', texto: 'Arranca lento y se acelera mientras no pare de tirar.', costo: { madera: 40, hierro: 25 }, vida: 100, danio: 5, cadencia: 2, alcance: 5, acelera: 0.08, disparo: 'bala' },
-  minera: { precio: 400, nombre: 'Siembraminas', texto: 'Entierra hasta 5 minas alrededor. Explotan al pisarlas.', costo: { madera: 30, piedra: 40, hierro: 20 }, vida: 110, danio: 80, cadencia: 0.2, alcance: 3.5, radio: 1.3, reserva: 5, disparo: 'siembra' },
-  espejo: { precio: 450, nombre: 'Espejo solar', texto: 'Un rayo fijo que quema más cuanto más tiempo toca al mismo.', costo: { madera: 10, piedra: 50, hierro: 25 }, vida: 90, danio: 5, cadencia: 4, alcance: 5, enfoque: 0.12, disparo: 'haz', prefiere: 'mismo' },
-  campana: { precio: 450, nombre: 'Campana', texto: 'Cada campanada deja quietos a todos los que la oyen.', costo: { piedra: 40, hierro: 30 }, vida: 170, danio: 6, cadencia: 0.2, alcance: 4, aturde: 1, sordera: 4, disparo: 'campana' },
-  ojo: { precio: 450, nombre: 'Ojo maldito', texto: 'Marca al más fuerte: todos le hacen 30 % más de daño.', costo: { madera: 40, piedra: 40, hierro: 10 }, vida: 90, danio: 4, cadencia: 0.7, alcance: 6.5, marca: 0.3, marcaDura: 4, disparo: 'marca', prefiere: 'sinMarca' },
-  prisma: { precio: 500, nombre: 'Prisma', texto: 'Su luz atraviesa a todos los que estén en la misma línea.', costo: { piedra: 60, hierro: 25 }, vida: 80, danio: 24, cadencia: 0.6, alcance: 7, disparo: 'prisma' },
-  alambique: { precio: 500, nombre: 'Alambique', texto: 'Cada enemigo que vence deja 3 de madera y 3 de piedra.', costo: { madera: 60, piedra: 60 }, vida: 90, danio: 14, cadencia: 1, alcance: 5, botin: 3, disparo: 'pocion' },
-  cohetes: { precio: 540, nombre: 'Lanzacohetes', texto: 'Una andanada de 5 cohetes que caen repartidos.', costo: { madera: 60, piedra: 40, hierro: 35 }, vida: 100, danio: 24, cadencia: 0.2, alcance: 8, radio: 1.1, cohetes: 5, disparo: 'cohetes' },
+  canon: { nombre: 'Cañón', texto: 'Lento, con daño en área.', costo: { madera: 30, piedra: 50 }, vida: 120, danio: 20, cadencia: 0.5, alcance: 6, radio: 1.2 },
+  hielo: { precio: 290, nombre: 'Torre de hielo', texto: 'Frena a los enemigos.', costo: { madera: 30, piedra: 30 }, vida: 100, danio: 4, cadencia: 1, alcance: 4, freno: 0.4, frenoDura: 2 },
+  brasero: { precio: 290, nombre: 'Brasero', texto: 'Quema sin parar a todo lo que tiene cerca.', costo: { madera: 60, piedra: 40 }, vida: 160, danio: 6, cadencia: 4, alcance: 2.4, disparo: 'fuego' },
+  esporas: { precio: 350, nombre: 'Nido de esporas', texto: 'Envenena a un grupo. El veneno ignora el blindaje.', costo: { madera: 45, piedra: 25 }, vida: 90, danio: 3, cadencia: 0.6, alcance: 5, radio: 1.6, veneno: 10 },
+  tesla: { precio: 350, nombre: 'Torre de rayos', texto: 'El rayo salta entre 4 enemigos.', costo: { madera: 40, piedra: 30, hierro: 20 }, vida: 110, danio: 15, cadencia: 0.9, alcance: 4.5, saltos: 3, disparo: 'rayo' },
+  fuelle: { precio: 350, nombre: 'Fuelle', texto: 'Una ráfaga que empuja hacia atrás a todo lo que se arrima.', costo: { madera: 60, piedra: 20 }, vida: 130, danio: 6, cadencia: 0.5, alcance: 3.5, empuje: 1.3, disparo: 'viento' },
+  sierra: { precio: 420, nombre: 'Sierra', texto: 'Corta fuerte a todo lo que la toca. Muy corta de alcance.', costo: { madera: 40, piedra: 30, hierro: 20 }, vida: 220, danio: 30, cadencia: 1, alcance: 1.9, disparo: 'tajo' },
+  catapulta: { precio: 420, nombre: 'Catapulta', texto: 'La piedra rebota: golpea en tres lugares seguidos.', costo: { madera: 80, piedra: 40 }, vida: 110, danio: 30, cadencia: 0.4, alcance: 7, radio: 1.1, rebotes: 2, disparo: 'rebote' },
+  brea: { precio: 420, nombre: 'Caldero de brea', texto: 'Deja charcos que frenan y queman a quien los pisa.', costo: { madera: 50, piedra: 40 }, vida: 120, danio: 8, cadencia: 0.25, alcance: 5, radio: 1.4, freno: 0.35, dura: 5, disparo: 'brea' },
+  zarza: { precio: 420, nombre: 'Corazón de zarza', texto: 'Chupa vida: se cura, y lo que le sobra cura a una vecina.', costo: { madera: 50, piedra: 30 }, vida: 140, danio: 19, cadencia: 1, alcance: 4, drena: 0.5, disparo: 'drena' },
+  ballesta: { precio: 470, nombre: 'Ballesta pesada', texto: 'Un tiro lento y brutal al enemigo más fuerte.', costo: { madera: 70, piedra: 20, hierro: 25 }, vida: 90, danio: 192, cadencia: 0.3, alcance: 8, disparo: 'flechas', prefiere: 'fuerte' },
+  arpon: { precio: 470, nombre: 'Arpón', texto: 'Engancha al que está más lejos y lo arrastra hacia tus torres.', costo: { madera: 50, hierro: 20 }, vida: 110, danio: 54, cadencia: 0.4, alcance: 7, atrae: 2.5, disparo: 'arpon', prefiere: 'lejano' },
+  guillotina: { precio: 470, nombre: 'Guillotina', texto: 'Busca al más débil. Al que le queda un cuarto de vida, lo termina.', costo: { madera: 40, hierro: 30 }, vida: 130, danio: 48, cadencia: 0.5, alcance: 3.2, remata: 0.25, disparo: 'filo', prefiere: 'debil' },
+  mortero: { precio: 520, nombre: 'Mortero', texto: 'Alcance enorme y gran explosión. No dispara de cerca.', costo: { madera: 50, piedra: 80, hierro: 30 }, vida: 120, danio: 87, cadencia: 0.25, alcance: 10, alcanceMin: 3.5, radio: 2.2, disparo: 'canon' },
+  cuervos: { precio: 520, nombre: 'Torre de cuervos', texto: 'Suelta tres cuervos por vez, y llegan lejísimos.', costo: { madera: 70, piedra: 20 }, vida: 80, danio: 11, cadencia: 0.8, alcance: 9, blancos: 3, disparo: 'cuervo' },
+  molinete: { precio: 520, nombre: 'Molinete', texto: 'Arranca lento y se acelera mientras no pare de tirar.', costo: { madera: 40, hierro: 25 }, vida: 100, danio: 6, cadencia: 2, alcance: 5, acelera: 0.08, disparo: 'bala' },
+  minera: { precio: 520, nombre: 'Siembraminas', texto: 'Entierra hasta 5 minas alrededor. Explotan al pisarlas.', costo: { madera: 30, piedra: 40, hierro: 20 }, vida: 110, danio: 100, cadencia: 0.2, alcance: 3.5, radio: 1.3, reserva: 5, disparo: 'siembra' },
+  espejo: { precio: 580, nombre: 'Espejo solar', texto: 'Un rayo fijo que quema más cuanto más tiempo toca al mismo.', costo: { madera: 10, piedra: 50, hierro: 25 }, vida: 90, danio: 7, cadencia: 4, alcance: 5, enfoque: 0.12, disparo: 'haz', prefiere: 'mismo' },
+  campana: { precio: 580, nombre: 'Campana', texto: 'Cada campanada deja quietos a todos los que la oyen.', costo: { piedra: 40, hierro: 30 }, vida: 170, danio: 8, cadencia: 0.2, alcance: 4, aturde: 1, sordera: 4, disparo: 'campana' },
+  ojo: { precio: 580, nombre: 'Ojo maldito', texto: 'Marca al más fuerte: todos le hacen 30 % más de daño.', costo: { madera: 40, piedra: 40, hierro: 10 }, vida: 90, danio: 5, cadencia: 0.7, alcance: 6.5, marca: 0.3, marcaDura: 4, disparo: 'marca', prefiere: 'sinMarca' },
+  prisma: { precio: 650, nombre: 'Prisma', texto: 'Su luz atraviesa a todos los que estén en la misma línea.', costo: { piedra: 60, hierro: 25 }, vida: 80, danio: 33, cadencia: 0.6, alcance: 7, disparo: 'prisma' },
+  alambique: { precio: 650, nombre: 'Alambique', texto: 'Cada enemigo que vence deja 3 de madera y 3 de piedra.', costo: { madera: 60, piedra: 60 }, vida: 90, danio: 19, cadencia: 1, alcance: 5, botin: 3, disparo: 'pocion' },
+  cohetes: { precio: 700, nombre: 'Lanzacohetes', texto: 'Una andanada de 5 cohetes que caen repartidos.', costo: { madera: 60, piedra: 40, hierro: 35 }, vida: 100, danio: 34, cadencia: 0.2, alcance: 8, radio: 1.1, cohetes: 5, disparo: 'cohetes' },
 };
 for (const t of Object.values(TORRES)) Object.assign(t, { familia: 'torre', torre: true });
 
 // Mutaciones: se compran en la tienda, una por una, y quedan para siempre. [nombre, mult, suma], como en ARBOL.
 // Se acumulan. Con la quinta, la torre pasa a llamarse como ella.
 // Cada una cuesta piedras de meteoro (caen en Expansión: una por meteorito recogido) y unas pocas brasas.
-export const PRECIO_MUTACION = [{ piedras: 1, brasas: 40 }, { piedras: 2, brasas: 70 }, { piedras: 3, brasas: 110 }, { piedras: 4, brasas: 150 }, { piedras: 6, brasas: 230 }];
+export const PRECIO_MUTACION = [{ piedras: 1, brasas: 50 }, { piedras: 2, brasas: 90 }, { piedras: 3, brasas: 140 }, { piedras: 4, brasas: 200 }, { piedras: 6, brasas: 300 }];
+/** Las de los muros y las puertas: más caras, y la última, mucho más. */
+export const PRECIO_MUTACION_MURO = [{ piedras: 2, brasas: 100 }, { piedras: 3, brasas: 180 }, { piedras: 5, brasas: 280 }, { piedras: 7, brasas: 400 }, { piedras: 14, brasas: 800 }];
 export const MUTACIONES = {
   flechas: [['Cuerda trenzada', { cadencia: 0.1 }], ['Astil largo', {}, { alcance: 0.5 }], ['Punta de acero', { danio: 0.15 }], ['Ojo de cazador', {}, { critico: 0.1 }], ['Nido del halcón', { danio: 0.15 }, { perfora: 1 }]],
   cuartel: [['Cuero curtido', { aguante: 0.15 }], ['Cuerno de llamada', { leva: 0.25 }], ['Acero templado', { danio: 0.15 }], ['Escudos de torre', {}, { bloqueo: 2 }], ['Guardia de la brasa', { aguante: 0.2 }, { guardia: 1 }]],
@@ -60,6 +63,11 @@ export const MUTACIONES = {
   ojo: [['Mirada fija', { marcaDura: 0.25 }], ['Pupila ancha', {}, { alcance: 0.6 }], ['Parpadeo', { cadencia: 0.3 }], ['Mal de ojo', {}, { marca: 0.08 }], ['El que todo lo ve', {}, { marca: 0.05, blancos: 1 }]],
   prisma: [['Cara limpia', { danio: 0.1 }], ['Vidrio frío', { cadencia: 0.1 }], ['Haz largo', {}, { alcance: 0.8 }], ['Luz que quema', {}, { veneno: 6 }], ['Arcoíris roto', { danio: 0.2, cadencia: 0.15 }]],
   alambique: [['Cobre nuevo', { danio: 0.1 }], ['Doble filtro', {}, { botin: 1 }], ['Vidrio grueso', { cadencia: 0.15 }], ['Ácido', {}, { rompe: 1, veneno: 3 }], ['Piedra filosofal', { danio: 0.15 }, { botin: 2 }]],
+  // Los muros y las puertas: aguantan más, resisten por golpe, devuelven daño o se reparan solos. Cuestan más que las de las torres (PRECIO_MUTACION_MURO).
+  muro: [['Piedra asentada', { vida: 0.15 }], ['Argamasa', { vida: 0.15 }], ['Cantos trabados', {}, { defensa: 1 }], ['Contrafuertes', { vida: 0.25 }], ['Muralla viva', { vida: 0.3 }, { regenera: 1 }]],
+  puerta: [['Goznes firmes', { vida: 0.15 }], ['Tranca', { vida: 0.15 }], ['Herrajes', {}, { defensa: 1 }], ['Rastrillo', { vida: 0.25 }], ['Puerta de la brasa', { vida: 0.3 }, { regenera: 1 }]],
+  muroPuas: [['Púas largas', {}, { espinas: 2 }], ['Madera dura', { vida: 0.15 }], ['Púas de hierro', {}, { espinas: 3 }], ['Doble hilera', { vida: 0.2 }, { espinas: 2 }], ['Zarzal de acero', { vida: 0.25 }, { espinas: 5 }]],
+  muroHierro: [['Remaches', { vida: 0.1 }], ['Chapa doble', {}, { defensa: 1 }], ['Hierro templado', { vida: 0.15 }], ['Nervaduras', {}, { defensa: 1 }], ['Bastión', { vida: 0.25 }, { defensa: 2, regenera: 1 }]],
   cohetes: [['Mecha pareja', { cadencia: 0.1 }], ['Carga prensada', { danio: 0.1 }], ['Aletas', {}, { alcance: 0.6 }], ['Casco grande', { radio: 0.15 }], ['Fin de fiesta', { danio: 0.1 }, { cohetes: 2 }]],
 };
 
@@ -72,6 +80,7 @@ const SUMADO = {
   aturde: (n) => `aturde ${coma(n)} s más`, freno: (n) => `frena ${cien(n)} % más`, frenoDura: (n) => `el frío dura ${coma(n)} s más`, veneno: (n) => `deja una herida de ${n} por segundo`,
   radio: (n) => `alcanza a los que están a ${coma(n)} casillas del blanco`, metralla: (n) => `un segundo golpe de ${cien(n)} % del daño`, remata: (n) => `termina al que le queda ${cien(n)} % más de vida`,
   drena: (n) => `recupera ${cien(n)} % más de lo que golpea`, marca: (n) => `los marcados reciben ${cien(n)} % más de daño`, rebotes: (n) => `${n} rebote más`,
+  defensa: (n) => `resiste ${n} más por golpe`, espinas: (n) => `devuelve ${n} más de daño por golpe`, regenera: (n) => `se repara solo, ${coma(n)} de vida por segundo`,
   bloqueo: (n) => `los escudos resisten ${n} más por golpe`, guardia: (n) => `${n} guerrero más`,
   reserva: (n) => `${n} ${n === 1 ? 'mina' : 'minas'} más`, botin: (n) => `+${n} de madera y piedra por enemigo`, cohetes: (n) => `${n} cohetes más`,
 };
@@ -82,4 +91,6 @@ export function textoMutacion([, mult = {}, suma = {}]) {
   return `${texto[0].toUpperCase()}${texto.slice(1)}.`;
 }
 /** Cómo se llama una torre según cuántas mutaciones tiene. */
-export const nombreTorre = (tipo, nivel = 0) => (nivel >= PRECIO_MUTACION.length ? MUTACIONES[tipo][nivel - 1][0] : TORRES[tipo].nombre);
+const OTROS_NOMBRES = {}; // los de lo que muta sin ser torre (muros y puertas): los pone datos.js
+export const conNombres = (nombres) => Object.assign(OTROS_NOMBRES, nombres);
+export const nombreTorre = (tipo, nivel = 0) => (nivel >= PRECIO_MUTACION.length ? MUTACIONES[tipo][nivel - 1][0] : TORRES[tipo]?.nombre ?? OTROS_NOMBRES[tipo]);

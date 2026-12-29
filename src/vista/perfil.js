@@ -1,5 +1,5 @@
 // Lo que queda entre partidas: brasas, piedras de meteoro, lo comprado en la tienda, lo que se lleva puesto y las opciones.
-import { BRASAS, COMIENZOS, CONSTRUCCIONES, CUPOS, DIFICULTADES, ENEMIGOS, EQUIPO_BASE, LEGADO, MUTACIONES, PELAJES, PRECIO_LEGADO, PRECIO_MUTACION, RELIQUIAS, TRAJES } from '../datos.js';
+import { BRASAS, COMIENZOS, CONSTRUCCIONES, CUPOS, DIFICULTADES, ENEMIGOS, EQUIPO_BASE, LEGADO, MUTACIONES, PELAJES, PRECIO_LEGADO, PRECIO_MUTACION, PRECIO_MUTACION_MURO, RELIQUIAS, TRAJES } from '../datos.js';
 
 import { claveDe } from './personajes.js';
 
@@ -88,7 +88,7 @@ export function comprar(id) {
 }
 
 /** Lo que cuesta la próxima mutación de una torre (o el próximo grado del legado, que no pide piedras), { piedras, brasas }, o null si ya tiene todas. */
-export const precioMutacion = (id) => (LEGADO[id] ? PRECIO_LEGADO.map((brasas) => ({ piedras: 0, brasas })) : PRECIO_MUTACION)[nivelDe(id)] ?? null;
+export const precioMutacion = (id) => (LEGADO[id] ? PRECIO_LEGADO.map((brasas) => ({ piedras: 0, brasas })) : CONSTRUCCIONES[id]?.familia === 'muro' ? PRECIO_MUTACION_MURO : PRECIO_MUTACION)[nivelDe(id)] ?? null; // los muros y las puertas, más caros
 /** Lo que falta para pagarla, en palabras, o '' si alcanza. */
 export function faltaParaMutar(id) {
   const { piedras, brasas } = precioMutacion(id);

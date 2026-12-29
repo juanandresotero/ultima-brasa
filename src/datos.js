@@ -5,10 +5,10 @@ import { experienciaSemi, piezaSemi, SEMIJEFES } from './datos-semijefes.js';
 import { FUSION_MANOS, MAGICAS_CLASE, RASGOS_CLASE, SOLO_ESCUDO } from './datos-vocaciones.js';
 
 export * from './datos-vocaciones.js';
-import { TORRES } from './datos-torres.js';
+import { conNombres, TORRES } from './datos-torres.js';
 
 export { CAMINOS, COMBINACIONES, parejasDe } from './datos-caminos.js';
-export { MUTACIONES, nombreTorre, PRECIO_MUTACION, textoMutacion, TORRES } from './datos-torres.js';
+export { MUTACIONES, nombreTorre, PRECIO_MUTACION, PRECIO_MUTACION_MURO, textoMutacion, TORRES } from './datos-torres.js';
 
 export const PASO = 1 / 30;
 
@@ -42,85 +42,86 @@ export const CONSTRUCCIONES = {
   santuario: { nombre: 'Santuario', texto: 'Las torres a 4 casillas hacen 30 % más de daño.', costoReparar: { piedra: 60 }, vida: 600, aura: { radio: 4, danio: 0.3 } },
 
   mina: { familia: 'mina', nombre: 'Mina', texto: 'Extrae recursos. Va sobre un yacimiento.', costo: { madera: 25 }, vida: 80, produccion: 1 },
-  minaProfunda: { familia: 'mina', precio: 220, nombre: 'Mina profunda', texto: 'Rinde el doble. Cara y frágil.', costo: { madera: 60, piedra: 30 }, vida: 60, produccion: 2 },
-  minaFortin: { familia: 'mina', precio: 270, nombre: 'Mina fortín', texto: 'Mucha vida, escudo y una ballesta chica.', costo: { madera: 40, piedra: 40 }, vida: 220, escudo: 40, produccion: 1, danio: 5, cadencia: 1, alcance: 3.5, disparo: 'flechas' },
+  minaProfunda: { familia: 'mina', precio: 290, nombre: 'Mina profunda', texto: 'Rinde el doble. Cara y frágil.', costo: { madera: 60, piedra: 30 }, vida: 60, produccion: 2 },
+  minaFortin: { familia: 'mina', precio: 350, nombre: 'Mina fortín', texto: 'Mucha vida, escudo y una ballesta chica.', costo: { madera: 40, piedra: 40 }, vida: 220, escudo: 40, produccion: 1, danio: 5, cadencia: 1, alcance: 3.5, disparo: 'flechas' },
 
   // Ya no se construye: queda para las partidas guardadas que tengan alguno en pie.
   deposito: { familia: 'deposito', soloEn: 'expansion', retirado: true, nombre: 'Depósito', texto: 'Suma 1.500 de lugar para cada recurso.', costo: { madera: 70, piedra: 60 }, vida: 200, guarda: 1500 },
 
   muro: { familia: 'muro', nombre: 'Muro', texto: 'Frena enemigos. Todos los muros aprenden juntos.', costo: { piedra: 5 }, vida: 150 },
-  muroPuas: { familia: 'muro', precio: 180, nombre: 'Muro de púas', texto: 'Devuelve 6 de daño por cada golpe.', costo: { piedra: 8, madera: 4 }, vida: 150, espinas: 6 },
+  muroPuas: { familia: 'muro', precio: 230, nombre: 'Muro de púas', texto: 'Devuelve 6 de daño por cada golpe.', costo: { piedra: 8, madera: 4 }, vida: 150, espinas: 6 },
   // paso: el héroe y los guerreros la cruzan; los monstruos no.
   puerta: { familia: 'muro', nombre: 'Puerta', texto: 'Un arco en la muralla, con una brasa colgada. Pasan el héroe y tus guerreros; los monstruos, no.', costo: { piedra: 10, madera: 5 }, vida: 150, paso: true },
-  muroHierro: { familia: 'muro', precio: 270, nombre: 'Muro de hierro', texto: 'Triple de vida y resiste 2 por golpe.', costo: { piedra: 6, hierro: 4 }, vida: 450, defensa: 2 },
+  muroHierro: { familia: 'muro', precio: 350, nombre: 'Muro de hierro', texto: 'Triple de vida y resiste 2 por golpe.', costo: { piedra: 6, hierro: 4 }, vida: 450, defensa: 2 },
 
   ...TORRES,
 
-  estandarte: { familia: 'apoyo', precio: 320, nombre: 'Estandarte', texto: 'No dispara. Las torres a 3 casillas hacen 25 % más de daño.', costo: { madera: 60, hierro: 20 }, vida: 120, aura: { radio: 3, danio: 0.25 } },
-  taller: { familia: 'apoyo', precio: 220, nombre: 'Taller', texto: 'Repara 3 de vida por segundo a todo lo que tiene a 3 casillas.', costo: { madera: 50, piedra: 50 }, vida: 150, aura: { radio: 3, repara: 3 } },
+  estandarte: { familia: 'apoyo', precio: 420, nombre: 'Estandarte', texto: 'No dispara. Las torres a 3 casillas hacen 25 % más de daño.', costo: { madera: 60, hierro: 20 }, vida: 120, aura: { radio: 3, danio: 0.25 } },
+  taller: { familia: 'apoyo', precio: 290, nombre: 'Taller', texto: 'Repara 3 de vida por segundo a todo lo que tiene a 3 casillas.', costo: { madera: 50, piedra: 50 }, vida: 150, aura: { radio: 3, repara: 3 } },
 
   farol: { familia: 'farol', soloEn: 'expansion', nombre: 'Farol', texto: 'Enciende una zona nueva y despierta a lo que vive ahí.', costo: { madera: 40, piedra: 25 }, vida: 220, luz: 7 },
-  farolVigia: { familia: 'farol', soloEn: 'expansion', precio: 220, nombre: 'Farol de vigía', texto: 'Ilumina mucho más lejos, pero es frágil.', costo: { madera: 70, piedra: 20 }, vida: 110, luz: 10 },
-  farolSanador: { familia: 'farol', soloEn: 'expansion', precio: 270, nombre: 'Farol sanador', texto: 'Repara 2 de vida por segundo a todo lo que tiene a 6 casillas.', costo: { madera: 60, piedra: 40 }, vida: 220, luz: 6, aura: { radio: 6, repara: 2 } },
-  farolHelado: { familia: 'farol', soloEn: 'expansion', precio: 320, nombre: 'Farol helado', texto: 'Los enemigos a 6 casillas van 25 % más lento.', costo: { madera: 50, piedra: 40, cristal: 10 }, vida: 220, luz: 6, aura: { radio: 6, frena: 0.25 } },
-  farolGuerra: { familia: 'farol', soloEn: 'expansion', precio: 360, nombre: 'Farol de guerra', texto: 'Las torres a 6 casillas disparan 25 % más rápido.', costo: { madera: 60, piedra: 40, hierro: 15 }, vida: 220, luz: 6, aura: { radio: 6, cadencia: 0.25 } },
+  farolVigia: { familia: 'farol', soloEn: 'expansion', precio: 290, nombre: 'Farol de vigía', texto: 'Ilumina mucho más lejos, pero es frágil.', costo: { madera: 70, piedra: 20 }, vida: 110, luz: 10 },
+  farolSanador: { familia: 'farol', soloEn: 'expansion', precio: 350, nombre: 'Farol sanador', texto: 'Repara 2 de vida por segundo a todo lo que tiene a 6 casillas.', costo: { madera: 60, piedra: 40 }, vida: 220, luz: 6, aura: { radio: 6, repara: 2 } },
+  farolHelado: { familia: 'farol', soloEn: 'expansion', precio: 420, nombre: 'Farol helado', texto: 'Los enemigos a 6 casillas van 25 % más lento.', costo: { madera: 50, piedra: 40, cristal: 10 }, vida: 220, luz: 6, aura: { radio: 6, frena: 0.25 } },
+  farolGuerra: { familia: 'farol', soloEn: 'expansion', precio: 470, nombre: 'Farol de guerra', texto: 'Las torres a 6 casillas disparan 25 % más rápido.', costo: { madera: 60, piedra: 40, hierro: 15 }, vida: 220, luz: 6, aura: { radio: 6, cadencia: 0.25 } },
 };
+conNombres(Object.fromEntries(Object.entries(CONSTRUCCIONES).map(([tipo, c]) => [tipo, c.nombre]))); // para nombrar lo que muta sin ser torre
 
 // Cuántos tipos de cada familia entran en el equipo que llevás a una partida.
 export const CUPOS = { mina: 2, muro: 3, torre: 6, apoyo: 2, farol: 3, reliquia: 3, comienzo: 1, traje: 1, pelaje: 1 };
 
 // Reliquias de la tienda: mejoras chicas para toda la partida. Se escriben igual que los nodos de ARBOL.
 export const RELIQUIAS = {
-  brasaVieja: { nombre: 'Brasa vieja', precio: 500, texto: '+25 % de vida al Núcleo.', en: 'nucleo', mult: { vida: 0.25 } },
-  argamasaVieja: { nombre: 'Argamasa vieja', precio: 620, texto: '+20 % de vida a los muros.', en: 'muro', mult: { vida: 0.2 } },
-  trebol: { nombre: 'Trébol seco', precio: 750, solo: 'expansion', texto: 'Ruinas y meteoritos dan 20 % más.', general: { botin: 0.2 } },
-  cantimplora: { nombre: 'Cantimplora', precio: 750, solo: 'expansion', texto: 'El héroe gasta 15 % menos de ki en la oscuridad.', general: { heroeKi: 0.15 } },
-  botas: { nombre: 'Botas de peregrino', precio: 750, solo: 'expansion', texto: 'La oscuridad le quita al héroe 25 % menos de fuerza y velocidad.', general: { heroeSombra: 0.25 } },
-  iman: { nombre: 'Imán del cielo', precio: 880, solo: 'expansion', texto: 'Los meteoritos caen 12 % más seguido.', general: { cielo: 0.12 } },
-  lampara: { nombre: 'Lámpara de mano', precio: 1000, solo: 'expansion', texto: 'El héroe ilumina 1 casilla más.', general: { heroeLuz: 1 } },
-  catalejo: { nombre: 'Catalejo', precio: 1000, texto: '+0,3 de alcance a las torres.', en: 'torre', suma: { alcance: 0.3 } },
-  plomada: { nombre: 'Plomada', precio: 1000, texto: 'Construir cuesta 5 % menos.', general: { ahorro: 0.05 } },
-  piedraAfilar: { nombre: 'Piedra de afilar', precio: 1120, texto: '+6 % de daño a todo lo que dispara.', mult: { danio: 0.06 } },
-  metronomo: { nombre: 'Metrónomo', precio: 1120, texto: '+5 % de cadencia a todo lo que dispara.', mult: { cadencia: 0.05 } },
-  cuaderno: { nombre: 'Cuaderno de obra', precio: 1120, texto: 'Las construcciones ganan 10 % más de experiencia.', general: { saber: 0.1 } },
-  colmillo: { nombre: 'Colmillo de jefe', precio: 1120, texto: 'Los jefes reciben 15 % más de daño.', general: { cazajefes: 0.15 } },
-  hilo: { nombre: 'Hilo de brasa', precio: 1250, texto: 'Todo se repara solo: 0,4 de vida por segundo.', suma: { regenera: 0.4 } },
-  craneo: { nombre: 'Cráneo hueco', precio: 1380, texto: 'Uno de cada diez enemigos vencidos deja 1 de cristal.', general: { cosecha: 0.1 } },
-  mechaEterna: { nombre: 'Mecha eterna', precio: 1880, solo: 'expansion', texto: 'El Núcleo, los faroles y las hogueras iluminan 1 casilla más.', general: { luz: 1 } },
+  brasaVieja: { nombre: 'Brasa vieja', precio: 650, texto: '+25 % de vida al Núcleo.', en: 'nucleo', mult: { vida: 0.25 } },
+  argamasaVieja: { nombre: 'Argamasa vieja', precio: 810, texto: '+20 % de vida a los muros.', en: 'muro', mult: { vida: 0.2 } },
+  trebol: { nombre: 'Trébol seco', precio: 980, solo: 'expansion', texto: 'Ruinas y meteoritos dan 20 % más.', general: { botin: 0.2 } },
+  cantimplora: { nombre: 'Cantimplora', precio: 980, solo: 'expansion', texto: 'El héroe gasta 15 % menos de ki en la oscuridad.', general: { heroeKi: 0.15 } },
+  botas: { nombre: 'Botas de peregrino', precio: 980, solo: 'expansion', texto: 'La oscuridad le quita al héroe 25 % menos de fuerza y velocidad.', general: { heroeSombra: 0.25 } },
+  iman: { nombre: 'Imán del cielo', precio: 1140, solo: 'expansion', texto: 'Los meteoritos caen 12 % más seguido.', general: { cielo: 0.12 } },
+  lampara: { nombre: 'Lámpara de mano', precio: 1300, solo: 'expansion', texto: 'El héroe ilumina 1 casilla más.', general: { heroeLuz: 1 } },
+  catalejo: { nombre: 'Catalejo', precio: 1300, texto: '+0,3 de alcance a las torres.', en: 'torre', suma: { alcance: 0.3 } },
+  plomada: { nombre: 'Plomada', precio: 1300, texto: 'Construir cuesta 5 % menos.', general: { ahorro: 0.05 } },
+  piedraAfilar: { nombre: 'Piedra de afilar', precio: 1460, texto: '+6 % de daño a todo lo que dispara.', mult: { danio: 0.06 } },
+  metronomo: { nombre: 'Metrónomo', precio: 1460, texto: '+5 % de cadencia a todo lo que dispara.', mult: { cadencia: 0.05 } },
+  cuaderno: { nombre: 'Cuaderno de obra', precio: 1460, texto: 'Las construcciones ganan 10 % más de experiencia.', general: { saber: 0.1 } },
+  colmillo: { nombre: 'Colmillo de jefe', precio: 1460, texto: 'Los jefes reciben 15 % más de daño.', general: { cazajefes: 0.15 } },
+  hilo: { nombre: 'Hilo de brasa', precio: 1620, texto: 'Todo se repara solo: 0,4 de vida por segundo.', suma: { regenera: 0.4 } },
+  craneo: { nombre: 'Cráneo hueco', precio: 1790, texto: 'Uno de cada diez enemigos vencidos deja 1 de cristal.', general: { cosecha: 0.1 } },
+  mechaEterna: { nombre: 'Mecha eterna', precio: 2440, solo: 'expansion', texto: 'El Núcleo, los faroles y las hogueras iluminan 1 casilla más.', general: { luz: 1 } },
 };
 // Lo que el héroe tiene para siempre, en todas las partidas y en las cuevas: tres piezas que se templan en la tienda, grado por grado.
 // Cada grado suma lo de `general`, además de lo que lleve puesto. PRECIO_LEGADO: las brasas de cada grado.
-export const PRECIO_LEGADO = [150, 300, 500, 800, 1250];
+export const PRECIO_LEGADO = [200, 390, 650, 1040, 1630];
 export const LEGADO = {
-  filo: { nombre: 'Filo heredado', texto: 'El acero de quienes cuidaban el fuego. Hace más fuerte cualquier arma que use el héroe, y también sus poderes.', cada: '+20 % de daño del héroe', general: { heroeDanio: 0.2 }, grados: ['Hierro viejo', 'Acero limpio', 'Filo de runas', 'Filo de brasa', 'Filo del primer sol'] },
-  coraza: { nombre: 'Coraza heredada', texto: 'Va debajo de cualquier armadura. El héroe aguanta más, con torres o solo en una cueva.', cada: '+20 % de vida del héroe', general: { heroeVida: 0.2 }, grados: ['Cuero curtido', 'Malla cerrada', 'Placas de runas', 'Placas de brasa', 'Piel del primer sol'] },
-  sello: { nombre: 'Sello heredado', texto: 'Lo que sabían de la magia, guardado en una piedra. El héroe tiene más ki y repite antes sus poderes.', cada: '+8 % de ki y poderes 6 % más seguidos', general: { heroeKiMax: 0.08, heroeEspera: 0.06 }, grados: ['Piedra tibia', 'Piedra grabada', 'Sello de runas', 'Sello de brasa', 'Sello del primer sol'] },
+  filo: { nombre: 'Fuerza heredada', texto: 'El acero de quienes cuidaban el fuego. Hace más fuerte cualquier arma que use el héroe, y también sus poderes.', cada: '+20 % de daño del héroe', general: { heroeDanio: 0.2 }, grados: ['Hierro viejo', 'Acero limpio', 'Filo de runas', 'Filo de brasa', 'Filo del primer sol'] },
+  coraza: { nombre: 'Aguante heredado', texto: 'Va debajo de cualquier armadura. El héroe aguanta más, con torres o solo en una cueva.', cada: '+20 % de vida del héroe', general: { heroeVida: 0.2 }, grados: ['Cuero curtido', 'Malla cerrada', 'Placas de runas', 'Placas de brasa', 'Piel del primer sol'] },
+  sello: { nombre: 'Ki heredado', texto: 'Lo que sabían de la magia, guardado en una piedra. El héroe tiene más ki y repite antes sus poderes.', cada: '+8 % de ki y poderes 6 % más seguidos', general: { heroeKiMax: 0.08, heroeEspera: 0.06 }, grados: ['Piedra tibia', 'Piedra grabada', 'Sello de runas', 'Sello de brasa', 'Sello del primer sol'] },
 };
 // Con qué se arranca una partida nueva.
 export const COMIENZOS = {
-  lenador: { nombre: 'Carro de leña', precio: 270, texto: 'Empezás con 120 de madera extra.', recursos: { madera: 120 } },
-  cantero: { nombre: 'Carro de piedra', precio: 270, texto: 'Empezás con 120 de piedra extra.', recursos: { piedra: 120 } },
-  herrero: { nombre: 'Yunque', precio: 450, texto: 'Empezás con 60 de hierro.', recursos: { hierro: 60 } },
-  joyero: { nombre: 'Bolsa de cristal', precio: 630, texto: 'Empezás con 30 de cristal para el árbol de mejoras.', recursos: { cristal: 30 } },
-  astronomo: { nombre: 'Trozo de cielo', precio: 810, solo: 'expansion', texto: 'Empezás con tres meteoritos caídos cerca del Núcleo.', meteoritos: 3 },
-  espadachin: { nombre: 'Espada guardada', precio: 720, solo: 'expansion', texto: 'Tu héroe aparece con una espada de hierro voraz.', piezas: ['arma'], grado: 2 },
-  guardian: { nombre: 'Coraza guardada', precio: 720, solo: 'expansion', texto: 'Tu héroe aparece con una armadura de hierro recia.', piezas: ['armadura'], grado: 2 },
-  caravana: { nombre: 'Caravana', precio: 1260, texto: 'Empezás con 90 de madera, 90 de piedra, 30 de hierro y 10 de cristal.', recursos: { madera: 90, piedra: 90, hierro: 30, cristal: 10 } },
+  lenador: { nombre: 'Carro de leña', precio: 350, texto: 'Empezás con 120 de madera extra.', recursos: { madera: 120 } },
+  cantero: { nombre: 'Carro de piedra', precio: 350, texto: 'Empezás con 120 de piedra extra.', recursos: { piedra: 120 } },
+  herrero: { nombre: 'Yunque', precio: 580, texto: 'Empezás con 60 de hierro.', recursos: { hierro: 60 } },
+  joyero: { nombre: 'Bolsa de cristal', precio: 820, texto: 'Empezás con 30 de cristal para el árbol de mejoras.', recursos: { cristal: 30 } },
+  astronomo: { nombre: 'Trozo de cielo', precio: 1050, solo: 'expansion', texto: 'Empezás con tres meteoritos caídos cerca del Núcleo.', meteoritos: 3 },
+  espadachin: { nombre: 'Espada guardada', precio: 940, solo: 'expansion', texto: 'Tu héroe aparece con una espada de hierro voraz.', piezas: ['arma'], grado: 2 },
+  guardian: { nombre: 'Coraza guardada', precio: 940, solo: 'expansion', texto: 'Tu héroe aparece con una armadura de hierro recia.', piezas: ['armadura'], grado: 2 },
+  caravana: { nombre: 'Caravana', precio: 1640, texto: 'Empezás con 90 de madera, 90 de piedra, 30 de hierro y 10 de cristal.', recursos: { madera: 90, piedra: 90, hierro: 30, cristal: 10 } },
 };
 // Solo cambian cómo se ven. `capa`, `ropa` y `pelo` son nombres de la paleta de plano.js.
 export const TRAJES = {
-  guardabosque: { nombre: 'Guardabosque', precio: 120, texto: 'Capa de musgo, para confundirse con los árboles.', capa: 'musgo', ropa: 'marron' },
-  escarcha: { nombre: 'Escarcha', precio: 120, texto: 'Dicen que el frío no le hace nada.', capa: 'celeste', ropa: 'acero' },
-  verdugo: { nombre: 'Verdugo', precio: 180, texto: 'Rojo sobre negro. Nadie le pregunta el nombre.', capa: 'rojo', ropa: 'carbon' },
-  peregrino: { nombre: 'Peregrino', precio: 180, texto: 'Telas claras, gastadas por el camino.', capa: 'crema', ropa: 'arena' },
-  eclipse: { nombre: 'Eclipse', precio: 270, texto: 'Los colores que tenía el cielo el último día.', capa: 'noche', ropa: 'naranja' },
-  realeza: { nombre: 'Realeza', precio: 360, texto: 'Violeta y oro, de cuando había reyes.', capa: 'violeta', ropa: 'oro' },
+  guardabosque: { nombre: 'Guardabosque', precio: 160, texto: 'Capa de musgo, para confundirse con los árboles.', capa: 'musgo', ropa: 'marron' },
+  escarcha: { nombre: 'Escarcha', precio: 160, texto: 'Dicen que el frío no le hace nada.', capa: 'celeste', ropa: 'acero' },
+  verdugo: { nombre: 'Verdugo', precio: 230, texto: 'Rojo sobre negro. Nadie le pregunta el nombre.', capa: 'rojo', ropa: 'carbon' },
+  peregrino: { nombre: 'Peregrino', precio: 230, texto: 'Telas claras, gastadas por el camino.', capa: 'crema', ropa: 'arena' },
+  eclipse: { nombre: 'Eclipse', precio: 350, texto: 'Los colores que tenía el cielo el último día.', capa: 'noche', ropa: 'naranja' },
+  realeza: { nombre: 'Realeza', precio: 470, texto: 'Violeta y oro, de cuando había reyes.', capa: 'violeta', ropa: 'oro' },
 };
 export const PELAJES = {
-  nieve: { nombre: 'Ascua de nieve', precio: 150, texto: 'Pelo blanco y cola de fuego.', pelo: 'crema', llama: 'fuego' },
-  helada: { nombre: 'Ascua helada', precio: 180, texto: 'Arde en azul, y sigue siendo tibia.', pelo: 'celeste', llama: 'azul' },
-  nocturna: { nombre: 'Ascua nocturna', precio: 180, texto: 'Casi no se la ve, salvo por la cola.', pelo: 'noche', llama: 'violeta' },
-  dorada: { nombre: 'Ascua dorada', precio: 270, texto: 'Brilla como una moneda recién hecha.', pelo: 'oro', llama: 'fuego' },
+  nieve: { nombre: 'Ascua de nieve', precio: 200, texto: 'Pelo blanco y cola de fuego.', pelo: 'crema', llama: 'fuego' },
+  helada: { nombre: 'Ascua helada', precio: 230, texto: 'Arde en azul, y sigue siendo tibia.', pelo: 'celeste', llama: 'azul' },
+  nocturna: { nombre: 'Ascua nocturna', precio: 230, texto: 'Casi no se la ve, salvo por la cola.', pelo: 'noche', llama: 'violeta' },
+  dorada: { nombre: 'Ascua dorada', precio: 350, texto: 'Brilla como una moneda recién hecha.', pelo: 'oro', llama: 'fuego' },
 };
 // Las torres, juntas por lo que hacen: así las ordena la tienda.
 export const OFICIOS = [
@@ -480,7 +481,7 @@ export const DIFICULTADES = {
   facil: { nombre: 'Tranquilo', texto: 'Se puede ganar con lo que viene de entrada.', enemigos: 1.6, brasas: 1.5, cantidad: 1.8, crece: 1.5, cueva: 1.6, enCueva: 6 },
   normal: { nombre: 'Normal', texto: 'Conviene traer algunas compras de la tienda.', enemigos: 2.1, brasas: 2, cantidad: 1.8, crece: 1.4, cueva: 1.5, enCueva: 6 },
   dificil: { nombre: 'Difícil', texto: 'Hace falta buena parte de la tienda.', enemigos: 2.7, brasas: 2.75, cantidad: 1.8, crece: 1.3, cueva: 1.45, enCueva: 6, cuevaPega: 1.3, carcelPega: 2.5, carcelVida: 1.5 },
-  brutal: { nombre: 'Brutal', texto: 'Parece imposible. Vení con todo al máximo. Solo acá se fusionan las piezas del héroe.', enemigos: 3.5, brasas: 4, cantidad: 1.8, crece: 1.25, cueva: 1.3, enCueva: 6, cuevaPega: 2.5, carcelPega: 9, carcelVida: 3 },
+  brutal: { nombre: 'Brutal', texto: 'Parece imposible. Vení con todo al máximo. Solo acá se fusionan las piezas del héroe.', enemigos: 3.85, brasas: 4, cantidad: 1.8, crece: 1.25, cueva: 1.3, enCueva: 6, cuevaPega: 2.5, carcelPega: 9, carcelVida: 3 },
 };
 
 // Cuando el héroe anda por la oscuridad: a los `primera` segundos salen los primeros y después cada `cada`. Son `base`, más

@@ -9,8 +9,8 @@ import { sonar } from './sonido.js';
 const $ = (id) => document.getElementById(id);
 const TEMAS = {
   torres: { nombre: 'Torres', icono: 'mira', clases: ['torre'], texto: 'Llevás hasta seis. Cada una tiene su pareja: juntas hacen algo más (tocá una y se marca la suya). Las mutaciones se pagan con piedras de meteoro.' },
+  defensa: { nombre: 'Defensa', icono: 'muro', clases: ['muro', 'apoyo'], texto: 'Los muros y las puertas también mutan, como las torres: cuestan más, sobre todo la última.' },
   heroe: { nombre: 'Héroe', icono: 'escudo', clases: ['legado'], texto: 'Lo que el héroe tiene para siempre: vale en todas las partidas, también adentro de las cuevas. Cinco grados cada una.' },
-  defensa: { nombre: 'Defensa', icono: 'muro', clases: ['muro', 'apoyo'] },
   luz: { nombre: 'Minas y luz', icono: 'llama', clases: ['mina', 'farol'] },
   reliquias: { nombre: 'Reliquias', icono: 'gema', clases: ['reliquia'], texto: 'Ayudan toda la partida. Entran tres a la vez.' },
   comienzos: { nombre: 'Comienzos', icono: 'caja', clases: ['comienzo'], texto: 'Con qué arrancás cada partida nueva. Entra uno.' },
