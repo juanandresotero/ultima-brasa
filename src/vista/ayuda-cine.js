@@ -6,7 +6,7 @@ const TAU = PI * 2;
 const FUNDIDO = 1.8; // segundos que tarda una toma en tapar a la anterior
 const NOCHE = '5,7,12';
 const PENUMBRA = '11,15,23'; // lo que queda donde había un fuego: oscuro, pero no un agujero
-const [FUEGO, FRIO, VELA, OJO] = ['255,140,50', '150,200,255', '255,196,120', '205,230,255'];
+const [FUEGO, VELA, OJO] = ['255,140,50', '255,196,120', '205,230,255'];
 const entre = (v, a = 0, b = 1) => max(a, min(b, v));
 const suave = (k) => k * k * (3 - 2 * k);
 /** De 0 a 1 entre los segundos `a` y `b`. */
@@ -29,17 +29,22 @@ function brillo(c, x, y, r, rgb, fuerza) {
   mancha(c, x, y, r, [[0, `rgba(${rgb},${min(1, fuerza)})`], [1, `rgba(${rgb},0)`]]);
   c.globalCompositeOperation = 'source-over';
 }
-/** Oscuridad que tapa lo pintado: así se apaga un fuego que en la pintura está prendido. `achata`: cuánto se estira para arriba. */
+/** Oscuridad sobre lo pintado: así se apaga un fuego que en la pintura está prendido. Oscurece sin borrar el dibujo de abajo. `achata`: cuánto se estira para arriba. */
 function sombra(c, x, y, r, fuerza, achata = 1) {
   if (fuerza <= 0.004) return;
+  const tinte = (k) => `rgb(${[30, 36, 54].map((v) => Math.round(255 - (255 - v) * k * fuerza)).join(',')})`;
   c.save(); c.translate(x, y); c.scale(1, achata);
-  mancha(c, 0, 0, r, [[0, `rgba(${PENUMBRA},${fuerza})`], [0.5, `rgba(${PENUMBRA},${fuerza * 0.8})`], [1, `rgba(${PENUMBRA},0)`]]);
+  c.globalCompositeOperation = 'multiply';
+  mancha(c, 0, 0, r, [[0, tinte(1)], [0.5, tinte(0.85)], [1, tinte(0)]]);
+  c.globalCompositeOperation = 'source-over';
+  mancha(c, 0, 0, r, [[0, `rgba(${PENUMBRA},${fuerza * 0.55})`], [0.45, `rgba(${PENUMBRA},${fuerza * 0.4})`], [1, `rgba(${PENUMBRA},0)`]]);
   c.restore();
 }
 
-const aux = document.createElement('canvas');
+let aux;
 /** Un pedazo de lienzo aparte, limpio, de por lo menos ese tamaño. */
 function pedazo(ancho, alto) {
+  aux ??= document.createElement('canvas');
   if (aux.width < ancho || aux.height < alto) [aux.width, aux.height] = [max(aux.width, ancho), max(aux.height, alto)];
   const a = aux.getContext('2d');
   a.setTransform(1, 0, 0, 1, 0, 0); a.globalCompositeOperation = 'source-over'; a.clearRect(0, 0, aux.width, aux.height);
@@ -74,6 +79,16 @@ function girar(c, img, [x, y, r, vel], t) {
   a.drawImage(img, (x - r + 800) * k, (y - r + 450) * k, r * 2 * k, r * 2 * k, -d / 2, -d / 2, d, d);
   fundir(a, d, d);
   c.drawImage(aux, 0, 0, d, d, x - r, y - r, r * 2, r * 2);
+}
+/** Borra algo chico de la pintura (una hoguera lejana) tapándolo con el pedazo de al lado, [dx, dy] más allá. `k`: cuánto. */
+function calcar(c, img, x, y, r, [dx, dy], k) {
+  if (k <= 0.01) return;
+  const q = img.naturalWidth / 1600;
+  const d = Math.ceil(r * 2 * FINO);
+  const a = pedazo(d, d);
+  a.drawImage(img, (x + dx - r + 800) * q, (y + dy - r + 450) * q, r * 2 * q, r * 2 * q, 0, 0, d, d);
+  fundir(a, d, d);
+  c.globalAlpha = k; c.drawImage(aux, 0, 0, d, d, x - r, y - r, r * 2, r * 2); c.globalAlpha = 1;
 }
 /** Brasas que suben de un fuego. [x, y, ancho, alto, cuántas]. */
 function brasas(c, [x, y, ancho, alto, cuantas = 22], t, i0) {
@@ -155,144 +170,246 @@ function llamita(c, x, y, tam, t, i = 0) {
   c.restore();
   brillo(c, x, y - tam * 0.4, tam * 3, FUEGO, 0.2 + 0.1 * tiembla(t, i));
 }
-/** Un rayo que cambia de forma catorce veces por segundo, entre dos puntos. `panza`: cuánto se abre hacia un costado. */
-function chispazo(c, [x0, y0, x1, y1, panza], t, i) {
-  const paso = Math.floor(t * 14) + i * 31;
-  if (azar(paso) < 0.3) return;
-  c.globalCompositeOperation = 'lighter'; c.lineJoin = 'round';
-  for (const [ancho, a] of [[7, 0.07], [2.6, 0.28], [1.1, 0.8]]) {
-    c.strokeStyle = `rgba(170,215,255,${a})`; c.lineWidth = ancho; c.beginPath(); c.moveTo(x0, y0);
-    for (let n = 1; n < 12; n++) c.lineTo(x0 + (x1 - x0) * n / 12 + (panza + (azar(paso + n * 3) - 0.5) * 34) * sin(n / 12 * PI), y0 + (y1 - y0) * n / 12 + (azar(paso + n * 5) - 0.5) * 22);
-    c.lineTo(x1, y1); c.stroke();
+/** Estrellas que titilan en la mitad de arriba. */
+function titilar(c, t, cuantas) {
+  for (let i = 0; i < cuantas; i++) {
+    const a = max(0, sin(t * (0.7 + azar(i + 3) * 1.6) + i * 7)) ** 5;
+    if (a < 0.05) continue;
+    const [x, y] = [azar(i) * 1600 - 800, -450 + azar(i + 9) * 420];
+    brillo(c, x, y, 5 + azar(i + 5) * 4, '220,232,255', 0.55 * a);
+    c.fillStyle = `rgba(245,248,255,${a})`; c.beginPath(); c.arc(x, y, 1.1, 0, TAU); c.fill();
   }
-  c.globalCompositeOperation = 'source-over';
 }
 /** Un aro de luz que se abre: algo se acaba de prender, o de apagar. */
-function aro(c, x, y, k, hasta, rgb) {
+function aro(c, x, y, k, hasta, rgb, fuerza = 0.8) {
   if (k <= 0 || k >= 1) return;
-  c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(${rgb},${0.8 * (1 - k)})`; c.lineWidth = 7 * (1 - k) + 1.5;
-  c.beginPath(); c.arc(x, y, hasta * (0.12 + 0.88 * k), 0, TAU); c.stroke(); c.globalCompositeOperation = 'source-over';
+  c.globalCompositeOperation = 'lighter';
+  for (const [ancho, parte] of [[26, 0.22], [5, 0.7]]) {
+    c.strokeStyle = `rgba(${rgb},${fuerza * parte * (1 - k)})`; c.lineWidth = ancho * (1 - k) + ancho * 0.25;
+    c.beginPath(); c.arc(x, y, hasta * (0.12 + 0.88 * k), 0, TAU); c.stroke();
+  }
+  c.globalCompositeOperation = 'source-over';
 }
 const todo = (c, rgba) => { c.fillStyle = rgba; c.fillRect(-800, -450, 1600, 900); };
 
 // --- Lo que tiene vivo cada pintura, en todas sus tomas ---
 // `llamas`: fuegos pintados que bailan. `gira`: un remolino. `fuegos`: [x, y, radio, color, fuerza] de cada luz que late.
-// `brasas`, `niebla` (y `nieblaEn`: entre qué alturas), `ojos`, `lluvia`, `motas` [color, cuántas, cae] y `rayo`.
+// `brasas`, `niebla` (y `nieblaEn`: entre qué alturas), `ojos`, `lluvia`, `motas` [color, cuántas, cae], `rayo` y `estrellas` (cuántas titilan).
 const VIDA = {
-  apagado: { fuegos: [[0, -190, 340, '255,110,45', 0.9], [-90, -135, 110, '255,180,90', 1.3]], brasas: [[40, 20, 560, 420, 26]], niebla: 0.13, nieblaEn: [210, 430], ojos: [[-590, 245, 4, 1], [-330, 305, 3.5], [300, 335, 3.5], [600, 250, 4], [690, 385, 3.5, 1], [-760, 350, 3]] },
-  aguante: { llamas: [[290, 5, 120, 140], [-500, -132, 44, 52, 0.6], [625, -192, 40, 46, 0.6]], fuegos: [[290, -40, 300], [-500, -150, 110], [-225, -165, 60], [625, -205, 90], [15, 110, 60]], brasas: [[290, -60, 120, 260, 16]], niebla: 0.12, nieblaEn: [160, 420] },
-  atado: { fuegos: [[190, -128, 36, OJO, 1.7], [412, -52, 32, OJO, 1.7], [640, -88, 28, OJO, 1.5], [240, 32, 22, OJO, 1.3]], lluvia: true, rayo: [6.5, 220, -330], niebla: 0.15, nieblaEn: [0, 400] },
-  nucleo: { gira: [0, -35, 186, 0.42], llamas: [[0, -176, 210, 136, 0.9]], fuegos: [[0, -30, 440, FUEGO, 1.2]], brasas: [[0, -60, 330, 380, 34]], niebla: 0.1, nieblaEn: [230, 430] },
-  carta: { llamas: [[505, 252, 176, 196, 0.8], [185, 62, 270, 112, 0.5]], fuegos: [[330, 150, 300, FUEGO, 0.5]], motas: ['255,246,205', 34, -1] },
-  portal: { llamas: [[-370, 192, 136, 156], [350, 166, 136, 156], [-210, 76, 84, 92, 0.8], [190, 76, 84, 92, 0.8], [186, 332, 84, 84, 0.6]], fuegos: [[-370, 150, 240], [350, 130, 240], [-210, 50, 130], [190, 50, 130], [0, -100, 380, FRIO]], brasas: [[-370, 120, 100, 220, 12], [350, 100, 100, 220, 12]], niebla: 0.12, nieblaEn: [150, 420] },
-  lenador: { llamas: [[130, 336, 250, 256]], fuegos: [[130, 230, 470, FUEGO, 1.1]], brasas: [[130, 150, 160, 430, 30]], niebla: 0.09, nieblaEn: [-120, 180] },
-  cartas: { llamas: [[50, -106, 54, 98, 0.7], [395, -58, 156, 112, 0.7]], fuegos: [[50, -140, 430, VELA], [430, -100, 200, FUEGO, 0.7]], motas: ['255,220,170', 20, -1] },
-  despierta: { llamas: [[165, 62, 64, 74, 0.7], [505, 268, 96, 96, 0.6]], fuegos: [[165, 40, 170], [-290, -210, 62, '255,170,70', 1.4], [-340, -140, 56, '255,170,70', 1.4], [450, 230, 200, FUEGO, 0.6]], niebla: 0.16, nieblaEn: [100, 430], motas: ['205,218,255', 26, 1] },
-  ella: { llamas: [[560, 172, 96, 84, 0.8], [250, 56, 44, 48, 0.6], [-520, 256, 270, 250, 0.3]], fuegos: [[560, 150, 260], [250, 45, 120], [-520, 190, 330, FUEGO, 0.8], [80, -330, 210, '190,200,255', 0.8]], brasas: [[560, 120, 80, 200, 10], [-500, 100, 220, 300, 14]], niebla: 0.08, nieblaEn: [160, 400] },
+  'mundo-01': { fuegos: [[30, -280, 210, '255,90,40'], [530, -45, 100, VELA, 0.8], [640, 120, 66, VELA, 0.8], [760, 120, 50, VELA, 0.7], [200, 45, 56, VELA, 0.7], [575, 120, 44, VELA, 0.8]], niebla: 0.08, nieblaEn: [120, 400] },
+  'mundo-02': { llamas: [[-290, 206, 176, 204], [110, 12, 42, 46, 0.6], [255, 86, 62, 62, 0.7], [440, -8, 42, 46, 0.6], [540, 126, 72, 72, 0.7]], fuegos: [[-290, 100, 430], [110, 0, 70], [255, 70, 110], [440, -20, 70], [540, 110, 120], [-490, -15, 50, VELA, 0.7]], brasas: [[-290, 60, 120, 300, 22]], niebla: 0.1, nieblaEn: [150, 420] },
+  'mundo-03': { fuegos: [[35, -70, 270, VELA, 1.1], [-410, 30, 70, VELA, 0.8], [518, -65, 24, OJO, 1.4], [340, -25, 18, OJO, 1.2], [700, -45, 20, OJO, 1.2]], niebla: 0.14, nieblaEn: [60, 380], ojos: [[620, -150, 3.5], [765, 70, 3.5, 1], [440, -165, 3], [235, -70, 3, 1]] },
+  'mundo-04': { gira: [5, -40, 120, 0.5], fuegos: [[5, -40, 340, FUEGO, 1.1], [-490, -30, 150, VELA, 0.9], [510, -30, 150, VELA, 0.9]], brasas: [[5, -60, 200, 270, 24]], niebla: 0.1, nieblaEn: [120, 420] },
+  'mundo-05': { llamas: [[588, -106, 76, 96, 0.7]], fuegos: [[530, -130, 170, FUEGO, 0.9], [-335, -150, 26, OJO, 1.5], [345, -145, 26, OJO, 1.5]], lluvia: true, rayo: [7, -200, -380], niebla: 0.14, nieblaEn: [0, 400] },
+  'mundo-06': { llamas: [[-235, 192, 64, 74, 0.8], [90, 166, 46, 52, 0.7], [325, 122, 52, 58, 0.7], [30, 42, 38, 42, 0.6]], fuegos: [[-235, 170, 170], [90, 150, 120], [325, 105, 130], [30, 30, 90], [-140, -25, 86], [25, -65, 60], [135, -75, 56], [240, -100, 50], [320, -120, 44], [265, -148, 38], [385, -185, 34]], brasas: [[-235, 150, 60, 160, 8]], niebla: 0.12, nieblaEn: [-60, 420] },
+  'mundo-07': { llamas: [[300, -8, 74, 96, 0.8], [-415, 126, 52, 62, 0.7]], fuegos: [[300, -45, 270], [-415, 100, 150]], brasas: [[300, -60, 40, 130, 8]], niebla: 0.12, nieblaEn: [0, 400] },
+  'mundo-08': { llamas: [[-215, -98, 64, 84, 0.8]], fuegos: [[-215, -120, 310], [290, 285, 60, VELA, 0.9], [500, 310, 60, VELA, 0.9], [235, 225, 36, VELA, 0.8], [485, 180, 22, OJO, 1.3], [395, 160, 18, OJO, 1.2]], niebla: 0.12, nieblaEn: [120, 420] },
+  'mundo-09': { llamas: [[435, -224, 52, 62, 0.4]], fuegos: [[435, -250, 310, VELA, 1.1], [320, 220, 180, VELA]], niebla: 0.14, nieblaEn: [-50, 380] },
+  'mundo-10': { fuegos: [[0, 150, 270, FUEGO, 1.1], [0, 285, 310], [-505, -70, 110, FUEGO, 0.8], [510, -70, 110, FUEGO, 0.8]], niebla: 0.12, nieblaEn: [150, 430] },
+  'mundo-11': { llamas: [[80, 50, 42, 62, 0.7], [600, -18, 84, 112, 0.7]], fuegos: [[80, 30, 390, VELA], [-550, -150, 90, VELA, 0.8], [540, -20, 200, FUEGO, 0.7]], motas: ['255,220,170', 18, -1] },
+  'mundo-12': { llamas: [[115, -58, 340, 372]], fuegos: [[115, -200, 720, FUEGO, 1.1]], brasas: [[115, -150, 300, 300, 30]], niebla: 0.08, nieblaEn: [200, 430] },
+  'mundo-13': { llamas: [[-390, 186, 26, 36, 0.6], [-310, 200, 26, 36, 0.6], [-285, 246, 26, 36, 0.6], [-195, 250, 26, 36, 0.6]], fuegos: [[-300, 210, 270, FUEGO, 0.9], [215, -295, 150, '255,90,50', 0.6]], niebla: 0.12, nieblaEn: [100, 420] },
+  'mundo-14': { llamas: [[-235, 190, 42, 52, 0.7]], fuegos: [[-235, 175, 250]], niebla: 0.12, nieblaEn: [100, 420], estrellas: 46 },
+  'mundo-15': { llamas: [[-135, 102, 42, 62, 0.7], [-70, 172, 52, 42, 0.6]], fuegos: [[-135, 85, 200], [-70, 155, 210]], niebla: 0.1, nieblaEn: [150, 420], estrellas: 46 },
 };
 
-// --- Lo que pasa en una toma y en ninguna otra: (c, segundos de la toma, segundos del capítulo) ---
+// --- Lo que pasa en una toma y en ninguna otra: (c, segundos de la toma, segundos del capítulo, la pintura) ---
 
-/** El sol todavía prendido, que titila y se apaga: debajo queda el disco negro de la pintura. */
-function solVivo(c, u, t) {
+/** Luces que se apagan de a una (o, con `prende`, que arrancan apagadas y se van prendiendo): [x, y, radio, cuándo, calco]. `desde`: los segundos que ya pasaron antes de la toma.
+ * Las que traen `calco` son hogueras lejanas: en vez de taparlas con oscuridad se las borra con el pasto de al lado (hace falta `img`, la pintura). */
+function deAUna(c, u, lista, { prende = false, desde = 0, img } = {}) {
+  for (const [x, y, r, cuando, calco] of lista) {
+    const k = tramo(u + desde, cuando, cuando + 1.3);
+    const apagada = prende ? 1 - k : k;
+    if (calco) calcar(c, img, x, y - r * 0.15, r * 0.55, calco, apagada);
+    sombra(c, x, y, r, (calco ? 0.5 : 0.97) * apagada);
+    const pasa = (u + desde - cuando) / (prende ? 1.3 : 5);
+    if (prende) aro(c, x, y, pasa, r * 1.9, '255,190,110');
+    else if (pasa > 0 && pasa < 1) { c.globalCompositeOperation = 'screen'; c.globalAlpha = 0.5 * sin(pasa * PI); c.drawImage(nubeHecha(), x - 60 - pasa * 20, y - 40 - pasa * 150, 150 + pasa * 90, 70 + pasa * 40); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+  }
+}
+const YA = { desde: 99 }; // ya pasó todo
+const TODAVIA = { prende: true, desde: -99 }; // todavía no se prendió ninguna
+/** Ojos que se van abriendo de a uno, a partir del segundo `cuando`. */
+const seAsoman = (c, u, t, cuando, lista) => lista.forEach((o, i) => mirada(c, o, t, i + 20, tramo(u, cuando + i * 0.7, cuando + 1 + i * 0.7)));
+/** Lo que queda de un fuego: un rescoldo, con su llamita. `k`: cuánto se apagó. */
+function rescoldo(c, x, y, k, t) {
+  brillo(c, x, y - 6, 40, '255,90,30', k * (0.3 + 0.25 * tiembla(t)));
+  llamita(c, x, y, 16 * k, t);
+}
+
+// I. El sol todavía prendido, que titila y se apaga; después se encienden las ventanas.
+const VENTANAS = [[200, 45, 60, 6], [530, -45, 100, 9.5], [575, 122, 44, 10.2], [640, 120, 70, 10.9], [760, 120, 56, 11.8]]; // en el orden en que la cámara pasa por ellas
+function elSolSeApaga(c, u, t) {
+  deAUna(c, u, VENTANAS, TODAVIA);
   const titila = sin(u * 23) > 0.2 ? 0.28 : -0.12;
-  const vivo = entre(1 - tramo(u, 6.5, 10.6) + titila * tramo(u, 6.3, 7.4) * (1 - tramo(u, 10, 10.8)));
+  const vivo = entre(1 - tramo(u, 7, 11) + titila * tramo(u, 6.8, 7.8) * (1 - tramo(u, 10.4, 11.2)));
   if (vivo > 0.01) {
     c.globalCompositeOperation = 'soft-light'; todo(c, `rgba(255,190,110,${0.9 * vivo})`);
     c.globalCompositeOperation = 'screen'; todo(c, `rgba(120,96,60,${0.5 * vivo})`);
     c.globalCompositeOperation = 'source-over';
-    mancha(c, 0, -190, 300, [[0, `rgba(255,248,220,${vivo})`], [0.62, `rgba(255,216,134,${vivo})`], [0.86, `rgba(255,150,60,${vivo * 0.8})`], [1, 'rgba(255,120,40,0)']]);
-    brillo(c, 0, -190, 1000 + 40 * sin(t * 2), '255,196,116', 0.5 * vivo);
+    mancha(c, 90, -280, 165, [[0, `rgba(255,248,220,${vivo})`], [0.62, `rgba(255,216,134,${vivo})`], [0.86, `rgba(255,150,60,${vivo * 0.8})`], [1, 'rgba(255,120,40,0)']]);
+    brillo(c, 90, -280, 900 + 40 * sin(t * 2), '255,196,116', 0.5 * vivo);
   }
-  aro(c, 0, -190, (u - 10.4) / 2.4, 760, '255,170,90');
+  aro(c, 90, -280, (u - 10.8) / 2.4, 700, '255,170,90');
 }
-const LEJANAS = [[-500, -150, 100, 3.2], [-225, -165, 54, 6], [625, -205, 84, 9.8]];
-/** Las hogueras de los cerros se apagan una por una, cada una con su humo. `desde`: 99 las deja ya apagadas. */
-function seApagan(c, u, desde = 0) {
-  for (const [x, y, r, cuando] of LEJANAS) {
-    const k = tramo(u + desde, cuando, cuando + 1.5);
-    sombra(c, x, y, r, 0.97 * k);
-    const humo = (u + desde - cuando) / 5;
-    if (humo > 0 && humo < 1) { c.globalCompositeOperation = 'screen'; c.globalAlpha = 0.5 * sin(humo * PI); c.drawImage(nubeHecha(), x - 60 - humo * 20, y - 40 - humo * 150, 150 + humo * 90, 70 + humo * 40); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
-  }
+/** La mitad que todavía era brasa se enfría: queda el disco negro, con el borde apenas tibio. `k`: cuánto. */
+function seEnfria(c, k, t) {
+  sombra(c, 30, -280, 165, 0.85 * k);
+  brillo(c, 90, -280, 180, '255,90,40', k * (0.08 + 0.05 * tiembla(t)));
 }
-function quedaUna(c, u, t) {
-  seApagan(c, u, 99);
+const quedaNegro = (c, u, t) => { deAUna(c, u, VENTANAS, TODAVIA); seEnfria(c, tramo(u, 3.5, 9), t); };
+const prendenLasVentanas = (c, u, t) => { seEnfria(c, 1, t); deAUna(c, u, VENTANAS, { prende: true }); };
+const caeCeniza = (c, u, t) => { seEnfria(c, 1, t); motas(c, t, '210,205,200', 46, 1); };
+
+// II. Las hogueras de los cerros se apagan una por una; al final, también la grande.
+const LEJANAS = [[110, 0, 56, 3, [-72, 10]], [255, 70, 84, 5.5, [0, 92]], [440, -20, 56, 8, [-76, 0]], [540, 110, 96, 10.5, [0, 100]]];
+function quedaUna(c, u, t, img) {
+  deAUna(c, u, LEJANAS, { ...YA, img });
   const k = tramo(u, 5, 11.5);
   todo(c, `rgba(${NOCHE},${0.34 * k})`);
-  sombra(c, 290, -40, 300, 0.92 * k);
-  brillo(c, 290, -6, 38, '255,90,30', k * (0.3 + 0.25 * tiembla(t)));
-  llamita(c, 290, 0, 15 * k, t);
-  [[-640, 60, 4], [560, 120, 4, 1], [-150, -250, 3.5], [760, -40, 3.5]].forEach((o, i) => mirada(c, o, t, i + 20, tramo(u, 9 + i * 0.7, 10 + i * 0.7)));
+  sombra(c, -290, 100, 330, 0.92 * k);
+  rescoldo(c, -290, 196, k, t);
+  seAsoman(c, u, t, 9, [[700, -70, 4], [600, -150, 4, 1], [330, -180, 3.5], [-730, -250, 3.5, 1]]);
 }
-/** La brasa casi apagada, que alguien aviva. */
+
+// III. El farol tiembla, y los que miran se arriman.
+function farolTiembla(c, u, t) {
+  const k = sin(entre((u - 6) / 5) * PI) ** 2 * (0.6 + 0.4 * sin(t * 17));
+  todo(c, `rgba(${NOCHE},${0.5 * k})`);
+  for (const [x, y] of [[518, -65], [340, -25], [700, -45], [250, -10]]) brillo(c, x, y, 46, OJO, k);
+}
+
+// IV. La brasa casi apagada, que alguien aviva; después, los faroles.
+const FAROLES = [[-490, -30, 125, 2.5], [510, -30, 125, 10.5]]; // la cámara va de uno al otro
 function avivan(c, u, t) {
+  deAUna(c, u, FAROLES, TODAVIA);
   const k = 1 - tramo(u, 6.5, 10.5);
-  sombra(c, 0, -60, 420, 0.93 * k);
-  brillo(c, 0, -6, 46 + 14 * tiembla(t), '255,110,40', 0.6 * k);
-  llamita(c, 0, 4, 20 * k, t);
-  aro(c, 0, -30, (u - 8.6) / 2, 520, '255,200,120');
+  sombra(c, 5, -60, 300, 0.93 * k);
+  rescoldo(c, 5, -10, k, t);
+  aro(c, 5, -40, (u - 8.6) / 2, 460, '255,200,120');
 }
-const BRASEROS = [[-290, 203, 3], [80, 204, 6], [362, 196, 9]];
-/** Alrededor de la brasa se prenden los braseros, y de lejos empiezan a mirar. */
-function braseros(c, u, t) {
-  BRASEROS.forEach(([x, y, cuando], i) => { llamita(c, x, y, 44 * tramo(u, cuando, cuando + 0.8), t, i); aro(c, x, y - 20, (u - cuando) / 1.2, 150, '255,190,110'); });
-  [[-640, 30, 4], [650, 20, 4, 1], [-430, -80, 3.5], [500, -110, 3.5]].forEach((o, i) => mirada(c, o, t, i + 30, tramo(u, 9.5 + i * 0.8, 10.5 + i * 0.8)));
+function ponenFaroles(c, u, t) {
+  deAUna(c, u, FAROLES, { prende: true });
+  seAsoman(c, u, t, 4.5, [[-690, -40, 4, 1], [-590, 20, 3.5]]); seAsoman(c, u, t, 12, [[690, -30, 4], [600, 40, 3.5, 1]]);
 }
-/** Desde un costado llega una luz: alguien viene a buscarlo. */
+
+// V. Desde un costado llega una luz: alguien viene a buscarlo.
 function llegaLaLuz(c, u, t) {
   const k = tramo(u, 7.5, 13);
   brillo(c, -840, 260, 760 * k, FUEGO, 0.5 * k);
   brillo(c, -760 + 90 * k, 250, 60, '255,236,190', k * (0.7 + 0.3 * tiembla(t)));
 }
-const FOGATAS = [[-370, 150, 150, 0], [-210, 50, 96, 3.2], [190, 50, 96, 7], [350, 130, 150, 10.4]];
-const RAYOS = [[0, -350, 0, 130, -92], [0, -350, 0, 130, 92]];
-/** Las hogueras vuelven a arder de a una. `desde`: cuántos segundos ya pasaron. `abre`: cuándo se abre el portal (sin él, no se abre). */
-function vuelvenAArder(c, u, t, desde = 0, abre = 1e9) {
-  for (const [x, y, r, cuando] of FOGATAS) { sombra(c, x, y, r * 1.5, 0.95 * (1 - tramo(u + desde, cuando, cuando + 1.1))); aro(c, x, y, (u + desde - cuando) / 1.4, r * 2.2, '255,190,110'); }
-  const k = tramo(u, abre, abre + 1.2);
-  sombra(c, 0, -110, 230, 0.94 * (1 - k), 1.75);
-  if (k > 0) { RAYOS.forEach((r, i) => chispazo(c, r, t, i)); brillo(c, 0, -110, 1300, '190,220,255', 0.7 * sin(entre((u - abre) / 1.6) * PI)); aro(c, 0, -110, (u - abre) / 2.2, 760, '190,220,255'); }
+
+// VI. Las hogueras vuelven a arder, de la más cercana a la más lejana, y con cada una vuelve su región.
+const CAMINO = [[-235, 170, 100, [0, 62]], [90, 150, 70, [60, 20]], [325, 105, 80, [-56, 12]], [30, 30, 58, [-50, 10]], [-140, -25, 56, [0, 40]], [25, -65, 42, [0, 30]], [135, -75, 40, [0, 28]], [240, -100, 36, [0, 26]], [320, -120, 30, [0, 22]], [265, -148, 26, [0, 20]], [385, -185, 24, [0, 18]]]
+  .map(([x, y, r, calco], i) => [x, y, r, 0.4 + i * 1.4, calco]);
+const haciaElSol = (c, u, t) => brillo(c, 400, -270, 170 + 20 * tiembla(t), '255,120,60', 0.4 * tramo(u, 4, 10));
+
+// El leñador: se le apaga la antorcha a mitad de camino.
+function seApagaLaAntorcha(c, u, t) {
+  const k = tramo(u, 5, 9);
+  todo(c, `rgba(${NOCHE},${0.45 * k})`);
+  sombra(c, 300, -45, 190, 0.95 * k);
+  brillo(c, 300, -30, 20, '255,90,30', k * (0.4 + 0.3 * tiembla(t)));
+  seAsoman(c, u, t, 9.5, [[560, -130, 4.5], [705, 10, 4.5, 1], [450, -210, 3.5], [640, -240, 3.5, 1], [760, -120, 4]]);
 }
-/** La fogata se va quedando sin leña, y lo oscuro se arrima. */
-function seQuedaSinLeña(c, u, t) {
-  const k = tramo(u, 5.5, 12);
-  todo(c, `rgba(${NOCHE},${0.56 * k})`);
-  sombra(c, 130, 215, 290, 0.92 * k);
-  brillo(c, 130, 312, 44, '255,90,30', k * (0.3 + 0.25 * tiembla(t)));
-  llamita(c, 130, 318, 18 * k, t);
-  [[-650, -130, 4.5], [560, -70, 4.5, 1], [370, -210, 3.5], [-420, -260, 3.5, 1], [700, 130, 4]].forEach((o, i) => mirada(c, o, t, i + 40, tramo(u, 9 + i * 0.6, 10 + i * 0.6)));
+
+// La campanera: cada campanada sale de la campana y cruza el valle.
+function campanadas(c, u, t) {
+  c.globalCompositeOperation = 'lighter';
+  for (let n = 0; n < 3; n++) {
+    const k = (t * 0.36 + n / 3) % 1;
+    c.strokeStyle = `rgba(255,214,150,${0.1 * (1 - k)})`; c.lineWidth = 46 - 30 * k;
+    c.beginPath(); c.arc(-420, -170, 60 + 1250 * k, 0, TAU); c.stroke();
+  }
+  c.globalCompositeOperation = 'source-over';
 }
-/** La vela casi se apaga con una corriente, y vuelve. */
+const vuelvenMas = (c, u, t) => { campanadas(c, u, t); seAsoman(c, u, t, 3, [[565, 150, 4, 1], [650, 215, 3.5], [375, 120, 3.5], [720, 130, 4, 1]]); };
+
+// El farolero: los faroles del camino, que él fue apagando; al final, el último y el que lleva en la mano.
+function ibaApagando(c, u) {
+  [[-467, -67, 2.5], [-242, -42, 5.5], [-72, -92, 8.5]].forEach(([x, y, cuando]) => { const k = 1 - tramo(u, cuando, cuando + 0.7); brillo(c, x, y, 100, VELA, 0.34 * k); brillo(c, x, y, 10, '255,236,190', 0.9 * k); });
+}
+function apagaElUltimo(c, u, t) {
+  const [uno, otro] = [tramo(u, 6, 7), tramo(u, 11, 12)];
+  sombra(c, 435, -250, 320, 0.96 * uno);
+  sombra(c, 320, 220, 230, 0.96 * otro);
+  todo(c, `rgba(${NOCHE},${0.25 * uno + 0.3 * otro})`);
+  seAsoman(c, u, t, 12.5, [[-600, -110, 4.5], [-150, -210, 4, 1], [610, -60, 4.5, 1], [100, -150, 3.5], [-380, 40, 4]]);
+}
+
+// Los hermanos: golpean del lado de adentro. Después, no golpean más. `hasta`: cuándo dejan.
+function golpean(c, u, t, hasta = 1e9) {
+  const golpe = (v) => (v < 0.18 ? sin(v / 0.18 * PI) : 0);
+  brillo(c, 0, 120, 430, FUEGO, 0.34 * Math.max(golpe(t % 1.9), golpe((t + 1.6) % 1.9)) * (1 - tramo(u, hasta, hasta + 0.1)));
+  const k = tramo(u, hasta + 2, hasta + 7);
+  sombra(c, 0, 130, 250, 0.92 * k, 1.4); sombra(c, 0, 300, 330, 0.9 * k, 0.5);
+}
+
+// El Primer Cuidador: la vela casi se apaga con una corriente, y vuelve.
 function velaTiembla(c, u, t) {
   const k = sin(entre((u - 6) / 4.5) * PI) ** 2 * (0.62 + 0.38 * sin(t * 17));
   todo(c, `rgba(${NOCHE},${0.66 * k})`);
-  brillo(c, 430, -100, 240, FUEGO, 0.3 * k);
+  brillo(c, 540, -20, 240, FUEGO, 0.3 * k);
 }
-/** Ella abre los ojos. */
-function abreLosOjos(c, u, t) {
-  const k = tramo(u, 3.4, 5) * (1 - 0.6 * tramo(u, 5.4, 8.5));
-  for (const [x, y] of [[-290, -210], [-340, -140]]) brillo(c, x, y, 66, '255,180,90', 0.6 * k * (0.8 + 0.2 * tiembla(t)));
-  brillo(c, -315, -175, 420, '255,176,96', 0.1 * k);
-}
-const portalAbierto = (c, u, t) => RAYOS.forEach((r, i) => chispazo(c, r, t, i));
 
-// --- Los guiones: las tomas de cada capítulo. [pintura, segundos, cámara al empezar, cámara al terminar, lo propio de la toma, hasta dónde puede mirar]. ---
+// Ella: se le cierran los ojos, y el fuego que cuidaba se apaga.
+function seDuerme(c, u, t) {
+  const k = tramo(u, 6, 13);
+  todo(c, `rgba(${NOCHE},${0.58 * k})`);
+  sombra(c, 115, -230, 400, 0.95 * k, 1.2);
+  rescoldo(c, 115, -66, k, t);
+}
+
+// El Faro, como era: su haz daba la vuelta. Hasta que lo partieron.
+function eraUnFaro(c, u, t) {
+  const vivo = (1 - tramo(u, 7.6, 7.9)) * (u > 6.6 && sin(u * 31) > 0.3 ? 0.4 : 1);
+  for (const lado of [0, PI]) {
+    c.save(); c.translate(-420, -338); c.rotate(lado + 0.12 + sin(t * 0.45) * 0.5); c.globalCompositeOperation = 'lighter';
+    const g = c.createLinearGradient(0, 0, 1300, 0);
+    g.addColorStop(0, `rgba(255,226,160,${0.42 * vivo})`); g.addColorStop(1, 'rgba(255,226,160,0)');
+    c.fillStyle = g; c.beginPath(); c.moveTo(0, 0); c.lineTo(1300, -150); c.lineTo(1300, 150); c.fill(); c.restore();
+  }
+  c.globalCompositeOperation = 'source-over';
+  brillo(c, -420, -338, 220, '255,226,160', 0.9 * vivo);
+  brillo(c, -420, -338, 1500, '255,255,255', 0.6 * sin(entre((u - 7.6) / 0.7) * PI));
+  aro(c, -420, -338, (u - 7.7) / 1.6, 700, '255,226,160');
+}
+
+// El Dueño de la Noche: de la brasa que le dejaron suben chispas, y se quedan: son las estrellas.
+function nacenEstrellas(c, u, t) {
+  for (let i = 0; i < 16; i++) {
+    const k = tramo(u, 3 + i * 0.6, 7 + i * 0.6);
+    if (!k) continue;
+    const [x, y] = [-70 + (azar(i + 80) * 1300 - 600) * k + sin(k * 5 + i) * 30 * (1 - k), 150 - (540 + azar(i + 90) * 50 - (i % 4) * 60) * k];
+    const late = k < 1 ? 1 : 0.55 + 0.45 * sin(t * 2 + i * 3);
+    brillo(c, x, y, 16 - 9 * k, k < 1 ? '255,200,120' : '226,236,255', 0.7 * late);
+    c.fillStyle = `rgba(255,250,235,${late})`; c.beginPath(); c.arc(x, y, 2 - k * 0.7, 0, TAU); c.fill();
+  }
+}
+
+// --- Los guiones: las tomas de cada capítulo. [pintura, segundos, cámara al empezar, cámara al terminar, lo propio de la toma]. ---
 // La cámara es [x, y, cuánto se acerca]: con 1 entra la pintura de arriba abajo. La clave es el número del capítulo, o de quién es el recuerdo.
-const SOLO_ELLOS = [110, 800]; // de la pintura del atado, la parte donde no se lo ve a él
 const GUIONES = {
-  0: [['apagado', 15, [0, 150, 1], [0, -160, 1.3], solVivo], ['apagado', 11, [30, -200, 1.75], [-20, -170, 1.5]], ['apagado', 11, [-90, -70, 1.7], [0, 140, 1.3]], ['apagado', 12, [-560, 290, 1.75], [520, 310, 1.7]]],
-  1: [['aguante', 13, [290, -40, 1.75], [-80, -60, 1.25]], ['aguante', 14, [-420, -150, 1.75], [520, -170, 1.7], (c, u) => seApagan(c, u)], ['aguante', 15, [0, 40, 1], [200, -20, 1.4], quedaUna]],
-  2: [['apagado', 12, [-600, 300, 1.8], [-250, 330, 1.7]], ['atado', 13, [640, -60, 1.75], [330, -40, 1.6], null, SOLO_ELLOS], ['atado', 14, [450, 70, 1.5], [420, 0, 1.75], null, SOLO_ELLOS]],
-  3: [['nucleo', 12, [-250, -330, 1.75], [0, -60, 1.5], avivan], ['nucleo', 13, [0, -50, 1.8], [0, -20, 1.4]], ['nucleo', 16, [0, 40, 1.05], [0, 30, 1.2], braseros]],
-  4: [['carta', 12, [-260, 20, 1.3], [200, 110, 1.55]], ['carta', 9, [90, 110, 1.8], [330, 160, 1.6]], ['atado', 13, [470, -30, 1.55], [-190, 10, 1.5]], ['atado', 15, [-60, 60, 1.05], [-140, 50, 1.3], llegaLaLuz]],
-  5: [['portal', 14, [-330, 150, 1.7], [330, 130, 1.7], (c, u, t) => vuelvenAArder(c, u, t)], ['portal', 13, [0, 120, 1.15], [0, -90, 1.6], (c, u, t) => vuelvenAArder(c, u, t, 99, 6)], ['portal', 14, [0, -60, 1.5], [0, 60, 1], portalAbierto]],
-  lenador: [['lenador', 13, [130, 230, 1.75], [-190, -70, 1.6]], ['lenador', 11, [-470, 290, 1.75], [-260, 80, 1.45]], ['lenador', 17, [0, 0, 1], [80, 60, 1.25], seQuedaSinLeña]],
-  primero: [['cartas', 14, [-360, 160, 1.65], [40, -110, 1.7]], ['cartas', 12, [470, -110, 1.8], [330, -60, 1.5]], ['cartas', 15, [0, 0, 1], [-140, 70, 1.25], velaTiembla]],
-  ella: [['despierta', 13, [330, 160, 1.55], [-240, -150, 1.5]], ['despierta', 11, [-300, -175, 1.8], [-250, -150, 1.55], abreLosOjos], ['ella', 13, [80, -300, 1.7], [290, 60, 1.6]], ['ella', 14, [0, 0, 1], [140, 50, 1.2]]],
+  0: [['mundo-01', 15, [-300, 170, 1.3], [90, -220, 1.4], elSolSeApaga], ['mundo-01', 11, [100, -280, 1.75], [60, -240, 1.5], quedaNegro], ['mundo-01', 14, [-420, 200, 1.6], [560, 60, 1.5], prendenLasVentanas], ['mundo-01', 11, [0, 40, 1], [150, 220, 1.3], caeCeniza]],
+  1: [['mundo-02', 13, [-290, 110, 1.7], [-200, 60, 1.25]], ['mundo-02', 14, [110, 30, 1.75], [520, 70, 1.7], (c, u, t, img) => deAUna(c, u, LEJANAS, { img })], ['mundo-02', 15, [100, 40, 1], [-250, 80, 1.4], quedaUna]],
+  2: [['mundo-03', 12, [-380, 60, 1.6], [35, -40, 1.6]], ['mundo-03', 13, [650, -20, 1.75], [380, 0, 1.6]], ['mundo-03', 14, [150, 40, 1], [250, 0, 1.3], farolTiembla]],
+  3: [['mundo-04', 12, [-140, -280, 1.7], [5, -60, 1.55], avivan], ['mundo-04', 13, [5, -40, 1.75], [110, 70, 1.5], (c, u) => deAUna(c, u, FAROLES, TODAVIA)], ['mundo-04', 15, [-400, 20, 1.25], [400, 20, 1.25], ponenFaroles]],
+  4: [['mundo-05', 12, [-320, -40, 1.6], [20, 0, 1.55]], ['mundo-05', 11, [350, -40, 1.6], [540, -120, 1.75]], ['mundo-05', 15, [0, 40, 1], [20, 20, 1.3], llegaLaLuz]],
+  5: [['mundo-06', 17, [-235, 170, 1.75], [300, -130, 1.7], (c, u, t, img) => deAUna(c, u, CAMINO, { prende: true, img })], ['mundo-06', 13, [0, 40, 1], [250, -120, 1.45], haciaElSol], ['mundo-06', 10, [400, -270, 1.75], [300, -200, 1.5], (c, u, t) => haciaElSol(c, 99, t)]],
+  lenador: [['mundo-07', 12, [-415, 90, 1.75], [-150, 40, 1.4]], ['mundo-07', 12, [270, 40, 1.6], [520, -40, 1.6]], ['mundo-07', 16, [0, 20, 1], [250, 0, 1.3], seApagaLaAntorcha]],
+  campanera: [['mundo-08', 13, [-420, -180, 1.6], [-300, 40, 1.5], campanadas], ['mundo-08', 12, [520, 260, 1.75], [330, 180, 1.7], vuelvenMas], ['mundo-08', 15, [0, 0, 1], [200, 120, 1.3], campanadas]],
+  farolero: [['mundo-09', 13, [-470, -40, 1.7], [-60, -60, 1.6], ibaApagando], ['mundo-09', 12, [230, 60, 1.6], [435, -220, 1.75]], ['mundo-09', 17, [0, 0, 1], [300, 40, 1.3], apagaElUltimo]],
+  yunque: [['mundo-10', 12, [-310, 80, 1.7], [0, 60, 1.5], golpean], ['mundo-10', 12, [300, 80, 1.7], [0, 250, 1.7], golpean], ['mundo-10', 17, [0, -40, 1], [0, 60, 1.25], (c, u, t) => golpean(c, u, t, 6)]],
+  primero: [['mundo-11', 13, [-200, 280, 1.7], [-270, -120, 1.6]], ['mundo-11', 12, [80, 40, 1.7], [520, -20, 1.75]], ['mundo-11', 15, [0, 0, 1], [-100, 60, 1.25], velaTiembla]],
+  ella: [['mundo-12', 13, [600, 100, 1.6], [115, -200, 1.4]], ['mundo-12', 12, [-420, 80, 1.7], [-230, 50, 1.6]], ['mundo-12', 17, [0, -20, 1], [-150, 20, 1.25], seDuerme]],
+  faro: [['mundo-13', 13, [-420, -150, 1.55], [-50, 60, 1.5], eraUnFaro], ['mundo-13', 11, [330, 0, 1.7], [215, -280, 1.7]], ['mundo-13', 14, [0, 0, 1], [-250, 150, 1.4]]],
+  magia: [['mundo-14', 13, [460, -120, 1.7], [-200, -80, 1.5]], ['mundo-14', 12, [-230, 200, 1.75], [-100, 150, 1.5]], ['mundo-14', 15, [0, 0, 1], [-150, 80, 1.25]]],
+  dueno: [['mundo-15', 13, [90, -260, 1.7], [20, 60, 1.6]], ['mundo-15', 12, [-250, 110, 1.75], [-70, 150, 1.75]], ['mundo-15', 16, [0, 0, 1], [0, -150, 1.3], nacenEstrellas]],
 };
-/** ¿Ese capítulo tiene su cine? */
-export const hayCine = (clave) => clave in GUIONES;
+/** Las pinturas que usa el cine de un capítulo, o nada si no tiene. */
+export const pinturasDe = (clave) => GUIONES[clave]?.map(([arte]) => arte);
 
 const PINTURAS = new Map();
 function pintura(nombre) {
@@ -302,30 +419,31 @@ function pintura(nombre) {
 const lista = (img) => img.complete && img.naturalWidth > 0;
 
 /** Pone la cámara: lo que se pinte después va en puntos de la pintura. Nunca muestra más allá de sus bordes. */
-function enfocar(c, w, h, [x, y, cerca], [desde, hasta] = [-800, 800]) {
+function enfocar(c, w, h, [x, y, cerca]) {
   let [ancho, alto] = [900 / cerca * w / h, 900 / cerca];
-  if (ancho > hasta - desde) [ancho, alto] = [hasta - desde, (hasta - desde) * h / w];
+  if (ancho > 1600) [ancho, alto] = [1600, 1600 * h / w];
   const e = h / alto;
-  c.setTransform(e, 0, 0, e, w / 2 - entre(x, desde + ancho / 2, hasta - ancho / 2) * e, h / 2 - entre(y, -450 + alto / 2, 450 - alto / 2) * e);
+  c.setTransform(e, 0, 0, e, w / 2 - entre(x, -800 + ancho / 2, 800 - ancho / 2) * e, h / 2 - entre(y, -450 + alto / 2, 450 - alto / 2) * e);
 }
 
-function pintarToma(c, w, h, { arte, dura, de, a, propio, tope }, u, t) {
+function pintarToma(c, w, h, { arte, dura, de, a, propio }, u, t) {
   const [img, v] = [pintura(arte), VIDA[arte]];
   const k = u / dura;
   const avance = 0.4 * k + 0.6 * suave(entre(k)); // no frena del todo: mientras se funde con la que sigue, todavía se mueve
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   c.fillStyle = '#05070c'; c.fillRect(0, 0, w, h);
-  enfocar(c, w, h, [de[0] + (a[0] - de[0]) * avance + sin(t * 0.31) * 6, de[1] + (a[1] - de[1]) * avance + sin(t * 0.23 + 1) * 4, de[2] + (a[2] - de[2]) * avance], tope);
+  enfocar(c, w, h, [de[0] + (a[0] - de[0]) * avance + sin(t * 0.31) * 6, de[1] + (a[1] - de[1]) * avance + sin(t * 0.23 + 1) * 4, de[2] + (a[2] - de[2]) * avance]);
   c.drawImage(img, -800, -450, 1600, 900);
   if (v.gira) girar(c, img, v.gira, t);
   v.llamas?.forEach((l, i) => bailar(c, img, l, t, i));
   v.fuegos?.forEach(([x, y, r, rgb = FUEGO, fuerza = 1], i) => brillo(c, x, y, r * (0.92 + 0.1 * tiembla(t, i)), rgb, fuerza * (0.09 + 0.11 * tiembla(t, i + 3))));
   v.brasas?.forEach((b, i) => brasas(c, b, t, i * 40));
-  propio?.(c, u, t);
+  propio?.(c, u, t, img);
   if (v.niebla) niebla(c, v.niebla, t, v.nieblaEn);
   v.ojos?.forEach((o, i) => mirada(c, o, t, i));
   if (v.lluvia) lluvia(c, t);
   if (v.motas) motas(c, t, ...v.motas);
+  if (v.estrellas) titilar(c, t, v.estrellas);
   if (v.rayo) refucilo(c, v.rayo, t);
 }
 
@@ -333,7 +451,7 @@ function pintarToma(c, w, h, { arte, dura, de, a, propio, tope }, u, t) {
 export class Cine {
   constructor(lienzo, clave) {
     this.lienzo = lienzo;
-    this.tomas = GUIONES[clave].map(([arte, dura, de, a, propio, tope]) => ({ arte, dura, de, a, propio, tope }));
+    this.tomas = GUIONES[clave].map(([arte, dura, de, a, propio]) => ({ arte, dura, de, a, propio }));
     this.total = this.tomas.reduce((suma, toma) => suma + toma.dura, 0);
     this.otra = document.createElement('canvas'); // donde se pinta la toma que se va, mientras se funde
     this.quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;

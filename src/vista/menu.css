@@ -74,11 +74,9 @@ body.en-menu > :not(#menu-inicio, #juego, #version) { visibility: hidden; }
 @keyframes ay-parpadea { 0%, 42%, 58%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.08); } } @keyframes ay-cae { to { stroke-dashoffset: -9; } }
 @keyframes ay-aro { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.5); opacity: 0; } } @keyframes ay-humo { from { transform: translateY(14px); opacity: .5; } to { transform: translateY(-16px); opacity: 0; } }
 /* El cuento: la lámina a la izquierda, el relato a la derecha y, abajo, todos los capítulos. */
-#ayuda-cuerpo.cuento { display: grid; grid-template: minmax(0, 1fr) auto / minmax(260px, min(44%, calc((100vh - 313px) * .86))) 1fr; gap: 2vh 3vw; min-height: calc(100vh - 235px); }
-.lamina { display: grid; place-items: center; background: radial-gradient(ellipse at 50% 50%, #ff9d3c38, #0a0e1400 70%), linear-gradient(#17110de6, #0a0e14e6); border-top: 3px solid var(--brasa); animation: ay-entra .6s both; }
-.lamina { position: relative; overflow: hidden; } .lamina > .escena, .lamina > .cine { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* Con pintura, la lámina es más ancha: la cámara la recorre de lado a lado. */
-#ayuda-cuerpo.cuento:has(.cine) { grid-template-columns: minmax(260px, 55%) 1fr; gap: 2vh 1.6vw; } .lamina:has(.cine) { background: #05070c; box-shadow: 0 0 0 1px #ff9d3c33, 0 18px 50px #000a; } .lamina .dibujo { display: block; background-position: center; background-size: contain; background-repeat: no-repeat; }
+#ayuda-cuerpo.cuento { display: grid; grid-template: minmax(0, 1fr) auto / minmax(260px, 55%) 1fr; gap: 2vh 1.6vw; min-height: calc(100vh - 235px); }
+/* La lámina es ancha: la cámara recorre la pintura de lado a lado. */
+.lamina { position: relative; overflow: hidden; background: #05070c; border-top: 3px solid var(--brasa); box-shadow: 0 0 0 1px #ff9d3c33, 0 18px 50px #000a; animation: ay-entra .6s both; } .lamina canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* El relato va sobre su propio paño oscuro: el fondo del menú tiene brillos y chispas que se mezclaban con las letras. */
 .relato { display: flex; flex-direction: column; justify-content: safe center; min-height: 0; overflow-y: auto; padding: 2.4vh clamp(16px, 2.4vw, 40px); background: linear-gradient(#17110df5, #0a0e14f5); border-top: 3px solid var(--brasa); animation: subir .5s .1s both; } .relato > * { max-width: 62ch; } .relato small { font-size: 15px; letter-spacing: .22em; text-transform: uppercase; color: var(--brasa); }
 #ayuda .relato h3 { margin: 6px 0 12px; font: 700 clamp(38px, 5.6vh, 62px)/.92 'Grenze Gotisch', serif; color: #ffe9bd; } .relato p { margin: 0 0 12px; font-size: clamp(15.5px, 1.95vh, 19px); line-height: 1.48; color: #e0d9c8; } .relato h3 + p { color: #f1ead9; }
@@ -90,7 +88,7 @@ body.en-menu > :not(#menu-inicio, #juego, #version) { visibility: hidden; }
 /* Con más de seis capítulos entran todos en una fila: solo el dibujo y el número; el nombre sale al apoyar el mouse. */
 .capitulos.muchos { grid-template-columns: repeat(var(--n, 12), 1fr); } .capitulos.muchos button { grid-template-columns: 1fr; justify-items: center; gap: 2px; padding: 5px 2px; } .capitulos.muchos i { grid-row: auto; } .capitulos.muchos span { display: none; } .relato .sigue { margin: 12px 0 0; font-size: 15px; color: #c9c3b2; }
 @keyframes ay-entra { from { opacity: 0; transform: scale(.96); } }
-@media (max-width: 1000px) { #ayuda-cuerpo.cuento { grid-template: auto auto auto / 1fr; } .lamina { height: min(56vh, 118vw); width: min(100%, 47vh); justify-self: center; } #ayuda-cuerpo.cuento:has(.cine) { grid-template-columns: 1fr; } .lamina:has(.cine) { width: 100%; height: min(46vh, 64vw); } .capitulos { grid-column: 1; grid-template-columns: repeat(3, 1fr); } .capitulos.muchos { grid-template-columns: repeat(6, 1fr); } }
+@media (max-width: 1000px) { #ayuda-cuerpo.cuento { grid-template: auto auto auto / 1fr; } .lamina { height: min(46vh, 64vw); } .capitulos { grid-column: 1; grid-template-columns: repeat(3, 1fr); } .capitulos.muchos { grid-template-columns: repeat(6, 1fr); } }
 @media (prefers-reduced-motion: reduce) { #ayuda svg * { animation: none !important; } }
 #ayuda .explica { max-width: 80ch; width: fit-content; padding: 10px 16px; background: #0a0e14f2; color: #c9c3b2; } #ayuda .explica b { color: var(--brasa); }
 #ayuda .grupos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; max-width: 1180px; margin-bottom: 16px; } #ayuda .grupos section { padding: 14px 14px 16px; background: linear-gradient(#17110df5, #0a0e14f5); border-top: 3px solid var(--brasa); } #ayuda .grupos h3 { margin: 0 0 8px; font: 600 26px/1 'Grenze Gotisch', serif; color: var(--brasa); }

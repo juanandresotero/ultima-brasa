@@ -75,11 +75,6 @@ export class Iconos {
     return this.listos.has('dib-faro') ? 'dib-faro' : this.publicar('dib-faro', foto(240, 240, 3.6, 33, 84, pintarFaro));
   }
 
-  /** De cuerpo entero, como imagen suelta para meter en otro dibujo. `pose`: 'paso' o 'carga'. */
-  figura(tipo, pose) {
-    return foto(324, 372, 3, 54, 86, (c) => CRIATURAS[tipo].pintar(c, 1, pose));
-  }
-
   publicar(clase, imagen) {
     this.listos.add(clase);
     this.hoja.insertRule(`.${clase} { background-image: url(${imagen}); }`);

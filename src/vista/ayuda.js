@@ -3,9 +3,8 @@ import { HEROE } from '../datos.js';
 import { RECUERDOS } from '../datos-historia.js';
 import { ACCIONES, cambiada, cambiarTecla, FIJAS, GRUPOS, nombreTecla, restaurarTeclas, teclaDe } from './controles.js';
 import { CRIATURAS } from './criaturas.js';
-import { Cine, hayCine } from './ayuda-cine.js';
+import { Cine } from './ayuda-cine.js';
 import { DIBUJOS } from './ayuda-dibujos.js';
-import { ESCENAS, escenaRecuerdo } from './ayuda-escenas.js';
 import { pintarTarjeta } from './ayuda-tarjetas.js';
 import { laminaHeroe } from './lamina-heroe.js';
 import { perfil } from './perfil.js';
@@ -15,7 +14,7 @@ const $ = (id) => document.getElementById(id);
 const SIN_PIEZAS = Object.fromEntries(Object.keys(HEROE.piezas).map((r) => [r, null]));
 
 // "El mundo" es un cuento, de a un capítulo: su dibujo chico (para la lista de abajo), el título, lo que pasó (un párrafo por renglón) y qué quiere decir eso en el juego.
-// El dibujo grande de cada capítulo es su cine (ayuda-cine.js: una pintura que la cámara recorre) o, si todavía no tiene pintura, su escena de ayuda-escenas.js.
+// El dibujo grande de cada capítulo es su cine (ayuda-cine.js): una pintura que la cámara recorre, con lo que tiene vivo moviéndose.
 const CUENTO = [
   [{ svg: 'sol' }, 'El día que el sol se apagó', [
     'Fue una tarde cualquiera, de las que nadie se acuerda. Había ropa tendida y chicos en la calle. El sol no se puso: se apagó ahí arriba, en medio del cielo, como una brasa a la que nadie sopla. Primero titiló, después quedó rojo, y al final fue un disco negro con el borde todavía caliente.',
@@ -121,14 +120,8 @@ export class Ayuda {
     $('ayuda-cuerpo').innerHTML = this.tema === 'controles' ? this.controles() : this.tema === 'mundo' ? this.cuento()
       : TEMAS[this.tema][1].map(([escena, titulo, texto], i) => `<article style="--i: ${i}"><div class="escenario"><canvas data-escena="${escena}"></canvas><b>${i + 1}</b></div><h3>${titulo}</h3><p>${texto}</p></article>`).join('');
     this.animar();
-    const lienzo = $('ayuda-cuerpo').querySelector('.cine');
+    const lienzo = $('ayuda-cuerpo').querySelector('.lamina canvas');
     this.cine = lienzo && new Cine(lienzo, lienzo.dataset.cine);
-    // A quien pidió menos movimiento, la escena del cuento se le muestra quieta, en su mejor momento.
-    const escena = $('ayuda-cuerpo').querySelector('.escena');
-    if (escena && matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      escena.pauseAnimations();
-      escena.setCurrentTime(Number(escena.dataset.foto));
-    }
   }
 
   /** Las escenas de las tarjetas, todas con un mismo reloj y cada una corrida un poco, para que no arranquen a la vez. */
@@ -152,11 +145,9 @@ export class Ayuda {
   /** Un capítulo del cuento, en grande, y abajo todos, para ir a cualquiera. */
   cuento() {
     const todos = capitulos();
-    const [{ criatura, recuerdo }, titulo, relato, enJuego] = todos[this.pagina];
+    const [{ recuerdo }, titulo, relato, enJuego] = todos[this.pagina];
     const ultimo = this.pagina === todos.length - 1;
-    const clave = recuerdo ?? this.pagina;
-    const lamina = hayCine(clave) ? `<canvas class="cine" data-cine="${clave}"></canvas>` : recuerdo ? escenaRecuerdo(recuerdo, criatura && { anda: this.iconos.figura(criatura, 'paso'), golpe: this.iconos.figura(criatura, 'carga') }) : ESCENAS[this.pagina](laminaHeroe({ nivel: 1, piezas: SIN_PIEZAS }));
-    return `<div class="lamina">${lamina}</div>
+    return `<div class="lamina"><canvas data-cine="${recuerdo ?? this.pagina}"></canvas></div>
       <div class="relato"><small>Capítulo ${ROMANOS[this.pagina]} de ${ROMANOS[todos.length - 1]}</small><h3>${titulo}</h3>${relato.map((parrafo) => `<p>${parrafo}</p>`).join('')}
         <aside><b>${recuerdo ? 'Lo que se supo' : 'En el juego'}</b>${enJuego}</aside>${ultimo && !perfil.recuerdos.includes('ella') ? '<p class="sigue">El cuento sigue: quienes cuidaban las hogueras recuerdan su parte cuando los vencés.</p>' : ''}
         <div class="pasar"><button class="volver" data-pagina="${this.pagina - 1}" ${this.pagina ? '' : 'disabled'}>Antes</button><button class="volver seguir" data-pagina="${ultimo ? 0 : this.pagina + 1}">${ultimo ? 'Leer de nuevo' : 'Seguir'}</button></div></div>
