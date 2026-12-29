@@ -110,6 +110,12 @@ function vueltaDe(e, estado) {
   if (e.tipo === 'dia' && actoDe(estado) && e.noche > 1) return `paso:${estado.episodio}:${e.noche}`;
   return null;
 }
+/** La lámina de haber ganado un acto de la aventura: la de Ella en el uno; en los demás, su placa. Los modos sueltos no tienen. */
+function laminaAlGanar(estado) {
+  if (estado.fase !== 'victoria') return null;
+  if ((estado.episodio ?? 1) === 1) return gano(estado) ? 'ella' : null;
+  return estado.modo === 'expansion' || actoDe(estado) ? `gano:${estado.episodio}` : null;
+}
 const CADA_CUANTO_INTERFAZ = 0.1; // segundos
 const CADA_CUANTO_MINAN = 3; // segundos entre los "+N" que flotan sobre las minas
 const VELOCIDAD_CAMARA = 700;
@@ -956,11 +962,12 @@ class Partida extends Phaser.Scene {
     if (eventos.some((e) => e.tipo === 'fin')) {
       this.mando.soltar();
       this.guardarAhora();
-      // Primero se lo ve irse al Dueño de la Noche, o cerrarse la celda; el cartel del final viene después.
-      if (eventos.some((e) => e.tipo === 'duenoCae' || e.tipo === 'eternaEncerrada')) this.time.delayedCall(5000, () => { if (this.mundo === estado && !this.menu.abierto) this.interfaz.fin(estado); });
-      // Ella se apaga a la vista; después su lámina, y recién ahí el cartel.
-      else if (gano(estado) && estado.episodio !== 2) this.time.delayedCall(2600, () => { if (this.mundo === estado && !this.menu.abierto) this.detenerse('ella', () => this.interfaz.fin(estado)); });
-      else this.interfaz.fin(estado);
+      // Primero se lo ve irse al Dueño de la Noche, cerrarse la celda o apagarse Ella; después la lámina de haber ganado, y recién ahí el cartel.
+      const lamina = laminaAlGanar(estado);
+      const espera = eventos.some((e) => e.tipo === 'duenoCae' || e.tipo === 'eternaEncerrada') ? 5000 : lamina ? 2600 : 0;
+      const cartel = () => this.interfaz.fin(estado);
+      if (!espera) cartel();
+      else this.time.delayedCall(espera, () => { if (this.mundo !== estado || this.menu.abierto) return; if (lamina && hayLamina(lamina)) this.detenerse(lamina, cartel); else cartel(); });
     } else if (this.sinGuardar > AUTOGUARDADO) this.guardarAhora();
   }
 

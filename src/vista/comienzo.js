@@ -141,6 +141,13 @@ const [FUEGO, SOMBRA, CELESTE] = ['255,140,50', '140,90,255', '143,180,255'];
 // Lo que dice cada una y sus luces, que laten: [x, y, radio, color]. `arte`: el nombre de su pintura; sin él, la pinta PINTURAS.
 // `ojos`: dónde se abren y se cierran en lo oscuro. `rayo`: cada cuántos segundos hay un refucilo.
 // `mision`: [acto, número] de la misión que empieza con ella: es el "1.2" que lleva arriba, para saber por dónde se va.
+const ALTO_PLACA = -150; // dónde va el símbolo: arriba del nombre
+/** Una placa: lo que todavía no tiene pintura lleva su símbolo, grande, con su luz. */
+function placa(simbolo, dice, mision) {
+  const color = colorDe(simbolo);
+  const rgb = [color >> 16, (color >> 8) & 255, color & 255].join(',');
+  return { mision, simbolo, rgb, dice, luces: [[0, ALTO_PLACA, 300, rgb], [-520, 300, 240, FUEGO], [520, 300, 240, FUEGO]] };
+}
 const LAMINAS = {
   1: { mision: [1, 1], arte: 'nucleo', dice: ['Acto uno', 'La última brasa', 'El sol se apagó. Quedó una sola luz.'], luces: [[0, -10, 320, FUEGO]] },
   2: { mision: [2, 1], arte: 'otrolado', dice: ['Acto dos', 'El final de la oscuridad', 'Un solo camino. Y todos los portones, cerrados.'], luces: [[-30, 110, 260, FUEGO]] },
@@ -158,19 +165,19 @@ const LAMINAS = {
   venganza: { mision: [1, 5], arte: 'venganza', dice: ['Se rompió la piedra', 'La venganza', 'Todo lo que dormía en lo oscuro viene a cobrarla.'], luces: [[-540, 50, 300, FUEGO], [620, -150, 380, SOMBRA]], rayo: 5.5, ojos: [[-730, 330], [-600, 395], [470, 380], [640, 330], [745, 390]] },
   dragon: { mision: [1, 6], arte: 'dragon', dice: ['La última hoguera', 'El que se tragó el fuego', 'Se llevó las chispas a lo más hondo, y se durmió con ellas.'], luces: [[-330, 250, 300, FUEGO], [190, -350, 260, '255,226,180']] },
   ella: { arte: 'ella', dice: ['El relevo', 'La que cuidaba el sol', 'Nadie había ido a reemplazarla. Hasta hoy.'], luces: [[-520, 210, 260, FUEGO], [250, 60, 170, '255,200,110'], [560, 130, 280, FUEGO]] },
+  // Haber ganado un acto. El uno tiene la pintura de Ella; los demás, su placa hasta que llegue la suya.
+  'gano:2': placa('celda', ['Acto dos', 'Volvió a su celda', 'Entró sola, detrás de tu brasa. Y la celda se cerró.']),
+  'gano:3': placa('noche', ['Acto tres', 'Seis noches', 'El Faro no se apagó. Lo vieron desde cualquier parte.']),
+  'gano:4': placa('chispas', ['Acto cuatro', 'La noche tiene estrellas', 'No quería el mundo. Tenía frío.']),
   eterna: { mision: [2, 8], arte: 'eterna', dice: ['La celda del medio', 'La Oscuridad Eterna', 'La encerraron porque no la pudieron matar.'], luces: [[-560, -80, 320, FUEGO], [620, -190, 380, SOMBRA]], rayo: 7, ojos: [[-720, 370], [-500, 400], [560, 390], [720, 340]] },
 };
 const ACTO = ['', 'Acto uno', 'Acto dos', 'Acto tres', 'Acto cuatro'];
-/** La placa de una misión que no tiene pintura: su símbolo, grande, con su luz. `clave`: 'paso:acto:número'. Dice lo primero que se sabe al llegar. */
+/** La placa de una misión que no tiene pintura. `clave`: 'paso:acto:número'. Dice lo primero que se sabe al llegar. */
 function placaDe(clave) {
   const [acto, n] = clave.split(':').slice(1).map(Number);
   const paso = pasoDe(acto, n);
-  if (!paso) return null;
-  const color = colorDe(paso.que);
-  const rgb = [color >> 16, (color >> 8) & 255, color & 255].join(',');
-  return { mision: [acto, n], simbolo: paso.que, rgb, dice: [ACTO[acto], paso.nombre, paso.relato.split(/(?<=[.?!])\s/)[0]], luces: [[0, ALTO_PLACA, 300, rgb], [-520, 300, 240, FUEGO], [520, 300, 240, FUEGO]] };
+  return paso ? placa(paso.que, [ACTO[acto], paso.nombre, paso.relato.split(/(?<=[.?!])\s/)[0]], [acto, n]) : null;
 }
-const ALTO_PLACA = -150; // dónde va el símbolo: arriba del nombre
 function pintarPlaca(c, a, b, { simbolo, rgb }) {
   const fondo = c.createRadialGradient(0, ALTO_PLACA, 30, 0, ALTO_PLACA, 950);
   fondo.addColorStop(0, '#1b1512'); fondo.addColorStop(0.45, '#0b0909'); fondo.addColorStop(1, '#020307');
