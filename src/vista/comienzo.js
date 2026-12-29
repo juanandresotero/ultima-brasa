@@ -232,14 +232,15 @@ export class Comienzo {
 
   constructor() {
     this.caja = document.getElementById('acto');
-    const pasar = (e) => {
+    // Se va solo con su botón (o con Enter): antes cualquier tecla o clic la cerraba, y se perdía sin querer en medio de la pelea.
+    const seguir = () => { if (this.abierto && !this.sale && performance.now() - this.desde > SIN_QUERER) this.cerrar(); };
+    addEventListener('keydown', (e) => {
       if (!this.abierto) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (!e.repeat && !this.sale && performance.now() - this.desde > SIN_QUERER) this.cerrar();
-    };
-    addEventListener('keydown', pasar, true);
-    this.caja.addEventListener('pointerdown', pasar);
+      if (e.key === 'Enter' && !e.repeat) seguir();
+    }, true);
+    this.caja.querySelector('#acto-seguir').addEventListener('click', seguir);
     addEventListener('resize', () => this.abierto && this.pintar());
   }
 
