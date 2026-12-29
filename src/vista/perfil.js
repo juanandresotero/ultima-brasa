@@ -70,8 +70,21 @@ export const esFijo = (id) => FIJOS.includes(id) || Boolean(LEGADO[id]);
 export const nivelDe = (id) => perfil[LEGADO[id] ? 'legado' : 'mutaciones'][id] ?? 0;
 /** Lo que se lleva de una clase o familia. */
 export const llevados = (clase) => [...perfil.equipo, ...perfil.puesto].filter((id) => claseDe(id) === clase);
-/** El equipo en el orden del catálogo: así los botones salen siempre igual. */
-export const equipoOrdenado = () => Object.keys(CONSTRUCCIONES).filter(equipado);
+/** El equipo en el orden del catálogo, así los botones salen siempre igual; salvo las torres, que van en el orden en que las acomodó el jugador (de ese orden depende cuáles se abren primero). */
+export function equipoOrdenado() {
+  const torres = perfil.equipo.filter((t) => claseDe(t) === 'torre');
+  return Object.keys(CONSTRUCCIONES).filter(equipado).map((t) => (claseDe(t) === 'torre' ? torres.shift() : t));
+}
+/** Corre algo un lugar hacia adelante (`paso` -1) o hacia atrás (1) entre los de su clase. Devuelve el motivo si no se pudo, o null. */
+export function mover(id, paso) {
+  const suyos = perfil.equipo.filter((t) => claseDe(t) === claseDe(id));
+  const otro = suyos[suyos.indexOf(id) + paso];
+  if (!suyos.includes(id) || !otro) return paso < 0 ? 'Ya va primera' : 'Ya va última';
+  const [a, b] = [perfil.equipo.indexOf(id), perfil.equipo.indexOf(otro)];
+  [perfil.equipo[a], perfil.equipo[b]] = [otro, id];
+  guardarPerfil();
+  return null;
+}
 
 const lleno = (clase) => llevados(clase).length >= CUPOS[clase];
 

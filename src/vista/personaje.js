@@ -131,6 +131,7 @@ export class Personaje {
       if (lugar && !this.rompiendo) this.poner(Number(lugar.dataset.ver));
     };
     $('per-clase').onclick = () => this.elegirClase(true);
+    $('per-mio').onclick = () => partida.verTienda('mio');
     $('clase-despues').onclick = () => this.elegirClase(false);
     $('clase-listo').onclick = () => { if (partida.ordenar({ tipo: 'vocacion', ...this.vocacion.elegida, nombre: this.vocacion.elegida.nombre || undefined })) this.elegirClase(false); };
     $('heroe-cara').onclick = $('heroe-equipo').onclick = () => this.alternar();

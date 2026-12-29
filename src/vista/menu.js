@@ -71,7 +71,8 @@ export class Menu {
       else if (d.jugar) { this.modo = d.jugar; if (b.closest('[data-seccion="nueva"]')) this.opciones(); else this.ver('nueva'); }
       else if (b.id === 'empezar-partida') this.modo === 'episodio2' ? this.nueva('expansion', 2) : this.nueva(this.modo);
       else if (b.id === 'salir-a-jugar') this.salir();
-      else if (d.ver) this.ver(d.ver);
+      else if (b.id === 'ver-mio') { this.tienda.abrirTema('mio'); this.ver('tienda'); } // Mi equipo es la tienda, mostrando solo lo propio
+      else if (d.ver) { if (d.ver === 'tienda' && b.closest('[data-seccion="principal"]')) this.tienda.abrirTema('torres'); this.ver(d.ver); }
       else if (d.opcion) this.elegirOpcion(d.opcion, d.valor);
       else if (b.id === 'ver-tutorial') this.tutorial.abrir(null, this.guardadas.map((g) => g.estado));
       else if (b.id === 'copiar-diario') this.copiarDiario();
@@ -391,9 +392,10 @@ export class Menu {
     else empezar();
   }
 
-  /** La tienda en medio de una partida: al salir no va al menú, vuelve a la partida con `alVolver`. */
-  deCompras(alVolver) {
+  /** La tienda en medio de una partida: al salir no va al menú, vuelve a la partida con `alVolver`. `tema`: en cuál se abre ('mio' es Mi equipo). */
+  deCompras(alVolver, tema) {
     this.alVolver = alVolver;
+    if (tema) this.tienda.abrirTema(tema);
     $('menu-inicio').hidden = false;
     document.body.classList.add('en-menu');
     this.portada.mostrar();

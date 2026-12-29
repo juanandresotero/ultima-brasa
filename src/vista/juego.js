@@ -215,12 +215,13 @@ class Partida extends Phaser.Scene {
   }
 
   /** La tienda, en medio de la partida: queda en pausa, y al volver ya vale lo que se compró. */
-  verTienda() {
+  verTienda(tema) {
     if (this.enCueva) return this.interfaz.avisar('En la cueva el héroe está solo');
     if (this.ocupada || this.interfaz.charlando) return;
     this.mando.soltar();
     this.soltar();
     this.input.keyboard.disableGlobalCapture();
+    this.interfaz.personaje.alternar(false);
     this.menu.deCompras(() => {
       this.input.keyboard.enableGlobalCapture();
       const equipo = equipoOrdenado();
@@ -230,7 +231,7 @@ class Partida extends Phaser.Scene {
       this.ponerObras();
       this.contarNuevas(nuevas);
       if (this.enPrimera) this.mando.agarrar(); // con sus ojos, al cerrar se vuelve solo a jugar: no hace falta otro clic
-    });
+    }, tema);
   }
 
   /** Lo que se lleva ahora y la partida todavía no tenía. */

@@ -5,7 +5,7 @@ import { AVIVAR as A, CONSTRUCCIONES, DIOSES, ENEMIGOS, EXPANSION } from '../dat
 import { atributos } from './atributos.js';
 import { azar } from './azar.js';
 import { daniarEnemigo } from './combate.js';
-import { conCandadoAhora } from './desbloqueo.js';
+import { porAbrir } from './desbloqueo.js';
 import { bloqueada, construccionEn, dentro, distancia, meteoritoEn, yacimientoEn } from './estado.js';
 import { atributosHeroe, vivo } from './heroe.js';
 import { iluminada } from './luz.js';
@@ -72,7 +72,7 @@ export const faltaParaAvivar = (estado) => (cargas(estado) > 0 ? 0 : faltaParaLa
 
 /** Entre qué se puede elegir ahora: lo que tiene candado, los cuatro recursos y los poderes de dios que todavía no sabe. */
 export const opcionesAvivar = (estado) => ({
-  abrir: conCandadoAhora(estado),
+  abrir: porAbrir(estado),
   florecer: Object.keys(RECURSOS),
   dios: Object.keys(DIOSES).filter((id) => !avivaDe(estado).dioses.includes(id)),
 });
