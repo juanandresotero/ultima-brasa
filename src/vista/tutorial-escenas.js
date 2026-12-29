@@ -395,4 +395,4 @@ export const ESCENAS = {
   } },
 };
 // Para armar otras escenas con las mismas piezas (cronica-escenas.js).
-export { azar, chispear, construccion, criatura, cuadro, heroe, mezclar, ojos, oscuridad, papel, poner, ronda, suelo, tramo };
+export { arbol, azar, chispear, construccion, criatura, cristal, cuadro, heroe, mezclar, ojos, oscuridad, papel, poner, roca, ronda, salto, suelo, texto, tiro, tramo };

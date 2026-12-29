@@ -46,15 +46,15 @@ export class Fotos {
     this.listas = new Map();
   }
 
-  poner(c, tipo, { nivel = 1, recurso = null } = {}) {
-    const clave = `${tipo}-${nivel}-${recurso}`;
+  poner(c, tipo, { nivel = 1, recurso = null, mut = 0 } = {}) {
+    const clave = `${tipo}-${nivel}-${recurso}-${mut}`;
     if (!this.listas.has(clave)) {
       const lienzo = document.createElement('canvas');
       lienzo.width = lienzo.height = 480;
       const k = lienzo.getContext('2d');
       k.scale(4, 4);
       k.translate(60, 90);
-      this.modelos.retrato(k, tipo, { nivel, recurso });
+      this.modelos.retrato(k, tipo, { nivel, recurso, mut });
       this.listas.set(clave, lienzo);
     }
     c.drawImage(this.listas.get(clave), -60, -90, 120, 120);

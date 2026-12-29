@@ -31,7 +31,8 @@ const suelo = (id, centro, borde) => `<radialGradient id="${id}"><stop offset="0
 const DEFS = luz('es-calor', '#ffb35c', 0.85) + luz('es-rescoldo', '#e0691f', 0.6) + luz('es-ki', '#5ac8ff', 0.7) + luz('es-dia', '#fff0b0', 0.95)
   + suelo('es-tierra', '#5a4a2c', '#3a3320') + suelo('es-prado', '#56703c', '#2f4028')
   + '<linearGradient id="es-tarde" x2="0" y2="1"><stop offset="0" stop-color="#3f6fa8"/><stop offset=".5" stop-color="#e99a62"/><stop offset=".78" stop-color="#ffd9a0"/></linearGradient>'
-  + '<linearGradient id="es-noche" x2="0" y2="1"><stop offset="0" stop-color="#0b1320"/><stop offset=".6" stop-color="#05070c"/></linearGradient>';
+  + '<linearGradient id="es-noche" x2="0" y2="1"><stop offset="0" stop-color="#0b1320"/><stop offset=".6" stop-color="#05070c"/></linearGradient>'
+  + '<filter id="es-humo" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="13"/></filter>';
 
 /** La escena entera: el telón negro la abre y la cierra, para que la vuelta no se note. `foto` es el segundo que se muestra quieto a quien pidió menos movimiento. */
 const escena = (dura, foto, adentro) => `<svg class="escena" viewBox="0 0 400 480" preserveAspectRatio="xMidYMid slice" data-foto="${foto}" aria-hidden="true"><defs>${DEFS}</defs>${adentro}
@@ -255,7 +256,7 @@ function elGuardian({ anda, golpe }, cosas) {
     <path d="M0 412Q200 392 400 412V480H0z" fill="#070b11"/>${cosas(r)}
     <g transform="translate(200 390)"><g>${es([[0, 0], [LIBRE, 0], [LIBRE + 1.6, 1]])}<ellipse cy="40" rx="230" ry="60" fill="url(#es-tierra)"/><circle cy="-40" r="230" fill="url(#es-calor)">${late('1;.86;1', 1.8)}</circle></g></g>
     <g transform="translate(200 412)"><g>${op([[0, 0.55], [LIBRE, 0.55], [LIBRE + 1.4, 1]])}
-      <g>${va([[0, '-46 0'], [4, '16 0'], [8, '-16 0'], [9, '0 0']])}${vaiven('translate', '0 0;0 -4;0 0', 1.1)}${quien(anda, op([[4, 1], [4.05, 0], [5.6, 0], [5.65, 1], [9.6, 1], [9.65, 0], [11.4, 0], [11.45, 1]]))}${quien(golpe, op([[0, 0], [4, 0], [4.05, 1], [5.6, 1], [5.65, 0], [9.6, 0], [9.65, 1], [11.4, 1], [11.45, 0]]))}${jiron}</g></g></g>
+      <g>${va([[0, '-46 0'], [4, '16 0'], [8, '-16 0'], [9, '0 0']])}${vaiven('translate', '0 0;0 -4;0 0', 1.1)}${quien(anda, op([[4, 1], [4.05, 0], [5.6, 0], [5.65, 1], [9.6, 1], [9.65, 0], [11.4, 0], [11.45, 1]]))}${quien(golpe, op([[0, 0], [4, 0], [4.05, 1], [5.6, 1], [5.65, 0], [9.6, 0], [9.65, 1], [11.4, 1], [11.45, 0]]))}<g filter="url(#es-humo)">${jiron}</g></g></g></g>
     ${ojos(52, 300, 3.5, '#ff543a', op([[0, 1], [LIBRE + 0.6, 1], [LIBRE + 1, 0]]))}${ojos(352, 326, 3.5, '#ffc45c', op([[0, 1], [LIBRE + 0.9, 1], [LIBRE + 1.3, 0]]), 1)}${ojos(300, 250, 2.5, '#ff543a', op([[0, 1], [LIBRE + 1.2, 1], [LIBRE + 1.6, 0]]), 2)}
     ${hoguera(66, 446, 1.15, es([[0, 0], [LIBRE + 1.4, 0], [LIBRE + 1.9, 1.3], [LIBRE + 2.4, 1]]))}`);
 }
