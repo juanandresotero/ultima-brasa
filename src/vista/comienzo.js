@@ -149,7 +149,7 @@ function placa(simbolo, dice, mision) {
   return { mision, simbolo, rgb, dice, luces: [[0, ALTO_PLACA, 300, rgb], [-520, 300, 240, FUEGO], [520, 300, 240, FUEGO]] };
 }
 const LAMINAS = {
-  1: { mision: [1, 1], arte: 'nucleo', dice: ['Acto uno', 'La última brasa', 'El sol se apagó. Quedó una sola luz.'], luces: [[0, -10, 320, FUEGO]] },
+  1: { mision: [1, 1], arte: 'nucleo', dice: ['Acto uno', 'La última brasa', 'El sol se apagó. Quedó una sola luz.'], luces: [[4, -30, 340, FUEGO]], gira: [4, -30, 176, 0.55] },
   2: { mision: [2, 1], arte: 'otrolado', dice: ['Acto dos', 'El final de la oscuridad', 'Un solo camino. Y todos los portones, cerrados.'], luces: [[-30, 110, 260, FUEGO]] },
   3: { mision: [3, 1], arte: 'islas', dice: ['Acto tres', 'La Noche Primera', 'La luz de la reliquia lo llevó sola. De acá sale toda la oscuridad.'], sube: 110, luces: [[-141, 50, 300, FUEGO]], llamas: [[-141, 72, 64]] },
   4: { mision: [4, 1], dice: ['Acto cuatro', 'El Dueño de la Noche', 'Del otro lado del mundo, algo se levantó.'], luces: [[BRASA.x, BRASA.y - SUBE, 320, FUEGO], [0, -390, 200, CELESTE]] },
@@ -190,6 +190,34 @@ function pintarPlaca(c, a, b, { simbolo, rgb }) {
 /** La lámina de una clave: la de un acto, la de una vuelta de la historia o la placa de una misión. */
 const laminaDe = (clave) => LAMINAS[clave] ?? (String(clave).startsWith('paso:') ? placaDe(clave) : null);
 const BRASAS = 90;
+/** De una pintura, solo lo que es fuego dentro de ese círculo: lo cálido queda y lo demás se vuelve transparente. Así gira el fuego y no el fondo. */
+function recortarFuego(img, [x, y, r]) {
+  const k = img.naturalWidth / 1600;
+  const d = Math.round(r * 2 * k);
+  const lienzo = Object.assign(document.createElement('canvas'), { width: d, height: d });
+  const c = lienzo.getContext('2d');
+  c.drawImage(img, (x - r + 800) * k, (y - r + 450) * k, d, d, 0, 0, d, d);
+  const datos = c.getImageData(0, 0, d, d);
+  const p = datos.data;
+  for (let i = 0; i < p.length; i += 4) {
+    const lejos = Math.hypot(((i / 4) % d) - d / 2, Math.floor(i / 4 / d) - d / 2) / (d / 2);
+    p[i + 3] = 255 * Math.max(0, Math.min(1, (p[i] - p[i + 2] - 30) / 55)) * Math.max(0, Math.min(1, (1 - lejos) / 0.14));
+  }
+  c.putImageData(datos, 0, 0);
+  return lienzo;
+}
+/** El remolino de fuego pintado, dando vueltas: vuelve a poner su pedazo de pintura, lo tapa con una penumbra y encima gira el fuego recortado, con otro más chico adentro que gira al revés. [x, y, radio, vueltas]. */
+function girarFuego(c, img, fuego, [x, y, r, vel], t) {
+  const k = img.naturalWidth / 1600;
+  c.drawImage(img, (x - r + 800) * k, (y - r + 450) * k, r * 2 * k, r * 2 * k, x - r, y - r, r * 2, r * 2);
+  const g = c.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, 'rgba(70,26,8,0.94)'); g.addColorStop(0.62, 'rgba(30,15,10,0.9)'); g.addColorStop(0.86, 'rgba(22,15,14,0.5)'); g.addColorStop(1, 'rgba(20,14,14,0)');
+  c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
+  for (const [tam, vueltas, alfa] of [[1 + sin(t * 2.1) * 0.02, vel, 1], [0.6 + sin(t * 1.7) * 0.03, -vel * 1.7, 0.75]]) {
+    c.save(); c.translate(x, y); c.rotate(t * vueltas); c.scale(tam, tam); c.globalAlpha = alfa;
+    c.drawImage(fuego, -r, -r, r * 2, r * 2); c.restore();
+  }
+}
 /** Una llama que no estaba en la pintura: tres lenguas, de la naranja a la más clara, que bailan cada una a su ritmo. Las pinturas nuevas traen sus fuegos apagados y se prenden acá. */
 function llamaViva(c, [x, y, tam], t, i) {
   c.save(); c.translate(x, y); c.globalCompositeOperation = 'lighter';
@@ -262,7 +290,7 @@ export class Comienzo {
   /** `acto`: su número, o la clave de una vuelta de la historia. `alSeguir()`: lo que se cuenta recién cuando se va. */
   mostrar(acto, alSeguir) {
     const lamina = laminaDe(acto);
-    Object.assign(this, { acto, lamina, alSeguir, abierto: true, desde: performance.now(), imagen: null, entra: 0, sale: 0 });
+    Object.assign(this, { acto, lamina, alSeguir, abierto: true, desde: performance.now(), imagen: null, fuego: null, entra: 0, sale: 0 });
     const { arte, luces, mision, simbolo, dice: [numero, nombre, dice] } = lamina;
     const empieza = mision && !simbolo && pasoDe(...mision); // la placa ya lleva el nombre de la misión: no hace falta repetirlo
     if (!CALMA.matches) this.quema = new Quema(luces);
@@ -321,10 +349,11 @@ export class Comienzo {
       if (!this.abierto) return;
       this.pedido = requestAnimationFrame(paso);
       const t = (ahora - this.desde) / 1000;
-      const { luces, arte, ojos: miradas = [], rayo, llamas = [] } = this.lamina;
+      const { luces, arte, ojos: miradas = [], rayo, llamas = [], gira } = this.lamina;
       const { c, a, b } = this.preparar('.vivo', 0.6);
       if (arte && !this.imagen) { if (this.sale) this.terminar(); return; }
       if (!this.entra) { this.entra = ahora; sonar('prende'); }
+      if (gira && !this.sale) girarFuego(this.caja.querySelector('.pintura').getContext('2d'), this.imagen, this.fuego ??= recortarFuego(this.imagen, gira), gira, t); // va sobre la pintura misma, nítido
       luces.forEach(([x, y, r, rgb], i) => resplandor(c, x, y, r * (1 + sin(t * 1.3 + i) * 0.08), rgb, 0.17 + sin(t * 7 + i * 2) * 0.04 + sin(t * 11.3 + i) * 0.03));
       luces.forEach((l, i) => haces(c, l, t, i));
       llamas.forEach((l, i) => llamaViva(c, l, t, i));

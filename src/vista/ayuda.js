@@ -55,7 +55,7 @@ const capitulos = () => [...CUENTO, ...RECUERDOS.filter((r) => perfil.recuerdos.
 const TEMAS = {
   mundo: ['El mundo', []],
   base: ['Tu base', [
-    ['minas', 'Minas', 'Van en el borde de un bosque, una cantera o una veta: una sola lo trabaja entero, y no se agota. Por adentro no se pasa. Lo que tiene tope es cuánto guardás: sube con cada hoguera.'],
+    ['minas', 'Minas', 'Van a la salida de un bosque, una cantera o una veta: en una casilla libre, pegada. Una sola lo trabaja entero, y no se agota. Por adentro no se pasa. Lo que tiene tope es cuánto guardás: sube con cada hoguera.'],
     ['torres', 'Torres', 'Pelean solas. Llevás hasta seis: empezás con dos y las demás tienen candado. Todo tarda en construirse, de 1 a 10 segundos: cuanto más caro, más tarda.'],
     ['guerreros', 'Guerreros', 'El Cuartel saca guerreros que traban a lo que entra en su zona, mientras tus torres disparan. Tocalo para decirles dónde pararse.'],
     ['puertas', 'Murallas y puertas', 'Ni el héroe ni tus guerreros atraviesan una muralla: dejales puertas. Los monstruos no pasan por ellas.'],

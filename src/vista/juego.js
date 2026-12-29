@@ -7,6 +7,7 @@ import { apremio, situacion } from '../reglas/peligro.js';
 import { activo } from '../reglas/cueva.js';
 import { abrirTorres, cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
 import { construccionEn, crearEstado, dentro, distancia, meteoritoEn, porId, ritmoExpansion, tope, yacimientoEn } from '../reglas/estado.js';
+import { vetaDe } from '../reglas/yacimientos.js';
 import { actualizarEquipo, actualizarPoderes, alcanzaCaido, caidoEn, entraPieza, lanzarDesde, magiaDe, nombrePieza, poderAMano, poderesDe, vivo } from '../reglas/heroe.js';
 import { agregarMascota } from '../reglas/mascota.js';
 import { iluminada } from '../reglas/luz.js';
@@ -1035,7 +1036,7 @@ class Partida extends Phaser.Scene {
     const { estado } = this;
     for (const c of estado.construcciones) {
       if (!c.recurso || !ver(c.x, c.y) || !iluminada(estado, c.x, c.y)) continue;
-      const rica = yacimientoEn(estado, c.x, c.y)?.queda > 0;
+      const rica = vetaDe(estado, c)?.queda > 0;
       const cantidad = atributos(c).produccion * (rica ? EXPANSION.vetaRica.factor : 1) * CADA_CUANTO_MINAN;
       this.rotulos.decir(medio(c.x), medio(c.y) - 18, `+${+cantidad.toFixed(1)}`, { color: TINTA[c.recurso], dura: 1.3, tam: 13 });
     }

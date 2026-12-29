@@ -2,7 +2,7 @@ import { CONSTRUCCIONES, ENEMIGOS, GUERREROS, HEROE, MAPA } from '../datos.js';
 import { alturaBomba } from '../reglas/bombas.js';
 import { atributos } from '../reglas/atributos.js';
 import { construccionEn } from '../reglas/estado.js';
-import { alBorde, casillasDe, minaDe } from '../reglas/yacimientos.js';
+import { alBorde, casillasDe, esCorazon, minaDe } from '../reglas/yacimientos.js';
 import { avanceObra } from '../reglas/obra.js';
 import { iluminada, radioLuz } from '../reglas/luz.js';
 import { cargas, enEsplendor, seAviva } from '../reglas/nucleo.js';
@@ -56,7 +56,7 @@ export function dibujar(capas, estado, v) {
   const { ver, reloj } = v;
   modelos.empezar();
   capas.meteoros.empezar();
-  // Un yacimiento es un macizo: cada una de sus casillas lleva su árbol o su roca. La marca de «acá va una mina» va en una sola: la primera del borde con luz, si todavía no tiene mina.
+  // Un yacimiento es un macizo: cada una de sus casillas lleva su pedazo de bosque o de roca. La marca de «a este le falta su mina» va en una sola: la primera del borde con luz.
   for (const y of estado.yacimientos) {
     let marca = v.lejos ? -1 : undefined; // se busca recién si alguna de sus casillas está en pantalla
     for (const i of casillasDe(estado, y)) {
@@ -64,7 +64,8 @@ export function dibujar(capas, estado, v) {
       const py = (i - px) / estado.lado;
       if (!ver(px, py) || estado.casillas[i]) continue;
       marca ??= minaDe(estado, y) ? -1 : casillasDe(estado, y).find((j) => iluminada(estado, j % estado.lado, Math.floor(j / estado.lado)) && alBorde(estado, j % estado.lado, Math.floor(j / estado.lado))) ?? -1;
-      modelos.hallado(y.tipo, px, py, { vaiven: y.tipo === 'madera' && !v.lejos ? Math.sin(reloj * 1.3 + px * 0.7 + py * 0.4) * 0.022 : 0 });
+      const claro = [i - 1, i + 1, i - estado.lado, i + estado.lado].some((j) => estado.casillas[j]?.recurso); // donde está la mina se abre un claro: es la salida
+      modelos.macizo(y.tipo, px, py, !claro && esCorazon(estado, y, i), y.tipo === 'madera' && !v.lejos ? Math.sin(reloj * 1.3 + px * 0.7 + py * 0.4) * 0.022 : 0, claro ? 0.62 : 1);
       animarYacimiento(obras, { x: px, y: py, tipo: y.tipo, queda: y.queda }, reloj, i === marca);
     }
   }

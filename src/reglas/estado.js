@@ -13,7 +13,7 @@ import { agregarMisiones } from './misiones.js';
 import { aprendenJuntas, sumarHeroe } from './actos.js';
 import { crearMundo } from './mundo.js';
 import { sortearBordes } from './oleadas.js';
-import { asentar, crecer, ponerYacimiento } from './yacimientos.js';
+import { asentar, crecer, ponerYacimiento, yacimientoPara } from './yacimientos.js';
 
 export const distancia = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const dentro = ({ lado }, x, y) => x >= 0 && y >= 0 && x < lado && y < lado;
@@ -189,6 +189,7 @@ export function tope(estado) {
 }
 
 export function agregarConstruccion(estado, tipo, x, y) {
+  const veta = CONSTRUCCIONES[tipo].familia === 'mina' ? yacimientoPara(estado, x, y) : null;
   const c = {
     id: estado.proximoId++,
     tipo,
@@ -199,9 +200,10 @@ export function agregarConstruccion(estado, tipo, x, y) {
     ultimoGolpe: -Infinity,
     recarga: 0,
     extraido: 0,
-    recurso: CONSTRUCCIONES[tipo].familia === 'mina' ? yacimientoEn(estado, x, y).tipo : null,
+    recurso: veta ? veta.tipo : null,
     progreso: progresoPara(estado, tipo),
   };
+  if (veta && veta !== yacimientoEn(estado, x, y)) c.veta = veta.y * estado.lado + veta.x; // la mina va al lado: guarda de qué macizo saca
   const a = atributos(c);
   c.vida = a.vidaMax;
   c.escudo = a.escudoMax;

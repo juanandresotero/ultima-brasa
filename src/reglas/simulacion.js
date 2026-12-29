@@ -8,7 +8,7 @@ import { pasoSuelo, pasoTorres, pasoVeneno } from './combate.js';
 import { activo, pasoCueva, pasoEntrada } from './cueva.js';
 import { pasoEnemigos } from './enemigos.js';
 import { construccionEn, quitarConstruccion, tope, yacimientoEn } from './estado.js';
-import { quitarYacimiento } from './yacimientos.js';
+import { quitarYacimiento, vetaDe } from './yacimientos.js';
 import { pasoEmboscada } from './emboscada.js';
 import { pasoExpansion } from './expansion.js';
 import { ganarExperiencia } from './experiencia.js';
@@ -177,7 +177,7 @@ function curar(c, cantidad) {
 
 function extraer(estado, c, a, dt, eventos) {
   if (!iluminada(estado, c.x, c.y)) return; // a oscuras nadie trabaja
-  const veta = yacimientoEn(estado, c.x, c.y);
+  const veta = vetaDe(estado, c);
   const rica = veta?.queda > 0;
   c.extraido += a.produccion * (rica ? EXPANSION.vetaRica.factor : 1) * dt;
   while (c.extraido >= 1 - 1e-9) {

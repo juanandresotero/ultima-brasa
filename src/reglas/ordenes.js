@@ -8,7 +8,7 @@ import { agregarConstruccion, bloqueada, construccionEn, dentro, distancia, mete
 import { cuandoSeAbre, trabada } from './desbloqueo.js';
 import { recogerMeteorito } from './expansion.js';
 import { avivar, invocar } from './nucleo.js';
-import { alBorde, minaDe } from './yacimientos.js';
+import { minaDe, yacimientoPara } from './yacimientos.js';
 import { tandas } from './mejoras.js';
 import { reunir } from './soldados.js';
 import { cambiarCamara, viajar } from './final.js';
@@ -76,7 +76,9 @@ export function impedimento(estado, que, x, y) {
   if (!alAlcance(estado, x, y) || estado.terreno[y * estado.lado + x] === PUERTA) return 'Un portón cierra el paso: prendé la hoguera de este tramo';
   const yacimiento = yacimientoEn(estado, x, y);
   const esMina = tipo.familia === 'mina';
-  if (bloqueada(estado, x, y) && !yacimiento) return 'El terreno no deja construir ahí';
+  const yaHayMina = esMina && CONSTRUCCIONES[construccionEn(estado, x, y)?.tipo]?.familia === 'mina'; // mejorar una mina que ya está
+  if (yacimiento?.casillas && esMina && !yaHayMina) return 'La mina no va encima: ponela al lado, en una casilla libre pegada al macizo';
+  if (bloqueada(estado, x, y) && !yaHayMina) return 'El terreno no deja construir ahí';
   if (estado.hogueras?.some((h) => h.x === x && h.y === y)) return 'Ahí hay una hoguera apagada';
   if (estado.espejos?.some((m) => m.x === x && m.y === y)) return 'Ahí va un espejo';
   if (estado.piedra && !estado.piedra.rota && estado.piedra.x === x && estado.piedra.y === y) return 'Ahí está la piedra oscura';
@@ -85,10 +87,10 @@ export function impedimento(estado, que, x, y) {
   if (meteoritoEn(estado, x, y)) return 'Hay un meteorito: tocalo para recogerlo';
   if (construccionEn(estado, x, y)?.tipo === que) return 'Ahí ya hay una igual';
   if (construccionEn(estado, x, y) && !reemplaza(estado, que, x, y)) return 'La casilla está ocupada';
-  if (esMina && !yacimiento) return 'La mina va en el borde de un bosque, una cantera o una veta';
+  const veta = esMina ? yacimientoPara(estado, x, y) : null;
+  if (esMina && !veta) return 'La mina va pegada a un bosque, una cantera o una veta';
   if (!esMina && yacimiento) return 'Ahí solo puede ir una mina';
-  if (esMina && !construccionEn(estado, x, y) && minaDe(estado, yacimiento)) return 'Este yacimiento ya tiene su mina: una sola lo trabaja entero';
-  if (esMina && !alBorde(estado, x, y)) return 'La mina va en el borde, donde se pueda llegar';
+  if (esMina && !yaHayMina && minaDe(estado, veta)) return 'Ese yacimiento ya tiene su mina: una sola lo trabaja entero';
   const cerca = (c) => CONSTRUCCIONES[c.tipo].familia !== 'muro' && distancia(c, { x, y }) <= MAPA.alcanceConstruir;
   if (estado.modo !== 'expansion' && !estado.construcciones.some(cerca)) return 'Está muy lejos de tu fuerte';
   if (estado.enemigos.some((e) => distancia(e, { x, y }) < DISTANCIA_ENEMIGO)) return 'Hay un enemigo muy cerca';

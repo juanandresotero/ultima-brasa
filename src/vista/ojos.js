@@ -4,7 +4,7 @@ import { ARMAS, CONSTRUCCIONES, DIOSES, ENEMIGOS, HEROE, PASO, TRAJES } from '..
 import { alturaBomba } from '../reglas/bombas.js';
 import { COLOR_GOLPE } from './semijefes.js';
 import { construccionEn, dentro } from '../reglas/estado.js';
-import { casillasDe } from '../reglas/yacimientos.js';
+import { casillasDe, esCorazon } from '../reglas/yacimientos.js';
 import { amparado } from '../reglas/combate.js';
 import { eterna } from '../reglas/eterna.js';
 import { rayo } from '../reglas/espejos.js';
@@ -237,13 +237,15 @@ export class Ojos extends Phaser.Scene {
         d: { nivel, recurso: c.recurso, mut, union, propio: true }, torre: c.id, tam: c.obra ? 0.35 + Math.floor(avanceObra(estado, c) * 4) * 0.15 : 1, luz: luz && (!c.obra || c.obra.alumbra) && [LUZ_DE[c.tipo] ?? 0xff9a48, luz * 1.35, 1.5, 1.7],
       });
     }
-    const suelto = (que, lugar, luz, id = que, zona) => poner(`${id}-${lugar.x}-${lugar.y}`, zona ? `${que}-${zona}` : que, HALLADO_3D[que], lugar, { luz, quemado: que === 'meteorito', d: { zona }, giro: id === 'meteorito' ? 0 : id === 'cofre' ? -(lugar.giro ?? 0) : fijo(lugar.x, lugar.y) * 6 }); // el cofre abierto mira a quien lo abrió
+    const suelto = (que, lugar, luz, id = que, zona, tam = 1) => poner(`${id}-${lugar.x}-${lugar.y}`, zona ? `${que}-${zona}` : que, HALLADO_3D[que], lugar, { luz, tam, quemado: que === 'meteorito', d: { zona }, giro: id === 'meteorito' ? 0 : id === 'cofre' ? -(lugar.giro ?? 0) : fijo(lugar.x, lugar.y) * 6 }); // el cofre abierto mira a quien lo abrió
     // Cada casilla del macizo lleva lo suyo. La luz del cristal, una sola por veta: las luces son pocas.
     for (const v of estado.yacimientos) for (const i of casillasDe(estado, v)) {
       const x = i % estado.lado;
       const y = (i - x) / estado.lado;
       if ((x - hx) ** 2 + (y - hy) ** 2 >= (LEJOS + 3) ** 2 || estado.casillas[i]) continue;
-      suelto(v.tipo, { x, y }, v.tipo === 'cristal' && x === v.x && y === v.y && [0x6fe3e1, 3, 0.8, 0.7], v.tipo, biomaEn(estado, x, y));
+      // Corridas, de otro tamaño cada una y más grandes en el corazón: un bosque, no una fila.
+      const lugar = { x: x + (fijo(x, y, 41) - 0.5) * 0.44, y: y + (fijo(x, y, 42) - 0.5) * 0.44 };
+      suelto(v.tipo, lugar, v.tipo === 'cristal' && x === v.x && y === v.y && [0x6fe3e1, 3, 0.8, 0.7], `${v.tipo}-${i}`, biomaEn(estado, x, y), (esCorazon(estado, v, i) ? 1.12 : 0.8) + fijo(x, y, 43) * 0.3);
     }
     for (const h of estado.hallazgos) if (h.visto && !construccionEn(estado, h.x, h.y)) {
       if (h.que === 'altar') { suelto('altar', h, [0xb89cff, 4, 1.1, 1.1]); continue; }

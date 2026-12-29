@@ -153,14 +153,37 @@ const pino = (c, x, y, h, sal) => {
     for (let k = 0; k < 4; k++) { const f = fijo(sal * 9 + i, k); linea(c, 'rgba(170,220,140,0.4)', 0.8, [x - w * f * 0.8, py - alto * (0.150 + f * 0.300)], [x - w * f * 0.8 - 2, py - alto * (0.050 + f * 0.300)]); }
   }
 };
+// Los yacimientos son macizos de varias casillas, y cada casilla lleva su pedazo: más alto y más tupido si cae en el corazón (`centro`), más ralo en la orilla, y distinto según `sal`.
+// Las piezas se salen de su casilla a propósito: se pisan con las de al lado y se ve un bosque entero, o una cantera, no una figura repetida.
+const VARIANTES = 6;
+const suerte = (sal, i, k) => fijo(sal * 13 + i * 7 + 3, k + 5);
+/** `cuantas` piezas repartidas en la casilla, de atrás hacia adelante: [x, y, un número al azar entre 0 y 1]. */
+const repartidas = (sal, cuantas, ancho, hondo) => Array.from({ length: cuantas }, (_, i) => [(suerte(sal, i, 1) - 0.5) * ancho, 2 + suerte(sal, i, 2) * hondo, suerte(sal, i, 3)]).sort((a, b) => a[1] - b[1]);
+const MENA = ['#8b7a74', '#5a4b47', '#352b29', '#171211'];
+/** Una roca oscura con sus pintas de hierro. */
+function mena(c, x, y, r, sal) {
+  penasco(c, x, y, r, MENA, sal + x);
+  for (let k = 0; k < 4; k++) {
+    const [u, v] = [(fijo(sal + k, Math.round(x) + 20) - 0.6) * r, (fijo(sal + k, Math.round(y) + 40) - 0.6) * r];
+    cara(c, [[x + u - 3, y + v], [x + u, y + v - 3], [x + u + 3.5, y + v], [x + u + 0.5, y + v + 3]], lineal(c, x + u - 3, y + v - 3, x + u + 3, y + v + 3, M.hierro[0], M.hierro[1], M.hierro[2]), '#371a0d', 0.7);
+  }
+}
 const HALLADO = {
-  madera(c, sal) { pino(c, -9, 6, 34, sal); pino(c, 10, 8, 31, sal + 1); pino(c, 0, 15, 42, sal + 2); },
-  piedra(c, sal) { apoyo(c, 0, 9, 25, 13, 0.6); penasco(c, 1, -5, 14, M.roca, sal); penasco(c, -11, 6, 10, M.roca, sal + 1); penasco(c, 11, 8, 10, M.roca, sal + 2); for (const [x, y] of [[-2, 15], [17, 15], [-17, 14]]) penasco(c, x, y, 2.800, M.roca, x); },
-  hierro(c, sal) {
-    apoyo(c, 0, 9, 25, 13, 0.6); const oscura = ['#8b7a74', '#5a4b47', '#352b29', '#171211'];
-    for (const [x, y, r] of [[1, -4, 13.500], [-11, 6, 10], [11, 8, 9.500]]) { penasco(c, x, y, r, oscura, sal + x); for (let k = 0; k < 4; k++) { const [u, v] = [(fijo(sal + k, x + 20) - 0.6) * r, (fijo(sal + k, y + 40) - 0.6) * r]; cara(c, [[x + u - 3, y + v], [x + u, y + v - 3], [x + u + 3.500, y + v], [x + u + 0.500, y + v + 3]], lineal(c, x + u - 3, y + v - 3, x + u + 3, y + v + 3, M.hierro[0], M.hierro[1], M.hierro[2]), '#371a0d', 0.7); } }
+  madera(c, sal, centro) { for (const [x, y, k] of repartidas(sal, centro ? 5 : 3, centro ? 46 : 38, 17)) pino(c, x, y, (centro ? 37 : 24) + k * (centro ? 17 : 13), Math.round(sal + k * 9)); },
+  piedra(c, sal, centro) {
+    apoyo(c, 0, 9, centro ? 31 : 25, centro ? 15 : 13, 0.6);
+    for (const [x, y, k] of repartidas(sal, centro ? 4 : 3, centro ? 40 : 36, 13)) penasco(c, x, y - (centro ? 7 : 1), (centro ? 12 : 7) + k * (centro ? 8 : 5), M.roca, Math.round(sal + k * 9));
+    for (const [x, y] of repartidas(sal + 3, 4, 48, 15)) penasco(c, x, y + 3, 2.8, M.roca, Math.round(x)); // cascotes
   },
-  cristal(c, sal) { apoyo(c, 0, 9, 24, 12, 0.6); brillo(c, 0, -6, 34, '80,225,225', 0.400); penasco(c, -9, 10, 7, M.roca, sal); penasco(c, 9, 11, 7, M.roca, sal + 1); gema(c, -11, 9, 10, 23, M.cristal, -5); gema(c, 11, 10, 10, 25, M.cristal, 5); gema(c, 0, 12, 14, 42, M.cristal, sal % 2 ? 2 : -2); gema(c, -4, 15, 7, 13, M.cristal, -3); gema(c, 6, 16, 6, 11, M.cristal, 3); },
+  hierro(c, sal, centro) {
+    apoyo(c, 0, 9, centro ? 30 : 25, centro ? 15 : 13, 0.6);
+    for (const [x, y, k] of repartidas(sal, centro ? 4 : 3, centro ? 38 : 34, 13)) mena(c, x, y - (centro ? 6 : 1), (centro ? 11 : 7) + k * (centro ? 7 : 4.5), sal);
+  },
+  cristal(c, sal, centro) {
+    apoyo(c, 0, 9, 24, 12, 0.6); brillo(c, 0, -6, centro ? 38 : 26, '80,225,225', centro ? 0.42 : 0.3);
+    for (const [x, y] of repartidas(sal + 2, 2, 30, 6)) penasco(c, x, y + 8, 6.5, M.roca, sal);
+    for (const [x, y, k] of repartidas(sal, centro ? 5 : 3, centro ? 34 : 32, 11)) gema(c, x, y + 5, (centro ? 8 : 6) + k * (centro ? 7 : 4), (centro ? 19 : 11) + k * (centro ? 25 : 13), M.cristal, (x / 17) * 5);
+  },
   ruina(c, cual) { RUINAS_2D[cual](c); }, altar: pintarAltar, cristalAltar: pintarCristal,
   apagada(c) {
     apoyo(c, 0, 6, 36, 20, 0.7); ovalo(c, 0, 5, 22, 14, radial(c, 0, 4, 22, '#2d2a2c', '#17151a', '#0c0b0e')); const p = (i) => { const a = (i / 11) * Math.PI * 2; penasco(c, Math.cos(a) * 25, 5 + Math.sin(a) * 17, 7, M.roca, i); };
@@ -256,6 +279,13 @@ export class Modelos {
   hallado(que, x, y, { vaiven = 0, sube = 0 } = {}) {
     const sal = que === 'ruina' ? (x + y * 2) % 3 : Math.floor(fijo(x, y, 31) * 3); // la ruina tiene la misma forma en primera persona
     this.poner(this.textura(`h-${que}-${sal}`, (c) => HALLADO[que](c, sal)), medio(x), medio(y) - sube, y + (sube ? 0.01 : 0), null, 1, 1, vaiven ? { vuelco: vaiven } : null);
+  }
+
+  /** Una casilla de un yacimiento. `centro`: si cae en el corazón del macizo. Cada una sale un poco corrida, de otro tamaño y mirando para un lado u otro: que no se note la cuadrícula. `achica`: para el claro donde va la mina. */
+  macizo(que, x, y, centro, vaiven = 0, achica = 1) {
+    const sal = Math.floor(fijo(x, y, 31) * VARIANTES);
+    const clave = this.textura(`y-${que}-${sal}-${centro ? 1 : 0}`, (c) => HALLADO[que](c, sal, centro));
+    this.poner(clave, medio(x) + (fijo(x, y, 41) - 0.5) * 9, medio(y) + (fijo(x, y, 42) - 0.5) * 7, y, null, (0.9 + fijo(x, y, 43) * 0.28) * achica, fijo(x, y, 44) < 0.5 ? -1 : 1, vaiven ? { vuelco: vaiven } : null);
   }
 
   /** Retrato quieto para botones y paneles. */

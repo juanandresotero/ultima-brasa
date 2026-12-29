@@ -6,7 +6,7 @@ import { furia } from '../reglas/enemigos.js';
 import { alcanzaCaido, atributosHeroe, comoSeGana, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, siempreAMano } from '../reglas/heroe.js';
 import { faltaDeCalma, ruidoHecho } from '../reglas/expansion.js';
 import { construccionEn, dentro, distancia, meteoritoEn, porId, tope, yacimientoEn } from '../reglas/estado.js';
-import { minaDe } from '../reglas/yacimientos.js';
+import { minaDe, vetaDe } from '../reglas/yacimientos.js';
 import { iluminada } from '../reglas/luz.js';
 import { pantanoEn } from '../reglas/pantanos.js';
 import { tramoAbierto } from '../reglas/camino.js';
@@ -680,7 +680,7 @@ export class Interfaz {
     this.minas = Object.fromEntries(Object.keys(RECURSOS).map((r) => [r, { ritmo: 0, cantidad: 0 }]));
     for (const c of estado.construcciones) {
       if (!c.recurso || !iluminada(estado, c.x, c.y)) continue;
-      const rica = yacimientoEn(estado, c.x, c.y)?.queda > 0;
+      const rica = vetaDe(estado, c)?.queda > 0;
       this.minas[c.recurso].ritmo += atributos(c).produccion * (rica ? EXPANSION.vetaRica.factor : 1);
       this.minas[c.recurso].cantidad++;
     }
@@ -913,7 +913,7 @@ export class Interfaz {
     if (h && this.partida.capas.oscuridad.destellos.includes(h)) return 'Algo brilla ahí. Acercá la luz para descubrir qué es.';
     const v = conLuz && !construccionEn(estado, x, y) && yacimientoEn(estado, x, y);
     if (!v) return '';
-    const mina = minaDe(estado, v) ? 'Ya tiene su mina: una sola lo trabaja entero.' : 'Poné una mina en su borde: una sola lo trabaja entero.';
+    const mina = minaDe(estado, v) ? 'Ya tiene su mina: una sola lo trabaja entero.' : v.casillas ? 'Poné una mina a su lado, pegada: una sola lo trabaja entero.' : 'Poné una mina encima.';
     return v.queda
       ? `${MACIZOS[v.tipo][1]}: rinde ${EXPANSION.vetaRica.factor} veces más, pero se agota. Le quedan ${Math.ceil(v.queda)}. ${mina}`
       : `${MACIZOS[v.tipo][0]}. ${mina} No se agota, y no se lo atraviesa.`;

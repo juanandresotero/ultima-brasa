@@ -1,7 +1,9 @@
-// Los yacimientos son macizos: un bosque, una cantera, una veta. Ocupan varias casillas pegadas, no se los atraviesa y llevan una sola mina, puesta en su borde.
-// Los de las partidas de antes ocupan una casilla y se pisan, como entonces: no tienen `casillas`.
+// Los yacimientos son macizos: un bosque, una cantera, una veta. Ocupan varias casillas pegadas, no se los atraviesa y llevan una sola mina, que va a su salida:
+// en una casilla libre pegada al macizo (la mina guarda cuál es en `veta`, la casilla donde nació el macizo).
+// Los de las partidas de antes ocupan una casilla, se pisan y llevan la mina encima, como entonces: no tienen `casillas`. Y en las de la versión 183 la mina quedó sobre una casilla del borde.
 import { CONSTRUCCIONES, YACIMIENTOS } from '../datos.js';
 import { azar, entero } from './azar.js';
+import { yacimientoEn } from './estado.js';
 
 export const VETA = 4; // en `terreno`: casilla de un yacimiento
 const ORTO = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -10,9 +12,44 @@ const FORMAS = [0.3, 1.2, 2.6]; // cuánto se aprieta al crecer: desparramado, p
 /** Las casillas de un yacimiento, como índices del mapa. */
 export const casillasDe = (estado, v) => v.casillas ?? [v.y * estado.lado + v.x];
 export const lugaresDe = (estado, v) => casillasDe(estado, v).map((i) => ({ x: i % estado.lado, y: Math.floor(i / estado.lado) }));
-/** La mina que lo trabaja, si tiene. */
-export const minaDe = (estado, v) => casillasDe(estado, v).map((i) => estado.casillas[i]).find((c) => c && CONSTRUCCIONES[c.tipo].familia === 'mina');
-/** ¿Se llega a esa casilla caminando? La mina va donde se la pueda alcanzar: en el borde del macizo. */
+const esMina = (c) => Boolean(c) && CONSTRUCCIONES[c.tipo].familia === 'mina';
+const ancla = (estado, v) => v.y * estado.lado + v.x;
+/** La mina que lo trabaja, si tiene: la que está encima (partidas de antes) o la que tiene pegada. */
+export function minaDe(estado, v) {
+  for (const i of casillasDe(estado, v)) {
+    if (esMina(estado.casillas[i])) return estado.casillas[i];
+    for (const j of [i - 1, i + 1, i - estado.lado, i + estado.lado]) if (esMina(estado.casillas[j]) && estado.casillas[j].veta === ancla(estado, v)) return estado.casillas[j];
+  }
+  return undefined;
+}
+/** El yacimiento que trabaja esa mina. */
+export const vetaDe = (estado, c) => yacimientoEn(estado, c.x, c.y) ?? (c.veta === undefined ? undefined : yacimientoEn(estado, c.veta % estado.lado, Math.floor(c.veta / estado.lado)));
+/** El yacimiento que trabajaría una mina puesta en esa casilla: el que tiene debajo, o el macizo que tiene pegado (si toca más de uno, el que todavía no tiene mina). */
+export function yacimientoPara(estado, x, y) {
+  const encima = yacimientoEn(estado, x, y);
+  if (encima) return encima;
+  const pegados = ORTO.map(([dx, dy]) => yacimientoEn(estado, x + dx, y + dy)).filter((v) => v?.casillas);
+  return pegados.find((v) => { const m = minaDe(estado, v); return !m || (m.x === x && m.y === y); }) ?? pegados[0];
+}
+/** Las casillas libres pegadas al macizo: sus salidas, donde puede ir la mina. */
+export function salidasDe(estado, v) {
+  const vistas = new Set();
+  for (const i of casillasDe(estado, v)) for (const j of [i - 1, i + 1, i - estado.lado, i + estado.lado]) if (estado.terreno[j] === 0) vistas.add(j);
+  return [...vistas].map((j) => ({ x: j % estado.lado, y: Math.floor(j / estado.lado) }));
+}
+const corazones = new WeakMap(); // de cada yacimiento, cuáles de sus casillas son corazón: se pregunta al dibujar
+/** ¿Esa casilla (por su índice) es del corazón del macizo? Lo es donde nació y donde tiene al menos tres vecinas suyas: ahí va lo más alto y tupido. */
+export function esCorazon(estado, v, i) {
+  if (!v.casillas) return true;
+  let suyos = corazones.get(v);
+  if (!suyos) {
+    const todas = new Set(v.casillas);
+    suyos = new Set(v.casillas.filter((j) => j === v.y * estado.lado + v.x || [j - 1, j + 1, j - estado.lado, j + estado.lado].filter((k) => todas.has(k)).length >= 3));
+    corazones.set(v, suyos);
+  }
+  return suyos.has(i);
+}
+/** ¿Esa casilla del macizo da afuera? */
 export const alBorde = (estado, x, y) => [[0, 0], ...ORTO].some(([dx, dy]) => estado.terreno[(y + dy) * estado.lado + x + dx] === 0);
 
 /**
