@@ -1,16 +1,24 @@
 // La apertura: lo primero que se ve al entrar, antes del menú. Una brasa sola en lo negro.
 // El título está desde el primer instante; enseguida la oscuridad se cierra, se lo come letra por letra y lo negro se llena de ojos.
 // Espera, callada, a que la toquen: nunca se enciende sola. El primer toque la enciende: aparece el mundo y entran la música y el ambiente.
-// El segundo toque lleva al menú. Si el juego está instalado, con ese primer toque pasa además a pantalla completa (sin un toque el navegador no deja).
+// El segundo toque lleva al menú. Con el primer toque todo se funde a negro; en negro pasa a pantalla completa si el juego está instalado (sin un toque el navegador no deja)
+// y se va trayendo lo que viene después; y desde lo negro se prende el mundo, tomando impulso. Así el cambio de pantalla no se ve y no hay salto.
 import { COMIDO, EscenaApertura } from './apertura-escena.js';
 import { despertarMusica } from './musica.js';
 import { tenderCama } from './paisaje.js';
 import { sonar, sonidoActivo } from './sonido.js';
 
-const MINIMO = 0.7; // segundos encendida antes de poder pasar al menú: un doble clic no la saltea
+const MINIMO = 1.3; // segundos encendida antes de poder pasar al menú: un doble clic no la saltea
 const [SE_VA, LLEGA] = [420, 520]; // milisegundos que tarda la apertura en apagarse, y el menú en aparecer
 const [PAREJO, PACIENCIA] = [40, 2500]; // milisegundos: un cuadro que tarda menos que eso va fluido, y hasta cuándo se espera que lo sea
 const ACOMODA = 350; // milisegundos que se le da a la pantalla completa para quedarse quieta antes de encender
+const [A_NEGRO, EN_NEGRO, DE_NEGRO] = [240, 160, 1250]; // milisegundos: lo que tarda en taparse todo, lo que se queda negro si no hay cambio de pantalla, y lo que tarda en prenderse
+// Lo que se va a ver enseguida (la primera lámina y los héroes para elegir): se trae mientras está todo negro, para que después no haya esperas.
+const ADELANTO = ['nucleo', ...['arquero', 'caballero', 'mago'].flatMap((c) => [`elegir-${c}-el`, `elegir-${c}-ella`])];
+let adelantadas;
+function adelantar() {
+  adelantadas ??= ADELANTO.map((nombre) => { const imagen = new Image(); imagen.src = new URL(`../arte/${nombre}.webp`, import.meta.url).href; imagen.decode?.().catch(() => {}); return imagen; });
+}
 const SIN_RESPUESTA = 1200;
 const AMBIENTE = { fuego: 0.6, bosque: 0.45 }; // qué se oye de fondo, y cuán fuerte
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
@@ -38,6 +46,8 @@ export class Apertura {
     this.escena = new EscenaApertura(fondo, frente);
     const medir = () => this.raiz.style.setProperty('--u', `${this.escena.medir()}px`);
     medir();
+    this.medirYa = () => { clearTimeout(this.porMedir); medir(); };
+    this.telon = this.raiz.appendChild(Object.assign(document.createElement('i'), { className: 'telon' }));
     // Al cambiar de tamaño (pasar a pantalla completa lo hace varias veces seguidas) se vuelve a pintar una sola vez, cuando se queda quieto:
     // si no, cada cambio borraba el dibujo y se veían saltos.
     this.medir = () => { clearTimeout(this.porMedir); this.porMedir = setTimeout(medir, 140); };
@@ -75,13 +85,22 @@ export class Apertura {
   }
 
   /**
-   * Con el juego instalado, el primer toque pasa primero a pantalla completa, todavía a oscuras, y recién después se enciende:
-   * el cambio de pantalla hace saltar la imagen, y sobre lo negro no se nota.
+   * El primer toque: todo se funde a negro. En negro, si el juego está instalado, pasa a pantalla completa (ese cambio hace saltar la imagen, y sobre lo negro no se nota)
+   * y se trae lo que viene después. Recién entonces se enciende, y lo negro se va de a poco primero y de golpe después: toma impulso y se prende todo.
    */
-  pedirPantalla() {
-    if (!instalado() || document.fullscreenElement || !document.documentElement.requestFullscreen) return this.encender();
+  async pedirPantalla() {
+    if (quieto.matches) return this.encender();
     this.fase = 'acomodando';
-    const seguir = () => { if (this.fase === 'acomodando') { this.fase = 'espera'; this.encender(); } };
+    adelantar();
+    await this.telon.animate([{ opacity: 0 }, { opacity: 1 }], { duration: A_NEGRO, easing: 'ease-in', fill: 'forwards' }).finished;
+    const seguir = () => {
+      if (this.fase !== 'acomodando') return;
+      this.fase = 'espera';
+      this.medirYa(); // la pantalla ya tiene su tamaño: se pinta una vez, a oscuras
+      this.encender();
+      this.telon.animate([{ opacity: 1 }, { opacity: 0.86, offset: 0.45 }, { opacity: 0 }], { duration: DE_NEGRO, easing: 'cubic-bezier(.55, 0, .9, .45)', fill: 'forwards' });
+    };
+    if (!instalado() || document.fullscreenElement || !document.documentElement.requestFullscreen) return setTimeout(seguir, EN_NEGRO);
     document.addEventListener('fullscreenchange', () => setTimeout(seguir, ACOMODA), { once: true });
     setTimeout(seguir, SIN_RESPUESTA); // si el navegador no la deja o no avisa, se enciende igual
     document.documentElement.requestFullscreen().catch(seguir);

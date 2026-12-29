@@ -11,6 +11,8 @@ html:has(body.en-apertura), body.en-apertura, body.en-apertura #menu-inicio { ba
 #apertura.encendida.saliendo :is(#apertura-titulo, #apertura-entrar) { animation: none; opacity: 0; transition: opacity .25s; }
 /* La luz que tapa el cambio al menú: la apertura y la portada nunca se ven juntas. La mueve apertura.js. */
 #apertura-frente { z-index: 2; }
+/* El telón: tapa todo de negro entre el primer toque y el encendido, para que el paso a pantalla completa no se vea. */
+#apertura .telon { position: absolute; inset: 0; z-index: 9; background: #000; opacity: 0; pointer-events: none; }
 
 /* Grano de película y bordes en sombra, por encima de todo. */
 #apertura::before { content: ''; position: absolute; inset: -80px; z-index: 3; pointer-events: none; opacity: .3; animation: ap-grano .6s steps(1) infinite;

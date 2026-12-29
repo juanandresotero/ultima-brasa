@@ -225,6 +225,14 @@ const COLOR_RECURSO = { madera: 0xe0a468, piedra: 0xe6edf0, hierro: 0xf09a68, cr
  * Un recurso que todavía no tiene mina. `aMano`: está en tu luz, o sea que ya se le puede poner una; ahí lleva un aro en el piso
  * y un rombo que flota, del color de lo que da: es la señal de "esto es materia prima", para no confundirlo con una piedra del paisaje.
  */
+/** Lo que la mina le saca al yacimiento: de cada casilla sale una mota del color del recurso, que va hasta la mina achicándose. Así se ve que lo trabaja entero. */
+export function succionar(g, x, y, mina, tipo, reloj) {
+  const k = (reloj * 0.42 + fijo(x, y, 7)) % 1;
+  const [cx, cy] = [medio(x) + (fijo(x, y, 8) - 0.5) * 16, medio(y) + (fijo(x, y, 9) - 0.5) * 12];
+  const paso = k ** 1.6;
+  g.fillStyle(COLOR_RECURSO[tipo], Math.sin(k * Math.PI) * 0.85).fillCircle(cx + (medio(mina.x) - cx) * paso, cy + (medio(mina.y) - cy) * paso - Math.sin(k * Math.PI) * 13, 1.4 + (1 - k) * 2.4);
+}
+
 export function animarYacimiento(g, { x, y, tipo, queda }, reloj, aMano = false) {
   const [cx, cy] = [medio(x), medio(y)];
   if (aMano) {

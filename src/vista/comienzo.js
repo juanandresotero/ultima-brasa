@@ -149,7 +149,7 @@ function placa(simbolo, dice, mision) {
   return { mision, simbolo, rgb, dice, luces: [[0, ALTO_PLACA, 300, rgb], [-520, 300, 240, FUEGO], [520, 300, 240, FUEGO]] };
 }
 const LAMINAS = {
-  1: { mision: [1, 1], arte: 'nucleo', dice: ['Acto uno', 'La última brasa', 'El sol se apagó. Quedó una sola luz.'], luces: [[4, -30, 340, FUEGO]], gira: [4, -30, 176, 0.55] },
+  1: { mision: [1, 1], arte: 'nucleo', dice: ['Acto uno', 'La última brasa', 'El sol se apagó. Quedó una sola luz.'], luces: [[4, -30, 340, FUEGO]], gira: [4, -30, 176, 0.22] },
   2: { mision: [2, 1], arte: 'otrolado', dice: ['Acto dos', 'El final de la oscuridad', 'Un solo camino. Y todos los portones, cerrados.'], luces: [[-30, 110, 260, FUEGO]] },
   3: { mision: [3, 1], arte: 'islas', dice: ['Acto tres', 'La Noche Primera', 'La luz de la reliquia lo llevó sola. De acá sale toda la oscuridad.'], sube: 110, luces: [[-141, 50, 300, FUEGO]], llamas: [[-141, 72, 64]] },
   4: { mision: [4, 1], dice: ['Acto cuatro', 'El Dueño de la Noche', 'Del otro lado del mundo, algo se levantó.'], luces: [[BRASA.x, BRASA.y - SUBE, 320, FUEGO], [0, -390, 200, CELESTE]] },
@@ -201,23 +201,47 @@ function recortarFuego(img, [x, y, r]) {
   const p = datos.data;
   for (let i = 0; i < p.length; i += 4) {
     const lejos = Math.hypot(((i / 4) % d) - d / 2, Math.floor(i / 4 / d) - d / 2) / (d / 2);
-    p[i + 3] = 255 * Math.max(0, Math.min(1, (p[i] - p[i + 2] - 30) / 55)) * Math.max(0, Math.min(1, (1 - lejos) / 0.14));
+    const fuego = Math.max((p[i] - p[i + 2] - 30) / 55, (p[i] + p[i + 1] + p[i + 2] - 540) / 90); // lo cálido, y también lo que de tan caliente ya es blanco
+    p[i + 3] = 255 * Math.max(0, Math.min(1, fuego)) * Math.max(0, Math.min(1, (1 - lejos) / 0.14));
   }
   c.putImageData(datos, 0, 0);
   return lienzo;
 }
-/** El remolino de fuego pintado, dando vueltas: vuelve a poner su pedazo de pintura, lo tapa con una penumbra y encima gira el fuego recortado, con otro más chico adentro que gira al revés. [x, y, radio, vueltas]. */
-function girarFuego(c, img, fuego, [x, y, r, vel], t) {
+/**
+ * El fuego pintado, ardiendo: vuelve a poner su pedazo de pintura, lo tapa con una penumbra y encima va el fuego recortado. No gira como un disco: da vueltas despacio todo junto,
+ * pero por anillos finos que se adelantan y se atrasan en olas (como se retuerce una hoguera), y por encima suben llamaradas, el mismo fuego en tiras que ondean. [x, y, radio, vueltas].
+ */
+const ANILLOS = 30;
+let tiras; // el lienzo donde se arman las llamaradas
+function arderFuego(c, img, fuego, [x, y, r, vel], t) {
   const k = img.naturalWidth / 1600;
-  c.drawImage(img, (x - r + 800) * k, (y - r + 450) * k, r * 2 * k, r * 2 * k, x - r, y - r, r * 2, r * 2);
+  const m = r * 1.55; // se repinta más de lo que ocupa el fuego: las llamaradas se salen, y si no se irían sumando cuadro tras cuadro
+  c.drawImage(img, (x - m + 800) * k, (y - m + 450) * k, m * 2 * k, m * 2 * k, x - m, y - m, m * 2, m * 2);
   const g = c.createRadialGradient(x, y, 0, x, y, r);
   g.addColorStop(0, 'rgba(70,26,8,0.94)'); g.addColorStop(0.62, 'rgba(30,15,10,0.9)'); g.addColorStop(0.86, 'rgba(22,15,14,0.5)'); g.addColorStop(1, 'rgba(20,14,14,0)');
   c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
-  // El de afuera late y gira; adentro, uno más chico gira al revés; y por encima pasa otro más rápido, sumando luz: así el fuego nunca se ve igual dos veces.
-  for (const [tam, vueltas, alfa, modo] of [[1 + sin(t * 2.1) * 0.035, vel, 1, 'source-over'], [0.6 + sin(t * 1.7) * 0.04, -vel * 1.7, 0.75, 'source-over'], [0.86 + sin(t * 3.3) * 0.05, vel * 2.4, 0.3 + sin(t * 5.1) * 0.1, 'lighter']]) {
-    c.save(); c.translate(x, y); c.rotate(t * vueltas); c.scale(tam, tam); c.globalAlpha = alfa; c.globalCompositeOperation = modo;
+  const late = 1.03 + sin(t * 2.1) * 0.03 + sin(t * 5.3) * 0.012;
+  for (let n = ANILLOS - 1; n >= 0; n--) { // de afuera hacia adentro: cada anillo, con su ola
+    const [de, a] = [(n / ANILLOS) * r * late, ((n + 1) / ANILLOS) * r * late + 1.5];
+    c.save(); c.beginPath(); c.arc(x, y, a, 0, TAU); if (de > 0) c.arc(x, y, de, 0, TAU, true); c.clip();
+    c.translate(x, y); c.rotate(t * vel + sin(t * 0.9 - n * 0.3) * 0.22 + sin(t * 0.37 + n * 0.7) * 0.1); c.scale(late, late);
     c.drawImage(fuego, -r, -r, r * 2, r * 2); c.restore();
   }
+  // Llamaradas: el mismo fuego en tiras que ondean, más cuanto más arriba. Se arman aparte, punto por punto, para que no queden costuras, y se suman agrandadas y corridas hacia arriba.
+  const d = fuego.width;
+  tiras ??= document.createElement('canvas');
+  if (tiras.width !== d + 40) [tiras.width, tiras.height] = [d + 40, d];
+  const a = tiras.getContext('2d');
+  a.clearRect(0, 0, d + 40, d);
+  for (let j = 0; j < d; j += 3) {
+    const alto = 1 - j / d; // 1 arriba, 0 abajo
+    a.globalAlpha = 0.25 + alto * 0.75;
+    a.drawImage(fuego, 0, j, d, 3, 20 + Math.round((sin(t * 4.6 + j * 0.045) * 10 + sin(t * 7.9 + j * 0.11) * 5) * alto ** 1.4), j, d, 3);
+  }
+  const R = r * 1.18;
+  c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.42 + sin(t * 6.3) * 0.07 + sin(t * 11.1) * 0.04;
+  c.drawImage(tiras, x - R * (1 + 40 / d), y - R * 1.3, R * 2 * (1 + 40 / d), R * 2.25);
+  c.restore();
 }
 /** Chispas que salen del remolino dando vueltas, cada vez más lejos. */
 function avivarFuego(c, [x, y, r, vel], t) {
@@ -366,7 +390,7 @@ export class Comienzo {
       const { c, a, b } = this.preparar('.vivo', 0.6);
       if (arte && !this.imagen) { if (this.sale) this.terminar(); return; }
       if (!this.entra) { this.entra = ahora; sonar('prende'); }
-      if (gira && !this.sale) girarFuego(this.caja.querySelector('.pintura').getContext('2d'), this.imagen, this.fuego ??= recortarFuego(this.imagen, gira), gira, t); // va sobre la pintura misma, nítido
+      if (gira && !this.sale) arderFuego(this.caja.querySelector('.pintura').getContext('2d'), this.imagen, this.fuego ??= recortarFuego(this.imagen, gira), gira, t); // va sobre la pintura misma, nítido
       luces.forEach(([x, y, r, rgb], i) => resplandor(c, x, y, r * (1 + sin(t * 1.3 + i) * 0.08), rgb, 0.17 + sin(t * 7 + i * 2) * 0.04 + sin(t * 11.3 + i) * 0.03));
       luces.forEach((l, i) => haces(c, l, t, i));
       llamas.forEach((l, i) => llamaViva(c, l, t, i));

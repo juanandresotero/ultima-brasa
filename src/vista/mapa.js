@@ -1,8 +1,8 @@
 import { CONSTRUCCIONES, ENEMIGOS, GUERREROS, HEROE, MAPA } from '../datos.js';
 import { alturaBomba } from '../reglas/bombas.js';
 import { atributos } from '../reglas/atributos.js';
-import { construccionEn } from '../reglas/estado.js';
-import { alBorde, casillasDe, esCorazon, minaDe } from '../reglas/yacimientos.js';
+import { construccionEn, yacimientoEn } from '../reglas/estado.js';
+import { alBorde, casillasDe, esCorazon, minaDe, vetaDe } from '../reglas/yacimientos.js';
 import { avanceObra } from '../reglas/obra.js';
 import { iluminada, radioLuz } from '../reglas/luz.js';
 import { cargas, enEsplendor, seAviva } from '../reglas/nucleo.js';
@@ -19,7 +19,7 @@ import { dibujarBoca, dibujarCueva, dibujarSalida, efectoAliento, enElAire, marc
 import { madriguerasDespiertas } from '../reglas/madrigueras.js';
 import { cartaTirada, descubrimiento, respirar } from './hallazgos.js';
 import { dibujarPantanos } from './pantanos.js';
-import { animarConstruccion, animarYacimiento } from './dibujos.js';
+import { animarConstruccion, animarYacimiento, succionar } from './dibujos.js';
 import { dibujarLlavera, dibujarMano } from './encuentros.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { dibujarAlas, dibujarBolsa, dibujarHeroe, dibujarMascota, lugar } from './heroe.js';
@@ -32,6 +32,13 @@ import { dibujarAire, dibujarVida } from './vida-mapa.js';
 import { dibujarSimbolos } from './simbolos.js';
 
 /** Mancha de luz con borde suave, para teñirla y repetirla. */
+/** Cuánto va corrida la mina hacia su yacimiento: queda mitad afuera y mitad adentro, a su salida. */
+function haciaSuVeta(estado, c) {
+  const veta = vetaDe(estado, c);
+  const lado = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([dx, dy]) => yacimientoEn(estado, c.x + dx, c.y + dy) === veta);
+  return lado && veta ? [lado[0] * T * 0.3, lado[1] * T * 0.3] : undefined;
+}
+
 export function crearLuz(escena) {
   if (escena.textures.exists('luz')) return;
   const lienzo = escena.textures.createCanvas('luz', 256, 256);
@@ -59,14 +66,18 @@ export function dibujar(capas, estado, v) {
   // Un yacimiento es un macizo: cada una de sus casillas lleva su pedazo de bosque o de roca. La marca de «a este le falta su mina» va en una sola: la primera del borde con luz.
   for (const y of estado.yacimientos) {
     let marca = v.lejos ? -1 : undefined; // se busca recién si alguna de sus casillas está en pantalla
+    let mina; // la que lo trabaja: también se busca recién entonces
     for (const i of casillasDe(estado, y)) {
       const px = i % estado.lado;
       const py = (i - px) / estado.lado;
       if (!ver(px, py) || estado.casillas[i]) continue;
-      marca ??= minaDe(estado, y) ? -1 : casillasDe(estado, y).find((j) => iluminada(estado, j % estado.lado, Math.floor(j / estado.lado)) && alBorde(estado, j % estado.lado, Math.floor(j / estado.lado))) ?? -1;
+      mina = mina === undefined ? minaDe(estado, y) ?? null : mina;
+      marca ??= mina ? -1 : casillasDe(estado, y).find((j) => iluminada(estado, j % estado.lado, Math.floor(j / estado.lado)) && alBorde(estado, j % estado.lado, Math.floor(j / estado.lado))) ?? -1;
       const claro = [i - 1, i + 1, i - estado.lado, i + estado.lado].some((j) => estado.casillas[j]?.recurso); // donde está la mina se abre un claro: es la salida
       modelos.macizo(y.tipo, px, py, !claro && esCorazon(estado, y, i), y.tipo === 'madera' && !v.lejos ? Math.sin(reloj * 1.3 + px * 0.7 + py * 0.4) * 0.022 : 0, claro ? 0.62 : 1);
       animarYacimiento(obras, { x: px, y: py, tipo: y.tipo, queda: y.queda }, reloj, i === marca);
+      // Con mina, toda su zona se ve socavada (el suelo hundido, más oscuro) y de cada casilla sale lo que la mina se lleva: así se entiende que lo agarró entero.
+      if (mina) { bajo.fillStyle(0x05070a, 0.22).fillEllipse(medio(px), medio(py) + 8, 66, 38); if (!v.lejos && iluminada(estado, mina.x, mina.y)) succionar(obras, px, py, mina, y.tipo, reloj); }
     }
   }
   for (const h of estado.hallazgos ?? []) {
@@ -85,7 +96,7 @@ export function dibujar(capas, estado, v) {
   if (seAviva(estado) && enEsplendor(estado) && ver(estado.nucleo.x, estado.nucleo.y)) dibujarEsplendor(frente, destellos, estado.nucleo, reloj);
   if (seAviva(estado) && cargas(estado) > 0 && ver(estado.nucleo.x, estado.nucleo.y)) dibujarDesborde(frente, destellos, estado.nucleo, reloj);
   for (const c of visibles) {
-    modelos.construccion(estado, c, v.efectos.apuntado.get(c.id) ?? -Math.PI / 2, v.efectos.tiros.get(c.id));
+    modelos.construccion(estado, c, v.efectos.apuntado.get(c.id) ?? -Math.PI / 2, v.efectos.tiros.get(c.id), c.veta === undefined ? undefined : haciaSuVeta(estado, c));
     if (c.obra) dibujarObra(frente, c, avanceObra(estado, c), reloj);
     else animarConstruccion(obras, c, v);
   }
