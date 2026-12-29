@@ -100,7 +100,7 @@ export class Tienda {
     // Los lugares van numerados, y el candado marca los que arrancan cerrados en la aventura: es del lugar, esté lo que esté.
     const abiertos = EXPANSION.espacios[clase];
     const espacio = (i) => (abiertos ? `<u class="${i < abiertos ? 'abierto' : 'cerrado'}">${i + 1}</u>` : '');
-    return Array.from({ length: CUPOS[clase] }, (_, i) => (van[i] ? `<button data-articulo="${van[i]}" class="${van[i] === this.elegido ? 'elegido' : ''}" aria-label="${articulo(van[i]).nombre}">${this.dibujo(van[i])}<b>${articulo(van[i]).nombre}</b>${espacio(i)}</button>` : `<i>${espacio(i)}</i>`)).join('');
+    return Array.from({ length: CUPOS[clase] }, (_, i) => (van[i] ? `<button data-articulo="${van[i]}" class="${van[i] === this.elegido ? 'elegido' : ''}" aria-label="${articulo(van[i]).nombre}">${this.dibujo(van[i])}<b>${articulo(van[i]).nombre}</b>${this.uso(van[i])}${espacio(i)}</button>` : `<i>${espacio(i)}</i>`)).join('');
   }
 
   dibujo(id, grande = false) {
@@ -111,6 +111,12 @@ export class Tienda {
     return `<i class="dibujo ${this.iconos.construccion(id, { nivel: grande ? 7 : clase === 'torre' ? 3 : 1, mut: perfil.mutaciones[id] })}"></i>`;
   }
 
+  /** Lo que sale construirla en la partida, en recursos: va en cada tarjeta, para comparar sin abrirlas una por una. */
+  uso(id) {
+    const { costo } = articulo(id);
+    return costo ? `<span class="uso" title="Lo que sale construirla en la partida">${Object.entries(costo).map(([r, n]) => `<span><i class="punto ${r}"></i>${n}</span>`).join('')}</span>` : '';
+  }
+
   tarjeta(id) {
     const { nombre, precio } = articulo(id);
     const clase = !tiene(id) ? (perfil.brasas < precio ? 'cara' : 'venta') : equipado(id) ? 'puesta' : 'guardada';
@@ -118,7 +124,7 @@ export class Tienda {
     const propio = TEMAS[this.tema].propio;
     const pie = { cara: `<em>${precio}</em>`, venta: `<em>${precio}</em>`, puesta: propio ? 'Equipado' : 'Lo llevás', guardada: propio ? '' : LEGADO[id] ? 'Sin empezar' : 'Es tuyo' }[clase];
     const pareja = id !== this.elegido && parejasDe(this.elegido).some((p) => p.otra === id);
-    return `<button class="articulo ${clase}${id === this.elegido ? ' elegido' : ''}${pareja ? ' pareja' : ''}" data-articulo="${id}">${pareja ? '<u>Su pareja</u>' : ''}${this.dibujo(id)}<b>${nombre}</b><small>${pie}</small>${clase !== 'cara' && clase !== 'venta' && pasosDe(id) ? gemas(id) : ''}</button>`;
+    return `<button class="articulo ${clase}${id === this.elegido ? ' elegido' : ''}${pareja ? ' pareja' : ''}" data-articulo="${id}">${pareja ? '<u>Su pareja</u>' : ''}${this.dibujo(id)}<b>${nombre}</b><small>${pie}</small>${clase !== 'cara' && clase !== 'venta' && pasosDe(id) ? gemas(id) : ''}${this.uso(id)}</button>`;
   }
 
   /** La próxima mutación de una torre, o el próximo grado del legado, con su precio. */
