@@ -143,7 +143,8 @@
 /* El campamento pintado: la pintura (con el fogón apagado) abajo, y encima el fuego, su resplandor y las chispas. Las medidas van en partes de la pintura. */
 .campamento.pintado { background: #060a12; animation: none; }
 .escena-fogon { position: absolute; left: 50%; bottom: 0; width: 100%; aspect-ratio: 1200 / 675; transform: translateX(-50%); background: center / 100% 100% no-repeat; }
-.campamento.sin-zorra .escena-fogon { left: 26%; width: 150%; } /* corrida y más grande: la zorra queda afuera */
+/* Mientras no encontró a la zorra, la pintura va igual de centrada (antes se corría para esconderla y quedaba torcida, con ella cortada en el borde): el lado de ella queda en sombra y apenas se adivina. */
+.campamento.sin-zorra::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 48%; background: linear-gradient(90deg, #060a12 8%, #060a12e0 40%, #060a1299 66%, transparent); pointer-events: none; }
 .escena-fogon .lumbre { position: absolute; left: 49.8%; top: 76%; width: 54%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, #ffc46b80 0, #ff7a1a40 18%, #ff7a1a14 40%, transparent 64%); mix-blend-mode: screen; animation: lumbre-late 3.1s infinite ease-in-out; pointer-events: none; }
 .escena-fogon .lumbre.de-zorra { left: 28.2%; top: 68%; width: 20%; background: radial-gradient(circle, #ffd59280 0, #ff8a2a4d 32%, #ff7a1a1a 56%, transparent 72%); animation-duration: 2.3s; animation-delay: -.8s; }
 @keyframes lumbre-late { 0%, 100% { opacity: .82; transform: translate(-50%, -50%) scale(1); } 28% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); } 46% { opacity: .9; } 71% { opacity: 1; transform: translate(-50%, -50%) scale(1.03); } }
@@ -153,30 +154,3 @@
 @keyframes llama-baila { from { transform: scale(1, 1) skewX(-3deg); } to { transform: scale(.92, 1.12) skewX(4deg); } }
 .escena-fogon .chispa { position: absolute; }
 @media (prefers-reduced-motion: reduce) { .escena-fogon *, .escena-heroe * { animation: none !important; } }
-
-/* ---------- La piel de la ventana (versión 203) ----------
-   Pedido del 29/12/2026: "le falta un paquete de texturas; nada alucinante; adaptarlo más a la imagen". La primera vuelta (202: cuero marrón, piedra azulada, bronce)
-   no le gustó: "las texturas resaltan más los cubos", y pidió "un tono más negro y rojo vivo", sin alejarse de la demás interfaz. Regla que queda:
-   negro y un filo de brasa al rojo, como el resto del juego; la textura va solo en las superficies grandes, nunca casillero por casillero; y la pintura del héroe, de fondo.
-   No cambia dónde está nada, y no hay nada pintado como botón. */
-#personaje { --grano: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); --rojo: #ff4a24; --canto: inset 0 1px 0 #ff4a2466, inset 0 0 0 1px #ff4a241a, inset 0 0 24px #000c, 0 1px 0 #000, 0 5px 12px #0008; isolation: isolate; }
-#personaje::after { content: ''; position: absolute; inset: -34px; z-index: -1; clip-path: inset(34px round 18px); background: linear-gradient(#07090de6, #030406f5); pointer-events: none; }
-#personaje:is([data-clase=mago], [data-clase=caballero], [data-clase=arquero])::after { background: linear-gradient(100deg, #04050999, #040509cc 42%, #020305e6), var(--pintura) 22% 34% / cover no-repeat; filter: blur(20px) saturate(1.15); }
-#personaje[data-clase=mago]::after { --pintura: url(../arte/heroe-mago.webp); } #personaje[data-clase=caballero]::after { --pintura: url(../arte/heroe-caballero.webp); } #personaje[data-clase=arquero]::after { --pintura: url(../arte/heroe-arquero.webp); }
-/* El marco de la pintura: un filo al rojo, con su resplandor. */
-#per-retrato { box-shadow: 0 0 0 1px #000, 0 0 0 2px #ff4a24b3, 0 0 0 3px #000, 0 0 22px #ff4a2433, 0 10px 26px #000c; }
-/* Paneles: negro, apenas con grano, y el filo rojo arriba. */
-#personaje:is(#personaje) :is(#per-mochila, #per-datos) { background: var(--grano), linear-gradient(#0d0f14eb, #050608f5); box-shadow: var(--canto); border-radius: 12px; } #personaje:is(#personaje) #per-mochila { padding: 9px; }
-#personaje:is(#personaje) #per-detalle > :is(.ayuda, .ficha, .forja, .fusion) { box-shadow: var(--canto); border-radius: 12px; } #personaje:is(#personaje) #per-detalle > .ayuda:not(.reposo) { background: var(--grano), linear-gradient(#0d0f14eb, #050608f5); }
-/* La columna de los poderes deja de flotar: es una placa, como las otras. */
-#personaje > section:last-of-type { padding: 14px 16px 16px; border-radius: 14px; background: var(--grano), linear-gradient(#0d0f14d9, #050608eb); box-shadow: var(--canto); }
-/* Los títulos: una raya que arranca al rojo y se apaga. */
-#personaje:is(#personaje) h3 { padding-bottom: 8px; background: linear-gradient(90deg, var(--rojo), #ff9d3c80 34%, transparent 78%) left bottom / 100% 1px no-repeat; }
-/* Los casilleros vacíos no se dibujan uno por uno: son una reja apenas marcada en el tablero. Así el ojo va a lo que hay, no a los cuadrados. */
-#personaje .casillero:not(.lleno) { background: #ffffff05; box-shadow: inset 0 0 0 1px #ffffff0d; }
-/* Los zócalos vacíos de lo que lleva puesto: vidrio ahumado, que deja ver la pintura. */
-#personaje .ranura.vacia i { background: linear-gradient(#ffffff30, #ffffff12); } #personaje .ranura.vacia i::before { background: linear-gradient(#07090dcc, #030406de); }
-#personaje .reposo p { background: #050608; box-shadow: inset 0 1px 0 #ff4a2433; }
-/* Sin la zorra, el campamento se corre para que queden el fuego y la mochila en el medio, y el lado de ella, a oscuras. Antes, en un cuadro ancho y bajo, asomaba cortada por el borde. */
-#personaje .campamento.sin-zorra .escena-fogon { left: 39.6%; width: 130%; }
-#personaje .campamento.sin-zorra::before { content: ''; position: absolute; inset: 0 auto 0 0; z-index: 1; width: 33%; background: linear-gradient(90deg, #060a12 70%, transparent); pointer-events: none; }
