@@ -946,9 +946,10 @@ class Partida extends Phaser.Scene {
     ambientar(segundos, estado);
     vocear(segundos, estado, this.oido());
     const contar = () => { this.interfaz.contar(eventos, estado); this.premiar(eventos); };
-    const vuelta = eventos.map((e) => vueltaDe(e, estado)).find(Boolean);
-    if (vuelta) this.detenerse(vuelta, contar);
-    else contar();
+    // Pueden venir varias juntas: si encendió una hoguera antes de encontrar a la zorra, al encontrarla se cumplen las dos misiones. Se muestran una atrás de la otra.
+    const vueltas = [...new Set(eventos.map((e) => vueltaDe(e, estado)).filter(Boolean))];
+    const seguir = () => (vueltas.length ? this.detenerse(vueltas.shift(), seguir) : contar());
+    seguir();
     for (const e of eventos) {
       if (e.tipo === 'nucleoFuerte' && !this.enPrimera) { // el estallido llega recién después de cargarse
         this.time.delayedCall(800, () => this.cameras.main.shake(420, 0.004));
