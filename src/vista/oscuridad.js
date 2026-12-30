@@ -189,13 +189,13 @@ export class Oscuridad {
     ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
   }
 
-  dibujar(g, { reloj, ver }) {
+  dibujar(g, { reloj, ver, lejos }) {
     if (!this.imagen) return;
     for (const o of this.ojos) {
       if (o.apagado || !ver(o.x, o.y)) continue;
       // Cada par abre y cierra a su ritmo, y cada tanto pestañea.
       const abierto = Math.min(1, Math.max(0, Math.sin(reloj * o.ritmo + o.fase) * 3 + (o.nido ? 2.6 : 0.6))) * (Math.sin(reloj * 1.7 + o.fase * 9) > 0.985 ? 0.1 : 1);
-      if (abierto > 0.05) dibujarOjos(g, medio(o.x) + (o.dx ?? 0), medio(o.y) + (o.dy ?? 0), o.tam, o.color, abierto);
+      if (abierto > 0.05) dibujarOjos(g, medio(o.x) + (o.dx ?? 0), medio(o.y) + (o.dy ?? 0), o.tam, o.color, abierto, lejos); // de lejos son dos puntos: hay cientos, y cada óvalo cuesta
     }
     for (const r of this.rayos) dibujarRayo(g, r);
     for (const h of this.destellos) {

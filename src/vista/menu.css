@@ -305,5 +305,5 @@ body.en-menu > :not(#menu-inicio, #juego, #version) { visibility: hidden; }
 /* El estante es una bandeja con su marco: lo que sube y baja se esfuma en los bordes en vez de cortarse a cuchillo. */
 #tienda-estante, #tienda-estante.chico { padding: 12px 12px 14px; border: 1px solid #ff9d3c38; border-radius: 13px; background: linear-gradient(#0d1219e6, #080b10e6); box-shadow: 0 4px 12px #0009; }
 #tienda-estante::before, #tienda-estante::after { content: ''; position: sticky; z-index: 3; display: block; pointer-events: none; }
-#tienda-estante::before { top: 0; height: 28px; margin: -12px -12px -16px; background: linear-gradient(#0d1219 25%, #0d121900); } #tienda-estante::after { bottom: 0; height: 24px; margin: -10px -12px -14px; background: linear-gradient(#080b1000, #080b10); }
+#tienda-estante::before { top: -12px; height: 28px; margin: -12px -12px -16px; background: linear-gradient(#0d1219 25%, #0d121900); } #tienda-estante::after { bottom: -14px; height: 24px; margin: -10px -12px -14px; background: linear-gradient(#080b1000, #080b10); }
 @media (max-width: 900px) { #tienda-estante::before, #tienda-estante::after { display: none; } }

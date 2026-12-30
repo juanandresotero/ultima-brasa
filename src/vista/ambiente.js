@@ -59,7 +59,7 @@ export class Ambiente {
   /** Sombra de algo parado en (x, y): va para el lado contrario de la luz más cercana. */
   sombra(x, y, ancho, alto = 1) {
     const puntos = this.calcular(x, y, ancho, alto);
-    if (puntos) this.sombras.fillStyle(0x03050a, 0.3).fillPoints(puntos, true);
+    if (puntos) this.volcar(puntos);
   }
 
   /** Lo mismo para lo que no se mueve: se calcula una sola vez. */
@@ -67,7 +67,12 @@ export class Ambiente {
     const clave = `${x},${y}`;
     if (!this.direcciones.has(clave)) this.direcciones.set(clave, this.calcular(x, y, ancho, alto));
     const puntos = this.direcciones.get(clave);
-    if (puntos) this.sombras.fillStyle(0x03050a, 0.3).fillPoints(puntos, true);
+    if (puntos) this.volcar(puntos);
+  }
+
+  /** La sombra, en tres triángulos: como figura entera, el motor la recorta punto por punto en cada cuadro, y con una base grande son cientos. */
+  volcar([a, b, c, d, e]) {
+    this.sombras.fillStyle(0x03050a, 0.3).fillTriangle(a.x, a.y, b.x, b.y, e.x, e.y).fillTriangle(b.x, b.y, d.x, d.y, e.x, e.y).fillTriangle(b.x, b.y, c.x, c.y, d.x, d.y);
   }
 
   calcular(x, y, ancho, alto) {

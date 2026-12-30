@@ -23,16 +23,50 @@ export function rutas(estado) {
   if (estado.rutas?.cercana === undefined || estado.rutas.version !== estado.versionMapa) { // sin `cercana` es de una versión anterior (si vale null, está hecha: no hay nada que rehacer)
     // `cercana`: cuál es la luz que le queda más cerca a cada casilla aunque esté encerrada. Un muro no esconde una luz.
     estado.rutas = { version: estado.versionMapa, en: estado.tiempo, ...calcular(estado), cercana: estado.modo === 'expansion' && !rompen(estado) ? calcular(estado, null, -1, true).origen : null };
+    anotarMetas(estado);
+    enObra.delete(estado);
   }
   return estado.rutas.siguiente;
 }
 
-// Los que caminan no repiensan todo con cada construcción que cae: en una pelea caen muchas seguidas.
+// Lo que se calcula hacia un punto no se rehace con cada construcción que cae: en una pelea caen muchas seguidas.
 const DEMORA = 0.5; // segundos
+// Los que caminan siguen con los caminos que tenían mientras se hacen los nuevos, de a tantas casillas por paso: hechos de una vez, en un mundo grande daban un tirón de 20 ms por cada muro que caía.
+const POR_PASO = 3000;
+const ABANDONADO = 0.2; // segundos
+const usados = new WeakMap(); // estado -> cuándo caminó alguien con ellos por última vez
+const metas = new WeakMap(); // unos caminos -> las luces a las que llevan
+const anotarMetas = (estado) => metas.set(estado.rutas, estado.construcciones.filter((c) => !atributos(c).ignorado && esBlanco(estado, c)));
+const enObra = new WeakMap(); // estado -> los caminos que se están haciendo
 const sirve = (r, estado) => r && (r.version === estado.versionMapa || estado.tiempo - r.en < DEMORA);
 
+/** ¿Cayó alguna de las luces a las que llevan los caminos de ahora? */
+const seApago = (estado) => (metas.get(estado.rutas) ?? []).some((c) => !enPie(estado, c));
 /** Las mismas, para los que caminan. */
-export const rutasAlAndar = (estado) => (estado.rutas?.cercana !== undefined && sirve(estado.rutas, estado) ? estado.rutas.siguiente : rutas(estado));
+export function rutasAlAndar(estado) {
+  if (estado.rutas?.cercana === undefined) return rutas(estado); // todavía no hay ninguno
+  let obra = enObra.get(estado);
+  // Con los viejos solo se sigue si se venían usando recién. Si por un rato no los usó nadie (o cayó la luz que buscaban), cuentan con cosas que ya no están: se hacen de nuevo en el momento.
+  const recien = estado.tiempo - (usados.get(estado) ?? -Infinity) <= ABANDONADO;
+  usados.set(estado, estado.tiempo);
+  if (estado.rutas.version !== estado.versionMapa && !recien) return rutas(estado);
+  if (obra && obra.version !== estado.versionMapa && seApago(estado)) return rutas(estado);
+  if (!obra && sirve(estado.rutas, estado)) return estado.rutas.siguiente; // y no repiensan más de dos veces por segundo
+  if (obra?.en === estado.tiempo) return estado.rutas.siguiente; // en este paso ya se avanzó
+  if (!obra) {
+    if (seApago(estado)) return rutas(estado); // se quedaron sin la luz que buscaban: esto sí se piensa en el momento, o se amontonan ahí y rompen lo de al lado
+    obra = { version: estado.versionMapa, desde: estado.tiempo, a: trazar(estado, null, -1, false, {}), b: estado.modo === 'expansion' && !rompen(estado) ? trazar(estado, null, -1, true, {}) : null };
+    enObra.set(estado, obra);
+  }
+  obra.en = estado.tiempo;
+  const falta = obra.a.avanzar(POR_PASO);
+  if (falta >= 0 && (!obra.b || obra.b.avanzar(falta) >= 0)) {
+    enObra.delete(estado);
+    estado.rutas = { version: obra.version, en: obra.desde, ...obra.a.listo(), cercana: obra.b ? obra.b.listo().origen : null };
+    anotarMetas(estado);
+  }
+  return estado.rutas.siguiente;
+}
 
 /** Lo mismo, pero hacia un punto cualquiera. Se guarda en el propio punto. */
 export function rutasHacia(estado, punto) {
@@ -93,20 +127,26 @@ export function pasoSiguiente(estado, e) {
 
 // Cola de prioridad (montículo binario) sobre arreglos fijos que se reutilizan: en mundos grandes
 // este cálculo corre seguido y crear objetos por cada casilla lo hacía varias veces más lento.
-let claves = new Float64Array(0);
-let casillasEnCola = new Int32Array(0);
+const comun = {};
 
 /** `hasta`: se puede dejar de buscar al llegar a esa casilla. `costo` vale para las que cuestan hasta `llego`. `origen`: a cuál de todas las metas lleva. `libre`: como si nada estorbara. */
 function calcular(estado, punto, hasta = -1, libre = false) {
+  const t = trazar(estado, punto, hasta, libre, comun);
+  t.avanzar(Infinity);
+  return t.listo();
+}
+
+/** Lo mismo, para hacerlo por partes. `avanzar(n)`: mira hasta n casillas; devuelve cuántas le sobraron, o -1 si no terminó. `espacio`: dónde guarda la cola; el que se hace por partes necesita el suyo. */
+function trazar(estado, punto, hasta, libre, espacio) {
   const { terreno, construcciones, lado: N } = estado;
   const total = N * N;
   const sinPaciencia = rompen(estado);
-  if (claves.length < total * 8) {
-    claves = new Float64Array(total * 8);
-    casillasEnCola = new Int32Array(total * 8);
+  if (!espacio.claves || espacio.claves.length < total * 8) {
+    espacio.claves = new Float64Array(total * 8);
+    espacio.casillas = new Int32Array(total * 8);
   }
-  const cola = claves;
-  const ids = casillasEnCola;
+  const cola = espacio.claves;
+  const ids = espacio.casillas;
   const costo = new Float64Array(total).fill(Infinity);
   const siguiente = new Int32Array(total).fill(-1);
   const origen = punto ? null : new Int32Array(total).fill(-1);
@@ -158,12 +198,15 @@ function calcular(estado, punto, hasta = -1, libre = false) {
       meter(0, i);
     } else romper[i] = libre || i === (punto && punto.y * N + punto.x) ? 0 : !sinPaciencia ? RUTAS.romper : CONSTRUCCIONES[c.tipo].familia === 'muro' ? RUTAS.muro : RUTAS.otra;
   }
+  let llego = Infinity;
+  const avanzar = (cuantas) => {
   while (n) {
+    if (cuantas-- <= 0) return -1;
     const d = cola[0];
     const i = ids[0];
     quitarPrimero();
     if (d > costo[i]) continue;
-    if (i === hasta) return { siguiente, costo, llego: d };
+    if (i === hasta) { llego = d; n = 0; return cuantas; }
     const x = i % N;
     const y = (i - x) / N;
     for (let v = 0; v < 8; v++) {
@@ -184,5 +227,7 @@ function calcular(estado, punto, hasta = -1, libre = false) {
       }
     }
   }
-  return { siguiente, costo, origen, llego: Infinity };
+  return Math.max(0, cuantas);
+  };
+  return { avanzar, listo: () => ({ siguiente, costo, origen, llego }) };
 }

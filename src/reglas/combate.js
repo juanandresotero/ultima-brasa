@@ -33,7 +33,6 @@ const AVISA_PAREJA = 0.7; // segundos entre un aviso y otro de la misma pareja s
 const TOPE_HERIDAS = 5; // las de la cerbatana: cada dardo abre una y renueva todas
 const DURA_SANGRE = 4;
 const RAFAGA = 0.16; // segundos entre un virote guardado y el siguiente
-const ENTRA = 0.25; // la parte de un golpe a una construcción que ninguna dureza para
 const VELOZ = 2; // desde qué velocidad un enemigo cuenta como veloz para las boleadoras: rápidos, corredores y todo lo que vuela
 
 // Las parejas que siguen la regla común: quién prepara al enemigo y quién gana algo al pegarle preparado.
@@ -51,8 +50,7 @@ export function daniarConstruccion(estado, c, cantidad, eventos, { atacante, exp
   if (c.vida <= 0) return;
   const a = atributos(c);
   if (explosion && a.antibombas) cantidad *= 1 - a.antibombas;
-  // Por más dureza que junte, algo siempre entra: si no, un muro con todas las mejoras era inmune a casi todo lo que camina.
-  const danio = Math.max(1, Math.max(cantidad - a.defensa, cantidad * ENTRA) * (1 - bono(estado, 'bastion')));
+  const danio = Math.max(1, (cantidad - a.defensa) * (1 - bono(estado, 'bastion')));
   c.ultimoGolpe = estado.tiempo;
   eventos.push({ tipo: 'golpe', x: c.x, y: c.y, escudo: c.escudo > 0 });
   const recibido = Math.min(danio, c.escudo + c.vida);

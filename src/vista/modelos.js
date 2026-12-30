@@ -251,7 +251,7 @@ export function unionDe(estado, c) {
 /** Datos que cambian el dibujo de una construcción; juntos son también su clave. */
 /** El nivel que de verdad cambia el dibujo: las torres y las minas solo cambian en el 3, el 6, el 7 y el 9, y nada cambia después del 9. Sin esto se fabricaba (y se guardaba para siempre) un dibujo igual por cada nivel. */
 export const nivelQueSeVe = (tipo, nivel) => (['torre', 'mina'].includes(CONSTRUCCIONES[tipo].familia) ? [9, 7, 6, 3].find((n) => nivel >= n) ?? 1 : Math.min(9, nivel));
-const NUEVAS_POR_CUADRO = 3;
+const NUEVAS_POR_CUADRO = 1;
 
 function rasgos(estado, c) {
   const { familia } = CONSTRUCCIONES[c.tipo];
