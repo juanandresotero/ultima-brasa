@@ -7,6 +7,7 @@ const FLECHA = '<svg viewBox="0 0 24 24"><path d="M22 12 9 21.500 12 12 9 2.500Z
 const DURA = 3; // segundos desde el último golpe
 const JUNTA = 8; // casillas: golpes más cerca que esto son el mismo ataque
 const MAXIMO = 4;
+const A_LA_VISTA = 9; // casillas: con los ojos del héroe, más cerca que esto lo ve o lo oye
 const MARGEN = { x: 64, arriba: 235, abajo: 130 };
 
 export class Alarmas {
@@ -28,6 +29,12 @@ export class Alarmas {
       const c = estado.casillas[e.y * estado.lado + e.x];
       Object.assign(f, { x: e.x, y: e.y, que: e.que ?? c?.tipo ?? f.que, queda: DURA });
     }
+  }
+
+  /** Lo más grave que le están pegando a la base fuera de donde mira el héroe: con sus ojos no hay bordes donde avisar (lo dice la brújula). */
+  lejosDe({ x, y }) {
+    const lejos = this.focos.filter((f) => f.que && f.queda > 0 && Math.hypot(f.x - x, f.y - y) > A_LA_VISTA);
+    return lejos.find((f) => f.que === 'nucleo') ?? lejos[0];
   }
 
   /** `vista`: lo que muestra la cámara, o null si no corresponde avisar. */

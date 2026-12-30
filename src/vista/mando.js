@@ -17,6 +17,7 @@ const VUELTA = Math.PI * 2;
 const CAMPO = 1.9; // ángulo que abarca la brújula
 const ALCANCE_FUERA = 18; // fuera del cuerpo se construye desde el aire: hace falta llegar más lejos
 const AYUDA = 12000; // milisegundos que se ven las teclas al entrar; después quedan en el cartel de pausa
+const RECUERDA = 90000; // milisegundos entre un aviso escrito de que atacan la base y otro
 const RUMBOS = [['E', 0], ['S', Math.PI / 2], ['O', Math.PI], ['N', -Math.PI / 2]];
 const alFrente = (a) => ((((a + Math.PI) % VUELTA) + VUELTA) % VUELTA) - Math.PI;
 
@@ -168,11 +169,16 @@ export class Mando {
     const oscuro = Boolean(h.enSombra) && !h.muertoHasta;
     const casa = oscuro && !estado.huella ? this.luzCercana(estado) : null;
     this.mostrarLuz(estado, a, oscuro);
+    const ataque = estado.huella ? null : this.partida.alarmas.lejosDe(h);
+    const base = ataque ?? estado.nucleo;
+    const lejosBase = estado.huella ? 0 : Math.round(Math.hypot(base.x - h.x, base.y - h.y));
     $('mira').classList.toggle('blanco', this.alAlcance(estado, a.alcance));
     interfaz.html('brujula', RUMBOS.map(([n, a]) => marca('rumbo', n, a)).join('')
+      + (lejosBase > 3 ? marca(ataque ? 'base ataque' : 'base', `${ataque ? (ataque.que === 'nucleo' ? '¡Atacan el Núcleo!' : '¡Atacan tu base!') : 'Tu base'} ${lejosBase}`, Math.atan2(base.y - h.y, base.x - h.x)) : '')
       + (meta ? marca('meta', `${simboloSVG(simboloDe(estado))}${Math.round(Math.hypot(meta.x - h.x, meta.y - h.y))}`, Math.atan2(meta.y - h.y, meta.x - h.x)) : '')
       + (horda ? marca('horda', horda.faltan === undefined ? `Horda ${horda.cantidad}` : `Horda en ${Math.ceil(horda.faltan)}`, Math.atan2(horda.y - h.y, horda.x - h.x)) : '')
       + (casa ? marca('casa', `Luz ${casa.lejos}`, Math.atan2(casa.y - h.y, casa.x - h.x)) : ''));
+    this.avisarAtaque(ataque);
     const e = ella(estado);
     $('ella').hidden = !e || e.dormida;
     if (e && !e.dormida) {
@@ -184,6 +190,13 @@ export class Mando {
     interfaz.html('ojos-teclas', fuera && !obra && !vendiendo ? (fuera.fase === 'espera' ? '<b>En pausa</b> Todo está quieto.' : '<b>Fuera del cuerpo</b> Todo está quieto: volá, construí y tirá un poder con clic derecho. <kbd>{pausa}</kbd> para volver.') : vendiendo ? '<b>Vendiendo</b> Clic para vender lo que apuntás. {vender} para terminar.'
       : obra ? `<b>${CONSTRUCCIONES[obra].nombre}</b> Clic para ponerlo, clic derecho para volver a tu arma.`
         : performance.now() > this.ayudaHasta ? '' : `<kbd>Clic</kbd> pegar <kbd>Clic der.</kbd> poder <kbd>{viajar}</kbd> viajar${falta > 0 ? ` (${falta} s)` : ''} <kbd>Tab</kbd> usar el mouse <kbd>{camara}</kbd> ver desde arriba`);
+  }
+
+  /** Mirando con sus ojos es fácil creer que la base quedó en pausa: la primera vez que la atacan, y cada tanto, se lo dice con todas las letras. */
+  avisarAtaque(ataque) {
+    if (!ataque || performance.now() < (this.avisoEn ?? 0)) return;
+    this.avisoEn = performance.now() + RECUERDA;
+    this.partida.interfaz.noticia('Están atacando tu base', 'Es el mismo mapa: lo que rompan allá, se rompe. {viajar} para viajar a una de tus luces, {camara} para verla desde arriba.', { mal: true });
   }
 
   /** La luz de la base que queda más cerca: a dónde escapar. */

@@ -10,7 +10,7 @@ const [TUNEL, APAGA] = [1.5, 5];
 const NEGRO = 5.7;
 const CUADROS = 5; // los que se dibujan de la vista nueva antes de abrir los ojos: el primero arma todo y tarda
 const [CIERRA, ABRE, PARPADEA] = [0.16, 2.3, 0.45];
-const CUENTO = [[2.5, 3.7, 'El mismo mundo…'], [3.8, 5.1, '…como lo ven ellos.']];
+const CUENTO = [[2.5, 3.7, 'Es el mismo mundo…'], [3.8, 5.1, '…visto como lo ven ellos.']];
 const DETALLE = 0.6; // se ve borroso a propósito, y así la placa no se cansa
 
 const PUNTOS = 'attribute vec2 p; varying vec2 uv; void main() { uv = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }';

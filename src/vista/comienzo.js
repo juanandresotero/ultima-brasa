@@ -161,7 +161,7 @@ const LAMINAS = {
   chispas: { mision: [1, 7], arte: 'chispas', dice: ['Las chispas', 'La última hoguera', 'Salió de la cueva con el fuego que faltaba.'], luces: [[-200, 120, 320, FUEGO]] },
   portal: { mision: [1, 8], arte: 'portal', dice: ['Todas arden', 'Se abrió un portal', 'No se cierra. Del otro lado, alguien espera.'], luces: [[120, -60, 340, CELESTE]] },
   // Enfrente del portal: no abre ninguna misión, pregunta. Es la misma pintura, de más cerca.
-  cruce: { arte: 'portal', acerca: [-30, -135, 1.75], pregunta: ['Cruzar el portal', 'Todavía no'], dice: ['La dimensión de ellos', '¿Entramos?', 'Del otro lado está el mismo mundo, pero lo vas a ver de otra manera: desde adentro, como lo ven ellos.'], luces: [[0, 0, 420, CELESTE]] },
+  cruce: { arte: 'portal', acerca: [-30, -135, 1.75], pregunta: ['Cruzar el portal', 'Todavía no'], dice: ['La dimensión de ellos', '¿Entramos?', 'No es otro mapa: es este mismo, visto desde adentro, como lo ven ellos. Tu base sigue ahí, y la pueden atacar mientras tanto.'], luces: [[0, 0, 420, CELESTE]] },
   lagrimas: { mision: [1, 9], arte: 'lagrimas', dice: ['Del otro lado', 'Tres lágrimas de sol', 'Son las últimas gotas de su luz.'], luces: [[0, -40, 320, '255,226,140']] },
   despierta: { mision: [1, 10], arte: 'despierta', dice: ['Las tres juntas', 'Ella abrió los ojos', 'Solo recuerda una cosa: que nadie había ido.'], luces: [[0, -80, 340, FUEGO]] },
   venganza: { mision: [1, 5], arte: 'venganza', dice: ['Se rompió la piedra', 'La venganza', 'Todo lo que dormía en lo oscuro viene a cobrarla.'], luces: [[-540, 50, 300, FUEGO], [620, -150, 380, SOMBRA]], rayo: 5.5, ojos: [[-730, 330], [-600, 395], [470, 380], [640, 330], [745, 390]] },
