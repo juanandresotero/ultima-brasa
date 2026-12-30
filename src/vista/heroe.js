@@ -54,7 +54,7 @@ export function dibujarHeroe({ bajo, bichos, criaturas, frente, destellos }, est
   criaturas.criatura(...modelo(h.volando ? 'vuelo' : pega ? 'golpe' : 'paso', !h.volando && !pega && camina ? Math.floor(reloj * 18) % CUADROS : 0), x, y - alto, lado, 1 + d.etapa * 0.05, velado);
   // Lo que lo envuelve mientras le dura un poder. En el último segundo parpadea: avisa que se termina.
   for (const [id, queda] of duran) ESTADO_MAPA[id]({ g: frente, luz: destellos, bajo }, x, y - alto, reloj, queda < 1 ? 0.35 + 0.4 * Math.abs(Math.sin(queda * 9)) : 1);
-  dibujarHeredado(frente, destellos, h, x, y - alto, reloj);
+  dibujarHeredado(frente, destellos, bajo, h, x, y - alto, reloj);
   dibujarPrestado(frente, destellos, h, x, y - alto, reloj);
   males(frente, h, x, y, estado.tiempo, reloj);
   const arriba = y - alto - (d.etapa === 4 ? 50 : 40);
