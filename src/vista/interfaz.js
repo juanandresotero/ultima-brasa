@@ -348,7 +348,6 @@ export class Interfaz {
         }
       }
       else if (e.tipo === 'nucleoFuerte') this.noticia('El Núcleo se volvió fuerte', `Juntó tanto calor que desborda${e.cargas > 1 ? `, y guarda ${e.cargas} cargas` : ''}. Avivalo y elegí qué nace de ese fuego: algo con candado, un recurso o un poder de dios.`);
-      else if (e.tipo === 'bombaAprendida') this.noticia('La pieza rara hace bombas de luz', 'Cuando la toca la esencia de lo oscuro, la devuelve hecha luz. Dos toques seguidos de {arriba} y clic: sale rebotando, explota y deja un rato una nube de luz. No lastima. Sirve para ver, y a los monstruos les duelen tanto los ojos que ahí andan más lento y se cubren peor. Lleva tres: se rehacen solas, y cada esencia que junta le da una.');
       else if (e.tipo === 'hoguera' && estado.episodio === 3) this.noticia('Pozo sellado', 'Donde salía la oscuridad ahora hay luz, y es tuya.');
       else if (e.tipo === 'hoguera') this.noticia('Hoguera encendida', `Vuelve la luz a la región: ${BIOMAS[e.bioma].nombre}.`);
       else if (e.tipo === 'pozoDespierta') {

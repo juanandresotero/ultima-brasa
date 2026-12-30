@@ -37,6 +37,7 @@
   <link rel="stylesheet" href="src/vista/personaje.css">
   <link rel="stylesheet" href="src/vista/libro.css">
   <link rel="stylesheet" href="src/vista/hito.css">
+  <link rel="stylesheet" href="src/vista/revelacion.css">
   <link rel="stylesheet" href="src/vista/vocacion.css">
 </head>
 <body class="en-menu en-apertura">
@@ -232,6 +233,17 @@
     <div><h1>Se perdió la imagen</h1><p>La computadora se quedó sin memoria para dibujar. <b>Tu partida está guardada.</b> Cerrá otras pestañas o programas pesados y volvé a cargar.</p><button>Volver a cargar</button></div>
   </main>
   <div id="hito" role="status" hidden></div>
+  <div id="revelacion" role="dialog" aria-label="Un poder nuevo" hidden>
+    <canvas class="nace"></canvas><p class="cuento" role="status"></p>
+    <div class="hoja">
+      <small>Magia nueva</small><h2>Bombas de luz</h2>
+      <canvas class="practica"></canvas>
+      <div class="teclas"><kbd></kbd><kbd></kbd><span>y</span><kbd>Clic</kbd></div>
+      <p class="pide" role="status"></p>
+      <ul><li><b>Lleva tres</b>Se rehacen solas, y cada esencia que junta le da una.</li><li><b>Alumbra un rato</b>Donde explota queda una nube de luz.</li><li><b>No lastima: encandila</b>Ahí los monstruos andan más lento y reciben más daño.</li></ul>
+      <button></button>
+    </div>
+  </div>
   <main id="acto" hidden>
     <canvas class="pintura" aria-hidden="true"></canvas>
     <canvas class="vivo" aria-hidden="true"></canvas>
