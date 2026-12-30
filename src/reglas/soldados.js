@@ -10,6 +10,7 @@ import { azar } from './azar.js';
 import { alcanzar, enPelea } from './combate.js';
 import { bloqueada, cierra, construccionEn, dentro, distancia, porId } from './estado.js';
 import { iluminada } from './luz.js';
+import { puedeHaber, zonasOcupadas } from './zonas.js';
 
 const TIPO = 'soldado';
 const REHACEN_POR_PASO = 3; // cuántos cuarteles rehacen su mapa en un mismo paso
@@ -30,9 +31,10 @@ export function pasoSoldados(estado, dt, eventos) {
   const porCuartel = new Map(cuarteles.map((c) => [c.id, []]));
   for (const s of soldados) if (s.vida > 0) porCuartel.get(s.de)?.push(s);
   const alcanzables = estado.enemigos.filter((e) => e.vida > 0 && !e.dormida && !ENEMIGOS[e.tipo].vuela);
+  const zonas = zonasOcupadas(alcanzables);
   let rehacen = REHACEN_POR_PASO;
   for (const c of cuarteles) {
-    const a = enPelea(estado, c, refuerzos);
+    const a = refuerzos.has(c.id) ? enPelea(estado, c, refuerzos) : atributos(c);
     const vidaMax = vidaDe(c, a);
     const suyos = porCuartel.get(c.id);
     reclutar(estado, c, a, suyos, vidaMax, eventos);
@@ -44,7 +46,7 @@ export function pasoSoldados(estado, dt, eventos) {
     const sirve = viejo && rehacen <= 0 && c.rutas?.radio === radio && c.rutas.x === centro.x && c.rutas.y === centro.y;
     if (viejo && !sirve) rehacen--;
     const campo = sirve ? c.rutas.campo : desdeSuLugar(estado, c, centro, radio);
-    const amenazas = alcanzables.filter((e) => e.vida > 0 && (e.x - centro.x) ** 2 + (e.y - centro.y) ** 2 <= zona * zona && llega(campo, e));
+    const amenazas = !puedeHaber(zonas, centro.x, centro.y, zona) ? [] : alcanzables.filter((e) => e.vida > 0 && (e.x - centro.x) ** 2 + (e.y - centro.y) ** 2 <= zona * zona && llega(campo, e));
     const encima = new Map(); // enemigo -> cuántos guerreros ya van por él: así se reparten
     for (const s of suyos) {
       [s.antesX, s.antesY] = [s.x, s.y];

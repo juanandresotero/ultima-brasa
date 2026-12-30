@@ -1,6 +1,6 @@
 import { CONSTRUCCIONES, EXPERIENCIA, habilidadesTipo, MEJORAS, RENDIMIENTO } from '../datos.js';
 
-const guardados = new WeakMap(); // progreso -> { variante: atributos ya calculados }
+const guardados = new WeakMap(); // progreso -> { tipo: { recurso: atributos ya calculados } }
 const BASICOS = ['cadencia', 'alcance', 'alcanceMin', 'radio', 'freno', 'frenoDura', 'espinas', 'veneno', 'saltos',
   'empuje', 'atrae', 'rebotes', 'dura', 'drena', 'remata', 'acelera', 'reserva', 'enfoque', 'aturde', 'sordera', 'marca', 'marcaDura', 'botin', 'cohetes', 'guardia', 'aguante', 'bloqueo', 'leva',
   'sangra', 'veloz', 'mella', 'cargador', 'lejania', 'cono', 'cerca', 'comparte', 'cadenaDura'];
@@ -10,7 +10,7 @@ const PARA_TODOS = ['escudo', 'regenera']; // sumas del árbol que valen aunque 
 export function atributos(c) {
   let variantes = guardados.get(c.progreso);
   if (variantes?.version !== c.progreso.bonos.version) guardados.set(c.progreso, variantes = { version: c.progreso.bonos.version });
-  return (variantes[`${c.tipo} ${c.recurso}`] ??= calcular(c));
+  return ((variantes[c.tipo] ??= {})[c.recurso] ??= calcular(c)); // sin armar un texto para buscar: se pregunta miles de veces por segundo
 }
 
 function calcular({ tipo, recurso, progreso }) {
