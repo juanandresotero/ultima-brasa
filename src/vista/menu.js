@@ -1,4 +1,5 @@
 import { DIFICULTADES, MUNDOS, REGLAS, RITMO } from '../datos.js';
+import { gano } from '../reglas/amanecer.js';
 import { bajarCopia, leerCopia, ponerCopia } from './copia.js';
 import { ganoExpansion, textoDiario } from './diario.js';
 import { textoDiagnostico } from './medidor.js';
@@ -68,6 +69,7 @@ export class Menu {
       else if (d.borrar) this.borrar(d.borrar);
       else if (d.nombrar) this.editarNombre(d.nombrar);
       else if (d.ayuda || d.cambiar || d.restaurar || d.pagina !== undefined) this.ayuda.tocar(d);
+      else if (d.jugar === 'episodio2' && this.ganada) this.nueva('expansion', 2, this.ganada.estado);
       else if (d.jugar) { this.modo = d.jugar; if (b.closest('[data-seccion="nueva"]')) this.opciones(); else this.ver('nueva'); }
       else if (b.id === 'empezar-partida') this.modo === 'episodio2' ? this.nueva('expansion', 2) : this.nueva(this.modo);
       else if (b.id === 'salir-a-jugar') this.salir();
@@ -367,8 +369,11 @@ export class Menu {
     boton.classList.add('negado');
   }
 
+  /** La última partida del acto uno que ganó: de ahí sale el héroe que empieza el dos. */
+  get ganada() { return this.guardadas.find(({ estado: e }) => e.modo === 'expansion' && !(e.episodio > 1) && (e.amanecio || gano(e))); }
+
   /** Va al primer lugar libre de ese modo. Si están todos ocupados, no pisa nada: manda a elegir cuál borrar. */
-  nueva(modo, episodio) {
+  nueva(modo, episodio, viene) {
     const lugar = this.lugarLibre(modo);
     if (lugar === undefined) {
       this.ver('partidas');
@@ -376,7 +381,8 @@ export class Menu {
       return;
     }
     const digitos = $('semilla').value.replace(/\D/g, '').slice(0, 9);
-    this.pedida = { modo, lugar, episodio, semilla: digitos ? Number(digitos) : undefined, nombre: nombreDe($('nombre-nueva').value) };
+    this.pedida = { modo, lugar, episodio, semilla: digitos ? Number(digitos) : undefined, nombre: nombreDe($('nombre-nueva').value) || viene?.nombre, viene };
+    if (viene) return this.alElegir(this.pedida); // el héroe ya está hecho: no hay nada que elegir
     this.ver('heroe');
   }
 
@@ -453,6 +459,8 @@ export class Menu {
     // El episodio 2 no se nombra hasta ganar el primero. El diario recuerda a quien ganó antes de que se anotara en el perfil.
     if (!perfil.gano && ganoExpansion()) { perfil.gano = true; guardarPerfil(); }
     $('jugar-episodio2').hidden = !perfil.gano;
+    $('jugar-episodio2').querySelector('b').textContent = this.ganada ? `Acto 2, con tu héroe nivel ${this.ganada.estado.heroe.nivel}` : 'Acto 2, con un héroe prestado';
+    if (this.ganada) $('jugar-episodio2').querySelector('small').textContent = `El final de la oscuridad. Seguís con el héroe de ${this.ganada.estado.nombre ? `"${this.ganada.estado.nombre}"` : 'tu última partida ganada'}: nivel ${this.ganada.estado.heroe.nivel}, con todo lo que elegiste.`;
     if (cual === 'partidas') this.listarPartidas();
     if (cual === 'pruebas') this.pruebas.mostrar(this.guardadas);
     if (cual === 'tienda') this.tienda.mostrar();

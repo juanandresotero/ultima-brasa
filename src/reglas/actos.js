@@ -55,12 +55,19 @@ export function sumarHeroe(estado, quien) {
 const VIAJA = ['nivel', 'puntos', 'piezas', 'mochila', 'brasas', 'poderes', 'logros', 'alas', 'bombas', 'traje', 'partes', 'armador', 'vocacion', 'sexo', 'nombre', 'esencias'];
 const sinBonos = (o) => structuredClone({ ...o, bonos: null });
 
-/** Si cada torre aprendía sola, las del mundo que sigue nacen con el nivel promedio de las de su tipo, y cada una elige su camino. */
+/** Si cada torre aprendía sola, las del mundo que sigue nacen con el nivel promedio de las de su tipo y el camino que más se eligió en ellas. Solo queda por elegir lo que ninguna eligió. */
 function loDeCadaUna(estado, tipo) {
   const suyas = estado.construcciones.filter((c) => c.tipo === tipo && c.progreso.propio);
   if (!suyas.length) return {};
   const nivel = Math.round(suyas.reduce((t, c) => t + c.progreso.nivel, 0) / suyas.length);
-  return { nivel, puntos: 0, habilidades: [], pendientes: Object.keys(habilidadesTipo(tipo) ?? {}).map(Number).filter((n) => n <= nivel) };
+  const [habilidades, pendientes] = [[], []];
+  for (const [n, opciones] of Object.entries(habilidadesTipo(tipo) ?? {})) {
+    if (n > nivel) continue;
+    const votos = opciones.map(({ id }) => [id, suyas.filter((c) => c.progreso.habilidades.includes(id)).length]);
+    const [id, veces] = votos.reduce((a, b) => (b[1] > a[1] ? b : a));
+    if (veces) habilidades.push(id); else pendientes.push(Number(n));
+  }
+  return { nivel, puntos: 0, habilidades, pendientes };
 }
 
 /** Lo que cruza: el héroe con lo suyo, el árbol y lo que aprendieron las construcciones. Es una copia: lo de este mundo no se toca. */

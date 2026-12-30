@@ -361,15 +361,15 @@ class Partida extends Phaser.Scene {
     if (this.enPrimera) this.mando.agarrar();
   }
 
-  /** `repite`: es un acto que se vuelve a intentar, no hace falta presentarlo de nuevo. `guardada` es una partida a continuar; si falta, arranca una nueva en ese modo con lo elegido en el menú. */
-  empezar({ modo, guardada, semilla, lugar = this.mundo.lugar, nombre, episodio, guia, repite }) {
+  /** `viene`: la partida ganada del acto uno, de donde sale el héroe que empieza el dos. `repite`: es un acto que se vuelve a intentar, no hace falta presentarlo de nuevo. `guardada` es una partida a continuar; si falta, arranca una nueva en ese modo con lo elegido en el menú. */
+  empezar({ modo, guardada, semilla, lugar = this.mundo.lugar, nombre, episodio, guia, repite, viene }) {
     const regla = (cual) => (reglaAbierta(cual) ? perfil[cual] : ORIGINAL[cual]); // las que no se destrabaron van como siempre
     const opciones = { dificultad: perfil.dificultad, tamanio: perfil.tamanio, laberintos: regla('laberintos'), experiencia: regla('experiencia'), equipo: equipoOrdenado(), heroe: { ...perfil.heroe } };
     // Al continuar vale el equipo de ahora: lo comprado en la tienda ya se puede construir.
     const nuevas = guardada ? this.seSuman(opciones.equipo, guardada) : [];
     if (guardada) guardada.equipo = opciones.equipo;
     const semillaNueva = semilla ?? Date.now() % 1e9;
-    const estado = guardada ?? Object.assign(episodio === 2 ? empezarAlFinal(semillaNueva, opciones) : crearEstado(semillaNueva, modo, opciones), { lugar, nombre });
+    const estado = guardada ?? Object.assign(viene ? cruzarAlFinal(viene, semillaNueva) : episodio === 2 ? empezarAlFinal(semillaNueva, opciones) : crearEstado(semillaNueva, modo, opciones), { lugar, nombre });
     this.usar(estado);
     if (!guardada && episodio !== 2) aplicarComienzo(estado, llevados('comienzo')[0]);
     this.vestir(estado);
