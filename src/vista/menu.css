@@ -308,3 +308,6 @@ body.en-menu > :not(#menu-inicio, #juego, #version) { visibility: hidden; }
 #tienda-estante::before, #tienda-estante::after { content: ''; position: sticky; z-index: 3; display: block; pointer-events: none; }
 #tienda-estante::before { top: -12px; height: 28px; margin: -12px -12px -16px; background: linear-gradient(#0d1219 25%, #0d121900); } #tienda-estante::after { bottom: -14px; height: 24px; margin: -10px -12px -14px; background: linear-gradient(#080b1000, #080b10); }
 @media (max-width: 900px) { #tienda-estante::before, #tienda-estante::after { display: none; } }
+#ayuda-cuerpo.creditos { max-width: 860px; padding: 18px 24px; background: #0a0e14f2; color: #c9c3b2; } .creditos h3 { margin: 18px 0 4px; color: var(--brasa); } .creditos h3:first-child { margin-top: 0; } .creditos p { margin: 0 0 8px; } .creditos a { color: #ffe1ae; }
+.creditos ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 24px; margin: 0; padding: 0; list-style: none; } .creditos li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid #ffffff14; } .creditos li b { color: #ded7c5; } .creditos li span { text-align: right; opacity: 0.75; }
+@media (max-width: 700px) { .creditos ul { grid-template-columns: 1fr; } }

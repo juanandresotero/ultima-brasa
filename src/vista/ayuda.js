@@ -8,6 +8,8 @@ import { DIBUJOS } from './ayuda-dibujos.js';
 import { pintarTarjeta } from './ayuda-tarjetas.js';
 import { laminaHeroe } from './lamina-heroe.js';
 import { perfil, reglaAbierta } from './perfil.js';
+import { PIEZAS } from './pistas.js';
+import { TEMAS as MUSICAS } from './temas.js';
 import { Fotos } from './tutorial.js';
 
 const $ = (id) => document.getElementById(id);
@@ -47,6 +49,13 @@ const CUENTO = [
     'Nadie volvió de ahí para contar cómo es. Todavía.',
   ], 'Las misiones te llevan de a una, cada una con su símbolo de luz, que se ve en lo oscuro, en el mapa y en el borde de la pantalla.'],
 ];
+const enlace = (a, dice) => `<a href="${a}" target="_blank" rel="noopener">${dice}</a>`;
+/** La licencia de la música pide nombrar al autor, el título de cada pieza, la licencia, y avisar que se recortaron. */
+const creditos = () => `<h3>Música</h3><p>De Kevin MacLeod (${enlace('https://incompetech.com', 'incompetech.com')}), con licencia ${enlace('https://creativecommons.org/licenses/by/4.0/deed.es', 'Creative Commons Atribución 4.0')}. Algunas piezas están recortadas.</p>
+  <ul>${Object.entries(PIEZAS).map(([cual, titulo]) => `<li><b>${titulo}</b><span>${MUSICAS[cual].cuando}</span></li>`).join('')}</ul>
+  <h3>Naturaleza</h3><p>El viento, el bosque, el agua, el fuego, los truenos y los animales son grabaciones del Servicio de Parques Nacionales de Estados Unidos (${enlace('https://www.nps.gov/subjects/sound/gallery.htm', 'nps.gov')}), de dominio público.</p>
+  <h3>Golpes, pasos y hierros</h3><p>De Kenney (${enlace('https://kenney.nl', 'kenney.nl')}), de uso libre.</p>`;
+
 const ROMANOS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
 /** Lo que todos cuentan y, después, lo que recordó cada uno de los que ya venciste. */
 const capitulos = () => [...CUENTO, ...RECUERDOS.filter((r) => perfil.recuerdos.includes(r.de)).map((r) => [{ recuerdo: r.de, ...(CRIATURAS[r.de] ? { criatura: r.de } : { svg: r.de }) }, r.titulo, [r.relato, r.mas], r.queda])];
@@ -82,6 +91,7 @@ const TEMAS = {
     ['mutaciones', 'Mutaciones', 'Cada torre tiene cinco, que también quedan para siempre. Se pagan con piedras de meteoro y brasas: cada una cuesta más que la anterior.'],
   ]],
   controles: ['Controles', []],
+  creditos: ['Créditos', []],
 };
 
 export class Ayuda {
@@ -117,8 +127,8 @@ export class Ayuda {
     this.cine?.parar();
     // El recorrido guiado (tutorial.js) vive acá adentro, primero: en el menú no hay dos botones para lo mismo.
     $('ayuda-temas').innerHTML = '<button id="ver-tutorial" title="El recorrido guiado: la historia, moverse y lo primero que hay que hacer. Unos cinco minutos, con práctica.">Primeros pasos</button>' + Object.entries(TEMAS).filter(([k]) => k !== 'episodio2' || perfil.gano).map(([k, [nombre]]) => `<button data-ayuda="${k}" class="${k === this.tema ? 'activo' : ''}">${nombre}</button>`).join('');
-    $('ayuda-cuerpo').className = { controles: 'controles', mundo: 'cuento' }[this.tema] ?? 'tarjetas';
-    $('ayuda-cuerpo').innerHTML = this.tema === 'controles' ? this.controles() : this.tema === 'mundo' ? this.cuento()
+    $('ayuda-cuerpo').className = { controles: 'controles', creditos: 'creditos', mundo: 'cuento' }[this.tema] ?? 'tarjetas';
+    $('ayuda-cuerpo').innerHTML = this.tema === 'controles' ? this.controles() : this.tema === 'mundo' ? this.cuento() : this.tema === 'creditos' ? creditos()
       : TEMAS[this.tema][1].filter(([escena]) => escena !== 'laberinto' || reglaAbierta('laberintos')).map(([escena, titulo, texto], i) => `<article style="--i: ${i}"><div class="escenario"><canvas data-escena="${escena}"></canvas><b>${i + 1}</b></div><h3>${titulo}</h3><p>${conTeclas(texto)}</p></article>`).join('');
     this.animar();
     const lienzo = $('ayuda-cuerpo').querySelector('.lamina canvas');

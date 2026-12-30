@@ -1,9 +1,11 @@
-// La música de fondo: qué pieza suena y cuándo se pasa a otra. Las piezas están en temas.js y los instrumentos en orquesta.js.
+// La música de fondo: qué pieza suena y cuándo se pasa a otra. Las grabadas están en pistas.js; si alguna falta, la toca la orquesta fabricada (temas.js y orquesta.js).
 import { Orquesta } from './orquesta.js';
+import { Pistas } from './pistas.js';
 import { TEMAS } from './temas.js';
 import { claveDe } from './personajes.js';
 
 const VOLUMEN = 0.3; // de fondo: lo que pasa en el juego se tiene que oír por encima
+const FABRICADA = 1; // la orquesta, al lado de las grabadas
 const SOSTIENE = 5; // segundos que tiene que durar una situación más tranquila para cambiar de pieza
 const ADELANTO = 1.1; // segundos de notas ya anotadas: si el juego se atrasa un momento, la música no se corta
 const DURA_MUESTRA = 20;
@@ -42,7 +44,7 @@ export function alternarMusica() {
   if (activa) arrancar();
   else if (equipo) {
     sonando = false;
-    equipo.orquesta.volumen.gain.setTargetAtTime(0, equipo.ctx.currentTime, 0.4);
+    equipo.perilla.gain.setTargetAtTime(0, equipo.ctx.currentTime, 0.4);
   }
 }
 
@@ -51,7 +53,7 @@ export function apaciguar(leyendo) {
   const si = leyendo && !(muestra?.hasta > performance.now()); // si se está probando una pieza en la ayuda, se tiene que oír bien
   if (si === baja) return;
   baja = si;
-  if (sonando) equipo.orquesta.volumen.gain.setTargetAtTime(volumenDeseado(), equipo.ctx.currentTime, si ? BAJA : SUBE);
+  if (sonando) equipo.perilla.gain.setTargetAtTime(volumenDeseado(), equipo.ctx.currentTime, si ? BAJA : SUBE);
 }
 const volumenDeseado = () => VOLUMEN * (baja ? SUAVE : 1);
 
@@ -94,7 +96,7 @@ function arrancar() {
   const ctx = audio();
   equipo ??= armar(ctx);
   sonando = true;
-  equipo.orquesta.volumen.gain.setTargetAtTime(volumenDeseado(), ctx.currentTime, 1.5);
+  equipo.perilla.gain.setTargetAtTime(volumenDeseado(), ctx.currentTime, 1.5);
 }
 for (const evento of ['pointerdown', 'keydown']) addEventListener(evento, arrancar);
 /** Para quien sabe que ya se puede sonar sin esperar un toque (la apertura). */
@@ -105,31 +107,50 @@ function armar(ctx) {
   medidor.fftSize = 2048;
   const tope = ctx.createDynamicsCompressor(); // los golpes de las peleas no saturan
   medidor.connect(tope).connect(ctx.destination);
-  const orquesta = new Orquesta(ctx, medidor);
-  let suena = null; // { cual, banda, paso, proximo }
+  const perilla = ctx.createGain();
+  perilla.gain.value = 0;
+  perilla.connect(medidor);
+  const pistas = new Pistas(ctx, perilla);
+  pistas.bajar(temaActual);
+  let orquesta = null; // se arma recién si hay que tocar una pieza sin grabar
+  let suena = null; // { cual } si es grabada; si no, { cual, banda, paso, proximo }
 
   const entrar = (cual, t) => {
     const { nivel, entra, golpe } = TEMAS[cual];
-    if (suena) {
+    pistas.salir(golpe ? 0.8 : 3);
+    if (suena?.banda) {
       const { banda } = suena;
       banda.callar(t, golpe ? 0.5 : 2.5);
       setTimeout(() => banda.soltar(), 7000);
     }
+    if (pistas.tiene(cual)) {
+      orquesta?.volumen.gain.setTargetAtTime(0, t, 0.8);
+      pistas.entrar(cual, golpe ? 0.5 : 3);
+      suena = { cual };
+      return;
+    }
+    orquesta ??= new Orquesta(ctx, perilla);
+    orquesta.volumen.gain.setTargetAtTime(FABRICADA, t, 0.5);
     const banda = orquesta.banda(nivel);
     if (golpe) { banda.bombo(t + 0.05, 1); banda.aire(t + 0.05, 1.4, 500, 0.4); }
     suena = { cual, banda, paso: 0, proximo: t + entra };
   };
 
   setInterval(() => {
-    if (!sonando || ctx.state !== 'running') return;
+    if (ctx.state !== 'running') return;
+    if (!sonando) { if (suena && !suena.banda) { pistas.salir(1); suena = null; } return; }
     const t = ctx.currentTime;
     const cual = temaActual();
-    if (suena?.cual !== cual) entrar(cual, t);
+    if (suena?.cual !== cual) {
+      if (pistas.tiene(cual) === undefined) return; // está bajando: mientras tanto sigue la que venía
+      entrar(cual, t);
+    }
     tension += (pedida - tension) * (pedida > tension ? SE_TENSA : SE_AFLOJA);
+    if (!suena.banda) return;
     const { paso, fondo, tocar } = TEMAS[cual];
     orquesta.acomodar(fondo, tension, t);
     if (suena.proximo < t - 0.3) suena.proximo = t + 0.05; // estuvo en pausa o en otra pestaña: no se pone al día de golpe
     for (; suena.proximo < t + ADELANTO; suena.proximo += paso) tocar(suena.banda, suena.paso++, suena.proximo, tension);
   }, 200);
-  return { ctx, orquesta, medidor };
+  return { ctx, perilla, medidor };
 }

@@ -1,5 +1,6 @@
 // El fondo sonoro de cada lugar: viento, grillos, ranas, arena, agua y fuego, según lo que hay alrededor de donde se escucha.
-// Al acercar la cámara suena más fuerte y al alejarla se pierde. Todo fabricado en el momento, sin archivos.
+// Al acercar la cámara suena más fuerte y al alejarla se pierde. Son grabaciones de la naturaleza del Servicio de Parques Nacionales de Estados Unidos
+// (nps.gov), de dominio público. Si alguna no se puede bajar, se fabrica (CAMAS).
 import { CONSTRUCCIONES } from '../datos.js';
 import { dentro } from '../reglas/estado.js';
 import { daLuz, iluminada } from '../reglas/luz.js';
@@ -66,20 +67,29 @@ export class Paisaje {
     if (!Object.keys(suena).length && !this.camas.size) return;
     const t = taller();
     if (t.ctx.state !== 'running') return;
-    for (const que of Object.keys(suena)) if (suena[que] > 0.01 && !this.camas.has(que)) this.camas.set(que, tender(t, CAMAS[que]));
+    for (const que of Object.keys(suena)) if (suena[que] > 0.01 && !this.camas.has(que)) this.camas.set(que, tender(t, que));
     for (const [que, perilla] of this.camas) perilla.gain.setTargetAtTime(suena[que] ?? 0, t.ctx.currentTime, SUAVE / 2);
     if (estado && sonidoActivo()) trabajar(estado, oido);
   }
 }
 
 /** Un fondo suelto, fuera de la partida (la apertura). Devuelve su perilla de volumen, que arranca en cero. */
-export const tenderCama = (cual) => tender(taller(), CAMAS[cual]);
+export const tenderCama = (cual) => tender(taller(), cual);
 
-function tender(t, armar) {
+const SIN_GRABAR = new Set(['desierto']);
+const bajadas = {}; // nombre -> promesa de su grabación
+const grabada = (ctx, cual) => (bajadas[cual] ??= fetch(`src/sonidos/cama-${cual}.ogg`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((d) => ctx.decodeAudioData(d)));
+
+function tender(t, cual) {
   const perilla = t.ctx.createGain();
   perilla.gain.value = 0;
   perilla.connect(t.salida);
-  armar(t, perilla);
+  if (SIN_GRABAR.has(cual)) CAMAS[cual](t, perilla);
+  else grabada(t.ctx, cual).then((buffer) => {
+    const fuente = new AudioBufferSourceNode(t.ctx, { buffer, loop: true });
+    fuente.connect(perilla);
+    fuente.start(0, Math.random() * buffer.duration);
+  }, () => CAMAS[cual](t, perilla));
   return perilla;
 }
 

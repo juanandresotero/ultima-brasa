@@ -373,7 +373,8 @@ const SONIDOS = {
   // Lo que se oye en la oscuridad cuando no pasa nada
   rama() { soplido(0.04, 3200, 700, 0.35); soplido(0.05, 2200, 400, 0.22, { espera: alAzar(0.06, 0.2) }); },
   susurro() { for (let i = 0; i < 5; i++) soplido(alAzar(0.08, 0.2), alAzar(1800, 4200), alAzar(1500, 3000), 0.09, { paso: 'bandpass', q: 5, espera: i * 0.17 + alAzar(0, 0.06) }); },
-  aullido() { nota(alAzar(230, 270), 390, 0.7, { onda: 'sine', fuerza: 0.07 }); nota(392, alAzar(190, 240), 1.9, { onda: 'sine', fuerza: 0.08, espera: 0.6 }); },
+  aullido() { if (grabacion('aullido', 0.6)) return; nota(alAzar(230, 270), 390, 0.7, { onda: 'sine', fuerza: 0.07 }); nota(392, alAzar(190, 240), 1.9, { onda: 'sine', fuerza: 0.08, espera: 0.6 }); },
+  lechuza() { grabacion('lechuza', 0.5); },
   raspa() { for (let i = 0; i < 3; i++) soplido(0.22, alAzar(1400, 2000), 2600, 0.1, { paso: 'bandpass', q: 9, espera: i * 0.3 }); },
   pasos() { for (let i = 0; i < 4; i++) golpe(alAzar(50, 62), 0.16 + i * 0.03, i * 0.42); },
   quejido() { nota(alAzar(300, 360), alAzar(180, 230), 1.6, { onda: 'sine', fuerza: 0.05 }); nota(alAzar(310, 372), alAzar(186, 238), 1.6, { onda: 'sine', fuerza: 0.05 }); },
@@ -467,6 +468,7 @@ const VOCES = {
 };
 // Cada cuánto puede volver a hablar cada clase, en segundos. Los grandes hablan poco, y se los oye de más lejos.
 const CALLA = { sereno: 7, trampero: 6, carbonero: 6, picapedrero: 6, planidera: 6, domador: 6, verdugo: 7, sepulturero: 7, guardiaSol: 7, jefe: 7, lenador: 6, campanera: 7, farolero: 6, yunque: 6, honda: 5, primero: 7, dueno: 9, dragon: 8, ella: 9, coloso: 7, eterna: 9, tejedora: 5, guiverno: 4 };
+const BESTIAS = new Set(['jefe', 'coloso', 'guiverno', 'dragon', 'eterna']); // la mitad de las veces, en vez de su voz, se las oye respirar
 const SE_OYE_LEJOS = 2.2;
 const VOZ_FUERTE = 1.9; // las voces van bien por encima del resto: es lo que avisa que hay algo cerca
 let proximaVoz = 2;
@@ -477,7 +479,7 @@ function hablar(e, d, oido, alerta) {
   const grande = CALLA[e.tipo] !== undefined;
   ubicar(grande ? d / SE_OYE_LEJOS : d, e.x - oido.x, oido);
   nivel = Math.min(1.6, nivel * VOZ_FUERTE) * (e.dormida ? 0.4 : 1); // dormido se lo oye respirar, bajito
-  const voz = VOCES[e.tipo] ?? (ENEMIGOS[e.tipo] ? SONIDOS.gruniido : null);
+  const voz = BESTIAS.has(e.tipo) && Math.random() < 0.5 && grabado('bestia') ? () => grabacion('bestia') : VOCES[e.tipo] ?? (ENEMIGOS[e.tipo] ? SONIDOS.gruniido : null);
   if (nivel > 0.05 && voz) {
     if (alerta) uno('alerta', () => { garganta(alAzar(170, 210), alAzar(300, 380), 0.16, { boca: 1100, ronca: 42, fuerza: 0.55 }); voz(); }, 0.5);
     else uno(`voz-${e.tipo}`, voz, CALLA[e.tipo] ?? 0.9);
@@ -507,7 +509,7 @@ export function vocear(segundos, estado, oido) {
   hablar(e, d, oido, false);
 }
 
-const EN_LO_OSCURO = ['rama', 'rama', 'susurro', 'aullido', 'raspa', 'pasos', 'quejido', 'gruniido', 'gruniido'];
+const EN_LO_OSCURO = ['rama', 'rama', 'susurro', 'aullido', 'lechuza', 'raspa', 'pasos', 'quejido', 'gruniido', 'gruniido'];
 
 // Cada torre suena a lo que es.
 const TIROS = {
@@ -648,6 +650,7 @@ function relampago(espera) {
   trueno(espera + 0.12, 1);
 }
 function trueno(espera, fuerza) {
+  if (grabacion('trueno', fuerza, espera)) return;
   // Tres olas de ruido grave que se pisan: retumba, rueda y se va.
   [[0, 2.1, 330, 0.75], [0.35, 2.4, 210, 0.6], [1, 2.8, 140, 0.45]].forEach(([mas, dura, tono, parte]) => soplido(dura * alAzar(0.85, 1.15), tono * alAzar(0.85, 1.2), 38, parte * fuerza, { espera: espera + mas * alAzar(0.8, 1.3) }));
 }

@@ -1,4 +1,5 @@
 // Los sonidos grabados: golpes, pasos y hierros de verdad, elegidos de oído. Son de Kenney (kenney.nl), de uso libre (CC0): "Impact Sounds" y "RPG Audio".
+// El trueno, la manada, la lechuza y la bestia (un bisonte) los grabó el Servicio de Parques Nacionales de Estados Unidos, y son de dominio público.
 // Cada uno se arma una sola vez, apenas prende el sonido: capas superpuestas, sin agudos donde hace falta y con el eco ya puesto. Después, tocarlo es
 // soltar una grabación terminada, que casi no pesa. Mientras no estén listos (o si no se pudieron bajar), sonido.js fabrica los suyos.
 
@@ -18,6 +19,10 @@ const RECETAS = {
   alarma: { eco: 0.55, tomas: 1, capas: [['impactBell_heavy', 0.7, 0.8, 0]] },
   equipar: { eco: 0.12, tomas: 2, capas: [['drawKnife', 0.9, 0.8, 0]] },
   boton: { eco: 0.03, tomas: 3, capas: [['impactWood_light', 1.2, 0.45, 0]] },
+  trueno: { eco: 0.1, tomas: 1, capas: [['trueno', 1, 1, 0]] },
+  aullido: { eco: 0.3, tomas: 3, capas: [['aullido', 1, 1, 0]] },
+  lechuza: { eco: 0.3, tomas: 1, capas: [['lechuza', 1, 1, 0]] },
+  bestia: { eco: 0.25, tomas: 2, capas: [['bestia', 0.8, 1, 0]] },
 };
 const COLA = 2.2; // segundos de eco
 const SILENCIO = 0.002; // de acá para abajo no se oye: ahí se corta la grabación
@@ -27,19 +32,18 @@ const listos = {}; // nombre -> sus tomas
 /** Una toma cualquiera de ese sonido, o undefined si todavía no está. */
 export const grabado = (nombre) => listos[nombre]?.[Math.floor(Math.random() * listos[nombre].length)];
 
-/** Baja las grabaciones y arma los sonidos de a uno, sin frenar el juego. */
+/** Baja las grabaciones y arma los sonidos de a uno, con todas sus tomas juntas, sin frenar el juego. */
 export async function prepararGrabados(ctx) {
   try {
     const r = await fetch('src/sonidos/golpes.json');
     if (!r.ok) return;
     const crudos = {};
-    for (const [grupo, archivos] of Object.entries(await r.json())) {
+    await Promise.all(Object.entries(await r.json()).map(async ([grupo, archivos]) => {
       crudos[grupo] = await Promise.all(archivos.map((a) => ctx.decodeAudioData(Uint8Array.from(atob(a), (l) => l.charCodeAt(0)).buffer)));
-    }
+    }));
     const sala = armarSala(ctx.sampleRate);
     for (const [nombre, receta] of Object.entries(RECETAS)) {
-      const tomas = [];
-      for (let i = 0; i < receta.tomas; i++) tomas.push(await mezclar(ctx, receta, crudos, sala, i));
+      const tomas = await Promise.all(Array.from({ length: receta.tomas }, (_, i) => mezclar(ctx, receta, crudos, sala, i)));
       emparejar(tomas);
       listos[nombre] = tomas;
     }
