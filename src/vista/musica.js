@@ -6,7 +6,7 @@ import { claveDe } from './personajes.js';
 
 const VOLUMEN = 0.3; // de fondo: lo que pasa en el juego se tiene que oír por encima
 const SOSTIENE = 5; // segundos que tiene que durar una situación más tranquila para cambiar de pieza
-const ADELANTO = 0.6; // segundos de notas ya anotadas: si el juego se atrasa un momento, la música no se corta
+const ADELANTO = 1.1; // segundos de notas ya anotadas: si el juego se atrasa un momento, la música no se corta
 const DURA_MUESTRA = 20;
 const SUAVE = 0.32; // qué parte del volumen queda mientras hay algo para leer
 const [BAJA, SUBE] = [0.7, 1.1]; // segundos: a este paso se va acercando. Tarda unas tres veces eso en llegar: nunca de golpe

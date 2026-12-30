@@ -136,7 +136,7 @@ export const CAMINOS = {
   ],
   sierra: [
     camino('sierra-colmillos', 'Colmillos', 'Corta todo lo que se arrima, tenga armadura o no.',
-      { nombre: 'Dientes de acero', texto: 'Ignora el blindaje.', suma: { rompe: 1 } },
+      { nombre: 'Dientes de acero', texto: 'Ignora el blindaje y pega 15 % más.', mult: { danio: 0.15 }, suma: { rompe: 1 } },
       { nombre: 'Doble filo', texto: 'Cada corte da un segundo golpe con la mitad del daño.', suma: { metralla: 0.5 } },
       { nombre: 'A toda máquina', texto: '+50 % de cadencia.', mult: { cadencia: 0.5 } }),
     camino('sierra-muralla', 'Sierra muralla', 'Se planta adelante y aguanta. Los traba mientras corta.',
@@ -230,7 +230,7 @@ export const CAMINOS = {
       { nombre: 'Dos bocas', texto: 'Tira a 2 enemigos a la vez.', suma: { blancos: 1 } },
       { nombre: 'Al rojo', texto: '+40 % de cadencia.', mult: { cadencia: 0.4 } }),
     camino('molinete-perforante', 'Balas de punta', 'Menos ruido y más agujeros. Para los blindados.',
-      { nombre: 'Punta de acero', texto: 'Ignora el blindaje.', suma: { rompe: 1 } },
+      { nombre: 'Punta de acero', texto: 'Ignora el blindaje y pega 15 % más.', mult: { danio: 0.15 }, suma: { rompe: 1 } },
       { nombre: 'Más plomo', texto: '+50 % de daño.', mult: { danio: 0.5 } },
       { nombre: 'Buen ojo', texto: 'Uno de cada seis tiros pega el triple.', suma: { critico: 0.17 } }),
   ],
@@ -247,7 +247,7 @@ export const CAMINOS = {
   espejo: [
     camino('espejo-lupa', 'Lupa', 'Junta todo el sol en un punto.',
       { nombre: 'Cristal pulido', texto: 'El rayo gana fuerza el doble de rápido.', mult: { enfoque: 1 } },
-      { nombre: 'Luz blanca', texto: 'Ignora el blindaje.', suma: { rompe: 1 } },
+      { nombre: 'Luz blanca', texto: 'Ignora el blindaje y pega 15 % más.', mult: { danio: 0.15 }, suma: { rompe: 1 } },
       { nombre: 'Quema jefes', texto: '+60 % de daño a los jefes.', suma: { contraJefes: 0.6 } }),
     camino('espejo-partido', 'Espejo partido', 'Cada pedazo tira su propio rayo.',
       { nombre: 'Dos pedazos', texto: 'Quema a 2 enemigos a la vez.', suma: { blancos: 1 } },

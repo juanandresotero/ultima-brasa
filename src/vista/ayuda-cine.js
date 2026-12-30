@@ -470,6 +470,7 @@ export class Cine {
     const [w, h] = [lienzo.clientWidth, lienzo.clientHeight];
     if (!w || !h) return; // se cerró la ayuda: al volver a abrirla se arma otro
     this.pedido = requestAnimationFrame((otro) => this.cuadro(otro));
+    if (!document.getElementById('tutorial').hidden) return; // tapado por el tutorial
     if (!this.tomas.every(({ arte }) => lista(pintura(arte)))) return;
     const fino = min(1.5, devicePixelRatio || 1);
     const [an, al] = [Math.round(w * fino), Math.round(h * fino)];

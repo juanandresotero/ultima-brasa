@@ -12,6 +12,7 @@ import { bloqueada, cierra, construccionEn, dentro, distancia, porId } from './e
 import { iluminada } from './luz.js';
 
 const TIPO = 'soldado';
+const REHACEN_POR_PASO = 3; // cuántos cuarteles rehacen su mapa en un mismo paso
 
 /** Los guerreros que tiene en pie una torre. */
 export const guerrerosDe = (estado, c) => (estado.soldados ?? []).filter((s) => s.de === c.id && s.vida > 0);
@@ -26,15 +27,24 @@ export function pasoSoldados(estado, dt, eventos) {
   const cuarteles = estado.construcciones.filter((c) => CONSTRUCCIONES[c.tipo].guardia && !c.obra);
   if (!cuarteles.length && !soldados.length) return;
   const { refuerzos } = auras(estado);
+  const porCuartel = new Map(cuarteles.map((c) => [c.id, []]));
+  for (const s of soldados) if (s.vida > 0) porCuartel.get(s.de)?.push(s);
+  const alcanzables = estado.enemigos.filter((e) => e.vida > 0 && !e.dormida && !ENEMIGOS[e.tipo].vuela);
+  let rehacen = REHACEN_POR_PASO;
   for (const c of cuarteles) {
     const a = enPelea(estado, c, refuerzos);
     const vidaMax = vidaDe(c, a);
-    const suyos = soldados.filter((s) => s.de === c.id && s.vida > 0);
+    const suyos = porCuartel.get(c.id);
     reclutar(estado, c, a, suyos, vidaMax, eventos);
     const centro = c.reunion ?? c; // donde esperan: ahí está el medio de la zona que cuidan
     const zona = a.alcance * G.zona * (iluminada(estado, c.x, c.y) ? 1 : EXPANSION.oscuridad.alcance);
-    const campo = desdeSuLugar(estado, c, centro, Math.ceil(zona) + G.margen);
-    const amenazas = estado.enemigos.filter((e) => e.vida > 0 && !e.dormida && !ENEMIGOS[e.tipo].vuela && distancia(e, centro) <= zona && llega(campo, e));
+    const radio = Math.ceil(zona) + G.margen;
+    // Al cambiar un muro todos los cuarteles rehacían su mapa en el mismo paso, y con muchos se sentía el tirón: de a pocos por paso, y mientras tanto sirve el que tenían.
+    const viejo = c.rutas?.version !== estado.versionMapa;
+    const sirve = viejo && rehacen <= 0 && c.rutas?.radio === radio && c.rutas.x === centro.x && c.rutas.y === centro.y;
+    if (viejo && !sirve) rehacen--;
+    const campo = sirve ? c.rutas.campo : desdeSuLugar(estado, c, centro, radio);
+    const amenazas = alcanzables.filter((e) => e.vida > 0 && (e.x - centro.x) ** 2 + (e.y - centro.y) ** 2 <= zona * zona && llega(campo, e));
     const encima = new Map(); // enemigo -> cuántos guerreros ya van por él: así se reparten
     for (const s of suyos) {
       [s.antesX, s.antesY] = [s.x, s.y];
@@ -55,7 +65,8 @@ export function pasoSoldados(estado, dt, eventos) {
       else if (estado.tiempo >= s.golpeEn) pegar(estado, c, a, s, blanco, eventos);
     }
   }
-  estado.soldados = soldados.filter((s) => s.vida > 0 && porId(estado, s.de)); // sin su torre, se van
+  const enPie = new Set(estado.construcciones.map((c) => c.id));
+  estado.soldados = soldados.filter((s) => s.vida > 0 && enPie.has(s.de)); // sin su torre, se van
 }
 
 /** Repone de a uno. Los primeros salen enseguida; los que reemplazan a un caído tardan. */
@@ -189,10 +200,33 @@ function pegar(estado, c, a, s, blanco, eventos) {
   for (const e of tocados) alcanzar(estado, c, a, e, a.danio, eventos);
 }
 
+/** Los guerreros repartidos por casilla. La lista se renueva en cada paso de los guerreros, y entre uno y otro no se mueven: vale mientras sea la misma. */
+const repartos = new WeakMap();
+const COLUMNA = 4096;
+function reparto(soldados) {
+  let casillas = repartos.get(soldados);
+  if (casillas?.cuantos === soldados.length) return casillas;
+  repartos.set(soldados, casillas = new Map());
+  casillas.cuantos = soldados.length;
+  soldados.forEach((s, orden) => {
+    const k = Math.floor(s.y / TRAMO) * COLUMNA + Math.floor(s.x / TRAMO);
+    if (!casillas.has(k)) casillas.set(k, []);
+    casillas.get(k).push({ s, orden });
+  });
+  return casillas;
+}
+const TRAMO = G.toque + 0.15; // hasta dónde toca un guerrero: con casillas de ese tamaño alcanza con mirar las nueve de alrededor
+
 /** El guerrero que está tocando a ese enemigo, si hay alguno: es el que lo traba. */
 export function guerreroJunto(estado, e) {
-  for (const s of estado.soldados ?? []) if (s.vida > 0 && distancia(s, e) <= G.toque + 0.15) return s;
-  return null;
+  if (!estado.soldados?.length) return null;
+  const casillas = reparto(estado.soldados);
+  const [cx, cy] = [Math.floor(e.x / TRAMO), Math.floor(e.y / TRAMO)];
+  let primero = null; // si lo tocan varios, el que salió antes
+  for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) {
+    for (const g of casillas.get(y * COLUMNA + x) ?? []) if (g.s.vida > 0 && (!primero || g.orden < primero.orden) && distancia(g.s, e) <= TRAMO) primero = g;
+  }
+  return primero?.s ?? null;
 }
 
 /** Un golpe a un guerrero. Su escudo le saca algo a cada uno. */

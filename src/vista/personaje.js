@@ -376,13 +376,10 @@ export class Personaje {
       <footer><button class="principal" data-equipar="${this.mirando}">Ponérsela</button><button data-desarmar="${this.mirando}" ${p.fija ? 'disabled' : ''}>Romper por ${cristalDe(p)} <i class="punto cristal"></i></button></footer>` : ''}</div>`;
   }
 
-  /** Sin ninguna pieza elegida: el campamento, con la zorra si ya la encontró, y un renglón de qué se puede hacer. */
+  /** Sin ninguna pieza elegida: el campamento, con la zorra encendida (también antes de encontrarla: así lo quiso él), y un renglón de qué se puede hacer. */
   campamento(h) {
-    const { mascota } = this.partida.estado;
-    const zorra = mascota?.libre ? `<i class="dibujo zorra ${this.partida.iconos.zorro(mascota.pelaje)}"></i>` : '';
     const dice = h.mochila.length ? '<b>Tocá una pieza para verla.</b> Con doble clic se la pone.' : '<b>La mochila está vacía.</b> Las piezas caen de los enemigos que él lastima, y aparecen en ruinas y hogueras.';
-    // La pintura trae a la zorra: mientras no la encontró, se muestra corrida para que no se la vea antes de tiempo.
-    return `<div class="ayuda reposo" data-tip="El campamento|Lo que junta queda acá. Si el héroe cae, su equipo queda en el lugar hasta que vayas a buscarlo."><div class="campamento pintado${zorra ? '' : ' sin-zorra'}" aria-hidden="true"><div class="escena-fogon" style="background-image: url(${FOTO_FOGON})">${FUEGO_FOGON}${zorra ? FUEGO_ZORRA : ''}</div></div><p>${dice}</p></div>`;
+    return `<div class="ayuda reposo" data-tip="El campamento|Lo que junta queda acá. Si el héroe cae, su equipo queda en el lugar hasta que vayas a buscarlo."><div class="campamento pintado" aria-hidden="true"><div class="escena-fogon" style="background-image: url(${FOTO_FOGON})">${FUEGO_FOGON}${FUEGO_ZORRA}</div></div><p>${dice}</p></div>`;
   }
 
   /** Si conviene cambiarla, contando nivel y habilidades juntos. */

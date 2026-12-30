@@ -249,10 +249,14 @@ export function unionDe(estado, c) {
 }
 
 /** Datos que cambian el dibujo de una construcción; juntos son también su clave. */
+/** El nivel que de verdad cambia el dibujo: las torres y las minas solo cambian en el 3, el 6, el 7 y el 9, y nada cambia después del 9. Sin esto se fabricaba (y se guardaba para siempre) un dibujo igual por cada nivel. */
+export const nivelQueSeVe = (tipo, nivel) => (['torre', 'mina'].includes(CONSTRUCCIONES[tipo].familia) ? [9, 7, 6, 3].find((n) => nivel >= n) ?? 1 : Math.min(9, nivel));
+const NUEVAS_POR_CUADRO = 3;
+
 function rasgos(estado, c) {
   const { familia } = CONSTRUCCIONES[c.tipo];
   const { nivel, mejoras } = c.progreso;
-  const d = { nivel, recurso: c.recurso ?? 'madera', union: 0, rango: 0, mut: estado.mutaciones?.[c.tipo] ?? 0 };
+  const d = { nivel: nivelQueSeVe(c.tipo, nivel), recurso: c.recurso ?? 'madera', union: 0, rango: 0, mut: estado.mutaciones?.[c.tipo] ?? 0 };
   if (familia === 'muro') d.union = unionDe(estado, c);
   if (familia === 'farol') { const r = Object.values(mejoras).reduce((t, n) => t + n, 0); d.rango = [10, 6, 2, 0].find((t) => r >= t); }
   return d;
@@ -264,6 +268,8 @@ export class Modelos {
     this.grupo = escena.add.layer().setDepth(capa);
     this.imagenes = [];
     this.lista = [];
+    this.nuevas = 0; // dibujos fabricados en este cuadro
+    this.puesta = new Map(); // construcción -> el último dibujo que mostró
     this.macizos = new Map(); // casilla de yacimiento -> sus dos dibujos, ya sorteados
   }
 
@@ -286,6 +292,7 @@ export class Modelos {
   }
 
   empezar() {
+    this.nuevas = 0;
     this.lista = [];
   }
 
@@ -315,7 +322,13 @@ export class Modelos {
   construccion(estado, c, angulo, tiro = 9, [cx, cy] = [0, 0]) {
     const receta = RECETAS[c.tipo];
     const d = rasgos(estado, c);
-    const clave = `m-${c.tipo}-${d.nivel}-${CONSTRUCCIONES[c.tipo].familia === 'mina' ? d.recurso : ''}-${d.union}-${d.rango}-${d.mut}`;
+    let clave = `m-${c.tipo}-${d.nivel}-${CONSTRUCCIONES[c.tipo].familia === 'mina' ? d.recurso : ''}-${d.union}-${d.rango}-${d.mut}`;
+    // Cuando sube un tipo entero (los muros aprenden juntos) hacían falta hasta 16 dibujos en el mismo cuadro: se fabrican de a pocos, y mientras tanto se ve el de antes.
+    if (!this.escena.textures.exists(clave)) {
+      const antes = this.puesta.get(c.id);
+      if (antes && this.nuevas >= NUEVAS_POR_CUADRO && this.escena.textures.exists(antes)) clave = antes; else this.nuevas++;
+    }
+    this.puesta.set(c.id, clave);
     const giro = receta.giro?.(d);
     const capa = c.y; // lo de más abajo tapa a lo de atrás
     const culatazo = Math.max(0, 1 - tiro / 0.2);

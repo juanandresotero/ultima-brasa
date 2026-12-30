@@ -15,7 +15,7 @@ import { crearMundo } from './mundo.js';
 import { sortearBordes } from './oleadas.js';
 import { asentar, crecer, ponerYacimiento, yacimientoPara } from './yacimientos.js';
 
-export const distancia = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+export const distancia = (a, b) => Math.sqrt((a.x - b.x) ** 2 + (a.y - b.y) ** 2); // Math.hypot tarda varias veces más, y esto se llama miles de veces por paso
 export const dentro = ({ lado }, x, y) => x >= 0 && y >= 0 && x < lado && y < lado;
 export const indice = ({ lado }, x, y) => y * lado + x;
 export const familia = (c) => CONSTRUCCIONES[c.tipo].familia;

@@ -18,11 +18,12 @@ export class Portada {
   mostrar() {
     if (this.activa) return this.fuego;
     this.activa = true;
+    this.tapo ??= document.getElementById('tutorial');
     this.medir();
     this.antes = performance.now();
     const cuadro = (ahora) => {
       if (!this.activa) return;
-      this.dibujar(ahora / 1000, Math.min(0.1, (ahora - this.antes) / 1000));
+      if (this.tapo.hidden) this.dibujar(ahora / 1000, Math.min(0.1, (ahora - this.antes) / 1000)); // con el tutorial encima no se ve: que no gaste
       this.antes = ahora;
       requestAnimationFrame(cuadro);
     };

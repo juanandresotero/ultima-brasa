@@ -126,6 +126,12 @@ export function enPelea(estado, c, refuerzos = auras(estado).refuerzos) {
   return { ...propios, danio: propios.danio * (1 + (b?.danio ?? 0)), cadencia: propios.cadencia * (1 + (b?.cadencia ?? 0)) };
 }
 
+function hayAlguienCerca(estado, c) {
+  const r = atributos(c).alcance ** 2;
+  for (const e of estado.enemigos) if ((e.x - c.x) ** 2 + (e.y - c.y) ** 2 <= r && e.vida > 0 && !e.dormida) return true;
+  return false;
+}
+
 /** Dispara todo lo que tenga cadencia: torres y también alguna mina armada. */
 export function pasoTorres(estado, dt, eventos) {
   const { refuerzos } = auras(estado);
@@ -134,6 +140,7 @@ export function pasoTorres(estado, dt, eventos) {
     if (!tipo.cadencia || tipo.guardia || c.obra) continue; // el cuartel no dispara: pelean sus guerreros (soldados.js)
     c.recarga -= dt;
     if (c.recarga > 1e-9) continue;
+    if (!tipo.reserva && !tipo.cargador && !hayAlguienCerca(estado, c)) { c.recarga = 0; continue; } // la mayoría de las torres casi nunca tiene a quién tirarle: que no cueste nada
     const a = enPelea(estado, c, refuerzos);
     if (tipo.reserva) {
       sembrar(estado, c, a, eventos);

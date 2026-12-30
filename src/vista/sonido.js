@@ -12,7 +12,8 @@ let lado = 0; // de qué parlante: -1 izquierda, 1 derecha
 let voces = 0;
 const VOCES_MAX = 22; // más que esto a la vez es ruido, y pesa
 const VOCES_LENTO = 7; // y cuando el juego viene lento, menos: si no, el audio se atrasa y se amontona
-const CUADRO_LENTO = 60; // milisegundos entre un cuadro y otro
+const CUADRO_LENTO = 34; // milisegundos entre un cuadro y otro
+const AIRE = 0.02; // todo se anota apenas más adelante: lo que se anota «ya» llega tarde, arranca por la mitad y se oye como un chasquido
 let cuadroAnterior = 0;
 const ultimo = {}; // cuándo sonó por última vez cada uno
 
@@ -29,7 +30,7 @@ export function alternarSonido() {
 /** El equipo de sonido, compartido con la música. Se crea recién cuando hace falta. */
 export function audio() {
   if (!ctx) {
-    ctx = new AudioContext({ latencyHint: 'balanced' }); // con más aire no se corta en las peleas grandes
+    ctx = new AudioContext({ latencyHint: 0.09 }); // casi una décima de reserva: si el juego se atrasa un momento, el sonido no se corta
     salida = ctx.createGain();
     salida.gain.value = 0.75; // los ruidos van por delante de la música
     salida.connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
@@ -71,7 +72,7 @@ function tocar(fuente, t, dura) {
 
 function nota(desde, hasta, dura, { onda = 'triangle', fuerza = 0.3, espera = 0 } = {}) {
   if (voces > VOCES_MAX) return;
-  const t = ctx.currentTime + espera;
+  const t = ctx.currentTime + AIRE + espera;
   const o = ctx.createOscillator();
   o.type = onda;
   o.frequency.setValueAtTime(desde, t);
@@ -92,7 +93,7 @@ function ruido() {
 /** Aire, golpes, chispas: ruido por un filtro que se mueve. `paso`: lowpass, o bandpass para silbidos y susurros. */
 function soplido(dura, desde, hasta, fuerza, { espera = 0, paso = 'lowpass', q = 1 } = {}) {
   if (voces > VOCES_MAX) return;
-  const t = ctx.currentTime + espera;
+  const t = ctx.currentTime + AIRE + espera;
   const fuente = ctx.createBufferSource();
   fuente.buffer = ruido();
   fuente.loop = true;
@@ -109,7 +110,7 @@ function soplido(dura, desde, hasta, fuerza, { espera = 0, paso = 'lowpass', q =
 /** Garganta: una voz ronca. `boca` es el tono de la boca (más alto, más chico el bicho); `ronca`, cuántas veces por segundo raspa. */
 function garganta(desde, hasta, dura, { boca = 500, ronca = 28, fuerza = 0.4, espera = 0 } = {}) {
   if (voces > VOCES_MAX) return;
-  const t = ctx.currentTime + espera;
+  const t = ctx.currentTime + AIRE + espera;
   const o = ctx.createOscillator();
   o.type = 'sawtooth';
   o.frequency.setValueAtTime(desde, t);

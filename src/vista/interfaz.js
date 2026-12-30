@@ -668,6 +668,10 @@ export class Interfaz {
       const letra = nombreTecla(teclaDe(k.dataset.tecla));
       if (k.dataset.letra !== letra) { k.dataset.letra = letra; if (k.tagName === 'KBD') k.textContent = letra; }
     }
+    for (const k of document.querySelectorAll('[data-teclas]')) { // las del cartel de pausa
+      const letras = k.dataset.teclas.split(' ').map((a) => nombreTecla(teclaDe(a))).join(' ');
+      if (k.textContent !== letras) k.textContent = letras;
+    }
     for (const b of $('tiempo').children) b.classList.toggle('activo', Number(b.dataset.velocidad) === velocidad);
     this.cuidarPista();
   }
@@ -847,6 +851,10 @@ export class Interfaz {
   ajustarConsola() {
     if (document.documentElement.classList.contains('tactil')) return;
     const consola = $('consola');
+    // Medir obliga al navegador a rehacer la página entera: una vez por segundo alcanza, o enseguida si cambió la ventana o la cantidad de botones.
+    const rapida = `${innerWidth}:${consola.querySelectorAll('button').length}:${Math.floor(performance.now() / 1000)}`;
+    if (rapida === this.medidaConsola) return;
+    this.medidaConsola = rapida;
     const clave = `${innerWidth}:${consola.querySelectorAll('button').length}:${$('acciones').offsetWidth}`;
     if (clave === this.claveConsola) return;
     this.claveConsola = clave;

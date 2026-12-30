@@ -143,8 +143,6 @@
 /* El campamento pintado: la pintura (con el fogón apagado) abajo, y encima el fuego, su resplandor y las chispas. Las medidas van en partes de la pintura. */
 .campamento.pintado { background: #060a12; animation: none; }
 .escena-fogon { position: absolute; left: 50%; bottom: 0; width: 100%; aspect-ratio: 1200 / 675; transform: translateX(-50%); background: center / 100% 100% no-repeat; }
-/* Mientras no encontró a la zorra, la pintura va igual de centrada (antes se corría para esconderla y quedaba torcida, con ella cortada en el borde): el lado de ella queda en sombra y apenas se adivina. */
-.campamento.sin-zorra::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 48%; background: linear-gradient(90deg, #060a12 8%, #060a12e0 40%, #060a1299 66%, transparent); pointer-events: none; }
 .escena-fogon .lumbre { position: absolute; left: 49.8%; top: 76%; width: 54%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, #ffc46b80 0, #ff7a1a40 18%, #ff7a1a14 40%, transparent 64%); mix-blend-mode: screen; animation: lumbre-late 3.1s infinite ease-in-out; pointer-events: none; }
 .escena-fogon .lumbre.de-zorra { left: 28.2%; top: 68%; width: 20%; background: radial-gradient(circle, #ffd59280 0, #ff8a2a4d 32%, #ff7a1a1a 56%, transparent 72%); animation-duration: 2.3s; animation-delay: -.8s; }
 @keyframes lumbre-late { 0%, 100% { opacity: .82; transform: translate(-50%, -50%) scale(1); } 28% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); } 46% { opacity: .9; } 71% { opacity: 1; transform: translate(-50%, -50%) scale(1.03); } }
