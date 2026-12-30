@@ -49,6 +49,7 @@ import { ambientar, sonar, sonarEventos, vocear } from './sonido.js';
 import { Vida } from './vida.js';
 import { Suelo } from './suelo.js';
 import { anotar } from './diario.js';
+import { Hito, logroDe } from './hito.js';
 import { marcar, medir, textoDiagnostico } from './medidor.js';
 import { avisarFalla } from './fallas.js';
 import { TACTIL, Tactil } from './tactil.js';
@@ -163,6 +164,7 @@ class Partida extends Phaser.Scene {
     this.guia = new Guia((titulo, texto) => this.interfaz.noticia(titulo, texto), this.capas.modelos);
     // La partida que quedó abierta detrás del menú se vuelve a guardar al cerrar: si se borra o se le cambia el nombre, tiene que enterarse.
     this.comienzo = new Comienzo();
+    this.hito = new Hito();
     this.carta = new Carta(() => { if (this.enPrimera) this.mando.agarrar(); });
     this.cronica = new Cronica(this.iconos, () => { if (this.enPrimera) this.mando.agarrar(); });
     this.menu = new Menu({
@@ -186,7 +188,7 @@ class Partida extends Phaser.Scene {
   }
 
   get ocupada() {
-    return this.menu.abierto || this.comienzo.abierto || this.cronica.abierta || this.carta.abierta || this.interfaz.cartelAbierto || this.interfaz.premios.abierta;
+    return this.menu.abierto || this.comienzo.abierto || this.hito.abierto || this.cronica.abierta || this.carta.abierta || this.interfaz.cartelAbierto || this.interfaz.premios.abierta;
   }
 
   /** ¿Hay una ventana, un mensaje o una charla para leer? La música se corre atrás. La portada no cuenta: ahí la música es protagonista. */
@@ -268,7 +270,10 @@ class Partida extends Phaser.Scene {
   detenerse(clave, alSeguir) {
     const conMouse = this.enPrimera && this.mando.jugando;
     this.mando.soltar();
-    this.comienzo.mostrar(clave, () => { alSeguir(); if (conMouse) this.mando.agarrar(); });
+    const lamina = () => this.comienzo.mostrar(clave, () => { alSeguir(); if (conMouse) this.mando.agarrar(); });
+    const logro = logroDe(clave); // primero se festeja lo que se logró; después, la lámina de lo que viene
+    if (logro) this.hito.mostrar(logro, this.mundo, lamina);
+    else lamina();
   }
 
   /** Pasa de ver el mapa desde arriba a ver con los ojos del héroe, y al revés. */
@@ -1082,7 +1087,7 @@ class Partida extends Phaser.Scene {
     if (this.menu.abierto || this.cronica.abierta || this.carta.abierta) return;
     // Con una lámina puesta el juego no avanza, pero el mapa se sigue dibujando: cuando la lámina se quema, lo que asoma atrás es lo de ahora
     // y no el último cuadro de antes (un mapa a medio armar, sin el Núcleo ni el héroe).
-    const enLamina = this.comienzo.abierto;
+    const enLamina = this.comienzo.abierto || this.hito.abierto;
     if (enLamina && this.enPrimera) return;
     const segundos = Math.min(delta / 1000, 0.1);
     if (!enLamina) this.guia.avanzar(this.mundo, this.interfaz.charlando ? 0 : segundos * (this.enPrimera ? 1 : this.velocidad));

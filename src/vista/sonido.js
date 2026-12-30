@@ -255,6 +255,8 @@ const SONIDOS = {
   mision() { golpe(65, 0.4); acorde([220, 330, 349], 0.9, 0.15, 0.16); },
   // El Núcleo junta una carga: toma aire, estalla grave y queda crepitando. Todo ruido, sin notas.
   nucleoFuerte() { soplido(0.85, 90, 1500, 0.5); soplido(2.6, 2400, 90, 0.75, { espera: 0.8 }); golpe(40, 0.9, 0.8); [1.1, 1.35, 1.7, 2, 2.4, 2.9].forEach((e) => soplido(0.05, alAzar(2500, 5200), 900, 0.22, { espera: e, paso: 'bandpass', q: 2 })); },
+  /** Misión cumplida: un golpe hondo, el fuego que sube y un acorde mayor, que en este juego casi no se oye. */
+  hito() { golpe(52, 0.8); soplido(1.5, 200, 2600, 0.35); acorde([196, 247, 294, 392], 2.3, 0.14, 0.15); },
   prende() { golpe(42, 0.8); soplido(1.9, 110, 1900, 0.5); soplido(1.6, 1500, 120, 0.4, { espera: 1.2 }); for (let i = 0; i < 11; i++) soplido(0.04, alAzar(1500, 3400), 700, 0.16, { espera: 0.3 + i * alAzar(0.12, 0.22) }); },
   apaga() { soplido(1.1, 1700, 90, 0.5); golpe(50, 0.45); for (let i = 0; i < 6; i++) soplido(0.04, alAzar(1500, 3000), 700, 0.14, { espera: i * alAzar(0.1, 0.18) }); },
   hoguera() { soplido(2.2, 150, 2800, 0.5); golpe(45, 0.9); acorde([110, 165, 220, 262, 330], 2.4, 0.18, 0.13); },

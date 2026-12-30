@@ -207,6 +207,8 @@ function pintarPlaca(c, a, b, { simbolo, rgb }) {
 }
 /** La lámina de una clave: la de un acto, la de una vuelta de la historia o la placa de una misión. */
 const laminaDe = (clave) => LAMINAS[clave] ?? (String(clave).startsWith('paso:') ? placaDe(clave) : null);
+/** Con qué misión empieza esa lámina, [acto, número], si es que abre una. */
+export const misionDe = (clave) => laminaDe(clave)?.mision;
 const BRASAS = 90;
 /** De una pintura, solo lo que es fuego dentro de ese círculo: lo cálido queda y lo demás se vuelve transparente. Así gira el fuego y no el fondo. */
 function recortarFuego(img, [x, y, r]) {
