@@ -11,7 +11,7 @@ import { avivar, invocar } from './nucleo.js';
 import { minaDe, vetaDe, yacimientoPara } from './yacimientos.js';
 import { tandas } from './mejoras.js';
 import { reunir } from './soldados.js';
-import { cambiarCamara, viajar } from './final.js';
+import { cambiarCamara, cruzarPortal, viajar } from './final.js';
 import { tirarBomba } from './bombas.js';
 import { agarrar, desarmar, desarmarPeores, elegirVocacion, equipar, fijar, cambiarPoder, elegirPoder, pedirPoder, pedirSiguientePoder, saltar } from './heroe.js';
 import { daLuz, iluminada } from './luz.js';
@@ -243,6 +243,7 @@ const ORDENES = {
   saltar,
   volar,
   camara: (estado, { primera }) => cambiarCamara(estado, primera),
+  cruzarPortal,
   viajar: (estado, { x, y }) => viajar(estado, x, y),
 
   bomba: (estado, { dx, dy }) => tirarBomba(estado, dx, dy),
@@ -289,7 +290,7 @@ const ORDENES = {
   },
 };
 
-const SIN_CONSTRUCCION = ['vocacion', 'bomba', 'mejorarTanda', 'forjar', 'fusionar', 'cambiarPoder', 'avivar', 'invocar', 'construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'volar', 'mejorarAlas', 'agarrar'];
+const SIN_CONSTRUCCION = ['vocacion', 'bomba', 'mejorarTanda', 'forjar', 'fusionar', 'cambiarPoder', 'avivar', 'invocar', 'construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'cruzarPortal', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'volar', 'mejorarAlas', 'agarrar'];
 
 const DEL_HEROE = ['vocacion', 'bomba', 'mover', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'volar', 'mejorarAlas', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'agarrar']; // lo único que vale en la cueva
 

@@ -42,7 +42,7 @@ export class Mando {
     addEventListener('wheel', (e) => { if (this.jugando) this.rueda(Math.sign(e.deltaY)); }, { passive: true });
     document.addEventListener('pointerlockchange', () => {
       if (!this.atrapado) this.frenar();
-      else if (!this.activo || partida.ocupada) document.exitPointerLock(); // llegó tarde: ya había salido
+      else if (!partida.cruce.abierto && (!this.activo || partida.ocupada)) document.exitPointerLock(); // llegó tarde: ya había salido
     });
     addEventListener('blur', () => { if (this.activo) this.soltar(); });
     $('suelta').onclick = () => this.agarrar();

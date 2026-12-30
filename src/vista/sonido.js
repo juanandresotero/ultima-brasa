@@ -283,6 +283,9 @@ const SONIDOS = {
   nucleoFuerte() { soplido(0.85, 90, 1500, 0.5); soplido(2.6, 2400, 90, 0.75, { espera: 0.8 }); golpe(40, 0.9, 0.8); [1.1, 1.35, 1.7, 2, 2.4, 2.9].forEach((e) => soplido(0.05, alAzar(2500, 5200), 900, 0.22, { espera: e, paso: 'bandpass', q: 2 })); },
   /** Misión cumplida: un golpe hondo, el fuego que sube y un acorde mayor, que en este juego casi no se oye. */
   hito() { golpe(52, 0.8); soplido(1.5, 200, 2600, 0.35); acorde([196, 247, 294, 392], 2.3, 0.14, 0.15); },
+  // El portal se traga el mundo: aire que sube y sube, golpes hondos cada vez más juntos, el túnel, y de golpe nada. En el silencio, dos latidos; al abrir los ojos, una bocanada.
+  cruce() { soplido(2.6, 60, 1700, 0.5); [0, 0.8, 1.4, 1.85, 2.2].forEach((e) => golpe(38, 0.6, e)); soplido(3, 2600, 240, 0.6, { espera: 2.2 }); soplido(2.8, 300, 2400, 0.22, { espera: 2.3, paso: 'bandpass', q: 2 }); golpe(30, 1, 5); [5.55, 5.8].forEach((e) => golpe(44, 0.55, e)); soplido(1.6, 160, 1300, 0.3, { espera: 6 }); },
+  cruceCorto() { soplido(1.3, 70, 1800, 0.45); [0, 0.5, 0.85].forEach((e) => golpe(40, 0.5, e)); soplido(1.4, 2400, 200, 0.5, { espera: 1.1 }); golpe(32, 0.8, 2.5); soplido(0.9, 160, 1200, 0.25, { espera: 2.9 }); },
   prende() { golpe(42, 0.8); soplido(1.9, 110, 1900, 0.5); soplido(1.6, 1500, 120, 0.4, { espera: 1.2 }); for (let i = 0; i < 11; i++) soplido(0.04, alAzar(1500, 3400), 700, 0.16, { espera: 0.3 + i * alAzar(0.12, 0.22) }); },
   apaga() { soplido(1.1, 1700, 90, 0.5); golpe(50, 0.45); for (let i = 0; i < 6; i++) soplido(0.04, alAzar(1500, 3000), 700, 0.14, { espera: i * alAzar(0.1, 0.18) }); },
   hoguera() { soplido(2.2, 150, 2800, 0.5); golpe(45, 0.9); acorde([110, 165, 220, 262, 330], 2.4, 0.18, 0.13); },

@@ -160,6 +160,8 @@ const LAMINAS = {
   aguante: { mision: [1, 5], arte: 'aguante', dice: ['Aguantaron', 'Hoguera por hoguera', 'Ya nada sostiene a la oscuridad. Pero tampoco se va.'], luces: [[0, 140, 340, FUEGO]] },
   chispas: { mision: [1, 7], arte: 'chispas', dice: ['Las chispas', 'La última hoguera', 'Salió de la cueva con el fuego que faltaba.'], luces: [[-200, 120, 320, FUEGO]] },
   portal: { mision: [1, 8], arte: 'portal', dice: ['Todas arden', 'Se abrió un portal', 'No se cierra. Del otro lado, alguien espera.'], luces: [[120, -60, 340, CELESTE]] },
+  // Enfrente del portal: no abre ninguna misión, pregunta. Es la misma pintura, de más cerca.
+  cruce: { arte: 'portal', acerca: [-30, -135, 1.75], pregunta: ['Cruzar el portal', 'Todavía no'], dice: ['La dimensión de ellos', '¿Entramos?', 'Del otro lado está el mismo mundo, pero lo vas a ver de otra manera: desde adentro, como lo ven ellos.'], luces: [[0, 0, 420, CELESTE]] },
   lagrimas: { mision: [1, 9], arte: 'lagrimas', dice: ['Del otro lado', 'Tres lágrimas de sol', 'Son las últimas gotas de su luz.'], luces: [[0, -40, 320, '255,226,140']] },
   despierta: { mision: [1, 10], arte: 'despierta', dice: ['Las tres juntas', 'Ella abrió los ojos', 'Solo recuerda una cosa: que nadie había ido.'], luces: [[0, -80, 340, FUEGO]] },
   venganza: { mision: [1, 5], arte: 'venganza', dice: ['Se rompió la piedra', 'La venganza', 'Todo lo que dormía en lo oscuro viene a cobrarla.'], luces: [[-540, 50, 300, FUEGO], [620, -150, 380, SOMBRA]], rayo: 5.5, ojos: [[-730, 330], [-600, 395], [470, 380], [640, 330], [745, 390]] },
@@ -350,9 +352,12 @@ export class Comienzo {
       if (!this.abierto) return;
       e.preventDefault();
       e.stopImmediatePropagation();
+      if (e.key === 'Escape' && this.lamina.pregunta) this.no.click();
       if (e.key === 'Enter' && !e.repeat) seguir();
     }, true);
     this.caja.querySelector('#acto-seguir').addEventListener('click', seguir);
+    this.no = this.caja.querySelector('#acto-no');
+    this.no.addEventListener('click', () => { this.si = false; seguir(); });
     addEventListener('resize', () => this.abierto && this.pintar());
   }
 
@@ -362,10 +367,10 @@ export class Comienzo {
     if (arte) new Image().src = direccion(arte);
   }
 
-  /** `acto`: su número, o la clave de una vuelta de la historia. `alSeguir()`: lo que se cuenta recién cuando se va. `alCubrir()`: si viene de un festejo, lo que se quema es el festejo, que sigue ahí atrás; avisa cuando ya no queda nada de él. */
+  /** `acto`: su número, o la clave de una vuelta de la historia. `alSeguir(si)`: lo que se cuenta recién cuando se va; `si` es falso solo si la lámina pregunta algo y se dijo que no. `alCubrir()`: si viene de un festejo, lo que se quema es el festejo, que sigue ahí atrás; avisa cuando ya no queda nada de él. */
   mostrar(acto, alSeguir, alCubrir = null) {
     const lamina = laminaDe(acto);
-    Object.assign(this, { acto, lamina, alSeguir, alCubrir, abierto: true, desde: performance.now(), imagen: null, fuego: null, entra: 0, sale: 0 });
+    Object.assign(this, { acto, lamina, alSeguir, alCubrir, si: true, abierto: true, desde: performance.now(), imagen: null, fuego: null, entra: 0, sale: 0 });
     const { arte, luces, mision, simbolo, dice: [numero, nombre, dice] } = lamina;
     const empieza = mision && !simbolo && !lamina.yaDice && pasoDe(...mision); // la placa y la pintura de una misión ya llevan su nombre: no hace falta repetirlo
     if (!CALMA.matches) this.quema = new Quema(alCubrir ? [MEDALLA] : luces);
@@ -374,6 +379,9 @@ export class Comienzo {
     for (const clase of ['tapada', 'quema']) this.caja.classList.toggle(clase, !!alCubrir); // `quema`: solo mientras arde
     if (CALMA.matches) this.cubrir();
     for (const [que, texto] of [['i', mision?.join('.') ?? ''], ['small', numero], ['h2', nombre], ['p', dice], ['em', empieza ? `Ahora: ${empieza.nombre}` : '']]) this.caja.querySelector(que).textContent = texto;
+    this.caja.querySelector('#acto-seguir').textContent = lamina.pregunta?.[0] ?? 'Continuar con la historia';
+    this.no.hidden = !lamina.pregunta;
+    this.no.textContent = lamina.pregunta?.[1] ?? '';
     this.caja.dataset.acto = simbolo ? 'placa' : acto;
     this.caja.hidden = false;
     this.pintar();
@@ -412,8 +420,8 @@ export class Comienzo {
 
   /** La pintura. Con `sube` va corrida hacia arriba, para que el título no tape lo que arde abajo (las luces y las llamas ya vienen con esa corrida); lo que falta abajo se funde a negro. */
   pintarArte(c) {
-    const sube = this.lamina.sube ?? 0;
-    c.drawImage(this.imagen, -800, -450 - sube, 1600, 900);
+    const { sube = 0, acerca: [x, y, z] = [0, 0, 1] } = this.lamina;
+    c.drawImage(this.imagen, (-800 - x) * z, (-450 - y) * z - sube, 1600 * z, 900 * z);
     if (!sube) return;
     const borde = 450 - sube;
     const g = c.createLinearGradient(0, borde - 170, 0, borde);
@@ -521,6 +529,6 @@ export class Comienzo {
     this.abierto = false;
     this.caja.hidden = true;
     this.cubrir();
-    this.alSeguir();
+    this.alSeguir(this.si);
   }
 }

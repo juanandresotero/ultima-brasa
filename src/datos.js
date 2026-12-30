@@ -821,7 +821,7 @@ export const MISIONES = [
 ];
 
 // Lo que pasa después de la última hoguera.
-export const FINAL = { lagrimas: 3, cofres: 10, gradoCofre: 3, toca: 1.2, guardia: { radio: 9, cuantos: 6 } };
+export const FINAL = { lagrimas: 3, cofres: 10, gradoCofre: 3, toca: 1.2, seAleja: 4, sale: 1.4, calla: 2.6, pasea: 6, guardia: { radio: 9, cuantos: 6 } };
 
 // El episodio 2: un camino largo que se conquista en un solo sentido, partido en tramos por puertas de sombra.
 // dureza: cuánto más fuertes son sus monstruos. nivel y porTramo: con qué nivel empiezan y cuánto suben en cada tramo.

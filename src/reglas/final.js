@@ -83,15 +83,48 @@ export function tapa(estado, a, b) {
   return null;
 }
 
+/** Llegar al portal no alcanza para cruzarlo: avisa, y se decide. Avisa una vez por llegada: para que vuelva a hacerlo hay que alejarse.
+ * Ya cruzado, entrar otra vez caminando desde arriba lleva a ver con sus ojos (`ya`). */
+function llegarAlPortal({ portal }, h, eventos) {
+  if (!h || !portal) return;
+  const d = distancia(h, portal);
+  if (d > F.seAleja) portal.lista = true;
+  if (portal.lista === false || d > F.toca) return;
+  if (portal.cruzado && (h.primera || !(h.dx || h.dy))) return; // cruzado, solo si lo lleva quien juega: pelear al lado no cuenta
+  portal.lista = false;
+  eventos.push({ tipo: 'anteElPortal', ya: Boolean(portal.cruzado), x: portal.x, y: portal.y });
+}
+
+/** Sale con el portal a la espalda, hacia donde haya más lugar para mirar. */
+function salirDelPortal(estado, h) {
+  const { x, y } = estado.portal;
+  const tapado = (a, n) => { const [cx, cy] = [Math.round(x + Math.cos(a) * n), Math.round(y + Math.sin(a) * n)]; return bloqueada(estado, cx, cy) || construccionEn(estado, cx, cy); };
+  const abierto = (a) => { let n = 1; while (n < 12 && !tapado(a, n)) n++; return n; };
+  const lados = Array.from({ length: 16 }, (_, i) => (i / 16) * Math.PI * 2 - Math.PI);
+  const mejor = lados.reduce((p, q) => (abierto(q) > abierto(p) ? q : p));
+  const lugar = abierto(mejor) > 2 ? { x: x + Math.cos(mejor) * F.sale, y: y + Math.sin(mejor) * F.sale } : { x: h.x, y: h.y };
+  Object.assign(h, { ...lugar, antesX: lugar.x, antesY: lugar.y, mirando: mejor });
+}
+
+export function cruzarPortal(estado) {
+  const { portal } = estado;
+  if (!portal || !vivo(estado)) return { ok: false, motivo: 'No hay portal que cruzar' };
+  salirDelPortal(estado, vivo(estado));
+  if (!portal.cruzado) Object.assign(portal, { cruzado: true, cruzadoEn: estado.tiempo, recien: true });
+  return { ok: true };
+}
+
+/** Recién cruzado se lo deja mirar un rato antes de festejar y dar la misión que sigue. */
+export const miroDelOtroLado = (estado) => cruzoPortal(estado) && !(estado.tiempo < estado.portal.cruzadoEn + F.pasea);
+
 export function pasoFinal(estado, dt, eventos) {
-  if (!cruzoPortal(estado)) {
-    const h = vivo(estado);
-    if (!h || !estado.portal || distancia(h, estado.portal) > F.toca) return;
-    estado.portal.cruzado = true;
-    eventos.push({ tipo: 'portalCruzado', x: h.x, y: h.y });
-    return;
-  }
   const h = vivo(estado);
+  llegarAlPortal(estado, h, eventos);
+  if (!cruzoPortal(estado)) return;
+  if (estado.portal.recien && estado.tiempo >= estado.portal.cruzadoEn + F.calla) { // primero mira, después habla
+    delete estado.portal.recien;
+    eventos.push({ tipo: 'portalCruzado', x: estado.heroe.x, y: estado.heroe.y });
+  }
   if (h) buscar(estado, h, eventos);
   volarBalas(estado, dt, h, eventos);
   const e = ella(estado);

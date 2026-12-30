@@ -1,0 +1,4 @@
+/* El cruce del portal (cruce.js): tapa todo, botones incluidos, y no recibe clics. */
+#cruce { position: fixed; inset: 0; z-index: 18; pointer-events: none; } #cruce[hidden] { display: none; } #cruce.entra { animation: aparecer .3s; } #cruce.sin-dibujo { background: #03010a; animation: none; }
+#cruce canvas { position: absolute; inset: 0; width: 100%; height: 100%; } #cruce.sin-dibujo canvas { display: none; }
+#cruce p { position: absolute; left: 0; right: 0; bottom: 17vh; margin: 0; text-align: center; font: 700 clamp(24px, 5vh, 52px)/1.1 var(--gotica); color: #efe6ff; text-shadow: 0 0 30px #8a5bff, 0 2px 10px #000; opacity: 0; transition: opacity .3s; } #cruce p.se-ve { opacity: 1; }

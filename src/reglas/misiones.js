@@ -1,6 +1,6 @@
 import { CUEVA, MISIONES, MISIONES2, MISIONES3, PIEDRA as P } from '../datos.js';
 import { entero } from './azar.js';
-import { abrirPortal, cruzoPortal, ella, esconderLagrimas, llamarElla } from './final.js';
+import { abrirPortal, ella, esconderLagrimas, llamarElla, miroDelOtroLado } from './final.js';
 import { bloqueada, construccionEn, distancia, indice, meteoritoEn, yacimientoEn } from './estado.js';
 import { celda, despertarEterna, eterna } from './eterna.js';
 import { espejoDeTurno, ponerEspejos } from './espejos.js';
@@ -25,7 +25,7 @@ const CUMPLIDA = [
   (e) => sinEncender(e).length <= 1 && !venganza(e),
   (e) => !sinEncender(e).length || Boolean(e.cueva?.vencida),
   (e) => e.hogueras.every((h) => h.encendida),
-  (e) => cruzoPortal(e),
+  miroDelOtroLado,
   (e) => e.lagrimas.every((l) => l.tomada),
 ];
 // Las del episodio 2: el camino.

@@ -37,6 +37,7 @@
   <link rel="stylesheet" href="src/vista/personaje.css">
   <link rel="stylesheet" href="src/vista/libro.css">
   <link rel="stylesheet" href="src/vista/hito.css">
+  <link rel="stylesheet" href="src/vista/cruce.css">
   <link rel="stylesheet" href="src/vista/revelacion.css">
   <link rel="stylesheet" href="src/vista/vocacion.css">
 </head>
@@ -233,6 +234,7 @@
     <div><h1>Se perdió la imagen</h1><p>La computadora se quedó sin memoria para dibujar. <b>Tu partida está guardada.</b> Cerrá otras pestañas o programas pesados y volvé a cargar.</p><button>Volver a cargar</button></div>
   </main>
   <div id="hito" role="status" hidden></div>
+  <div id="cruce" hidden><canvas aria-hidden="true"></canvas><p role="status"></p></div>
   <div id="revelacion" role="dialog" aria-label="Un poder nuevo" hidden>
     <canvas class="nace"></canvas><p class="cuento" role="status"></p>
     <div class="hoja">
@@ -249,6 +251,7 @@
     <canvas class="vivo" aria-hidden="true"></canvas>
     <div><i></i><small></small><h2></h2><p></p><em></em></div>
     <button id="acto-seguir" class="principal">Continuar con la historia</button>
+    <button id="acto-no" hidden></button>
   </main>
 
   <main id="menu-inicio">

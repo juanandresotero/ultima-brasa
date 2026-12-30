@@ -51,6 +51,7 @@ import { ambientar, sonar, sonarEventos, vocear } from './sonido.js';
 import { Vida } from './vida.js';
 import { Suelo } from './suelo.js';
 import { anotar } from './diario.js';
+import { Cruce } from './cruce.js';
 import { Hito, logroDe } from './hito.js';
 import { Revelacion } from './revelacion.js';
 import { marcar, medir, textoDiagnostico } from './medidor.js';
@@ -171,6 +172,7 @@ class Partida extends Phaser.Scene {
     // La partida que quedó abierta detrás del menú se vuelve a guardar al cerrar: si se borra o se le cambia el nombre, tiene que enterarse.
     this.comienzo = new Comienzo();
     this.hito = new Hito();
+    this.cruce = new Cruce();
     this.revelacion = new Revelacion();
     this.carta = new Carta(() => { if (this.enPrimera) this.mando.agarrar(); });
     this.cronica = new Cronica(this.iconos, () => { if (this.enPrimera) this.mando.agarrar(); });
@@ -195,7 +197,7 @@ class Partida extends Phaser.Scene {
   }
 
   get ocupada() {
-    return this.menu.abierto || this.comienzo.abierto || this.hito.abierto || this.revelacion.abierta || this.cronica.abierta || this.carta.abierta || this.interfaz.cartelAbierto || this.interfaz.premios.abierta;
+    return this.menu.abierto || this.comienzo.abierto || this.hito.abierto || this.cruce.abierto || this.revelacion.abierta || this.cronica.abierta || this.carta.abierta || this.interfaz.cartelAbierto || this.interfaz.premios.abierta;
   }
 
   /** ¿Hay una ventana, un mensaje o una charla para leer? La música se corre atrás. La portada no cuenta: ahí la música es protagonista. */
@@ -302,7 +304,32 @@ class Partida extends Phaser.Scene {
   /** Pasa de ver el mapa desde arriba a ver con los ojos del héroe, y al revés. */
   cambiarCamara(primera = !this.enPrimera) {
     if (primera && !this.ojos.puede) return this.interfaz.avisar('Este navegador no puede mostrar la vista en primera persona');
+    this.cruce.parpadear(() => this.verDesde(primera));
+  }
+  verDesde(primera) {
     if (this.ordenar({ tipo: 'camara', primera })) this.ponerCamara();
+  }
+
+  /** El héroe llegó al portal. La primera vez se decide; después se entra y listo. */
+  anteElPortal(ya) {
+    this.cruce.preparar();
+    if (ya) { if (this.ojos.puede) this.cruzarPortal(false); return; }
+    this.mando.soltar();
+    this.comienzo.mostrar('cruce', (si) => si && this.cruzarPortal(true));
+  }
+
+  cruzarPortal(primera) {
+    const { portal } = this.estado;
+    Object.assign(this.cruce, { abierto: true, como: {} }); // desde ya: el mouse se atrapa antes de que empiece a dibujarse
+    if (this.ojos.puede) this.mando.agarrar(); // ahora, que recién se tocó algo: al terminar, el navegador ya no dejaría sin otro clic
+    this.game.events.once('postrender', () => { // recién dibujado: es el único momento en que se puede copiar lo que se ve
+      const { worldView: w } = this.cameras.main;
+      const centro = [(medio(portal.x) - w.x) / w.width, (medio(portal.y) - 42 - w.y) / w.height];
+      this.cruce.cruzar({ juego: this.game.canvas, centro, primera, alPasar: () => {
+        this.ordenar({ tipo: 'cruzarPortal' });
+        if (this.ojos.puede) this.verDesde(true);
+      } });
+    });
   }
 
   ponerCamara() {
@@ -996,7 +1023,8 @@ class Partida extends Phaser.Scene {
       else if (e.tipo === 'bolsa') this.efectos.agregar('recogido', e);
       else if (e.tipo === 'nivel') this.mostrarNivel(e);
     }
-    if (eventos.some((e) => e.tipo === 'portalCruzado') && this.ojos.puede) this.cambiarCamara(true);
+    const llega = eventos.find((e) => e.tipo === 'anteElPortal');
+    if (llega) this.anteElPortal(llega.ya);
     for (const e of eventos) if (e.tipo === 'animo') this.rotulos.decir(medio(e.x), medio(e.y) - 46, '¡Más fuerza!', { color: TINTA.brasas, dura: 2.2, tam: 18 });
     // Si subió varios niveles de golpe, se anuncia uno solo: la evolución, o el último nivel.
     const subidas = eventos.filter((e) => e.tipo === 'nivelHeroe');
@@ -1105,7 +1133,7 @@ class Partida extends Phaser.Scene {
       ponerTema(this.menu.abierto && !this.menu.alVolver ? 'portada' : gano(this.estado) ? 'amanecer' : situacion(this.estado));
     }
     apaciguar(this.leyendo);
-    apagarEnPausa(this.menu.abierto ? Boolean(this.menu.alVolver) : !this.velocidad || Boolean(this.espiritu));
+    apagarEnPausa(this.menu.abierto ? Boolean(this.menu.alVolver) : !this.velocidad || Boolean(this.espiritu) || (this.cruce.abierto && !this.cruce.como.parpadeo));
     const callado = this.menu.abierto || document.hidden;
     this.paisaje.avanzar(delta / 1000, callado ? null : this.estado, callado ? null : this.oido());
     marcar('fondo sonoro');
@@ -1115,7 +1143,7 @@ class Partida extends Phaser.Scene {
     // Con una lámina puesta el juego no avanza, pero el mapa se sigue dibujando: cuando la lámina se quema, lo que asoma atrás es lo de ahora
     // y no el último cuadro de antes (un mapa a medio armar, sin el Núcleo ni el héroe).
     this.revelarBombas();
-    const enLamina = this.comienzo.abierto || this.hito.abierto || this.revelacion.abierta;
+    const enLamina = this.comienzo.abierto || this.hito.abierto || this.cruce.abierto || this.revelacion.abierta;
     if (enLamina && this.enPrimera) return;
     const segundos = calentando ? 0 : Math.min(delta / 1000, 0.1);
     if (!enLamina && !calentando) this.guia.avanzar(this.mundo, this.interfaz.charlando ? 0 : segundos * (this.enPrimera ? 1 : this.velocidad));
