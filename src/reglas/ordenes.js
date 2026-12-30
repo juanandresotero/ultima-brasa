@@ -218,6 +218,17 @@ const ORDENES = {
     return bien;
   },
 
+  /** El camino de un tipo del que todavía no hay ninguna en pie: las que se construyan ya nacen con él. */
+  elegirSinObra(estado, { que, nivel, habilidad }) {
+    const p = Object.hasOwn(estado.progresos, que) ? estado.progresos[que] : null;
+    if (!p?.pendientes.includes(nivel)) return mal('No hay habilidad para elegir');
+    if (!habilidadesTipo(que)[nivel].some((h) => h.id === habilidad)) return mal('Esa habilidad no existe');
+    p.pendientes = p.pendientes.filter((n) => n !== nivel);
+    p.habilidades.push(habilidad);
+    estado.bonos.version++; // lo que ya se había calculado para ese tipo no vale más
+    return bien;
+  },
+
   /** Sube un rango de un nodo del árbol. */
   arbol(estado, { nodo }) {
     const motivo = subirNodo(estado, nodo);
@@ -293,7 +304,7 @@ const ORDENES = {
   },
 };
 
-const SIN_CONSTRUCCION = ['vocacion', 'esencia', 'bomba', 'mejorarTanda', 'forjar', 'fusionar', 'cambiarPoder', 'avivar', 'invocar', 'construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'cruzarPortal', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'volar', 'mejorarAlas', 'agarrar'];
+const SIN_CONSTRUCCION = ['elegirSinObra', 'vocacion', 'esencia', 'bomba', 'mejorarTanda', 'forjar', 'fusionar', 'cambiarPoder', 'avivar', 'invocar', 'construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'cruzarPortal', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'volar', 'mejorarAlas', 'agarrar'];
 
 const DEL_HEROE = ['vocacion', 'esencia', 'bomba', 'mover', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'volar', 'mejorarAlas', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'agarrar']; // lo único que vale en la cueva
 

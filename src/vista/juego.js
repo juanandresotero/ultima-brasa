@@ -1003,7 +1003,11 @@ class Partida extends Phaser.Scene {
     marcar('efectos');
     sonarEventos(eventos, estado, this.oido());
     if (eventos.some((e) => e.tipo === 'bombaExplota')) sonar('farol');
-    if (eventos.some((e) => e.tipo === 'bombaAprendida')) anotarBomba();
+    if (eventos.some((e) => e.tipo === 'bombaAprendida')) {
+      // Se aprende en la cueva del acto uno. El que llega a otro acto sin ella la recibe callado, si ya la conoció en otra partida.
+      if (this.estado.episodio > 1 && perfil.conBomba) this.estado.heroe.bombas.contada = true;
+      anotarBomba();
+    }
     ambientar(segundos, estado);
     vocear(segundos, estado, this.oido());
     marcar('sonido');

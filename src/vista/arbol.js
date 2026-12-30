@@ -1,4 +1,4 @@
-import { ARBOL, CONSTRUCCIONES, RAMAS, RANGOS_PARA_FINAL } from '../datos.js';
+import { ARBOL, RAMAS, RANGOS_PARA_FINAL } from '../datos.js';
 import { alcanzables, costoNodo, estadoNodo, finalDe, previoDe, rangoDe, rangosEn } from '../reglas/arbol.js';
 import { aprendenJuntas } from '../reglas/actos.js';
 import { cuantasEntran, disponibles, sugerida } from '../reglas/mejoras.js';
@@ -80,8 +80,7 @@ export class PantallaArbol {
     if (this.camino.confirma !== habilidad) { this.camino.confirma = habilidad; return; }
     this.camino.confirma = null;
     const una = this.partida.estado.construcciones.find((c) => c.tipo === tipo);
-    if (una) this.partida.ordenar({ tipo: 'elegir', id: una.id, nivel, habilidad });
-    else this.partida.interfaz.avisar(`Construí ${CONSTRUCCIONES[tipo].nombre} para elegir`);
+    this.partida.ordenar(una ? { tipo: 'elegir', id: una.id, nivel, habilidad } : { tipo: 'elegirSinObra', que: tipo, nivel, habilidad });
   }
 
   /** Al abrir va a donde hay algo para hacer. `donde`: una pestaña en particular. */
