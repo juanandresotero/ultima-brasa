@@ -647,7 +647,8 @@ export class Interfaz {
       <p>Semilla de este mundo: ${estado.semilla}.</p>
       <p>Brasas ganadas en esta sesión: ${this.partida.ganadas}. Tenés ${perfil.brasas} para la tienda.</p>
       ${sigue ? `<p>Tu mundo quedó guardado: podés seguir ahora o más tarde, desde el menú.${estado.episodio === 2 ? ' Y lo que el héroe se guardó por las dudas empezó a temblar…' : ' Pero cada tanto el sol parpadea, como si algo tirara de él desde abajo. Y se abrió algo nuevo cerca del héroe…'}</p>` : ''}`, ...(sigue && estado.episodio !== 2 ? ['Pasar al acto dos con mi héroe', () => { this.partida.seguirConSol(); this.partida.cruzarAlFinal(); }, ['Quedarme en este mundo', () => this.partida.seguirConSol()]]
-      : sigue ? ['Seguir en este mundo', () => this.partida.seguirConSol()] : ['Jugar de nuevo']));
+      : sigue ? ['Seguir en este mundo', () => this.partida.seguirConSol()]
+      : estado.episodio === 2 ? ['Intentarlo de nuevo, con mi héroe', () => this.partida.otraVez()] : ['Jugar de nuevo']));
   }
 
   resumen(estado, gano) {

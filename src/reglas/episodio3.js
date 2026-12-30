@@ -4,7 +4,7 @@ import { desempacar, equipaje } from './actos.js';
 import { abrirPuerta } from './camino.js';
 import { abrirTodo } from './desbloqueo.js';
 import { llamarAlDueno } from './dueno.js';
-import { llegar } from './episodio2.js';
+import { cruzarAlFinal, llegar } from './episodio2.js';
 import { agregarConstruccion, crearEstado } from './estado.js';
 import { iluminar } from './luz.js';
 
@@ -38,9 +38,12 @@ export function esperarAlDueno(bagaje, semilla, opciones) {
   return estado;
 }
 
-/** Si perdió en las islas, el acto de nuevo, tal como había llegado. En cualquier otro caso, null: no hay nada que siga. */
-export const otraVez = (estado, semilla) => (estado.episodio === 3 && estado.fase === 'derrota' && estado.equipaje
-  ? conLoSuyo(estado, cruzarALaNoche(estado.equipaje, semilla, estado)) : null);
+/** Si perdió en el acto dos o en el tres, el acto de nuevo, tal como había llegado. En cualquier otro caso, null: no hay nada que siga. */
+export function otraVez(estado, semilla) {
+  if (estado.fase !== 'derrota') return null;
+  if (estado.episodio === 2) return conLoSuyo(estado, cruzarAlFinal(estado, semilla, estado.equipaje ?? equipaje(estado))); // las de antes no anotaban con qué llegaron: vale lo que tiene ahora
+  return estado.episodio === 3 && estado.equipaje ? conLoSuyo(estado, cruzarALaNoche(estado.equipaje, semilla, estado)) : null;
+}
 const conLoSuyo = (viejo, nuevo) => Object.assign(nuevo, { lugar: viejo.lugar, nombre: viejo.nombre, prueba: viejo.prueba, mutaciones: { ...viejo.mutaciones } });
 
 /** Las partidas guardadas de cuando el final eran dos actos: las noches del Faro, las cuatro noches del Dueño y las cinco islas. Devuelve la que se juega ahora. */

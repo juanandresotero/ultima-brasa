@@ -29,9 +29,10 @@ export function pasoSalida(estado, eventos) {
 }
 
 /** El camino nuevo. Vienen el héroe con su equipo y sus poderes, Ascua, el árbol y lo que aprendieron las construcciones; la base se empieza de cero. */
-export function cruzarAlFinal(viejo, semilla) {
+export function cruzarAlFinal(viejo, semilla, trae = equipaje(viejo)) {
   const estado = crear(semilla, viejo);
-  const { heroe, arbol, progresos } = equipaje(viejo);
+  estado.equipaje = trae; // con esto se vuelve a intentar si se pierde
+  const { heroe, arbol, progresos } = structuredClone(trae);
   estado.arbol = arbol;
   for (const [tipo, p] of Object.entries(progresos)) estado.progresos[tipo] = { ...p, bonos: estado.bonos };
   return llegar(estado, heroe);

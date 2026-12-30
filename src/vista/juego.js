@@ -427,12 +427,12 @@ class Partida extends Phaser.Scene {
     this.input.keyboard.disableGlobalCapture();
   }
 
-  /** El último acto de nuevo, si se perdió. Da siempre lo mismo: se guarda y se juega el mismo. */
+  /** El acto dos o el tres de nuevo, si se perdió. Da siempre lo mismo: se guarda y se juega el mismo. */
   elDeNuevo() {
     return otraVez(this.mundo, this.mundo.semilla + 1);
   }
 
-  /** Guarda la partida en curso. Si se perdió, borra la guardada; si se ganó en Expansión, queda para seguir; si perdió el último acto, queda para intentarlo de nuevo. `avisar`: lo pidió la persona. */
+  /** Guarda la partida en curso. Si se perdió, borra la guardada; si se ganó en Expansión, queda para seguir; si perdió el acto dos o el tres, queda para intentarlo de nuevo. `avisar`: lo pidió la persona. */
   async guardarAhora(avisar = false) {
     if (!this.mundo.tiempo) return; // todavía no se jugó nada
     if (this.mundo.prueba) return avisar ? this.interfaz.avisar('Es una partida de prueba: no se guarda') : undefined;
@@ -491,7 +491,7 @@ class Partida extends Phaser.Scene {
     this.cameras.main.fadeIn(2600, 255, 236, 190);
   }
 
-  /** Perdió el último acto: a intentarlo otra vez. */
+  /** Perdió el acto dos o el tres: a intentarlo otra vez, con el mismo héroe. */
   otraVez() {
     this.empezar({ guardada: this.elDeNuevo(), repite: true });
     this.cameras.main.fadeIn(1800, 20, 6, 34);

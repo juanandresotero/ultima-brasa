@@ -460,7 +460,7 @@ export class Menu {
     if (!perfil.gano && ganoExpansion()) { perfil.gano = true; guardarPerfil(); }
     $('jugar-episodio2').hidden = !perfil.gano;
     $('jugar-episodio2').querySelector('b').textContent = this.ganada ? `Acto 2, con tu héroe nivel ${this.ganada.estado.heroe.nivel}` : 'Acto 2, con un héroe prestado';
-    if (this.ganada) $('jugar-episodio2').querySelector('small').textContent = `El final de la oscuridad. Seguís con el héroe de ${this.ganada.estado.nombre ? `"${this.ganada.estado.nombre}"` : 'tu última partida ganada'}: nivel ${this.ganada.estado.heroe.nivel}, con todo lo que elegiste.`;
+    $('jugar-episodio2').querySelector('small').textContent = !this.ganada ? 'No hay ninguna partida ganada del acto uno guardada, así que no viene tu héroe: elegís uno y arranca con equipo parejo y todo por elegir.' : `El final de la oscuridad. Seguís con el héroe de ${this.ganada.estado.nombre ? `"${this.ganada.estado.nombre}"` : 'tu última partida ganada'}: nivel ${this.ganada.estado.heroe.nivel}, con todo lo que elegiste.`;
     if (cual === 'partidas') this.listarPartidas();
     if (cual === 'pruebas') this.pruebas.mostrar(this.guardadas);
     if (cual === 'tienda') this.tienda.mostrar();
