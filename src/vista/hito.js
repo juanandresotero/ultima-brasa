@@ -69,21 +69,20 @@ export class Hito {
     const chispas = Array.from({ length: CHISPAS }, (_, i) => `<i style="--a: ${(i * 137.5) % 360}deg; --l: ${120 + ((i * 53) % 190)}px; --e: ${(0.35 + (i % 7) * 0.09).toFixed(2)}s"></i>`).join('');
     this.caja.innerHTML = `<div class="rayos"></div><div class="onda"></div><div class="chispas">${chispas}</div><div class="medalla">${simboloSVG(logro.que)}</div><small>${logro.aguante ? 'Hazaña' : `Misión ${logro.numero} cumplida`}</small><h2>${logro.titulo}</h2><p>“${logro.dice}”</p>${datos && `<div class="cuentas">${datos}</div>`}`;
     Object.assign(this, { abierto: true, alSeguir, desde: performance.now() });
-    this.caja.classList.remove('sale');
     this.caja.hidden = false;
     sonar('hito');
     this.reloj = setTimeout(() => this.cerrar(), DURA);
   }
 
   cerrar() {
-    if (!this.abierto || this.caja.classList.contains('sale')) return;
+    if (!this.abierto) return;
     clearTimeout(this.reloj);
-    this.caja.classList.add('sale');
-    this.alSeguir(); // la lámina se pone ya, tapada por el festejo: si esperara a que se vaya, en el medio se vería el juego
-    setTimeout(() => {
-      this.abierto = false;
-      this.caja.hidden = true;
-      this.caja.innerHTML = '';
-    }, 380);
+    this.abierto = false;
+    this.alSeguir(); // no se saca: queda a la vista, y es lo que se quema para que aparezca la lámina, que lo saca con irse()
+  }
+
+  irse() {
+    this.caja.hidden = true;
+    this.caja.innerHTML = '';
   }
 }

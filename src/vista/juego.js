@@ -278,9 +278,10 @@ class Partida extends Phaser.Scene {
     const conMouse = this.enPrimera && this.mando.jugando;
     this.mando.soltar();
     const logro = logroDe(clave); // primero se festeja lo que se logró; después, la lámina de lo que viene
-    const lamina = () => this.comienzo.mostrar(clave, () => { alSeguir(); if (conMouse) this.mando.agarrar(); }, !!logro);
-    if (logro) this.hito.mostrar(logro, this.mundo, lamina);
-    else lamina();
+    const lamina = () => this.comienzo.mostrar(clave, () => { alSeguir(); if (conMouse) this.mando.agarrar(); }, logro && (() => this.hito.irse()));
+    if (!logro) return lamina();
+    this.comienzo.traer(clave); // mientras se festeja, para que la pintura ya esté cuando empiece a arder
+    this.hito.mostrar(logro, this.mundo, lamina);
   }
 
   /** La primera vez que el héroe puede hacer bombas de luz, se lo cuenta como se merece. Espera a que no haya nada más para leer. Queda anotado en él, así que a las partidas de antes también les llega. */

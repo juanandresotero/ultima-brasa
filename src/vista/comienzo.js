@@ -336,13 +336,16 @@ export function pinturaDe(acto) {
   return lienzo;
 }
 
+const MEDALLA = [0, -108, 260]; // dónde está la del festejo (hito.css), en las medidas de la lámina: de ahí prende
+const direccion = (arte) => new URL(`../arte/${arte}.webp`, import.meta.url).href;
+
 export class Comienzo {
   abierto = false;
 
   constructor() {
     this.caja = document.getElementById('acto');
     // Se va solo con su botón (o con Enter): antes cualquier tecla o clic la cerraba, y se perdía sin querer en medio de la pelea.
-    const seguir = () => { if (this.abierto && !this.sale && performance.now() - this.desde > SIN_QUERER) this.cerrar(); };
+    const seguir = () => { if (this.abierto && !this.sale && !this.alCubrir && performance.now() - this.desde > SIN_QUERER) this.cerrar(); };
     addEventListener('keydown', (e) => {
       if (!this.abierto) return;
       e.preventDefault();
@@ -353,16 +356,23 @@ export class Comienzo {
     addEventListener('resize', () => this.abierto && this.pintar());
   }
 
-  /** `acto`: su número, o la clave de una vuelta de la historia. `alSeguir()`: lo que se cuenta recién cuando se va. `tapada`: entra debajo del festejo, así que ya viene opaca. */
-  mostrar(acto, alSeguir, tapada = false) {
+  /** Va buscando la pintura antes de que haga falta. */
+  traer(acto) {
+    const { arte } = laminaDe(acto);
+    if (arte) new Image().src = direccion(arte);
+  }
+
+  /** `acto`: su número, o la clave de una vuelta de la historia. `alSeguir()`: lo que se cuenta recién cuando se va. `alCubrir()`: si viene de un festejo, lo que se quema es el festejo, que sigue ahí atrás; avisa cuando ya no queda nada de él. */
+  mostrar(acto, alSeguir, alCubrir = null) {
     const lamina = laminaDe(acto);
-    Object.assign(this, { acto, lamina, alSeguir, abierto: true, desde: performance.now(), imagen: null, fuego: null, entra: 0, sale: 0 });
+    Object.assign(this, { acto, lamina, alSeguir, alCubrir, abierto: true, desde: performance.now(), imagen: null, fuego: null, entra: 0, sale: 0 });
     const { arte, luces, mision, simbolo, dice: [numero, nombre, dice] } = lamina;
     const empieza = mision && !simbolo && !lamina.yaDice && pasoDe(...mision); // la placa y la pintura de una misión ya llevan su nombre: no hace falta repetirlo
-    if (!CALMA.matches) this.quema = new Quema(luces);
+    if (!CALMA.matches) this.quema = new Quema(alCubrir ? [MEDALLA] : luces);
     humos ??= [[1, [16, 14, 20]], [2, [150, 140, 150]], [3, [22, 18, 24]], [4, [205, 150, 110]]].map(([n, color]) => bocanada(n, color));
     this.caja.classList.remove('sale');
-    this.caja.classList.toggle('tapada', tapada);
+    for (const clase of ['tapada', 'quema']) this.caja.classList.toggle(clase, !!alCubrir); // `quema`: solo mientras arde
+    if (CALMA.matches) this.cubrir();
     for (const [que, texto] of [['i', mision?.join('.') ?? ''], ['small', numero], ['h2', nombre], ['p', dice], ['em', empieza ? `Ahora: ${empieza.nombre}` : '']]) this.caja.querySelector(que).textContent = texto;
     this.caja.dataset.acto = simbolo ? 'placa' : acto;
     this.caja.hidden = false;
@@ -371,10 +381,27 @@ export class Comienzo {
     if (!arte) return;
     const imagen = new Image();
     imagen.onload = () => { if (this.abierto && this.acto === acto) { this.imagen = imagen; this.pintar(); } }; // si no llega, queda el nombre sobre negro y se sigue igual
-    imagen.src = new URL(`../arte/${arte}.webp`, import.meta.url).href;
+    imagen.onerror = () => { if (this.abierto && this.acto === acto) this.cubrir(); };
+    imagen.src = direccion(arte);
+  }
+
+  /** Ya no queda nada del festejo. */
+  cubrir() {
+    this.caja.classList.remove('quema');
+    this.alCubrir?.();
+    this.alCubrir = this.entera = null;
   }
 
   pintar() {
+    this.dibujar();
+    if (!this.alCubrir) return;
+    const lienzo = this.caja.querySelector('.pintura'); // mientras arde se le recorta lo que falta, en cada cuadro: hace falta una copia sana
+    this.entera = Object.assign(document.createElement('canvas'), { width: lienzo.width, height: lienzo.height });
+    this.entera.getContext('2d').drawImage(lienzo, 0, 0);
+    if (!this.entra) lienzo.getContext('2d').clearRect(-9999, -9999, 19998, 19998); // hasta que prenda, se ve el festejo entero
+  }
+
+  dibujar() {
     const { c, a, b } = this.preparar('.pintura', Math.min(devicePixelRatio || 1, 1.5));
     this.caja.classList.toggle('lista', !this.lamina.arte || !!this.imagen);
     if (this.lamina.arte) { if (this.imagen) this.pintarArte(c); return; }
@@ -420,6 +447,7 @@ export class Comienzo {
       const { c, a, b } = this.preparar('.vivo', 0.6);
       if (arte && !this.imagen) { if (this.sale) this.terminar(); return; }
       if (!this.entra) { this.entra = ahora; sonar('prende'); }
+      if (this.alCubrir) this.reponer();
       if (gira && !this.sale) arderFuego(this.caja.querySelector('.pintura').getContext('2d'), this.imagen, this.fuego ??= recortarFuego(this.imagen, gira), gira, t); // va sobre la pintura misma, nítido
       luces.forEach(([x, y, r, rgb], i) => resplandor(c, x, y, r * (1 + sin(t * 1.3 + i) * 0.08), rgb, 0.17 + sin(t * 7 + i * 2) * 0.04 + sin(t * 11.3 + i) * 0.03));
       luces.forEach((l, i) => haces(c, l, t, i));
@@ -462,17 +490,23 @@ export class Comienzo {
     }
   }
 
-  /** Al entrar, lo negro se va quemando y deja ver la pintura; al salir se quema la pintura, y atrás está el mundo. */
+  reponer() {
+    const c = this.caja.querySelector('.pintura').getContext('2d');
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'copy'; c.drawImage(this.entera, 0, 0); c.restore();
+  }
+
+  /** Al entrar se quema lo que había: el festejo, que está atrás, o lo negro. Al salir se quema la pintura, y atrás está el mundo. */
   arder(c, ahora) {
     const saliendo = this.sale > 0;
     const k = Math.max(0, saliendo ? (ahora - this.sale) / 1000 / SALE : (ahora - this.entra) / 1000 / ENTRA); // el cuadro puede haber empezado antes que el toque
-    if (k >= 1) { if (saliendo) this.terminar(); return; }
+    if (k >= 1) { if (saliendo) this.terminar(); else if (this.alCubrir) this.cubrir(); return; }
+    const calada = saliendo || !!this.alCubrir; // lo que falta quemar está atrás: acá va un agujero
     this.quema.arder(saliendo ? k ** 1.25 : k ** 1.7, saliendo);
     const poner = (en, cual, modo) => { en.globalCompositeOperation = modo; en.drawImage(cual, -800, -450, 1600, 900); en.globalCompositeOperation = 'source-over'; };
-    poner(c, this.quema.tapa, saliendo ? 'destination-out' : 'source-over');
-    if (saliendo) poner(this.caja.querySelector('.pintura').getContext('2d'), this.quema.tapa, 'destination-out');
+    poner(c, this.quema.tapa, calada ? 'destination-out' : 'source-over');
+    if (calada) poner(this.caja.querySelector('.pintura').getContext('2d'), this.quema.tapa, 'destination-out');
     poner(c, this.quema.filo, 'source-over');
-    const [[x, y, r]] = this.lamina.luces;
+    const [x, y, r] = this.alCubrir ? MEDALLA : this.lamina.luces[0];
     if (!saliendo) resplandor(c, x, y, r * (1.2 + k * 3), '255,170,80', Math.sin(Math.min(1, k * 1.5) * Math.PI) * 0.85); // el fogonazo con el que prende
   }
 
@@ -486,6 +520,7 @@ export class Comienzo {
   terminar() {
     this.abierto = false;
     this.caja.hidden = true;
+    this.cubrir();
     this.alSeguir();
   }
 }

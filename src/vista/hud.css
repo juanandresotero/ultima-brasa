@@ -686,6 +686,9 @@ body.en-cueva #aviva, body.en-cueva #poderio, .tactil body.con-ojos #aviva, .tac
 /* Al empezar un acto tapa todo desde el primer cuadro, y lo que aparece es la pintura: si no, por atrás se ve el mundo. */
 #acto:is([data-acto="1"], [data-acto="2"], [data-acto="3"], [data-acto="4"]) { animation: none; }
 #acto.tapada { animation: none; }
+/* Después de un festejo va por encima y transparente: el festejo sigue atrás y es lo que se quema. Las letras esperan a que haya ardido su lugar. */
+#acto.quema { z-index: 17; background: none; } #acto.quema:not(.lista) :is(div, button) { display: none; } #acto.quema:not(.lista)::after { content: none; }
+#acto.tapada::after { animation: aparecer 1.1s 1.1s backwards; } #acto.tapada:not(.sale) :is(i, small) { animation-delay: 2s; } #acto.tapada:not(.sale) h2 { animation-delay: 2.2s; } #acto.tapada:not(.sale) :is(p, em) { animation-delay: 2.8s; } #acto.tapada:not(.sale) #acto-seguir { animation-delay: 2.4s; }
 #acto[hidden] { display: none; }
 #acto canvas { position: absolute; inset: 0; width: 100%; height: 100%; } #acto.lista canvas { animation: acto-acerca 24s ease-out both, acto-tiembla .9s .5s both; }
 #acto::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 42%, transparent 45%, #020307c4 100%), linear-gradient(transparent 58%, #020307e6 88%); }
