@@ -1,6 +1,7 @@
 import { CONSTRUCCIONES, ENEMIGOS } from '../datos.js';
 import { daLuz } from '../reglas/luz.js';
 import { COLOR, T, medio } from './base.js';
+import { FUERA } from './oscuridad.js';
 
 const BRASAS = 46;
 const LARGO_SOMBRA = { min: 13, porCasilla: 3.2, max: 36 };
@@ -25,7 +26,8 @@ export class Ambiente {
   armar(estado) {
     this.luces = null;
     const expansion = estado.modo === 'expansion';
-    for (const n of this.nieblas) n.setVisible(expansion).setSize(estado.lado * T, estado.lado * T);
+    const mas = estado.huella ? 0 : FUERA * T; // sigue por fuera del mapa, igual que la oscuridad: si no, se ve dónde termina
+    for (const n of this.nieblas) n.setVisible(expansion).setPosition(-mas, -mas).setSize(estado.lado * T + mas * 2, estado.lado * T + mas * 2);
     this.nubes.setVisible(!expansion).setSize(estado.lado * T, estado.lado * T);
   }
 

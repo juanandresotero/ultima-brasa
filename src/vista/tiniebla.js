@@ -32,6 +32,13 @@ void main ()
   // Por fuera del mapa no hay luz que valga: la tiniebla sigue, cerrada, hasta donde llegue la pantalla.
   vec2 enManto = (vec2(p.x, uLado - p.y) + dedos) / uLado;
   float sombra = (enManto.x < 0.0 || enManto.x > 1.0 || enManto.y < 0.0 || enManto.y > 1.0) ? 0.955 : texture2D(uManto, enManto).a;
+  // Y donde termina el mapa se mete para adentro en jirones, sobre la luz, y se cierra del todo: el velo deja adivinar el suelo, y como afuera no hay, se veía el corte derecho.
+  float cierra = 0.0;
+  if (uMargen > 0.0) {
+    float alBorde = min(min(p.x, p.y), min(uLado - p.x, uLado - p.y)) + (lento.r - 0.5) * 1.8 + (fino.r - 0.5) * 1.0; // casillas hasta el final. Franja angosta: lo que se construye ahí tiene que verse
+    sombra = max(sombra, 0.955 * (1.0 - smoothstep(0.2, 2.2, alBorde)));
+    cierra = max(1.0 - smoothstep(0.2, 2.8, alBorde), step(min(min(p.x, p.y), min(uLado - p.x, uLado - p.y)), 0.35));
+  }
   if (sombra < 0.01) { gl_FragColor = vec4(0.0); return; }
   float borde = sombra * (1.0 - sombra) * 4.0;
   float densa = clamp(sombra + (fino.r - 0.5) * 0.7 * borde, 0.0, 1.0);
@@ -56,7 +63,7 @@ void main ()
       color += cara * vec3(0.150, 0.140, 0.190) * pow(sin(fract(turno) * 3.14159), 2.0) * adentro;
     }
   }
-  float alfa = densa * 0.975;
+  float alfa = mix(densa * 0.975, 1.0, cierra);
   gl_FragColor = vec4(max(color, 0.0) * alfa, alfa);
 }`;
 
