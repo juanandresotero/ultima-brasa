@@ -90,6 +90,7 @@ export function recalcular(estado) {
     if (mult || suma) lista.push({ en, mult, suma, rango });
     for (const [k, v] of Object.entries(g)) general[k] = (general[k] ?? 0) + v * rango;
   }
+  for (const id of estado.pasivas ?? []) if (estado.legado?.[id]) general[`pasiva-${id}`] = estado.legado[id]; // heredado.js
   Object.assign(estado.bonos, { version: (estado.bonos.version ?? 0) + 1, lista, general });
 }
 

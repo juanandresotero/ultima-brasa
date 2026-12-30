@@ -9,7 +9,7 @@ import { Apertura } from './apertura.js';
 import { Ayuda } from './ayuda.js';
 import { alternarMusica, musicaActiva } from './musica.js';
 import { llaveDe } from './llaves.js';
-import { actoQueAbre, borrarPerfil, guardarPerfil, perfil, reglaAbierta } from './perfil.js';
+import { actoQueAbre, anotarBomba, borrarPerfil, guardarPerfil, perfil, reglaAbierta } from './perfil.js';
 import { Portada } from './portada.js';
 import { MapaDePruebas } from './pruebas.js';
 import { alternarSonido, sonar, sonidoActivo } from './sonido.js';
@@ -120,6 +120,8 @@ export class Menu {
   /** `guardadas`: lista de { estado, fecha }, la más reciente primero. */
   mostrar(guardadas) {
     this.guardadas = guardadas;
+    this.tienda.partida = guardadas.find(({ estado }) => estado.modo === 'expansion')?.estado; // la última aventura: sus candados son los que se muestran
+    if (guardadas.some(({ estado }) => estado.heroe?.bombas)) anotarBomba();
     $('menu-inicio').hidden = false;
     document.body.classList.add('en-menu');
     this.resumirGuardadas();
@@ -407,9 +409,10 @@ export class Menu {
     if (cual === 'principal' && caja.scrollHeight > innerHeight + 2) caja.classList.add('justo');
   }
 
-  /** La tienda en medio de una partida: al salir no va al menú, vuelve a la partida con `alVolver`. `tema`: en cuál se abre ('mio' es Mi equipo). */
-  deCompras(alVolver, tema) {
+  /** La tienda en medio de una partida: al salir no va al menú, vuelve a la partida con `alVolver`. `tema`: en cuál se abre ('mio' es Mi equipo). `partida`: la abierta. */
+  deCompras(alVolver, tema, partida) {
     this.alVolver = alVolver;
+    this.tienda.partida = partida;
     if (tema) this.tienda.abrirTema(tema);
     $('menu-inicio').hidden = false;
     document.body.classList.add('en-menu');

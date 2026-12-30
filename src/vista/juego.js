@@ -44,7 +44,7 @@ import { Ojos } from './ojos.js';
 import { apaciguar, frenarMusica, nivelMusica, ponerTema, temaActual, tensar } from './musica.js';
 import { Oscuridad } from './oscuridad.js';
 import { ZonasDeDios } from './zonas-dios.js';
-import { abrirRegla, brasasDe, ensayar, equipoOrdenado, ganar, guardarCarta, guardarPerfil, guardarPiedras, llevados, perfil, recordar, reglaAbierta } from './perfil.js';
+import { abrirRegla, anotarBomba, brasasDe, ensayar, equipoOrdenado, ganar, guardarCarta, guardarPerfil, guardarPiedras, llevados, perfil, recordar, reglaAbierta } from './perfil.js';
 import { Rotulos } from './rotulos.js';
 import { Paisaje } from './paisaje.js';
 import { ambientar, sonar, sonarEventos, vocear } from './sonido.js';
@@ -242,7 +242,7 @@ class Partida extends Phaser.Scene {
       this.ponerObras();
       this.contarNuevas(nuevas);
       if (this.enPrimera) this.mando.agarrar(); // con sus ojos, al cerrar se vuelve solo a jugar: no hace falta otro clic
-    }, tema);
+    }, tema, this.mundo);
   }
 
   /** Lo que se lleva ahora y la partida todavía no tenía. */
@@ -259,7 +259,7 @@ class Partida extends Phaser.Scene {
   vestir(estado) {
     ponerReliquias(estado, llevados('reliquia'));
     ponerMutaciones(estado, perfil.mutaciones);
-    ponerLegado(estado, perfil.legado);
+    ponerLegado(estado, perfil.legado, perfil.pasivas);
     if (estado.heroe) estado.heroe.traje = llevados('traje')[0];
     if (estado.mascota) estado.mascota.pelaje = llevados('pelaje')[0];
   }
@@ -976,6 +976,7 @@ class Partida extends Phaser.Scene {
     marcar('efectos');
     sonarEventos(eventos, estado, this.oido());
     if (eventos.some((e) => e.tipo === 'bombaExplota')) sonar('farol');
+    if (eventos.some((e) => e.tipo === 'bombaAprendida')) anotarBomba();
     ambientar(segundos, estado);
     vocear(segundos, estado, this.oido());
     marcar('sonido');
@@ -1003,7 +1004,7 @@ class Partida extends Phaser.Scene {
     if (eventos.some((e) => e.tipo === 'despertar' || e.tipo === 'heroeCae' || e.tipo === 'oleadaPiedra' || e.tipo === 'hordaNucleo' || e.tipo === 'hordaSale' || e.tipo === 'tandaPiedra' || e.tipo === 'piedraRota' || ['puerta', 'rayoLlega', 'eternaRinde', 'eternaSeSuelta', 'eternaEncerrada', 'eternaDespierta', 'mano', 'manoGolpe', 'lluviaCae', 'eclipseCae', 'duenoPierde', 'duenoCae'].includes(e.tipo) || e.tipo === 'dragonDespierta' || e.tipo === 'dragonCae' || e.tipo === 'dragonVencido')) this.cameras.main.shake(500, 0.004);
     if (!this.enPrimera && eventos.some((e) => e.tipo === 'dios' && e.que === 'sol')) this.time.delayedCall(280, () => this.cameras.main.shake(650, 0.009)); // cuando el haz toca el piso
     if (!this.enPrimera) for (const e of eventos) if (e.tipo === 'impacto') this.cameras.main.shake(...(e.que === 'meteoro' ? [900, 0.014] : [350, 0.005]));
-    if (eventos.some((e) => ['heroeCae', 'heroeVuelve', 'heroeLibre'].includes(e.tipo))) {
+    if (eventos.some((e) => ['heroeCae', 'heroeVuelve', 'heroeLibre', 'heroeRenace'].includes(e.tipo))) {
       if (!this.enPrimera) this.cameras.main.shake(520, 0.009);
       this.rumbo = ''; // se vuelve a leer el teclado
       this.camaraLibre = eventos.some((e) => e.tipo === 'heroeCae');

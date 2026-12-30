@@ -1,5 +1,5 @@
 import { CONSTRUCCIONES, CUEVA, HEROE, ISLAS } from '../datos.js';
-import { daLuz, iluminada, radioLuz } from '../reglas/luz.js';
+import { daLuz, iluminada, radioLuz, radioNube } from '../reglas/luz.js';
 import { biomaEn, lejania } from '../reglas/mundo.js';
 import { CASILLA as T, COLOR, fijo, medio } from './base.js';
 import { brilloDeHuella } from './cueva.js';
@@ -123,7 +123,7 @@ export class Oscuridad {
       [r.x, r.y, cambio] = [o.x, o.y, true];
     };
     bombas.forEach((b, i) => poner(`bomba-${i}`, b, HEROE.bomba.chispa));
-    destellos.forEach((d) => poner(`destello-${d.x}-${d.y}`, d, HEROE.bomba.radio));
+    destellos.forEach((d) => poner(`destello-${d.x}-${d.y}`, d, radioNube(d)));
     for (const [id, r] of this.radios) if (/^(bomba|destello)-/.test(id) && !vivas.has(id)) r.meta = 0;
     return cambio;
   }

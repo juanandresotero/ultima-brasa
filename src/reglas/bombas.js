@@ -5,7 +5,8 @@
 // el héroe pasa de un mapa a otro, y cada mapa tiene su reloj.
 import { HEROE } from '../datos.js';
 import { bloqueada, cierra, construccionEn } from './estado.js';
-import { iluminar } from './luz.js';
+import { pasiva } from './heredado.js';
+import { iluminar, radioNube } from './luz.js';
 
 const B = HEROE.bomba;
 const casilla = (o) => `${Math.round(o.x)},${Math.round(o.y)}`;
@@ -38,6 +39,18 @@ export function tirarBomba(estado, dx, dy) {
   return { ok: true };
 }
 
+/** Si despertó la estela y atraviesa una nube, sale dejando un rastro de esa luz por donde camina. El rastro no la renueva: hace falta otra nube. Devuelve si dejó un pedazo. */
+function dejarEstela(estado, h, dt) {
+  const e = h && !h.cautivo && !h.muertoHasta && pasiva(h, 'bomba');
+  if (!e) return false;
+  if (estado.destellos?.some((d) => !d.rastro && (d.x - h.x) ** 2 + (d.y - h.y) ** 2 <= radioNube(d) ** 2)) { h.estela = { falta: e.dura, x: h.x, y: h.y }; return false; }
+  if (!h.estela || (h.estela.falta -= dt) <= 0) { h.estela = null; return false; }
+  if (Math.hypot(h.x - h.estela.x, h.y - h.estela.y) < e.casillas) return false;
+  [h.estela.x, h.estela.y] = [h.x, h.y];
+  (estado.destellos ??= []).push({ x: h.x, y: h.y, falta: e.queda, dura: e.queda, radio: e.radio, rastro: true });
+  return true;
+}
+
 export function pasoBombas(estado, dt, eventos) {
   const h = estado.heroe;
   // Queda anotado en él, que es quien pasa de un mapa a otro.
@@ -47,8 +60,8 @@ export function pasoBombas(estado, dt, eventos) {
   }
   const suyas = h?.bombas;
   if (suyas && suyas.cargas < B.cargas && (suyas.falta -= dt) <= 0) { suyas.cargas++; suyas.falta = B.recarga; }
+  let cambio = dejarEstela(estado, h, dt);
   if (!estado.bombas?.length && !estado.destellos?.length) return;
-  let cambio = false;
   for (const b of estado.bombas ?? []) {
     const antes = casilla(b);
     if (b.salto < B.saltos) { // todavía rebota: cada salto, más corto y más rápido
@@ -62,7 +75,9 @@ export function pasoBombas(estado, dt, eventos) {
         if (b.salto === B.saltos) b.espera = B.espera;
       }
     } else if ((b.espera -= dt) <= 0) {
-      (estado.destellos ??= []).push({ x: b.x, y: b.y, falta: B.dura });
+      const { radioBomba = 0, duraBomba = 0 } = h?.bonos?.general ?? {};
+      const [radio, dura] = [B.radio + radioBomba, B.dura + duraBomba];
+      (estado.destellos ??= []).push({ x: b.x, y: b.y, falta: dura, dura, radio });
       eventos.push({ tipo: 'bombaExplota', x: b.x, y: b.y });
       b.fue = true;
     }
@@ -72,7 +87,7 @@ export function pasoBombas(estado, dt, eventos) {
     cambio ||= (d.falta -= dt) <= 0;
     // En esa luz les duelen los ojos: mientras estén adentro andan más lento y se cubren peor.
     for (const e of estado.enemigos) {
-      if ((e.x - d.x) ** 2 + (e.y - d.y) ** 2 > B.radio ** 2) continue;
+      if ((e.x - d.x) ** 2 + (e.y - d.y) ** 2 > radioNube(d) ** 2) continue;
       e.frenado = Math.max(e.frenadoHasta > estado.tiempo ? e.frenado : 0, B.frena);
       e.frenadoHasta = Math.max(e.frenadoHasta ?? 0, estado.tiempo + 0.4);
       e.marca = Math.max(e.marcaHasta > estado.tiempo ? e.marca : 0, B.debilita);

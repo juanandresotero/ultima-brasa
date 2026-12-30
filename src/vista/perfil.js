@@ -8,7 +8,7 @@ const CLAVE = claveDe('perfil'); // cada personaje tiene el suyo (personajes.js)
 const HACE_FALTA = { mina: ['mina', 'la única mina', 'una mina'], farol: ['farol', 'la única luz', 'una luz'] }; // por familia: la de entrada, y cómo se la nombra
 /** Lo que no se construye, por clase. Sus cupos están en CUPOS, igual que los de las familias. */
 export const EXTRAS = { reliquia: RELIQUIAS, comienzo: COMIENZOS, traje: TRAJES, pelaje: PELAJES, legado: LEGADO };
-const nuevo = () => ({ brasas: BRASAS.inicial, meteoros: 0, conCuartel: true, comprados: [], equipo: [...EQUIPO_BASE], puesto: [], mutaciones: {}, legado: {}, escala: 2, dificultad: 'facil', tamanio: 'chico', laberintos: 'rompen', experiencia: 'grupo', reglas: [], heroe: { vocacion: 'caballero', sexo: 'el', nombre: '' }, record: 0, gano: false, recuerdos: [], cartas: [0, 0], conHistoria: false, apagoPoderes: 0 }) /* apagoPoderes: cuántas veces se le explicó qué cambia al apagar los automáticos */;
+const nuevo = () => ({ brasas: BRASAS.inicial, meteoros: 0, conCuartel: true, comprados: [], equipo: [...EQUIPO_BASE], puesto: [], mutaciones: {}, legado: {}, pasivas: [], conBomba: false, escala: 2, dificultad: 'facil', tamanio: 'chico', laberintos: 'rompen', experiencia: 'grupo', reglas: [], heroe: { vocacion: 'caballero', sexo: 'el', nombre: '' }, record: 0, gano: false, recuerdos: [], cartas: [0, 0], conHistoria: false, apagoPoderes: 0 }) /* apagoPoderes: cuántas veces se le explicó qué cambia al apagar los automáticos */;
 
 const claseDe = (id) => CONSTRUCCIONES[id]?.familia ?? Object.keys(EXTRAS).find((k) => EXTRAS[k][id]);
 export const articulo = (id) => { const clase = claseDe(id); return { id, clase, ...(CONSTRUCCIONES[id] ?? EXTRAS[clase]?.[id]) }; };
@@ -116,10 +116,30 @@ export function mutar(id) {
   const precio = precioMutacion(id);
   if (!(MUTACIONES[id] || LEGADO[id]) || precio === null) return 'Ya está al máximo';
   if (!tiene(id)) return 'Primero comprá la torre';
+  if (sinBomba(id)) return 'Primero tiene que aprender a hacerla';
   if (faltaParaMutar(id)) return `Te faltan ${faltaParaMutar(id)}.${precio.piedras ? ' Las piedras caen con los meteoritos, en Expansión.' : ''}`;
   perfil.brasas -= precio.brasas;
   perfil.meteoros -= precio.piedras;
   perfil[LEGADO[id] ? 'legado' : 'mutaciones'][id] = nivelDe(id) + 1;
+  guardarPerfil();
+  return null;
+}
+
+/** La bomba de luz no se puede templar hasta que el héroe aprendió a hacerla, en cualquiera de sus partidas. */
+export const sinBomba = (id) => id === 'bomba' && !perfil.conBomba;
+export function anotarBomba() {
+  if (perfil.conBomba) return;
+  perfil.conBomba = true;
+  guardarPerfil();
+}
+/** Despierta la pasiva de algo del legado: se paga una sola vez, con piedras de meteoro. Devuelve el motivo si no se pudo, o null. */
+export function despertar(id) {
+  const { piedras } = LEGADO[id].muta;
+  if (perfil.pasivas.includes(id)) return 'Ya la tiene';
+  if (!nivelDe(id)) return 'Primero templala una vez';
+  if (perfil.meteoros < piedras) return `Te faltan ${piedras - perfil.meteoros} piedras de meteoro. Caen con los meteoritos, en Expansión.`;
+  perfil.meteoros -= piedras;
+  perfil.pasivas.push(id);
   guardarPerfil();
   return null;
 }

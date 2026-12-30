@@ -440,6 +440,7 @@ export class Interfaz {
       }
       else if (e.tipo === 'heroeCae' && this.partida.enCueva) continue; // al salir se cuenta todo junto
       else if (e.tipo === 'heroeCae') this.noticia('Tu héroe cayó', `${e.bolsa ? 'Su equipo quedó donde cayó: vas a tener que ir a buscarlo. ' : ''}Conserva su nivel y vuelve al Núcleo en ${HEROE.revive} segundos.`, { mal: true });
+      else if (e.tipo === 'heroeRenace') this.noticia('¡Renació!', e.enElLugar ? 'Se levantó ahí mismo, con todo puesto.' : `Se levantó ${this.partida.enCueva ? 'en la entrada' : 'junto al Núcleo'}, con todo puesto.`);
       else if (e.tipo === 'heroeVuelve') this.noticia('Tu héroe volvió', 'Está de nuevo junto al Núcleo.');
       else if (e.tipo === 'botin' && e.que === 'pieza' && !this.explicoBotin) {
         this.explicoBotin = true;

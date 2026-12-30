@@ -6,6 +6,7 @@ import { alAlcance, PUERTA } from './camino.js';
 import { esMejor } from './equipo.js';
 import { darBomba } from './bombas.js';
 import { bloqueada, cierra, construccionEn, dentro, distancia } from './estado.js';
+import { frenarConCampo, gastarCarga, pasiva, pasoHeredado } from './heredado.js';
 import { iluminar } from './luz.js';
 import { golpearPiedra } from './misiones.js';
 import { multitud } from './oleadas.js';
@@ -206,6 +207,7 @@ export function pasoHeroe(estado, dt, eventos) {
     if (estado.tiempo >= h.muertoHasta) revivir(estado, h, eventos);
     return;
   }
+  pasoHeredado(h, dt, eventos);
   const luzPropia = estado.episodio === 3 && estado.modo === 'expansion'; // con lo que le dejó la reliquia lleva su propia luz: lo oscuro ya no lo gasta
   h.enSombra = !luzPropia && !h.volando && !enLuzDeBase(estado, h) && estado.tiempo >= h.pasoHasta;
   if (h.dones?.length) h.dones = h.dones.filter((d) => d.hasta > estado.tiempo);
@@ -407,11 +409,14 @@ function golpear(estado, h, eventos) {
   h.golpeEn = estado.tiempo + 1 / cadencia;
   if (tiraVolando(h) && h.volando && !(blanco && blanco !== p && ENEMIGOS[blanco.tipo].vuela)) h.ki -= H.alas.flecha;
   if (!h.primera) h.mirando = Math.atan2(blanco.y - h.y, blanco.x - h.x);
+  const cargado = cerca.length || pegaPiedra ? gastarCarga(h) : 0;
+  const total = danio * fuerza * (1 + cargado);
   for (const e of cerca) {
-    pegar(estado, h, e, danio * fuerza, eventos);
+    pegar(estado, h, e, total, eventos);
     if (arma.aturde && !ENEMIGOS[e.tipo].jefe) e.quietoHasta = Math.max(e.quietoHasta, estado.tiempo + arma.aturde);
   }
-  if (pegaPiedra) golpearPiedra(estado, danio * fuerza, eventos);
+  if (pegaPiedra) golpearPiedra(estado, total, eventos);
+  if (cargado) eventos.push({ tipo: 'golpeCargado', x: h.x, y: h.y, ax: blanco.x, ay: blanco.y, angulo: h.mirando, alcance: arma.tira ? 0 : a.alcance });
   eventos.push({ tipo: 'espada', x: h.x, y: h.y, angulo: h.mirando, pega: cerca.length > 0 || pegaPiedra, con: h.piezas.arma?.clase, tira: arma.tira, alcance: a.alcance, vuela: Boolean(cerca[0] && ENEMIGOS[cerca[0].tipo].vuela), ...(blanco && { ax: blanco.x, ay: blanco.y }) });
 }
 
@@ -580,20 +585,25 @@ function zancada(estado, h, casillas) {
 /** Un enemigo le pega al héroe. El escudo frena una parte, a veces todo; con sus ojos, además, se cubre solo de lo que le viene de frente. `desde`: de dónde vino. `atraviesa`: el escudo no sirve. */
 export function daniarHeroe(estado, cantidad, eventos, atacante, desde = atacante, { atraviesa = false } = {}) {
   const h = vivo(estado);
-  if (!h) return;
-  const { espinas, dolor, bloqueo, freno, para } = atributosHeroe(h);
+  if (!h || h.acomoda > 0) return;
+  const { vidaMax, espinas, dolor, bloqueo, freno, para } = atributosHeroe(h);
   const parado = !atraviesa && desde && para > 0 && azar(estado) < para;
   const cubierto = !atraviesa && bloqueo > 0 && h.primera && desde && desvio(h, desde) <= H.primera.frente;
-  eventos.push({ tipo: 'golpeHeroe', x: h.x, y: h.y, cubierto: Boolean(cubierto || parado), ...(parado && { parado: true }) });
   if (atacante && espinas) pegar(estado, h, atacante, cantidad * espinas, eventos);
-  if (!parado) herir(estado, h, cantidad * dolor * (atraviesa ? 1 : 1 - freno) * (cubierto ? 1 - bloqueo : 1) * (h.desafioHasta > estado.tiempo ? 0.5 : 1), eventos);
+  const golpe = parado ? 0 : cantidad * dolor * (atraviesa ? 1 : 1 - freno) * (cubierto ? 1 - bloqueo : 1) * (h.desafioHasta > estado.tiempo ? 0.5 : 1);
+  const llega = parado ? 0 : frenarConCampo(h, golpe, vidaMax, desde, eventos);
+  if (llega < golpe && !llega) return; // lo paró entero el campo de fuerza
+  eventos.push({ tipo: 'golpeHeroe', x: h.x, y: h.y, cubierto: Boolean(cubierto || parado), ...(parado && { parado: true }) });
+  if (!parado) herir(estado, h, llega, eventos);
 }
 
 export function herir(estado, h, cantidad, eventos) {
+  if (h.acomoda > 0) return; // recién renacido
   h.vida -= cantidad;
   h.ultimoGolpe = estado.tiempo;
   if (h.vida > 0) return;
   h.arde = h.cepo = null;
+  if (renacer(estado, h, eventos)) return;
   // Cae: deja su equipo donde está y conserva el nivel.
   const lugar = { x: Math.round(h.x), y: Math.round(h.y) };
   const cosas = [...RANURAS.map((r) => h.piezas[r]).filter(Boolean), ...h.mochila];
@@ -604,9 +614,26 @@ export function herir(estado, h, cantidad, eventos) {
   eventos.push({ tipo: 'heroeCae', ...lugar, bolsa: llevaba });
 }
 
+/** Con el aguante heredado despierto, 1 de cada tantas caídas no es caída: se levanta en el acto, con todo puesto y un momento sin que nada lo toque. */
+function renacer(estado, h, eventos) {
+  const r = pasiva(h, 'coraza');
+  if (!r) return false;
+  if (h.caidas > 0) { h.caidas--; return false; }
+  h.caidas = r.cada - 1;
+  const { vidaMax, kiMax } = atributosHeroe(h);
+  Object.assign(h, { vida: vidaMax * r.vida, ki: Math.max(h.ki, kiMax / 2), acomoda: r.acomoda, mareadoHasta: 0 });
+  if (!r.enElLugar) {
+    const lugar = estado.huella ? estado.descanso ?? estado.entrada : { x: estado.nucleo.x + 1, y: estado.nucleo.y + 1 }; // en una cueva, por donde entró
+    Object.assign(h, { x: lugar.x, y: lugar.y, antesX: lugar.x, antesY: lugar.y, dx: 0, dy: 0, volando: false, pideVuelo: false, luzPuesta: '' });
+    if (estado.huella) estado.seAlejo = false; // como recién llegado: estar en la boca no lo saca
+  }
+  eventos.push({ tipo: 'heroeRenace', x: h.x, y: h.y, enElLugar: r.enElLugar });
+  return true;
+}
+
 function revivir(estado, h, eventos) {
   const a = atributosHeroe(h);
-  Object.assign(h, { x: estado.nucleo.x + 1, y: estado.nucleo.y + 1, vida: a.vidaMax, ki: a.kiMax / 2, muertoHasta: 0 });
+  Object.assign(h, { x: estado.nucleo.x + 1, y: estado.nucleo.y + 1, vida: a.vidaMax, ki: a.kiMax / 2, muertoHasta: 0, campo: null });
   h.antesX = h.x;
   h.antesY = h.y;
   eventos.push({ tipo: 'heroeVuelve', x: h.x, y: h.y });

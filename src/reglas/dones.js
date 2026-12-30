@@ -22,11 +22,11 @@ export function ponerMutaciones(estado, niveles) {
   cambiarBonos(estado, () => { estado.mutaciones = Object.fromEntries(Object.entries(niveles).filter(([t]) => MUTACIONES[t])); });
 }
 
-/** Los grados de lo que el héroe tiene para siempre: { filo, coraza, sello }. Si estaba entero, sigue entero. */
-export function ponerLegado(estado, grados) {
+/** Los grados de lo que el héroe tiene para siempre: { filo, coraza, sello, bomba }, y de cuáles despertó la pasiva. Si estaba entero, sigue entero. */
+export function ponerLegado(estado, grados, pasivas = []) {
   const h = estado.heroe;
   const parte = h && h.vida / atributosHeroe(h).vidaMax;
-  cambiarBonos(estado, () => { estado.legado = Object.fromEntries(Object.entries(grados).filter(([id, n]) => LEGADO[id] && n)); });
+  cambiarBonos(estado, () => { estado.legado = Object.fromEntries(Object.entries(grados).filter(([id, n]) => LEGADO[id] && n)); estado.pasivas = pasivas.filter((id) => LEGADO[id]); });
   if (!h) return;
   const { vidaMax, kiMax } = atributosHeroe(h);
   h.vida = vidaMax * parte;

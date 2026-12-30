@@ -96,13 +96,19 @@ export const RELIQUIAS = {
   craneo: { nombre: 'Cráneo hueco', precio: 1790, texto: 'Uno de cada diez enemigos vencidos deja 1 de cristal.', general: { cosecha: 0.1 } },
   mechaEterna: { nombre: 'Mecha eterna', precio: 2440, solo: 'expansion', texto: 'El Núcleo, los faroles y las hogueras iluminan 1 casilla más.', general: { luz: 1 } },
 };
-// Lo que el héroe tiene para siempre, en todas las partidas y en las cuevas: tres piezas que se templan en la tienda, grado por grado.
+// Lo que el héroe tiene para siempre, en todas las partidas y en las cuevas: cuatro cosas que se templan en la tienda, grado por grado.
 // Cada grado suma lo de `general`, además de lo que lleve puesto. PRECIO_LEGADO: las brasas de cada grado.
+// `muta`: su pasiva (reglas/heredado.js). Se despierta una sola vez, con piedras de meteoro, y desde ahí crece con cada grado: las listas traen un valor por grado.
 export const PRECIO_LEGADO = [200, 390, 650, 1040, 1630];
 export const LEGADO = {
-  filo: { nombre: 'Fuerza heredada', texto: 'El acero de quienes cuidaban el fuego. Hace más fuerte cualquier arma que use el héroe, y también sus poderes.', cada: '+20 % de daño del héroe', general: { heroeDanio: 0.2 }, grados: ['Hierro viejo', 'Acero limpio', 'Filo de runas', 'Filo de brasa', 'Filo del primer sol'] },
-  coraza: { nombre: 'Aguante heredado', texto: 'Va debajo de cualquier armadura. El héroe aguanta más, con torres o solo en una cueva.', cada: '+20 % de vida del héroe', general: { heroeVida: 0.2 }, grados: ['Cuero curtido', 'Malla cerrada', 'Placas de runas', 'Placas de brasa', 'Piel del primer sol'] },
-  sello: { nombre: 'Ki heredado', texto: 'Lo que sabían de la magia, guardado en una piedra. El héroe tiene más ki y repite antes sus poderes.', cada: '+8 % de ki y poderes 6 % más seguidos', general: { heroeKiMax: 0.08, heroeEspera: 0.06 }, grados: ['Piedra tibia', 'Piedra grabada', 'Sello de runas', 'Sello de brasa', 'Sello del primer sol'] },
+  filo: { nombre: 'Fuerza heredada', texto: 'El acero de quienes cuidaban el fuego. Hace más fuerte cualquier arma que use el héroe, y también sus poderes.', cada: '+20 % de daño del héroe', general: { heroeDanio: 0.2 }, grados: ['Hierro viejo', 'Acero limpio', 'Filo de runas', 'Filo de brasa', 'Filo del primer sol'],
+    muta: { nombre: 'Golpe cargado', piedras: 8, cada: [15, 12, 10, 8, 6], mas: 0.5, dice: (m) => `Junta energía por dentro: cada ${m.cada} segundos, el próximo golpe pega 50 % más fuerte` } },
+  coraza: { nombre: 'Aguante heredado', texto: 'Va debajo de cualquier armadura. El héroe aguanta más, con torres o solo en una cueva.', cada: '+20 % de vida del héroe', general: { heroeVida: 0.2 }, grados: ['Cuero curtido', 'Malla cerrada', 'Placas de runas', 'Placas de brasa', 'Piel del primer sol'],
+    muta: { nombre: 'Renacer', piedras: 10, cada: [3, 3, 3, 3, 2], vida: [0.5, 0.75, 1, 1, 1], enElLugar: [false, false, false, true, true], acomoda: 1, dice: (m) => `1 de cada ${m.cada} caídas se levanta en el acto ${m.enElLugar ? 'ahí mismo' : 'junto al Núcleo'}, con ${m.vida < 1 ? `${m.vida * 100} % de` : 'toda'} la vida y sin perder el equipo. Por 1 segundo nada lo toca` } },
+  sello: { nombre: 'Ki heredado', texto: 'Lo que sabían de la magia, guardado en una piedra. El héroe tiene más ki y repite antes sus poderes.', cada: '+8 % de ki y poderes 6 % más seguidos', general: { heroeKiMax: 0.08, heroeEspera: 0.06 }, grados: ['Piedra tibia', 'Piedra grabada', 'Sello de runas', 'Sello de brasa', 'Sello del primer sol'],
+    muta: { nombre: 'Campo de fuerza', piedras: 8, golpes: [2, 2, 3, 3, 4], vuelve: [6, 5, 5, 4, 3.5], tope: 0.35, dice: (m) => `Lo envuelve un campo que frena ${m.golpes} golpes y recupera uno cada ${String(m.vuelve).replace('.', ',')} segundos` } },
+  bomba: { nombre: 'Bomba de luz', texto: 'La luz que el héroe aprendió a hacer con lo oscuro. La nube que deja es más grande y tarda más en apagarse.', cada: 'La nube llega media casilla más lejos y dura 2 segundos más', general: { radioBomba: 0.5, duraBomba: 2 }, grados: ['Chispa guardada', 'Luz apretada', 'Nube de runas', 'Nube de brasa', 'Nube del primer sol'],
+    muta: { nombre: 'Estela de luz', piedras: 6, dura: [9, 12, 16, 19, 23], casillas: 1.2, radio: 1.8, queda: 5, dice: (m) => `Si el héroe atraviesa la nube, sale dejando un rastro de esa luz por donde camina, durante ${m.dura} segundos` } },
 };
 // Con qué se arranca una partida nueva.
 export const COMIENZOS = {

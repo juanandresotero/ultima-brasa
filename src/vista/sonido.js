@@ -256,6 +256,12 @@ const SONIDOS = {
   golpeHeroe() { garganta(alAzar(100, 140), 62, 0.2, { boca: 520, ronca: 30, fuerza: 0.5 }); golpe(alAzar(52, 62), 0.95, 0.05); soplido(0.2, 1300, 110, 0.65, { espera: 0.05 }); garganta(alAzar(170, 200), 120, 0.22, { boca: 780, ronca: 34, fuerza: 0.38, espera: 0.16 }); },
   // Cae, vuelve o queda libre: siempre con un trueno encima, para que se sienta.
   heroeCae() { relampago(0); golpe(38, 1); nota(196, 60, 1.6, { onda: 'sawtooth', fuerza: 0.25 }); golpe(50, 0.9); golpe(44, 0.7, 0.55); golpe(40, 0.4, 1.2); },
+  heroeRenace() { golpe(46, 0.9); soplido(0.9, 200, 3200, 0.4); if (!grabacion('poder-amanecer', 1, 0.12)) acorde([147, 220, 294], 1, 0.15, 0.13); },
+  // El campo de fuerza: un golpe sordo contra algo que cede. Al romperse, además, se desarma.
+  campoGolpe() { golpe(alAzar(88, 104), 0.45); soplido(0.16, 1500, 240, 0.4, { paso: 'bandpass', q: 1.2 }); },
+  campoRoto() { SONIDOS.campoGolpe(); golpe(52, 0.7, 0.04); for (let i = 0; i < 5; i++) soplido(0.05, alAzar(2200, 4200), 1200, 0.16, { espera: 0.05 + i * 0.045, paso: 'bandpass', q: 2 }); },
+  campoVuelve() { soplido(0.45, 260, 1500, 0.22); golpe(74, 0.25, 0.3); },
+  golpeCargado() { golpe(56, 0.85, 0.03); soplido(0.35, 3200, 140, 0.6, { espera: 0.03 }); },
   heroeVuelve() { relampago(0.05); golpe(46, 0.9, 0.05); soplido(1, 200, 2400, 0.3); acorde([147, 220, 294], 1, 0.15, 0.13); },
   heroeLibre() { relampago(0.1); golpe(46, 0.9, 0.1); metal(330, 0.5, 0.2); soplido(0.2, 3000, 300, 0.35); acorde([196, 294, 349, 440], 1.1, 0.16, 0.14); },
   botin() { [0, 0.06].forEach((e) => metal(alAzar(520, 760), 0.2, 0.07, e)); golpe(90, 0.22); },
@@ -768,6 +774,7 @@ function nombrar(e, estado) {
   if (e.tipo === 'muerte') return `muerte${e.que[0].toUpperCase()}${e.que.slice(1)}`;
   if (e.tipo === 'golpe') return e.x === estado.nucleo.x && e.y === estado.nucleo.y ? 'golpeNucleo' : e.escudo ? 'golpeEscudo' : CONSTRUCCIONES[e.que]?.familia === 'muro' ? 'golpeMuro' : 'golpe';
   if (e.tipo === 'espada') return `${e.tira === 'flecha' ? 'flecha' : e.tira === 'magia' ? `chispa-${['vara', 'cetro'].includes(e.con) ? e.con : 'baston'}` : e.con === 'mazo' || e.con === 'espadon' ? 'mazazo' : 'espada'}${e.pega ? 'Da' : ''}`;
+  if (e.tipo === 'campoGolpe' && e.roto) return 'campoRoto';
   if (e.tipo === 'golpeHeroe' && e.parado) return 'parado';
   if (e.tipo === 'golpeHeroe' && e.cubierto) return 'escudo';
   if (e.tipo === 'impacto') return e.que === 'meteoro' ? 'impactoMeteoro' : ''; // el que cae solo ya trae su golpe en 'meteorito'

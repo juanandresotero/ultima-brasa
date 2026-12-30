@@ -18,8 +18,10 @@ export function luces(estado) {
 }
 export const radioLuz = (estado, tipo) => CONSTRUCCIONES[tipo].luz + bono(estado, 'luz');
 
+/** Hasta dónde llega la nube que dejó una bomba, o un pedazo de su estela. */
+export const radioNube = (d) => d.radio ?? HEROE.bomba.radio;
 /** Lo que alumbran las bombas de luz del héroe (bombas.js): la chispa de las que todavía rebotan y la zona de las que ya explotaron. */
-const deBombas = (estado) => [...(estado.bombas ?? []).map((b) => [b.x, b.y, HEROE.bomba.chispa]), ...(estado.destellos ?? []).map((d) => [d.x, d.y, HEROE.bomba.radio])];
+const deBombas = (estado) => [...(estado.bombas ?? []).map((b) => [b.x, b.y, HEROE.bomba.chispa]), ...(estado.destellos ?? []).map((d) => [d.x, d.y, radioNube(d)])];
 /** Pone `valor` en todas las casillas de un círculo. */
 function pintarDisco(mapa, lado, cx, cy, r, valor) {
   for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(lado - 1, cy + r); y++) {

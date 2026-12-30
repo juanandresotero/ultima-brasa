@@ -3,6 +3,7 @@ import { miedo } from '../reglas/mascota.js';
 import { EVOLUCIONES, HEROE } from '../datos.js';
 import { atributosHeroe, evolucion } from '../reglas/heroe.js';
 import { conEscudo, enLaOtra } from '../reglas/vocacion.js';
+import { dibujarHeredado } from './heredado.js';
 import { barra, COLOR, medio } from './base.js';
 import { CUADROS, pintarAlas, pintarHeroe, pintarZorro } from './criaturas.js';
 import { ESTADO_MAPA, losQueDuran } from './poderes-mapa.js';
@@ -52,6 +53,7 @@ export function dibujarHeroe({ bajo, bichos, criaturas, frente, destellos }, est
   criaturas.criatura(...modelo(h.volando ? 'vuelo' : pega ? 'golpe' : 'paso', !h.volando && !pega && camina ? Math.floor(reloj * 18) % CUADROS : 0), x, y - alto, lado, 1 + d.etapa * 0.05, velado);
   // Lo que lo envuelve mientras le dura un poder. En el último segundo parpadea: avisa que se termina.
   for (const [id, queda] of duran) ESTADO_MAPA[id]({ g: frente, luz: destellos, bajo }, x, y - alto, reloj, queda < 1 ? 0.35 + 0.4 * Math.abs(Math.sin(queda * 9)) : 1);
+  dibujarHeredado(frente, destellos, h, x, y - alto, reloj);
   males(frente, h, x, y, estado.tiempo, reloj);
   const arriba = y - alto - (d.etapa === 4 ? 50 : 40);
   barra(frente, x, arriba, 30, h.vida / vidaMax, COLOR.vida);

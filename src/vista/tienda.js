@@ -1,10 +1,11 @@
 // La tienda: temas a la izquierda, lo que hay en el medio, y a la derecha lo elegido en grande con su botón.
+import { pasiva } from '../reglas/heredado.js';
 import { CONSTRUCCIONES, CUPOS, FAMILIAS, LEGADO, MUTACIONES, nombreTorre, OFICIOS, parejasDe, textoMutacion } from '../datos.js';
 import { simbolo } from './arbol.js';
 import { laminaHeroe } from './lamina-heroe.js';
 import { OBJETOS } from './objetos.js';
 import { EXPANSION } from '../datos.js';
-import { alternar, articulo, comprar, equipado, esFijo, EXTRAS, faltaParaMutar, llevados, mover, mutar, nivelDe, perfil, precioMutacion, tiene } from './perfil.js';
+import { alternar, articulo, comprar, despertar, equipado, esFijo, EXTRAS, faltaParaMutar, llevados, mover, mutar, nivelDe, perfil, precioMutacion, sinBomba, tiene } from './perfil.js';
 import { sonar } from './sonido.js';
 
 const $ = (id) => document.getElementById(id);
@@ -13,8 +14,8 @@ const TEMAS = {
   mio: { nombre: 'Mi equipo', icono: 'caja', clases: ['torre', 'muro', 'apoyo', 'mina', 'farol'], propio: true, texto: 'Lo que llevás a cada partida, en el orden en que sale. El candado es del lugar, no de la cosa: en la aventura arrancan abiertos los lugares sin candado y los demás se abren de a uno, en orden, avivando el Núcleo. Lo que pongas en un lugar abierto lo tenés desde el principio.' },
   torres: { nombre: 'Torres', icono: 'mira', clases: ['torre'], texto: 'Llevás hasta seis. Cada una tiene su pareja: juntas hacen algo más (tocá una y se marca la suya). Las mutaciones se pagan con piedras de meteoro y brasas.' },
   defensa: { nombre: 'Defensa', icono: 'muro', clases: ['muro', 'apoyo'], texto: 'Los muros y las puertas también mutan, como las torres: cuestan más, sobre todo la última.' },
-  heroe: { nombre: 'Héroe', icono: 'escudo', clases: ['legado'], texto: 'Lo que el héroe tiene para siempre: vale en todas las partidas, también adentro de las cuevas. Cinco grados cada una.' },
   luz: { nombre: 'Minas y luz', icono: 'llama', clases: ['mina', 'farol'] },
+  heroe: { nombre: 'Héroe', icono: 'escudo', clases: ['legado'], texto: 'Lo que el héroe tiene para siempre: vale en todas las partidas, también adentro de las cuevas. Se templa con brasas, en cinco grados, y con piedras de meteoro cada una despierta su pasiva, que crece con los grados.' },
   reliquias: { nombre: 'Reliquias', icono: 'gema', clases: ['reliquia'], texto: 'Ayudan toda la partida. Entran tres a la vez.' },
   comienzos: { nombre: 'Comienzos', icono: 'caja', clases: ['comienzo'], texto: 'Con qué arrancás cada partida nueva. Entra uno.' },
   vestuario: { nombre: 'Vestuario', icono: 'corona', clases: ['traje', 'pelaje'], texto: 'Cambian cómo se ven. No dan ventaja.' },
@@ -26,6 +27,10 @@ const todos = (clase) => Object.keys(EXTRAS[clase] ?? CONSTRUCCIONES).filter((id
 
 /** Los pasos en que crece algo, [nombre, qué hace] cada uno: las mutaciones de una torre o los grados del legado. */
 const pasosDe = (id) => LEGADO[id]?.grados.map((g) => [g, `${LEGADO[id].cada}.`]) ?? MUTACIONES[id]?.map((m) => [m[0], textoMutacion(m)]);
+/** Lo que hace la pasiva de algo del legado con ese grado. */
+const textoPasiva = (id, grado) => LEGADO[id].muta.dice(pasiva({ bonos: { general: { [`pasiva-${id}`]: grado } } }, id));
+/** Cuántos lugares de esa clase están abiertos en la partida (sin partida, los de una nueva); undefined si esa clase no lleva candado. */
+const abiertosEn = (partida, clase) => (!EXPANSION.espacios[clase] ? undefined : !partida ? EXPANSION.espacios[clase] : partida.modo !== 'expansion' ? CUPOS[clase] : partida.espacios?.[clase] ?? EXPANSION.espacios[clase]);
 /** Una gema por paso, encendidas las que ya tiene. */
 const gemas = (id) => `<span class="gemas" aria-label="${nivelDe(id)} de ${pasosDe(id).length}">${pasosDe(id).map((_, i) => `<i class="${i < nivelDe(id) ? 'si' : ''}"></i>`).join('')}</span>`;
 
@@ -43,6 +48,7 @@ export class Tienda {
       else if (hacer === 'antes' || hacer === 'despues') { this.aviso = mover(this.elegido, hacer === 'antes' ? -1 : 1) ?? ''; sonar(this.aviso ? 'error' : 'equipar'); }
       else if (id) { this.elegido = id; this.aviso = ''; }
       else if (hacer === 'mutar') this.mutar();
+      else if (hacer === 'despertar') this.despertar();
       else if (hacer) this.hacer();
       else return;
       this.mostrar();
@@ -72,6 +78,12 @@ export class Tienda {
     this.aviso = motivo ?? (MUTACIONES[id] && n === MUTACIONES[id].length ? `Ahora es ${nombreTorre(id, n)}.` : `Listo: ${pasosDe(id)[n - 1][0]}.`);
   }
 
+  despertar() {
+    const motivo = despertar(this.elegido);
+    sonar(motivo ? 'error' : 'mutar');
+    this.aviso = motivo ?? `Despertó: ${LEGADO[this.elegido].muta.nombre}.`;
+  }
+
   mostrar() {
     const { clases, texto, propio } = TEMAS[this.tema];
     document.querySelector('#tienda header h2').textContent = propio ? 'Mi equipo' : 'Tienda';
@@ -86,7 +98,7 @@ export class Tienda {
     }).join('');
     $('tienda-cupos').className = propio ? 'formacion' : ''; // en Mi equipo esta es la zona que manda: va grande, clase por clase
     // En Mi equipo no va el párrafo: la zona entera es la formación, y las torres arriba, grandes y con nombre, y lo demás abajo; el número y el candado de cada lugar dicen cuáles arrancan abiertos. La explicación larga queda al pasar el mouse.
-    const abre = (c) => (c === 'torre' ? '<em>Los lugares con candado se abren de a uno, avivando el Núcleo</em>' : '');
+    const abre = (c) => (c !== 'torre' ? '' : abiertosEn(this.partida, c) < CUPOS[c] ? '<em>Los lugares con candado se abren de a uno, avivando el Núcleo</em>' : this.partida ? '<em>En tu partida ya abriste todos</em>' : '');
     $('tienda-cupos').innerHTML = clases.filter((c) => CUPOS[c]).map((c) => `<div class="${c}" style="--n: ${CUPOS[c]}"${propio ? ` title="${texto}"` : ''}><span>${NOMBRES[c]}${propio ? `<small>${llevados(c).length} de ${CUPOS[c]}</small>${abre(c)}` : ''}</span>${this.cupos(c)}</div>`).join('') + (texto && !propio ? `<p>${texto}</p>` : '');
     $('tienda-estante').className = clases.includes('torre') ? 'chico torres' : clases.includes('reliquia') ? 'chico' : '';
     const grupos = propio ? clases.map((c) => [NOMBRES[c], '', todos(c).filter(tiene)]).filter(([, , ids]) => ids.length) : clases.includes('torre') ? OFICIOS.map(([nombre, para, ids]) => [nombre, para, [...ids].sort((p, q) => (articulo(p).precio ?? 0) - (articulo(q).precio ?? 0))]) : clases.map((c) => [clases.length > 1 ? NOMBRES[c] : '', '', todos(c)]);
@@ -98,7 +110,7 @@ export class Tienda {
   cupos(clase) {
     const van = llevados(clase);
     // Los lugares van numerados, y el candado marca los que arrancan cerrados en la aventura: es del lugar, esté lo que esté.
-    const abiertos = EXPANSION.espacios[clase];
+    const abiertos = abiertosEn(this.partida, clase);
     const espacio = (i) => (abiertos ? `<u class="${i < abiertos ? 'abierto' : 'cerrado'}">${i + 1}</u>` : '');
     return Array.from({ length: CUPOS[clase] }, (_, i) => (van[i] ? `<button data-articulo="${van[i]}" class="${van[i] === this.elegido ? 'elegido' : ''}" aria-label="${articulo(van[i]).nombre}">${this.dibujo(van[i])}<b>${articulo(van[i]).nombre}</b>${this.uso(van[i])}${espacio(i)}</button>` : `<i>${espacio(i)}</i>`)).join('');
   }
@@ -135,8 +147,20 @@ export class Tienda {
     const [nombre, hace] = pasosDe(id)[n];
     const cuesta = `<span class="cuesta">${precio.piedras ? `<i class="piedra"></i>${precio.piedras}` : ''}<i class="brasa"></i>${precio.brasas}</span>`;
     const falta = faltaParaMutar(id);
-    const boton = !tiene(id) ? '' : falta ? `<button disabled>${falta.startsWith('1 ') ? 'Te falta' : 'Te faltan'} ${falta}</button>` : `<button data-hacer="mutar">${LEGADO[id] ? 'Templar' : 'Mutar'}</button>`;
+    const boton = !tiene(id) ? '' : sinBomba(id) ? '<button disabled>Se aprende jugando: con la primera pieza rara</button>' : falta ? `<button disabled>${falta.startsWith('1 ') ? 'Te falta' : 'Te faltan'} ${falta}</button>` : `<button data-hacer="mutar">${LEGADO[id] ? 'Templar' : 'Mutar'}</button>`;
     return `<div class="mutacion">${gemas(id)}<b>${nombre}</b><small>${hace}</small>${cuesta}${boton}</div>`;
+  }
+
+  /** Su pasiva: qué hace con el grado que tiene, qué gana con el próximo, y el botón para despertarla. */
+  pasiva(id) {
+    const { nombre, piedras } = LEGADO[id].muta;
+    const n = nivelDe(id);
+    const suya = perfil.pasivas.includes(id);
+    const [ahora, sigue] = [textoPasiva(id, Math.max(1, n)), n && n < 5 ? textoPasiva(id, n + 1) : ''];
+    const crece = sigue && sigue !== ahora ? `<small class="sigue">Con el próximo grado: ${sigue[0].toLowerCase()}${sigue.slice(1)}.</small>` : '';
+    const faltan = piedras - perfil.meteoros;
+    const boton = suya ? '' : `<span class="cuesta"><i class="piedra"></i>${piedras}</span>${!n ? '<button disabled>Primero templala una vez</button>' : faltan > 0 ? `<button disabled>${faltan === 1 ? 'Te falta 1 piedra' : `Te faltan ${faltan} piedras`} de meteoro</button>` : '<button data-hacer="despertar">Mutar</button>'}`;
+    return `<div class="mutacion pasiva${suya ? ' suya' : ''}"><em>${suya ? 'Pasiva despierta' : 'Mutación'}</em><b>${nombre}</b><small>${ahora}.</small>${crece}${boton}</div>`;
   }
 
   /** Con qué otra torre hace pareja, y si ya la tiene. Tocarla lleva a ella. */
@@ -158,11 +182,11 @@ export class Tienda {
       : esFijo(id) ? '<button disabled>Va siempre con vos</button>' : `<button data-hacer="1">${equipado(id) ? 'Dejar de llevar' : 'Llevar'}</button>`;
     // Todo lo que se lleva se puede acomodar: en ese orden sale en la partida. En las torres el lugar es además su espacio, el que decide cuándo se abre.
     const lugar = llevados(clase).indexOf(id);
-    const abiertos = EXPANSION.espacios[clase];
-    const cual = `Lugar ${lugar + 1}${!abiertos ? '' : lugar < abiertos ? ': arranca abierto' : ': con candado'}`;
+    const abiertos = abiertosEn(this.partida, clase);
+    const cual = `Lugar ${lugar + 1}${!abiertos ? '' : lugar < abiertos ? (this.partida ? ': abierto' : ': arranca abierto') : ': con candado'}`;
     // Lo que pide hierro en un lugar abierto se puede construir, pero al empezar no hay hierro: se avisa, no se impide.
-    const ojo = abiertos && lugar >= 0 && lugar < abiertos && a.costo?.hierro ? '<p class="costo">Ojo: pide hierro, y al empezar no hay. Vas a necesitar una mina de hierro antes de construirla.</p>' : '';
+    const ojo = !this.partida && abiertos && lugar >= 0 && lugar < abiertos && a.costo?.hierro ? '<p class="costo">Ojo: pide hierro, y al empezar no hay. Vas a necesitar una mina de hierro antes de construirla.</p>' : '';
     const orden = CONSTRUCCIONES[id] && lugar >= 0 && llevados(clase).length > 1 ? `<div class="orden"><button data-hacer="antes"${lugar === 0 ? ' disabled' : ''}>◀ Antes</button><b>${cual}</b><button data-hacer="despues"${lugar === llevados(clase).length - 1 ? ' disabled' : ''}>Después ▶</button></div>` : '';
-    return `<div class="vidriera">${this.dibujo(id, true)}</div><small>${NOMBRES[clase]}</small><h3>${MUTACIONES[id] ? nombreTorre(id, perfil.mutaciones[id]) : nombre}</h3><p>${texto}</p>${datos && `<div class="datos">${datos}</div>`}${costo}${solo}${orden}${ojo}${clase === 'torre' ? this.parejas(id) : ''}${pasosDe(id) ? this.mutacion(id) : ''}${boton}<p id="tienda-aviso" role="status">${this.aviso ?? ''}</p>`;
+    return `<div class="vidriera">${this.dibujo(id, true)}</div><small>${NOMBRES[clase]}</small><h3>${MUTACIONES[id] ? nombreTorre(id, perfil.mutaciones[id]) : nombre}</h3><p>${texto}</p>${datos && `<div class="datos">${datos}</div>`}${costo}${solo}${orden}${ojo}${clase === 'torre' ? this.parejas(id) : ''}${pasosDe(id) ? this.mutacion(id) : ''}${LEGADO[id] ? this.pasiva(id) : ''}${LEGADO[id] ? '' : boton}<p id="tienda-aviso" role="status">${this.aviso ?? ''}</p>`;
   }
 }

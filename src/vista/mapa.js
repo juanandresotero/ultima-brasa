@@ -4,7 +4,7 @@ import { atributos } from '../reglas/atributos.js';
 import { construccionEn, yacimientoEn } from '../reglas/estado.js';
 import { alBorde, casillasDe, esCorazon, minaDe, vetaDe } from '../reglas/yacimientos.js';
 import { avanceObra } from '../reglas/obra.js';
-import { iluminada, radioLuz } from '../reglas/luz.js';
+import { iluminada, radioLuz, radioNube } from '../reglas/luz.js';
 import { cargas, enEsplendor, seAviva } from '../reglas/nucleo.js';
 import { agrupar, barra, COLOR, figura, hacia, medio, poligono, T } from './base.js';
 import { CRIATURAS, CUADROS, GUERRERO, TAM_ENEMIGO } from './criaturas.js';
@@ -19,6 +19,7 @@ import { dibujarCelda, dibujarEspejos, dibujarPorton } from './carcel.js';
 import { dibujarBoca, dibujarCueva, dibujarSalida, efectoAliento, enElAire, marcarLugares } from './cueva.js';
 import { madriguerasDespiertas } from '../reglas/madrigueras.js';
 import { cartaTirada, descubrimiento, respirar } from './hallazgos.js';
+import { EFECTOS_HEREDADO } from './heredado.js';
 import { dibujarPantanos } from './pantanos.js';
 import { animarConstruccion, animarYacimiento, succionar } from './dibujos.js';
 import { dibujarLlavera, dibujarMano } from './encuentros.js';
@@ -771,6 +772,7 @@ const EFECTOS = {
     if (!d.parado) return;
     for (let i = 0; i < 7; i++) { const a = -2.6 + i * 0.35; const [x, y] = [medio(d.x) - 8, medio(d.y) - 2]; g.lineStyle(3 * (1 - t) + 0.5, i % 2 ? 0xffe27a : 0xffffff, 1 - t).lineBetween(...hacia(x, y, a, 8 + t * 14), ...hacia(x, y, a, 14 + t * 26)); }
   },
+  ...EFECTOS_HEREDADO,
   heroeCae: caeRayo(0xff4a52, 0xffd2c8, 5),
   heroeLibre: caeRayo(0xffb658, 0xfff8e6, 6),
   heroeVuelve: caeRayo(0xffd27a, 0xfff8e6, 5),
@@ -1177,10 +1179,21 @@ function dibujarBomba(g, b, reloj) {
   g.fillStyle(0x000000, 0.3).fillEllipse(medio(b.x), medio(b.y) + 3, 12, 5);
   g.fillStyle(0xfff0b0, 0.28).fillCircle(x, y, 15 + Math.sin(reloj * 20) * 3).fillStyle(0xffd27a).fillCircle(x, y, 6).fillStyle(0xffffff).fillCircle(x - 1, y - 1, 3);
 }
+/** Un pedazo de la estela: un jirón de la misma nube, que se deshace. */
+function dibujarRastro(g, x, y, r, queda, reloj) {
+  for (let i = 0; i < 6; i++) {
+    const fase = x * 0.18 + y * 0.08 + i * 2.4;
+    const vive = 0.5 + 0.5 * Math.sin(reloj * (0.6 + i * 0.13) + fase);
+    const giro = fase + reloj * 0.14 * (i % 2 ? 1 : -1);
+    g.fillStyle(i % 3 ? 0xfff0b0 : 0xffffff, (0.026 + 0.026 * vive) * queda);
+    for (const capa of [1, 0.66, 0.36]) g.fillCircle(x + Math.cos(giro) * r * 0.42, y + Math.sin(giro) * r * 0.38, r * (0.4 + 0.2 * vive) * capa);
+  }
+}
 /** La zona que deja al explotar: un fogonazo, y después una nube de luz sin forma, hecha de jirones que crecen y se deshacen cada uno a su ritmo, hasta apagarse. */
 function dibujarDestello(g, d, reloj) {
-  const { radio, dura } = HEROE.bomba;
-  const [x, y, r] = [medio(d.x), medio(d.y), medio(d.x + radio) - medio(d.x)];
+  const dura = d.dura ?? HEROE.bomba.dura;
+  const [x, y, r] = [medio(d.x), medio(d.y), radioNube(d) * T];
+  if (d.rastro) return dibujarRastro(g, x, y, r, Math.min(1, d.falta / 1.8), reloj);
   const [queda, fogonazo] = [Math.min(1, d.falta / 1.5), Math.max(0, (d.falta - dura + 0.45) / 0.45)];
   for (let i = 0; i < 24; i++) {
     const fase = d.x * 7.3 + d.y * 3.1 + i * 2.4;

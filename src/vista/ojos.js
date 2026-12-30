@@ -12,7 +12,8 @@ import { ponerCarcel } from './carcel3d.js';
 import { ella } from '../reglas/final.js';
 import { magiaDe } from '../reglas/heroe.js';
 import { COLOR_MAGIA } from './botin.js';
-import { iluminada } from '../reglas/luz.js';
+import { iluminada, radioNube } from '../reglas/luz.js';
+import { Heredado3D } from './heredado.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { miedo } from '../reglas/mascota.js';
 import { objetivo } from '../reglas/misiones.js';
@@ -150,6 +151,7 @@ export class Ojos extends Phaser.Scene {
     // Las bombas de luz del héroe: la bolita y su chispa mientras rebota, y la luz de la zona que deja.
     this.bombas = Array.from({ length: 4 }, () => ({ malla: w.addSphere(0, 0, 0, 0.13, null, null, 8).setTint(0xfff0b0).setLighting(false).setGlow(1).setVisible(false), luz: w.addLight(0, 0, 0, 5, 0xffe2a0, 0) }));
     this.destellos = Array.from({ length: 3 }, () => ({ malla: w.addSphere(0, 0, 0, 0.3, null, null, 8).setTint(0xfff6d8).setLighting(false).setGlow(1).setVisible(false), luz: w.addLight(0, 0, 0, HEROE.bomba.radio * 1.6, 0xfff0c8, 0) }));
+    this.heredado = new Heredado3D(w);
     this.zorro = null;
     this.pantanos = new Pantanos3D(w, this.terreno);
     this.marcas = Array.from({ length: 14 }, () => w.addDecal(0, 0.03, 0, 0, 1, 0, 1, 'luz').setLighting(false).setVisible(false));
@@ -696,10 +698,14 @@ export class Ojos extends Phaser.Scene {
       b.malla.setPosition(o.x + Math.sin(reloj * 43) * 0.03, alto, o.y + Math.cos(reloj * 37) * 0.03);
       b.luz.setPosition(o.x, alto + 0.2, o.y);
     });
+    this.heredado.avanzar(estado.heroe, this.aca, estado.destellos ?? [], (px, py) => this.terreno.piso(px, py), reloj);
+    // Las luces son pocas: primero las bombas, después lo último de la estela, que es lo que tiene cerca.
+    const alumbran = [...(estado.destellos ?? [])].reverse().sort((a, b) => Boolean(a.rastro) - Boolean(b.rastro));
     this.destellos.forEach(({ malla, luz }, i) => {
-      const d = estado.destellos?.[i];
+      const d = alumbran[i];
       const queda = d ? Math.min(1, d.falta / 1.5) : 0; // al final se va apagando
-      ver(malla, Boolean(d));
+      ver(malla, Boolean(d) && !d.rastro);
+      if (d) luz.setRadius(radioNube(d) * 1.6);
       luz.setIntensity(3.2 * queda * (0.92 + 0.08 * Math.sin(reloj * 7)));
       if (!d) return;
       const alto = this.terreno.piso(d.x, d.y) + 1.4 + Math.sin(reloj * 2) * 0.08;
@@ -876,6 +882,10 @@ const EFECTOS = {
   golpeHeroe(o, e, p) { if (e.cubierto && !e.parado) o.frenoHasta = performance.now() + 350; if (e.parado) { const { x, y, alto } = o.aca; const g = o.mira.giro; p.claro.explode(16, x + Math.cos(g) * 0.7, alto - 0.25, y + Math.sin(g) * 0.7); } o.sacude = Math.max(o.sacude, e.parado ? 0.25 : e.cubierto ? 0.4 : 0.9); },
   obraLista(o, e, p) { p.claro.explode(14, e.x, 0.6, e.y); },
   heroeCae(o, e, p) { p.fuego.explode(70, e.x, 0.8, e.y); o.onda(e.x, e.y, 6, 0xff4a52, 1.1); o.sacude = 1.4; },
+  campoGolpe(o, e, p) { o.heredado.golpe(); const { x, y, alto } = o.aca; p.hielo.explode(e.roto ? 40 : 14, x + Math.cos(e.angulo) * 1.1, alto - 0.2, y + Math.sin(e.angulo) * 1.1); if (e.roto) o.onda(x, y, 3, 0x5fb4ff, 0.6); o.sacude = Math.max(o.sacude, e.roto ? 0.5 : 0.2); },
+  campoVuelve(o, e) { o.heredado.golpe(); o.onda(e.x, e.y, 2, 0x8fd0ff, 0.5); },
+  golpeCargado(o, e, p) { p.fuego.explode(45, e.ax, 0.9, e.ay); p.claro.explode(18, e.ax, 1, e.ay); o.onda(e.ax, e.ay, 2.6, 0xff9d3c, 0.5); o.sacude = Math.max(o.sacude, 0.7); },
+  heroeRenace(o, e, p) { p.fuego.explode(90, e.x, 0.6, e.y); p.claro.explode(90, e.x, 1.2, e.y); o.onda(e.x, e.y, 7, 0xffe2a1, 1.3); o.onda(e.x, e.y, 4, 0xff8a2a, 0.8); o.sacude = 1.2; },
   heroeVuelve(o, e, p) { p.claro.explode(90, e.x, 1, e.y); o.onda(e.x, e.y, 6, 0xffd27a, 1.1); o.sacude = 1.2; },
   guardianLibre(o, e, p) { p.sombra.explode(60, e.x, 1, e.y); p.claro.explode(90, e.x, 1, e.y); o.onda(e.x, e.y, 7, 0xffd27a, 1.6); },
   hoguera(o, e, p) { p.fuego.explode(80, e.x, 1, e.y); },
