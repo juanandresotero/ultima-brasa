@@ -43,6 +43,7 @@ import { Minimapa } from './minimapa.js';
 import { Ojos } from './ojos.js';
 import { apaciguar, nivelMusica, ponerTema, temaActual, tensar } from './musica.js';
 import { Oscuridad } from './oscuridad.js';
+import { ZonasDeDios } from './zonas-dios.js';
 import { abrirRegla, brasasDe, ensayar, equipoOrdenado, ganar, guardarCarta, guardarPerfil, guardarPiedras, llevados, perfil, recordar, reglaAbierta } from './perfil.js';
 import { Rotulos } from './rotulos.js';
 import { Paisaje } from './paisaje.js';
@@ -149,6 +150,7 @@ class Partida extends Phaser.Scene {
       destellos: this.add.graphics().setDepth(7.05).setBlendMode(Phaser.BlendModes.ADD), // fogonazos y resplandores: suman luz
       oscuridad: new Oscuridad(this),
       meteoros: new Meteoros(this),
+      dioses: new ZonasDeDios(this),
     };
     this.capas.ambiente = new Ambiente(this);
     this.suelo = new Suelo(this);
@@ -999,6 +1001,7 @@ class Partida extends Phaser.Scene {
     const subida = subidas.findLast((e) => e.evolucion) ?? subidas.at(-1);
     if (subida) this.rotulos.decir(medio(subida.x), medio(subida.y) - 34, subida.evolucion ?? `Nivel ${subida.nivel}`, { color: TINTA.brasas, dura: subida.evolucion ? 3 : 1.5, tam: subida.evolucion ? 20 : 15 });
     if (eventos.some((e) => e.tipo === 'despertar' || e.tipo === 'heroeCae' || e.tipo === 'oleadaPiedra' || e.tipo === 'hordaNucleo' || e.tipo === 'hordaSale' || e.tipo === 'tandaPiedra' || e.tipo === 'piedraRota' || ['puerta', 'rayoLlega', 'eternaRinde', 'eternaSeSuelta', 'eternaEncerrada', 'eternaDespierta', 'mano', 'manoGolpe', 'lluviaCae', 'eclipseCae', 'duenoPierde', 'duenoCae'].includes(e.tipo) || e.tipo === 'dragonDespierta' || e.tipo === 'dragonCae' || e.tipo === 'dragonVencido')) this.cameras.main.shake(500, 0.004);
+    if (!this.enPrimera && eventos.some((e) => e.tipo === 'dios' && e.que === 'sol')) this.time.delayedCall(280, () => this.cameras.main.shake(650, 0.009)); // cuando el haz toca el piso
     if (!this.enPrimera) for (const e of eventos) if (e.tipo === 'impacto') this.cameras.main.shake(...(e.que === 'meteoro' ? [900, 0.014] : [350, 0.005]));
     if (eventos.some((e) => ['heroeCae', 'heroeVuelve', 'heroeLibre'].includes(e.tipo))) {
       if (!this.enPrimera) this.cameras.main.shake(520, 0.009);
@@ -1135,6 +1138,7 @@ class Partida extends Phaser.Scene {
     this.capas.sombra.setAlpha(this.oscuridad * 0.55);
     marcar('efectos');
     this.capas.oscuridad.avanzar(this.estado, segundos, this.oido());
+    this.capas.dioses.avanzar(this.estado);
     marcar('oscuridad');
     this.suelo.mostrar({ x0, y0, x1, y1 });
     this.suelo.animar(tiempo / 1000, ver, lejos);

@@ -30,7 +30,7 @@ import { ELLA_3D, HALLADO_3D, RECETAS_3D, registrar } from './modelos3d.js';
 import { ARMAS_3D, BRAZO_3D, ESCUDO_3D, FLECHA_3D, GRIMORIO_3D, LARGO_FLECHA, MANO_3D, MUNECA, PUNTA_BASTON, PUNTAS_ARCO } from './manos3d.js';
 import { conEscudo, enLaOtra } from '../reglas/vocacion.js';
 import { C } from './plano.js';
-import { caeMeteorito, fogonazo, PODER_3D } from './poderes3d.js';
+import { brotaManantial, caeMeteorito, caeSol, fogonazo, PODER_3D } from './poderes3d.js';
 import { PODER_3D_RAMAS } from './poderes3d-ramas.js';
 import { Portal3D } from './portal3d.js';
 import { Faro3D } from './faro3d.js';
@@ -869,7 +869,7 @@ const EFECTOS = {
   espada(o, e, p) { o.golpe = 0; if (e.tira) { if (e.tira === 'flecha') o.tirarFlecha(e, p); else o.tirarChispa(e, p); return; } if (e.pega) { p.sangre.explode(e.vuela ? 18 : 9, e.x + Math.cos(e.angulo) * 1.1, e.vuela ? o.enElAire() : 0.8, e.y + Math.sin(e.angulo) * 1.1); o.sacude = Math.max(o.sacude, 0.35); } },
   poder(o, e) { (PODER_3D[e.id] ?? PODER_3D_RAMAS[e.id])(o, e); },
   meteorito(o, e) { caeMeteorito(o, e); },
-  dios(o, e) { if (e.que === 'meteoro') caeMeteorito(o, e, DIOSES.meteoro); },
+  dios(o, e) { if (e.que === 'meteoro') caeMeteorito(o, e, DIOSES.meteoro); else if (e.que === 'sol') caeSol(o, e, DIOSES.sol); else brotaManantial(o, e, DIOSES.manantial); },
   dardo(o, e, p) { (e.que === 'guiverno' ? p.fuego : p.verde).explode(6, e.x, o.enElAire(), e.y); },
   avisa(o, e, p) { p.claro.explode(12, e.x, o.enElAire() + 0.3, e.y); },
   esfuma(o, e, p) { p.sombra.explode(22, e.x, o.enElAire(), e.y); },

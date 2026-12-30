@@ -85,8 +85,20 @@ export class Tiniebla3D {
       const late = 1 + Math.sin(reloj * 0.8 + b.fase * 2.3) * 0.08;
       // La que está encima de los ojos se abre, para no pelear a ciegas; la de lejos se pierde en la niebla.
       const alfa = Math.min(1, Math.max(0, (d - 0.7) / 1.7)) * Math.min(1, (LEJOS - d) / 5);
-      n.setPosition(px, this.terreno.piso(px, pz) - 0.12, pz).setSize(b.ancho * late, b.alto * late).setAlpha(Math.max(0, alfa) * b.fuerza * adentro);
+      n.setPosition(px, this.terreno.piso(px, pz) - 0.12, pz).setSize(b.ancho * late, b.alto * late).setAlpha(Math.max(0, alfa) * b.fuerza * adentro * this.despeja(px, pz, x, z));
     });
+  }
+
+  /** Los poderes de dios abren la nube donde caen, y la que queda entre ellos y los ojos se afina para que se vean. */
+  despeja(px, pz, x, z) {
+    for (const s of this.estado.zonas ?? []) {
+      if (s.que !== 'sol' && s.que !== 'manantial') continue;
+      if (Math.hypot(px - s.x, pz - s.y) < s.radio * 1.25) return 0;
+      const [dx, dz] = [s.x - x, s.y - z];
+      const k = Math.min(1, Math.max(0, ((px - x) * dx + (pz - z) * dz) / (dx * dx + dz * dz || 1)));
+      if (Math.hypot(x + dx * k - px, z + dz * k - pz) < s.radio) return 0.25;
+    }
+    return 1;
   }
 
   /** Cada tanto cae un rayo en lo oscuro, más o menos hacia donde se mira. */

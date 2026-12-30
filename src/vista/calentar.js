@@ -1,5 +1,7 @@
 // Lo que la placa de video tarda en preparar, hecho mientras la portada tapa todo. Antes se hacía recién al entrar a la partida, o en plena pelea:
 // el motor arma un programa por cada cantidad de texturas que se juntan en una tanda (una, dos… dieciséis), y cada uno frenaba el juego hasta 150 ms.
+import { crearHaz } from './luz-sol.js';
+import { crearManantial } from './manantial.js';
 import { crearTiniebla } from './tiniebla.js';
 
 const POR_CUADRO = 4; // dibujos que se fabrican en cada cuadro
@@ -26,9 +28,10 @@ export class Calentar {
       const { textures } = this.escena;
       if (!textures.exists('manto')) textures.createCanvas('manto', 8, 8);
       this.muestra = crearTiniebla(this.escena, 8, 8);
+      this.dioses = [crearHaz, crearManantial].map((crear) => crear(this.escena, { x: 0, y: 0, radio: 1, desde: 0, hasta: 1 }));
       return true;
     }
-    if (n === 3) this.muestra?.destroy();
+    if (n === 3) { this.muestra?.destroy(); for (const d of this.dioses ?? []) d.destruir(); }
     for (const fabricar of this.dibujos.splice(0, POR_CUADRO)) fabricar();
     this.programas = this.programas.filter((p) => { if (p.compiling) p.checkParallelCompile(); return p.compiling; });
     this.falta = n < 3 || this.dibujos.length > 0 || (this.programas.length > 0 && n < ESPERA);

@@ -660,6 +660,10 @@ const EN_TODOS_LADOS = 1e6;
 const aire = (dura, desde, hasta, fuerza, espera = 0, q = 2) => soplido(dura, desde, hasta, fuerza, { espera, paso: 'bandpass', q });
 const chispas = (n, desde, cada, fuerza = 0.2) => { for (let i = 0; i < n; i++) soplido(0.05, alAzar(2200, 5200), 900, fuerza, { espera: desde + i * cada + alAzar(0, cada / 2) }); };
 Object.assign(SONIDOS, {
+  // Los de dios: el haz tarda un instante en llegar al piso, el agua empuja desde abajo y el meteoro se oye venir.
+  'dios-sol'() { aire(0.28, 500, 3500, 0.35, 0, 1.2); if (!grabacion('trueno', 0.9, 0.28)) soplido(1.6, 3600, 60, 0.8, { espera: 0.28 }); golpe(38, 0.9, 0.28); soplido(3, 900, 2600, 0.22, { espera: 0.5 }); },
+  'dios-manantial'() { golpe(52, 0.6); soplido(2.8, 260, 1500, 0.3); for (let i = 0; i < 12; i++) aire(0.08, alAzar(700, 1300), alAzar(1500, 2300), 0.2, 0.15 + i * 0.19, 7); },
+  'dios-meteoro'() { aire(1.4, 250, 1800, 0.4, 0, 1); soplido(1.4, 90, 700, 0.45); },
   // Brasa: fuego
   'poder-destello'() { golpe(75, 0.6); soplido(0.35, 5200, 300, 0.45); chispas(4, 0.08, 0.05); },
   'poder-llamarada'() { soplido(1.1, 180, 1500, 0.6); aire(0.9, 300, 900, 0.4, 0.1, 1); chispas(9, 0.2, 0.09, 0.16); golpe(55, 0.5); },
@@ -756,6 +760,7 @@ function nombrar(e, estado) {
   if (e.tipo === 'impacto') return e.que === 'meteoro' ? 'impactoMeteoro' : ''; // el que cae solo ya trae su golpe en 'meteorito'
   if (e.tipo === 'ruido' && e.nivel === 2) return 'despertar';
   if (e.tipo === 'poder') return `poder-${e.id}`;
+  if (e.tipo === 'dios') return `dios-${e.que}`;
   return e.tipo;
 }
 

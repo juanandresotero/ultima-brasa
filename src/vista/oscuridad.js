@@ -3,6 +3,7 @@ import { daLuz, iluminada, radioLuz } from '../reglas/luz.js';
 import { biomaEn, lejania } from '../reglas/mundo.js';
 import { CASILLA as T, COLOR, fijo, medio } from './base.js';
 import { brilloDeHuella } from './cueva.js';
+import { huecoDelSol } from './luz-sol.js';
 import { tronar } from './sonido.js';
 import { crearTiniebla } from './tiniebla.js';
 
@@ -62,6 +63,7 @@ export class Oscuridad {
     if (this.version !== estado.versionLuz) this.revisar(estado);
     let cambio = this.luzDelHeroe(estado) || apagandose || this.debe;
     cambio = this.lucesDeBombas(estado) || cambio;
+    cambio = this.lucesDelSol(estado) || cambio;
     for (const [id, r] of this.radios) {
       if (r.radio === r.meta) continue;
       cambio = true;
@@ -125,6 +127,15 @@ export class Oscuridad {
     return cambio;
   }
 
+  /** El haz del sol perfora la oscuridad con su propia forma. Devuelve si hay que repintar: solo mientras se abre o se cierra. */
+  lucesDelSol({ zonas = [], tiempo }) {
+    const huecos = zonas.filter((z) => z.que === 'sol').map((z) => huecoDelSol(z, tiempo)).filter(Boolean);
+    const firma = huecos.map(([p]) => p.x.toFixed(1)).join();
+    const cambio = firma !== (this.firmaSol ?? '');
+    [this.huecos, this.firmaSol] = [huecos, firma];
+    return cambio;
+  }
+
   revisar(estado) {
     const primera = this.version < 0;
     this.version = estado.versionLuz;
@@ -167,6 +178,15 @@ export class Oscuridad {
       ctx.fillStyle = g;
       ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
     }
+    for (const hueco of this.huecos ?? []) { // tres pasadas, de afuera hacia adentro: el borde queda blando y el centro, limpio
+      const [cx, cy] = ['x', 'y'].map((e) => hueco.reduce((s, p) => s + p[e], 0) / hueco.length);
+      for (const [agranda, alfa] of [[1.14, 0.45], [1.05, 0.75], [0.96, 1]]) {
+        ctx.fillStyle = `rgba(0,0,0,${alfa})`;
+        ctx.beginPath();
+        for (const p of hueco) ctx.lineTo((cx + (p.x - cx) * agranda + 0.5) * PX, (cy + (p.y - cy) * agranda + 0.5) * PX);
+        ctx.fill();
+      }
+    }
     this.lienzo.refresh();
   }
 
@@ -189,10 +209,10 @@ export class Oscuridad {
     ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
   }
 
-  dibujar(g, { reloj, ver, lejos }) {
+  dibujar(g, { reloj, ver, lejos }, estado) {
     if (!this.imagen) return;
     for (const o of this.ojos) {
-      if (o.apagado || !ver(o.x, o.y)) continue;
+      if (o.apagado || !ver(o.x, o.y) || alSol(estado, o)) continue;
       // Cada par abre y cierra a su ritmo, y cada tanto pestañea.
       const abierto = Math.min(1, Math.max(0, Math.sin(reloj * o.ritmo + o.fase) * 3 + (o.nido ? 2.6 : 0.6))) * (Math.sin(reloj * 1.7 + o.fase * 9) > 0.985 ? 0.1 : 1);
       if (abierto > 0.05) dibujarOjos(g, medio(o.x) + (o.dx ?? 0), medio(o.y) + (o.dy ?? 0), o.tam, o.color, abierto, lejos); // de lejos son dos puntos: hay cientos, y cada óvalo cuesta
@@ -209,7 +229,9 @@ export class Oscuridad {
   }
 }
 
-const aOscuras = (estado, x, y) => x >= 0 && y >= 0 && x < estado.lado && y < estado.lado && !iluminada(estado, Math.round(x), Math.round(y));
+const aOscuras = (estado, x, y) => x >= 0 && y >= 0 && x < estado.lado && y < estado.lado && !iluminada(estado, Math.round(x), Math.round(y)) && !alSol(estado, { x, y });
+/** Adentro del haz del sol no quedan ojos sueltos: se ve lo que hay. */
+const alSol = ({ zonas = [], tiempo }, { x, y }) => zonas.some((z) => z.que === 'sol' && tiempo < z.hasta - 0.5 && Math.hypot(z.x - x, z.y - y) < z.radio);
 
 /** Un rayo que nace en (x, y), en casillas, y se quiebra hacia cualquier lado sin salir de lo oscuro. Si ahí hay luz, nada. */
 function crearRayo(estado, x, y) {

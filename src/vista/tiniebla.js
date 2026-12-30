@@ -78,7 +78,7 @@ export function crearTiniebla(escena, lado, casilla, margen = 0) {
   }, -margen * casilla, -margen * casilla, (lado + margen * 2) * casilla, (lado + margen * 2) * casilla, ['manto', 'ruido', 'caras']).setOrigin(0);
 }
 
-function prepararTexturas(texturas) {
+export function prepararTexturas(texturas) {
   if (texturas.exists('ruido')) return;
   const ruido = texturas.createCanvas('ruido', N, N);
   const ctx = ruido.getContext();

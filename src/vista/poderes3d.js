@@ -2,6 +2,8 @@
 // También la caída de un meteorito. `o` es la vista (ojos.js).
 import { EXPANSION, PODERES } from '../datos.js';
 import { fijo } from './base.js';
+import { apertura, contorno } from './luz-sol.js';
+import { crecida, jardin, plantas } from './manantial.js';
 import { Malla } from './malla.js';
 
 const { sin, cos, PI, min, max, hypot } = Math;
@@ -200,5 +202,73 @@ export function caeMeteorito(o, e, { demora, radio, dura = 0 } = EXPANSION.meteo
     o.polvos.fuego.explode(60 * tam, ...a); o.polvos.tierra.explode(24, e.x, y + 0.3, e.y);
     fogonazo(o, e.x, y + 1.5, e.y, 0xff9a50, 3, 16 * tam ** 0.5, 0.9 + dura / 2);
     o.sacude = max(o.sacude, 1.6 - hypot(o.aca.x - e.x, o.aca.y - e.y) * 0.05);
+  });
+}
+
+/** La mancha despareja de los poderes de dios, con cuerpo. Se arma una sola vez por mundo. */
+function mancha3D(o) {
+  if (o.modelos.has('mancha')) return;
+  o.modelos.set('mancha', o.mundo.createExtrude('mancha', contorno(0, 0, 1, 1.3).flatMap((p) => [p.x, p.y]), 1));
+}
+
+/** El haz visto de costado: láminas de luz con los bordes blandos, que se pierden hacia el cielo. */
+function dibujarHaz(texturas) {
+  if (texturas.exists('haz-3d')) return;
+  const t = texturas.createCanvas('haz-3d', 128, 256);
+  const c = t.getContext();
+  const imagen = c.createImageData(128, 256);
+  for (let x = 0; x < 128; x++) {
+    const u = Math.abs(x / 63.5 - 1);
+    const lamina = 0.45 + 0.55 * (0.5 + 0.5 * sin(x * 0.31 + sin(x * 0.11) * 3)) * (0.6 + 0.4 * sin(x * 0.83));
+    const fuerza = (1 - u ** 3) * (0.55 * lamina + 0.7 * Math.exp(-u * u * 14));
+    for (let y = 0; y < 256; y++) imagen.data.set([255, 200 + 55 * min(1, fuerza), 110 + 145 * min(1, fuerza ** 2), 255 * min(1, max(0, fuerza)) * min(1, y / 90) * (1 - 0.55 * max(0, (y - 200) / 56))], (y * 128 + x) * 4);
+  }
+  c.putImageData(imagen, 0, 0);
+  t.refresh();
+}
+
+/** La luz del sol, vista desde el piso: una torre de luz que baja del cielo y enciende donde pega. */
+export function caeSol(o, e, { radio, dura }) {
+  const y = o.terreno.piso(e.x, e.y);
+  const ALTO = 26;
+  mancha3D(o);
+  dibujarHaz(o.textures);
+  const haces = [[2.1, 0.75], [1.1, 0.7]].map(([ancho, alfa]) => ({ ancho, alfa, malla: o.mundo.addBillboard(e.x, y - 0.1, e.y, 'haz-3d').setLighting(false).setTransparent().setBlendMode('ADD') }));
+  const pisos = [[1.04, 0xff6a1c, 0.5], [0.97, 0xffb648, 0.4], [0.5, 0xfff0c0, 0.3]].map(([tam, color, alfa], i) => ({ tam, alfa, malla: o.mundo.addMesh(e.x, y + 0.08 + i * 0.03, e.y, 'mancha').setRotation(PI / 2, 0, 0).setTint(color).setLighting(false).setDoubleSided().setBlendMode('ADD') }));
+  let pego = false;
+  o.efecto(dura, [...haces, ...pisos].map((p) => p.malla), (t) => {
+    const s = t * dura;
+    const abre = max(0.03, apertura({ desde: 0, hasta: dura }, s));
+    haces.forEach(({ ancho, alfa, malla }, i) => malla.setSize(max(0.25, radio * ancho * abre), ALTO).setAlpha(alfa * (0.88 + sin(s * (2.3 + i * 1.7)) * 0.12)));
+    pisos.forEach(({ tam, alfa, malla }, i) => malla.setScale(radio * tam * abre, radio * tam * abre, 0.02).setAlpha(alfa * (0.85 + sin(s * 4 + i * 2) * 0.15)));
+    if (s < 0.28 || pego) return;
+    pego = true;
+    quemar(o, e.x, e.y, radio * 1.8, dura);
+    o.onda(e.x, e.y, radio, 0xffe0a0, 0.7); o.onda(e.x, e.y, radio * 1.7, 0xffb050, 1);
+    o.polvos.claro.explode(70, e.x, y + 0.5, e.y); o.polvos.fuego.explode(50, e.x, y + 0.4, e.y);
+    fogonazo(o, e.x, y + 3, e.y, 0xffd890, 3, radio * 4, dura);
+    o.sacude = max(o.sacude, 1.4 - hypot(o.aca.x - e.x, o.aca.y - e.y) * 0.05);
+  });
+}
+
+/** El manantial, visto desde el piso: el agua se abre en el suelo y crece el jardín alrededor. */
+export function brotaManantial(o, e, { radio, dura }) {
+  const y = o.terreno.piso(e.x, e.y);
+  const zona = { x: e.x, y: e.y, radio, desde: 0, hasta: dura };
+  plantas(o.textures);
+  mancha3D(o);
+  const aguas = [[0.95, 0x4f9a48, 0.35], [0.56, 0x2fb8a4, 0.6], [0.3, 0xa8ffe0, 0.45]].map(([tam, color, alfa], i) => ({ tam, alfa, malla: o.mundo.addMesh(e.x, y + 0.06 + i * 0.03, e.y, 'mancha').setRotation(PI / 2, 0, 0).setTint(color).setAlpha(alfa).setLighting(false).setDoubleSided().setBlendMode(i ? 'ADD' : 'NORMAL') }));
+  const verdes = jardin(zona).map((p) => ({ ...p, malla: o.mundo.addBillboard(e.x + p.x, o.terreno.piso(e.x + p.x, e.y + p.y), e.y + p.y, p.que).setLighting(false) }));
+  let gota = 0;
+  o.onda(e.x, e.y, radio * 1.2, 0x9dffb0, 1);
+  fogonazo(o, e.x, y + 2, e.y, 0x9dffc0, 2, radio * 3, dura);
+  o.efecto(dura, [...aguas.map((a) => a.malla), ...verdes.map((p) => p.malla)], (t) => {
+    const s = t * dura;
+    const crece = max(0.02, crecida(zona, s));
+    for (const { tam, alfa, malla } of aguas) malla.setScale(radio * tam * crece, radio * tam * crece, 0.02).setAlpha(alfa * (0.85 + sin(s * 3 + tam * 9) * 0.15));
+    for (const p of verdes) { const k = max(0.01, min(1, (s - p.nace) / 0.5) * min(1, (dura - s) / 0.8)); p.malla.setSize(p.tam * k * 1.2, p.tam * k * 1.2); }
+    if (s < gota) return;
+    gota = s + 0.12;
+    o.polvos.claro.explode(3, e.x, y + 0.6, e.y);
   });
 }

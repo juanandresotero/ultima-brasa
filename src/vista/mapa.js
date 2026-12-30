@@ -14,6 +14,7 @@ import { GUARDIANES } from '../datos-guardianes.js';
 import { TURNO } from '../datos-semijefes.js';
 import { COLOR_GOLPE, GOLPE_QUE_BARRE } from './semijefes.js';
 import { amparado } from '../reglas/combate.js';
+import { contorno } from './luz-sol.js';
 import { dibujarCelda, dibujarEspejos, dibujarPorton } from './carcel.js';
 import { dibujarBoca, dibujarCueva, dibujarSalida, efectoAliento, enElAire, marcarLugares } from './cueva.js';
 import { madriguerasDespiertas } from '../reglas/madrigueras.js';
@@ -103,7 +104,7 @@ export function dibujar(capas, estado, v) {
   modelos.terminar();
   if (!v.lejos) { dibujarVida(obras, frente, v.vida, ver); dibujarAire(obras, estado, v.vista, reloj); }
   dibujarLuces(luces, estado, visibles, v);
-  oscuridad.dibujar(frente, v);
+  oscuridad.dibujar(frente, v, estado);
   dibujarPantanos(bajo, frente, estado, v);
   for (const h of estado.hallazgos ?? []) if (h.sinLeer && ver(h.x, h.y)) cartaTirada(frente, h, reloj);
   for (const m of estado.meteoritos) if (ver(m.x, m.y) && !(estado.tiempo < m.cae)) { surcoMeteorito(bajo, m, reloj); dibujarMeteorito(frente, m, reloj); capas.meteoros.clavada(m, reloj); }
@@ -1065,27 +1066,25 @@ function dibujarEsplendor(g, luz, nucleo, reloj) {
 /** Dónde va a caer el poder de dios que se está por lanzar: su zona, del color del sello, bajo el mouse. */
 function dibujarMira(g, { id, x, y, radio }, reloj) {
   const [cx, cy, r, color] = [medio(x), medio(y), radio * T, COLOR_DIOS[id]];
-  g.fillStyle(color, 0.1).fillCircle(cx, cy, r).lineStyle(3, color, 0.65 + Math.sin(reloj * 6) * 0.25).strokeCircle(cx, cy, r);
+  if (id !== 'meteoro') { // ni el haz ni la poza son un círculo: el borde se mueve mientras se elige
+    const borde = contorno(cx, cy, r, reloj * 0.8);
+    g.fillStyle(color, 0.12).fillPoints(borde, true).lineStyle(3, color, 0.65 + Math.sin(reloj * 6) * 0.25).strokePoints(borde, true);
+  } else g.fillStyle(color, 0.1).fillCircle(cx, cy, r).lineStyle(3, color, 0.65 + Math.sin(reloj * 6) * 0.25).strokeCircle(cx, cy, r);
   for (let i = 0; i < 4; i++) { const a = reloj * 0.8 + i * Math.PI / 2; g.lineStyle(3, 0xfff8e6, 0.9).lineBetween(cx + Math.cos(a) * r * 0.82, cy + Math.sin(a) * r * 0.82, cx + Math.cos(a) * r * 1.08, cy + Math.sin(a) * r * 1.08); }
   g.fillStyle(0xfff8e6, 0.9).fillCircle(cx, cy, 3);
 }
 
-// Los poderes de dios: el meteoro lo pinta meteoro.js; la luz del sol y el manantial quedan marcados mientras duran.
+// Los poderes de dios: el meteoro lo pinta meteoro.js; los que se quedan un rato, zonas-dios.js. Sin placa de video, un círculo.
 const COLOR_DIOS = { meteoro: 0xff7a3a, sol: 0xfff3bd, manantial: 0x7ccb6b };
 function dibujarZona({ frente: g, meteoros }, z, estado, reloj) {
   if (z.que === 'meteoro' || z.que === 'meteorito') { // ya caído, lo que arde es parte del impacto
     if (estado.tiempo < z.cae) meteoros.caida(g, z, (estado.tiempo - z.desde) / Math.max(0.01, z.cae - z.desde), reloj);
     return;
   }
+  if (g.scene.renderer.type === Phaser.WEBGL) return;
   const [x, y, r, color] = [medio(z.x), medio(z.y), z.radio * T, COLOR_DIOS[z.que]];
   const late = 0.5 + Math.sin(reloj * 4) * 0.5;
   g.fillStyle(color, 0.1 + late * 0.07).fillCircle(x, y, r).lineStyle(2.5, color, 0.6 + late * 0.3).strokeCircle(x, y, r);
-  for (let i = 0; i < 9; i++) { // la luz cae en rayos; el manantial sube en gotas
-    const [a, d, sube] = [i * 2.4 + z.x, r * (0.2 + ((i * 37) % 70) / 100), (reloj * 0.9 + i * 0.37) % 1];
-    const [rx, ry] = [x + Math.cos(a) * d, y + Math.sin(a) * d * 0.6];
-    if (z.que === 'sol') g.lineStyle(3, color, 0.5 * (1 - sube)).lineBetween(rx, ry - 150 + sube * 150, rx, ry - 110 + sube * 110 + 40);
-    else g.fillStyle(0xd9ffd0, 1 - sube).fillCircle(rx, ry - sube * 46, 2.6);
-  }
 }
 
 /** Una obra: el andamio de madera, el martillo que pega y un aro que se va cerrando con lo que falta. */
