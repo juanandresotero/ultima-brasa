@@ -264,6 +264,7 @@ export class Modelos {
     this.grupo = escena.add.layer().setDepth(capa);
     this.imagenes = [];
     this.lista = [];
+    this.macizos = new Map(); // casilla de yacimiento -> sus dos dibujos, ya sorteados
   }
 
   textura(clave, pintar, centrado) {
@@ -334,12 +335,17 @@ export class Modelos {
    * `centro`: si cae en el corazón del macizo, donde van los más grandes. `achica`: para el claro donde va la mina.
    */
   macizo(que, x, y, centro, vaiven = 0, achica = 1) {
-    for (let s = 0; s < 2; s++) {
-      const g = Math.floor(fijo(x * 2 + s, y, 31) * GRUPOS);
-      const tam = TAMANIOS[Math.min(4, Math.floor(fijo(x, y * 2 + s, 43) * 3) + (centro ? 2 : 0))] * achica;
-      const [dx, dy] = [(fijo(x + s * 17, y, 41) - 0.5) * 30, (s ? 0.25 : -0.25) * T + (fijo(x, y + s * 17, 42) - 0.5) * 14];
-      this.poner(this.textura(`y-${que}-${g}`, (c) => grupo(c, que, g)), medio(x) + dx, medio(y) + dy, y + dy / T, null, tam, fijo(x + s, y, 44) < 0.5 ? -1 : 1, vaiven ? { vuelco: vaiven * (s ? 1 : -0.7) } : null);
+    // Qué dibujo le toca a cada casilla, dónde y de qué tamaño no cambia nunca: se sortea una vez y se guarda. Antes se rehacía en cada cuadro, por cada casilla a la vista.
+    const k = `${que} ${x} ${y} ${centro ? 1 : 0}`;
+    let piezas = this.macizos.get(k);
+    if (!piezas) {
+      this.macizos.set(k, piezas = [0, 1].map((s) => {
+        const g = Math.floor(fijo(x * 2 + s, y, 31) * GRUPOS);
+        const dy = (s ? 0.25 : -0.25) * T + (fijo(x, y + s * 17, 42) - 0.5) * 14;
+        return { clave: this.textura(`y-${que}-${g}`, (c) => grupo(c, que, g)), x: medio(x) + (fijo(x + s * 17, y, 41) - 0.5) * 30, y: medio(y) + dy, capa: y + dy / T, tam: TAMANIOS[Math.min(4, Math.floor(fijo(x, y * 2 + s, 43) * 3) + (centro ? 2 : 0))], lado: fijo(x + s, y, 44) < 0.5 ? -1 : 1, mece: s ? 1 : -0.7 };
+      }));
     }
+    for (const p of piezas) this.poner(p.clave, p.x, p.y, p.capa, null, p.tam * achica, p.lado, vaiven ? { vuelco: vaiven * p.mece } : null);
   }
 
   /** Retrato quieto para botones y paneles. */

@@ -8,7 +8,7 @@ import { agregarConstruccion, bloqueada, construccionEn, dentro, distancia, mete
 import { cuandoSeAbre, trabada } from './desbloqueo.js';
 import { recogerMeteorito } from './expansion.js';
 import { avivar, invocar } from './nucleo.js';
-import { minaDe, yacimientoPara } from './yacimientos.js';
+import { minaDe, vetaDe, yacimientoPara } from './yacimientos.js';
 import { tandas } from './mejoras.js';
 import { reunir } from './soldados.js';
 import { cambiarCamara, viajar } from './final.js';
@@ -155,8 +155,9 @@ const ORDENES = {
     pagar(estado, costoEn(estado, que, x, y));
     const pagado = { ...costoConstruir(estado, que) }; // lo que vale, sin descontar lo que se reemplaza: es lo que vuelve si se vende sin estrenar
     const viejo = reemplaza(estado, que, x, y);
+    const suVeta = viejo && CONSTRUCCIONES[viejo.tipo].familia === 'mina' ? vetaDe(estado, viejo) : undefined;
     if (viejo) quitarConstruccion(estado, viejo);
-    const nueva = agregarConstruccion(estado, que, x, y);
+    const nueva = agregarConstruccion(estado, que, x, y, suVeta);
     nueva.pagado = pagado;
     empezarObra(estado, nueva, Boolean(viejo && daLuz(viejo)));
     return bien;

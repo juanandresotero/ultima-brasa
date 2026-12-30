@@ -78,7 +78,7 @@ export function pasoEnemigos(estado, dt, eventos) {
       if (distancia(e, aca) > 0.05) mover(estado, e, aca, avance);
       else explotar(estado, e, tipo, eventos);
     }
-    else if (estado.tiempo >= e.golpeEn && hayLugar(estado, blanco)) {
+    else if (estado.tiempo >= e.golpeEn && (tipo.jefe || tipo.semi || hayLugar(estado, blanco))) { // los jefes no hacen fila: si no, tres comunes que llegaron antes no los dejaban pegar nunca
       e.golpeEn = estado.tiempo + SEGUNDOS_POR_GOLPE;
       const golpe = tipo.danio * (esMuro(blanco) ? 1 : e.fuerza) * furia(estado) * contra(estado, e, blanco);
       daniarConstruccion(estado, blanco, golpe, eventos, { atacante: e });
@@ -105,7 +105,8 @@ function trabado(estado, e, tipo, eventos) {
 const fuerzaDe = (estado, e) => (c) => e.fuerza * furia(estado) * (c ? contra(estado, e, c) : 1);
 
 /**
- * La dureza de los muros (versión 200): al golpe de garra o de maza no le suma la fuerza que da la dificultad, y contra un mismo muro pegan
+ * La dureza de los muros (versión 200): al golpe de garra o de maza no le suma la fuerza del enemigo (la de la dificultad y también la que gana por el nivel
+ * de la zona, las hogueras o los actos: un muro aguanta lo mismo al principio que al final, y lo que lo vuelve más fuerte son sus mejoras), y contra un mismo muro pegan
  * de a tres. Sin esto, en Normal un muro caía en un par de segundos (los enemigos pegan casi el triple, la vida del muro no crece con ellos y
  * se le amontonaban veinte encima) y tener muralla no cambiaba nada: medido, el primer muro caía a los 8 segundos de llegar la primera noche;
  * ahora aguanta más de un minuto. Las explosiones, lo que escupen de lejos y las mañas de los jefes sí les llegan enteros: son los que abren la muralla.

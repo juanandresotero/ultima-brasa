@@ -31,12 +31,12 @@ export const TORRES = {
   cohetes: { precio: 700, nombre: 'Lanzacohetes', texto: 'Una andanada de 5 cohetes que caen repartidos.', costo: { madera: 60, piedra: 40, hierro: 35 }, vida: 100, danio: 34, cadencia: 0.2, alcance: 8, radio: 1.1, cohetes: 5, disparo: 'cohetes' },
   // Las siete de la versión 198: cinco que pegan a uno y dos que pegan a varios, cada una en un hueco que no cubría ninguna.
   // La cerbatana es la más barata y la más floja; el arco largo, la más cara y la que más pega (de lejos). Sus reglas están en combate.js.
-  // sangra: lo que pierde por segundo por cada herida (se juntan hasta 5). antiaereo: cuánto más les pega a los que vuelan. mella: blindaje que le saca por golpe, para todos.
+  // sangra: lo que pierde por segundo por cada herida (se juntan hasta 5). veloz: cuánto más les pega a los veloces (lo que corre a 2 o más, y todo lo que vuela). mella: blindaje que le saca por golpe, para todos.
   // cargador: virotes que guarda mientras no tiene a quién tirarle. lejania: cuánto más pega por cada casilla de distancia.
   // cono: media apertura del abanico, en radianes. cerca: cuánto más pega a quemarropa. comparte: qué parte del daño de un encadenado sienten los otros. cadenaDura: segundos.
   cerbatana: { precio: 230, nombre: 'Cerbatana', texto: 'Dardos rápidos al más fuerte. Cada uno le abre una herida que sangra: se juntan hasta 5.', costo: { madera: 35 }, vida: 70, danio: 3, cadencia: 1.6, alcance: 5.5, sangra: 2, disparo: 'dardo', prefiere: 'fuerte' },
   trabuco: { precio: 260, nombre: 'Trabuco', texto: 'Una perdigonada en abanico. Cuanto más cerca, más pega: a quemarropa, el doble.', costo: { madera: 40, piedra: 20 }, vida: 130, danio: 10, cadencia: 0.65, alcance: 3.6, cono: 0.5, cerca: 1, disparo: 'perdigones' },
-  boleadoras: { precio: 380, nombre: 'Boleadoras', texto: 'Van al más rápido y lo voltean. A los que vuelan les pegan el doble.', costo: { madera: 45, piedra: 20 }, vida: 110, danio: 22, cadencia: 0.7, alcance: 6, aturde: 0.7, sordera: 3, antiaereo: 1, disparo: 'bolas', prefiere: 'rapido' },
+  boleadoras: { precio: 380, nombre: 'Boleadoras', texto: 'Van al más rápido y lo voltean. A los veloces (rápidos, corredores y todo lo que vuela) les pegan el doble.', costo: { madera: 45, piedra: 20 }, vida: 110, danio: 22, cadencia: 0.7, alcance: 6, aturde: 0.7, sordera: 3, veloz: 1, disparo: 'bolas', prefiere: 'rapido' },
   rompecorazas: { precio: 420, nombre: 'Rompecorazas', texto: 'Un mazazo de cerca al más blindado. Cada golpe le saca 1 de blindaje, para todas tus torres.', costo: { piedra: 40, hierro: 25 }, vida: 200, danio: 30, cadencia: 0.7, alcance: 2.6, mella: 1, disparo: 'mazo', prefiere: 'blindado' },
   repetidora: { precio: 600, nombre: 'Repetidora', texto: 'Mientras espera guarda virotes, hasta 6. Cuando llega alguien, los suelta todos seguidos.', costo: { madera: 60, hierro: 30 }, vida: 100, danio: 60, cadencia: 1.2, alcance: 6.5, cargador: 6, disparo: 'virote' },
   grilletes: { precio: 620, nombre: 'Grilletes', texto: 'Encadena a 3 enemigos. Lo que recibe uno, los otros dos lo sienten: un tercio.', costo: { piedra: 40, hierro: 40 }, vida: 120, danio: 10, cadencia: 0.3, alcance: 5.5, blancos: 3, comparte: 0.35, cadenaDura: 4, disparo: 'cadena', prefiere: 'sinCadena' },
@@ -58,14 +58,14 @@ export const MUTACIONES = {
   brasero: [['Leña dura', { danio: 0.1 }], ['Boca ancha', {}, { alcance: 0.25 }], ['Hierro al rojo', { danio: 0.15, vida: 0.2 }], ['Aceite hirviendo', {}, { veneno: 4 }], ['Boca del volcán', { danio: 0.2 }, { alcance: 0.35 }]],
   esporas: [['Moho fino', { veneno: 0.1 }], ['Nube densa', { radio: 0.15 }], ['Tallo alto', {}, { alcance: 0.7 }], ['Raíz pegajosa', {}, { freno: 0.2 }], ['Reina de la plaga', { veneno: 0.3, cadencia: 0.2 }]],
   tesla: [['Cobre limpio', { danio: 0.1 }], ['Punta fina', {}, { alcance: 0.4 }], ['Doble bobina', { cadencia: 0.15 }], ['Rama de rayo', {}, { saltos: 1 }], ['Madre tormenta', { danio: 0.15 }, { saltos: 1, aturde: 0.15 }]],
-  fuelle: [['Cuero nuevo', { empuje: 0.15 }], ['Pulmón grande', {}, { alcance: 0.4 }], ['Viento con arena', { danio: 1 }], ['Viento helado', {}, { freno: 0.25 }], ['Boca del huracán', { empuje: 0.3, cadencia: 0.25 }]],
+  fuelle: [['Cuero nuevo', { empuje: 0.15 }], ['Fuelle ancho', {}, { alcance: 0.4 }], ['Viento con arena', { danio: 1 }], ['Viento helado', {}, { freno: 0.25 }], ['Boca del huracán', { empuje: 0.3, cadencia: 0.25 }]],
   sierra: [['Dientes afilados', { danio: 0.1 }], ['Eje de hierro', { vida: 0.3 }], ['Disco grande', {}, { alcance: 0.3 }], ['Corte profundo', {}, { veneno: 6 }], ['Devoradora', { danio: 0.2, cadencia: 0.15 }, { rompe: 1 }]],
-  catapulta: [['Contrapeso', { danio: 0.1 }], ['Brazo largo', {}, { alcance: 0.7 }], ['Piedra redonda', { radio: 0.15 }], ['Soga tensa', { cadencia: 0.2 }], ['Brazo del gigante', { danio: 0.15 }, { rebotes: 1 }]],
+  catapulta: [['Contrapeso', { danio: 0.1 }], ['Brazo largo', {}, { alcance: 0.7 }], ['Piedra pulida', { radio: 0.15 }], ['Soga tensa', { cadencia: 0.2 }], ['Brazo del gigante', { danio: 0.15 }, { rebotes: 1 }]],
   brea: [['Brea espesa', {}, { freno: 0.06 }], ['Cucharón grande', { radio: 0.15 }], ['Fuego lento', { dura: 0.3 }], ['Brea ardiente', { danio: 0.4 }], ['Pozo sin fondo', { radio: 0.15, cadencia: 0.3 }]],
   zarza: [['Espina fina', { danio: 0.1 }], ['Savia espesa', { vida: 0.3 }], ['Raíces hondas', {}, { drena: 0.2 }], ['Rama larga', {}, { alcance: 0.7 }], ['Corazón hambriento', { danio: 0.2 }, { blancos: 1 }]],
-  ballesta: [['Cuerda doble', { cadencia: 0.1 }], ['Virote pesado', { danio: 0.1 }], ['Mira de bronce', {}, { alcance: 0.6 }], ['Punta rompeblindaje', {}, { rompe: 1 }], ['Matagigantes', { danio: 0.2 }, { critico: 0.12 }]],
+  ballesta: [['Cuerda encerada', { cadencia: 0.1 }], ['Virote pesado', { danio: 0.1 }], ['Mira de bronce', {}, { alcance: 0.6 }], ['Punta rompeblindaje', {}, { rompe: 1 }], ['Matagigantes', { danio: 0.2 }, { critico: 0.12 }]],
   arpon: [['Garfio afilado', { danio: 0.15 }], ['Cadena larga', {}, { alcance: 0.7 }], ['Malacate', { atrae: 0.2 }], ['Punta con veneno', {}, { veneno: 8 }], ['Cazador de abismos', { cadencia: 0.2 }, { blancos: 1 }]],
-  guillotina: [['Hoja asentada', { danio: 0.1 }], ['Rieles con grasa', { cadencia: 0.15 }], ['Marco reforzado', { vida: 0.3 }, { alcance: 0.3 }], ['Sentencia', {}, { remata: 0.08 }], ['Última palabra', { danio: 0.2 }, { blancos: 1 }]],
+  guillotina: [['Hoja asentada', { danio: 0.1 }], ['Rieles con grasa', { cadencia: 0.15 }], ['Marco reforzado', { vida: 0.3 }, { alcance: 0.3 }], ['Fallo firme', {}, { remata: 0.08 }], ['Última palabra', { danio: 0.2 }, { blancos: 1 }]],
   mortero: [['Mecha corta', { cadencia: 0.1 }], ['Carga doble', { danio: 0.1 }], ['Casco fino', { radio: 0.12 }], ['Base móvil', { cadencia: 0.1 }, { alcance: 0.7 }], ['Lluvia de estrellas', { radio: 0.1 }, { metralla: 0.3 }]],
   cuervos: [['Pico afilado', { danio: 0.1 }], ['Buena comida', { cadencia: 0.15 }], ['Alas largas', {}, { alcance: 0.8 }], ['Al ojo', {}, { critico: 0.1 }], ['Parlamento de cuervos', { danio: 0.1 }, { blancos: 1 }]],
   molinete: [['Engranaje fino', { acelera: 0.25 }], ['Caño frío', { danio: 0.1 }], ['Trípode', {}, { alcance: 0.5 }], ['Bala dura', { danio: 0.15 }], ['Avispero', { cadencia: 0.2 }, { rompe: 1 }]],
@@ -83,7 +83,7 @@ export const MUTACIONES = {
   cohetes: [['Mecha pareja', { cadencia: 0.1 }], ['Carga prensada', { danio: 0.1 }], ['Aletas', {}, { alcance: 0.6 }], ['Casco grande', { radio: 0.15 }], ['Fin de fiesta', { danio: 0.1 }, { cohetes: 2 }]],
   cerbatana: [['Caña larga', {}, { alcance: 0.5 }], ['Dardo con púas', { sangra: 0.25 }], ['Buen pulmón', { cadencia: 0.15 }], ['Sexta herida', {}, { heridas: 1 }], ['Lengua de víbora', { sangra: 0.25 }, { heridas: 2 }]],
   trabuco: [['Pólvora gruesa', { danio: 0.1 }], ['Boca acampanada', { cono: 0.2 }], ['Caño de bronce', {}, { alcance: 0.4 }], ['Baqueta rápida', { cadencia: 0.15 }], ['Boca del infierno', { danio: 0.15, cono: 0.2 }, { veneno: 5 }]],
-  boleadoras: [['Cuero trenzado', { danio: 0.1 }], ['Tiento largo', {}, { alcance: 0.5 }], ['Nudo firme', {}, { aturde: 0.2 }], ['Piedra pesada', { danio: 0.15 }], ['Las Tres Marías', { cadencia: 0.2 }, { antiaereo: 0.5 }]],
+  boleadoras: [['Cuero trenzado', { danio: 0.1 }], ['Tiento largo', {}, { alcance: 0.5 }], ['Nudo firme', {}, { aturde: 0.2 }], ['Piedra pesada', { danio: 0.15 }], ['Las Tres Marías', { cadencia: 0.2 }, { veloz: 0.5 }]],
   rompecorazas: [['Cabeza de hierro', { danio: 0.1 }], ['Mango largo', {}, { alcance: 0.3 }], ['Base de piedra', { vida: 0.3 }], ['Golpe seco', { cadencia: 0.15 }], ['Yunque del diablo', { danio: 0.15 }, { mella: 1 }]],
   repetidora: [['Resorte nuevo', { cadencia: 0.1 }], ['Virote fino', { danio: 0.1 }], ['Cargador hondo', {}, { cargador: 2 }], ['Mira de hueso', {}, { alcance: 0.6 }], ['Granizo de acero', { danio: 0.15 }, { cargador: 2, perfora: 1 }]],
   grilletes: [['Eslabón firme', { cadenaDura: 0.25 }], ['Argolla larga', {}, { alcance: 0.6 }], ['Hierro frío', {}, { freno: 0.2 }], ['Yugo', {}, { comparte: 0.05 }], ['Condena', {}, { comparte: 0.05, blancos: 1 }]],
@@ -100,9 +100,9 @@ const SUMADO = {
   aturde: (n) => `aturde ${coma(n)} s más`, freno: (n) => `frena ${cien(n)} % más`, frenoDura: (n) => `el frío dura ${coma(n)} s más`, veneno: (n) => `deja una herida de ${n} por segundo`,
   radio: (n) => `alcanza a los que están a ${coma(n)} casillas del blanco`, metralla: (n) => `un segundo golpe de ${cien(n)} % del daño`, remata: (n) => `termina al que le queda ${cien(n)} % más de vida`,
   drena: (n) => `recupera ${cien(n)} % más de lo que golpea`, marca: (n) => `los marcados reciben ${cien(n)} % más de daño`, rebotes: (n) => `${n} rebote más`,
-  defensa: (n) => `resiste ${n} más por golpe`, espinas: (n) => `devuelve ${n} más de daño por golpe`, regenera: (n) => `se repara solo, ${coma(n)} de vida por segundo`,
+  defensa: (n) => `le saca ${n} más a cada golpe`, espinas: (n) => `devuelve ${n} más de daño por golpe`, regenera: (n) => `recupera ${coma(n)} de vida por segundo`,
   bloqueo: (n) => `los escudos resisten ${n} más por golpe`, guardia: (n) => `${n} guerrero más`,
-  heridas: (n) => `junta ${n} ${n === 1 ? 'herida' : 'heridas'} más`, antiaereo: (n) => `${cien(n)} % más de daño a los que vuelan`, mella: (n) => `saca ${n} más de blindaje por golpe`,
+  heridas: (n) => `junta ${n} ${n === 1 ? 'herida' : 'heridas'} más`, veloz: (n) => `${cien(n)} % más de daño a los veloces`, mella: (n) => `saca ${n} más de blindaje por golpe`,
   cargador: (n) => `guarda ${n} virotes más`, comparte: (n) => `los encadenados comparten ${cien(n)} % más del daño`,
   reserva: (n) => `${n} ${n === 1 ? 'mina' : 'minas'} más`, botin: (n) => `+${n} de madera y piedra por enemigo`, cohetes: (n) => `${n} cohetes más`,
 };

@@ -496,7 +496,7 @@ class Partida extends Phaser.Scene {
       guardarPerfil();
     }
     document.getElementById('noticias').replaceChildren();
-    if (sinTrabas && estado.equipo.some((t) => trabada(estado, t))) this.interfaz.noticia('Ahora los candados se abren avivando el Núcleo', 'Las que tienen candado se abren al encender las que faltan. Las que ya habías construido siguen abiertas.');
+    if (sinTrabas && estado.equipo.some((t) => trabada(estado, t))) this.interfaz.noticia('Ahora los candados se abren avivando el Núcleo', 'Lo que tiene candado se abre de a un lugar, en orden, avivando el Núcleo. Encender hogueras ya no abre nada. Lo que ya habías construido sigue abierto.');
     if (canje) this.interfaz.noticia('Tenías recursos de más', `Ahora hay un límite de almacenamiento. Lo que no entraba se cambió por ${canje} brasas para la tienda.`);
     if (porFragmentos) this.interfaz.noticia('Las torres ahora se mutan en la tienda', `Cada torre tiene cinco mutaciones que quedan para siempre. Tus fragmentos y lo que ya habías mutado se cambiaron por ${porFragmentos} brasas.`);
     if (porMejoras) this.interfaz.noticia('Cada construcción tiene sus mejoras', `Las torres, cadencia y alcance; las minas, veta doble y precio. Te devolvimos ${porMejoras} de cristal de las que ya no van.`);
@@ -1059,10 +1059,10 @@ class Partida extends Phaser.Scene {
     // A oscuras el héroe cambia el clima: música más tensa, colores fríos y bordes que se cierran.
     const perdido = !this.menu.abierto && Boolean(vivo(this.estado)?.enSombra);
     document.body.classList.toggle('en-sombra', perdido);
-    const aprieta = this.menu.abierto ? 0 : apremio(this.estado);
-    tensar(this.menu.abierto ? 0 : Math.max(perdido ? 0.5 + 0.5 * aprieta : aprieta, venganza(this.estado) ? (venganza(this.estado).tanda ? 0.8 : 0.5) : 0)); // a oscuras ya hay tensión, y sube con cada uno que lo sigue
-    if (tiempo > (this.otraMusica ?? 0)) {
+    if (tiempo > (this.otraMusica ?? 0)) { // cuatro veces por segundo alcanza: la música lee la tensión cada 200 ms, y contar quién aprieta recorre a todos los enemigos
       this.otraMusica = tiempo + 250;
+      const aprieta = this.menu.abierto ? 0 : apremio(this.estado);
+      tensar(this.menu.abierto ? 0 : Math.max(perdido ? 0.5 + 0.5 * aprieta : aprieta, venganza(this.estado) ? (venganza(this.estado).tanda ? 0.8 : 0.5) : 0)); // a oscuras ya hay tensión, y sube con cada uno que lo sigue
       ponerTema(this.menu.abierto && !this.menu.alVolver ? 'portada' : gano(this.estado) ? 'amanecer' : situacion(this.estado));
     }
     apaciguar(this.leyendo);

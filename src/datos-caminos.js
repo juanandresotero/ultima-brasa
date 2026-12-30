@@ -17,7 +17,7 @@ export const CAMINOS = {
   muro: [
     camino('espinas', 'Muro de espinas', 'Lastima al que lo golpea y se arregla solo.',
       { nombre: 'Espinas', texto: 'Devuelve 3 de daño por golpe.', suma: { espinas: 3 } },
-      { nombre: 'Piedra viva', texto: '-2 al daño de cada golpe.', suma: { defensa: 2 } },
+      { nombre: 'Piedra viva', texto: 'Le saca 2 más a cada golpe.', suma: { defensa: 2 } },
       { nombre: 'Regeneración', texto: 'Recupera 2 de vida por segundo.', suma: { regenera: 2 } }),
     camino('gruesos', 'Muro grueso', 'Pura resistencia. Para el frente.',
       { nombre: 'Muros gruesos', texto: '+40 % de vida.', mult: { vida: 0.4 } },
@@ -295,8 +295,8 @@ export const CAMINOS = {
       { nombre: 'Dos caños', texto: '+50 % de cadencia.', mult: { cadencia: 0.5 } }),
   ],
   boleadoras: [
-    camino('boleadoras-cielo', 'Cazadora del cielo', 'Nada que vuele pasa.',
-      { nombre: 'Tiro alto', texto: 'A los que vuelan les pega el triple, y +1 de alcance.', suma: { antiaereo: 1, alcance: 1 } },
+    camino('boleadoras-cielo', 'Cazadora', 'Nada que corra o vuele pasa.',
+      { nombre: 'Tiro largo', texto: 'A los veloces les pega el triple, y +1 de alcance.', suma: { veloz: 1, alcance: 1 } },
       { nombre: 'Dos pares', texto: 'Tira a 2 a la vez.', suma: { blancos: 1 } },
       { nombre: 'Alas rotas', texto: 'Termina al que le queda 20 % de vida.', suma: { remata: 0.2 } }),
     camino('boleadoras-enredo', 'Enredo', 'Voltea a un grupo entero.',
@@ -351,7 +351,7 @@ export const CAMINOS = {
 // preparado, y lo que sigue es lo que gana el remate: suma (más daño), rompe (ignora el blindaje), remata (lo termina con esa parte más de vida),
 // aturde (segundos quieto), arde (fuego que ignora el blindaje) y drena (cuánto más chupa).
 export const COMBINACIONES = {
-  estallido: { torres: ['hielo', 'canon'], nombre: 'Estallido de hielo', texto: 'La torre de hielo lo congela. Si el cañón le pega mientras está congelado, estalla: recibe el doble y lastima a los de al lado.', pide: 'La torre de hielo congela desde el nivel 3.', suma: 1, alrededor: 0.4, radio: 1.8, maximo: 3 },
+  estallido: { torres: ['hielo', 'canon'], nombre: 'Estallido de hielo', texto: 'La torre de hielo lo congela. Si el cañón le pega mientras está congelado, estalla: recibe el doble y lastima a los de al lado.', pide: 'La torre de hielo tiene que congelar: lo hace con el camino Cero absoluto, desde el nivel 3. Con Ventisca, recién en el nivel 9 y muy de vez en cuando.', suma: 1, alrededor: 0.4, radio: 1.8, maximo: 3 },
   arde: { torres: ['alambique', 'brasero'], nombre: 'Fuego que se contagia', texto: 'El alambique lo moja con ácido. Al pasar por el brasero se prende fuego y contagia a los de al lado.', pide: '', danio: 14, dura: 3, moja: 4, radio: 1.6 },
   blancoFacil: { torres: ['campana', 'flechas'], nombre: 'Blanco fácil', texto: 'La campana los deja quietos. A los que están quietos, las flechas les pegan el doble.', pide: '', suma: 1 },
   cubierta: { torres: ['cuartel', 'flechas'], nombre: 'Tiro cubierto', texto: 'Los guerreros traban al enemigo. Al que tienen trabado, las flechas le pegan 60 % más.', ventana: 0.6, suma: 0.6 },

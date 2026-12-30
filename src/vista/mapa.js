@@ -6,7 +6,7 @@ import { alBorde, casillasDe, esCorazon, minaDe, vetaDe } from '../reglas/yacimi
 import { avanceObra } from '../reglas/obra.js';
 import { iluminada, radioLuz } from '../reglas/luz.js';
 import { cargas, enEsplendor, seAviva } from '../reglas/nucleo.js';
-import { barra, COLOR, figura, hacia, medio, poligono, T } from './base.js';
+import { agrupar, barra, COLOR, figura, hacia, medio, poligono, T } from './base.js';
 import { CRIATURAS, CUADROS, GUERRERO, TAM_ENEMIGO } from './criaturas.js';
 import { dibujarCaidos } from './botin.js';
 import { alDescubierto } from '../reglas/eterna.js';
@@ -244,7 +244,7 @@ function dibujarGuerrero(criaturas, frente, estado, s, { mezcla, efectos }) {
 function dibujarCadenas(g, estado) {
   const atados = estado.enemigos.filter((e) => e.vida > 0 && e.cadena?.hasta > estado.tiempo);
   if (!atados.length) return;
-  for (const grupo of Map.groupBy(atados, (e) => e.cadena.id).values()) for (let i = 1; i < grupo.length; i++) {
+  for (const grupo of agrupar(atados, (e) => e.cadena.id).values()) for (let i = 1; i < grupo.length; i++) {
     const [a, b] = [grupo[i - 1], grupo[i]];
     const n = Math.max(2, Math.round(Math.hypot(b.x - a.x, b.y - a.y) * 3));
     for (let k = 0; k <= n; k++) g.lineStyle(1.5, k % 2 ? 0x3fcf8e : 0xc8ffe2, 0.85).strokeCircle(medio(a.x + ((b.x - a.x) * k) / n), medio(a.y + ((b.y - a.y) * k) / n) + 8 + Math.sin((k / n) * Math.PI) * 5, 2.6);

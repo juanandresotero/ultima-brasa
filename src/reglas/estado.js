@@ -188,8 +188,9 @@ export function tope(estado) {
   return Math.round(lugar * (1 + bono(estado, 'almacen')));
 }
 
-export function agregarConstruccion(estado, tipo, x, y) {
-  const veta = CONSTRUCCIONES[tipo].familia === 'mina' ? yacimientoPara(estado, x, y) : null;
+/** `suVeta`: el macizo que ya trabajaba la mina que se cambia por esta, para que no salte a otro que tenga pegado. */
+export function agregarConstruccion(estado, tipo, x, y, suVeta) {
+  const veta = CONSTRUCCIONES[tipo].familia === 'mina' ? suVeta ?? yacimientoPara(estado, x, y) : null;
   const c = {
     id: estado.proximoId++,
     tipo,

@@ -242,6 +242,7 @@ export class Personaje {
       figura.classList.remove('cambia'); void figura.offsetWidth; figura.classList.add('cambia');
     }
     const abierta = forjaAbierta(h);
+    if (this.forjaDe !== this.partida.estado) [this.forjaDe, this.habiaForja] = [this.partida.estado, undefined]; // otra partida: lo que tenía la anterior no cuenta
     if (abierta && this.habiaForja === false) this.partida.interfaz.noticia('Se abrió la Forja', 'Con su primera pieza del nivel más alto, el héroe aprendió a forjar. Está en su ventana.');
     this.habiaForja = abierta;
   }

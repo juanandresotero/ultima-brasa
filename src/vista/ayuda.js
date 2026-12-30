@@ -1,7 +1,7 @@
 // "Cómo se juega": El mundo es un cuento por capítulos; las otras pestañas, tarjetas grandes con su escena animada; y los controles, que se pueden cambiar.
 import { HEROE } from '../datos.js';
 import { RECUERDOS } from '../datos-historia.js';
-import { ACCIONES, cambiada, cambiarTecla, FIJAS, GRUPOS, nombreTecla, restaurarTeclas, teclaDe } from './controles.js';
+import { ACCIONES, cambiada, cambiarTecla, conTeclas, FIJAS, GRUPOS, nombreTecla, restaurarTeclas, teclaDe } from './controles.js';
 import { CRIATURAS } from './criaturas.js';
 import { Cine } from './ayuda-cine.js';
 import { DIBUJOS } from './ayuda-dibujos.js';
@@ -55,12 +55,12 @@ const capitulos = () => [...CUENTO, ...RECUERDOS.filter((r) => perfil.recuerdos.
 const TEMAS = {
   mundo: ['El mundo', []],
   base: ['Tu base', [
-    ['minas', 'Minas', 'Van a la salida de un bosque, una cantera o una veta: en una casilla libre, pegada. Una sola lo trabaja entero, y no se agota. Por adentro no se pasa. Lo que tiene tope es cuánto guardás: sube con cada hoguera.'],
+    ['minas', 'Minas', 'Van a la salida de un bosque, una cantera o una veta: en una casilla libre, pegada. Una sola lo trabaja entero. Los comunes no se agotan; los ricos rinden 4 veces más, pero se acaban. Por adentro no se pasa. Lo que tiene tope es cuánto guardás: sube con cada hoguera.'],
     ['torres', 'Torres', 'Pelean solas. Llevás hasta seis: empezás con dos y las demás tienen candado. Todo tarda en construirse, de 1 a 10 segundos: cuanto más caro, más tarda.'],
     ['guerreros', 'Guerreros', 'El Cuartel saca guerreros que traban a lo que entra en su zona, mientras tus torres disparan. Tocalo para decirles dónde pararse.'],
     ['puertas', 'Murallas y puertas', 'Ni el héroe ni tus guerreros atraviesan una muralla: dejales puertas. Los monstruos no pasan por ellas.'],
     ['laberinto', 'Laberintos', 'Los monstruos van a la luz y no rompen nada más si les queda un camino, por largo que sea. Si los encerrás, rompen lo que les corta el paso. Lo que queda a oscuras también lo rompen. Es una regla que se elige al empezar cada acto.'],
-    ['reparar', 'Reparar y vender', 'Con la R se arregla todo lo dañado, si te alcanzan los recursos. Con la X vendés: una torre que casi no disparó o un muro sin golpes te devuelven todo lo que pagaste.'],
+    ['reparar', 'Reparar y vender', 'Con {reparar} se arregla todo lo dañado, si te alcanzan los recursos. Con {vender} vendés y vuelve la mitad; una torre que casi no disparó o un muro sin golpes te devuelven todo lo que pagaste, y un muro roto, mucho menos.'],
     ['meteoro', 'Meteoritos', 'Caen cada tanto y traen regalos. Tocalos cuando estén en tu luz: además, cada uno deja una piedra de meteoro.'],
   ]],
   heroe: ['El héroe', [
@@ -76,10 +76,10 @@ const TEMAS = {
     ['avivar', 'Avivar el Núcleo', 'Junta fuerza con el tiempo y a medida que avanzás. Al avivarlo elegís un regalo, pero la oscuridad lo siente: a los 10 segundos ataca una horda por todos lados.'],
     ['forja', 'La Forja', 'Está en la ventana del héroe y se abre cuando se pone su primera pieza de nivel 8. Con los materiales que te sobran hace la pieza que elijas, de mejor nivel con cada hoguera encendida.'],
     ['fusion', 'Fusión', 'Solo en Brutal, en la ventana del héroe. Dos piezas del mismo tipo y la misma magia hacen una más fuerte, hasta +5. Cada nivel suma algo distinto. Se paga con madera y piedra.'],
-    ['parejas', 'Parejas', 'Cada torre tiene su pareja: juntas hacen algo más. En la Tienda, al tocar una torre se marca cuál es la suya.'],
+    ['parejas', 'Parejas', 'Cada torre tiene su pareja: juntas hacen algo más. En Mi equipo, al tocar una torre se marca cuál es la suya.'],
     ['arbol', 'El árbol de Mejoras', 'Se paga con cristal y vale para toda la base. Tiene tres ramas: Luz, Recursos y Pelea.'],
-    ['brasas', 'Brasas', 'Las ganás jugando, aunque pierdas. En la Tienda compran torres, reliquias, comienzos, ropa y lo del héroe, que quedan para siempre.'],
-    ['mutaciones', 'Mutaciones', 'Cada torre tiene cinco, que también quedan para siempre. Se pagan con piedras de meteoro y unas pocas brasas.'],
+    ['brasas', 'Brasas', 'Las ganás jugando, aunque pierdas. En Mi equipo compran torres, reliquias, comienzos, ropa y lo del héroe, que quedan para siempre.'],
+    ['mutaciones', 'Mutaciones', 'Cada torre tiene cinco, que también quedan para siempre. Se pagan con piedras de meteoro y brasas: cada una cuesta más que la anterior.'],
   ]],
   controles: ['Controles', []],
 };
@@ -119,7 +119,7 @@ export class Ayuda {
     $('ayuda-temas').innerHTML = '<button id="ver-tutorial" title="El recorrido guiado: la historia, moverse y lo primero que hay que hacer. Unos cinco minutos, con práctica.">Primeros pasos</button>' + Object.entries(TEMAS).filter(([k]) => k !== 'episodio2' || perfil.gano).map(([k, [nombre]]) => `<button data-ayuda="${k}" class="${k === this.tema ? 'activo' : ''}">${nombre}</button>`).join('');
     $('ayuda-cuerpo').className = { controles: 'controles', mundo: 'cuento' }[this.tema] ?? 'tarjetas';
     $('ayuda-cuerpo').innerHTML = this.tema === 'controles' ? this.controles() : this.tema === 'mundo' ? this.cuento()
-      : TEMAS[this.tema][1].filter(([escena]) => escena !== 'laberinto' || reglaAbierta('laberintos')).map(([escena, titulo, texto], i) => `<article style="--i: ${i}"><div class="escenario"><canvas data-escena="${escena}"></canvas><b>${i + 1}</b></div><h3>${titulo}</h3><p>${texto}</p></article>`).join('');
+      : TEMAS[this.tema][1].filter(([escena]) => escena !== 'laberinto' || reglaAbierta('laberintos')).map(([escena, titulo, texto], i) => `<article style="--i: ${i}"><div class="escenario"><canvas data-escena="${escena}"></canvas><b>${i + 1}</b></div><h3>${titulo}</h3><p>${conTeclas(texto)}</p></article>`).join('');
     this.animar();
     const lienzo = $('ayuda-cuerpo').querySelector('.lamina canvas');
     this.cine = lienzo && new Cine(lienzo, lienzo.dataset.cine);

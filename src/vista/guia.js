@@ -17,9 +17,9 @@ const cuantos = (estado, cuales) => estado.construcciones.filter((c) => cuales(C
 const PASOS = [
   {
     dibujo: 'base', marca: 'mina', titulo: 'Poné una mina',
-    texto: 'Tocá el botón de la <b>Mina</b>, abajo, y después un árbol o una roca dentro de tu luz. Con la rueda del mouse te acercás.',
+    texto: 'Tocá el botón de la <b>Mina</b>, abajo, y después una casilla libre pegada a un bosque o a una cantera, dentro de tu luz. Con la rueda del mouse te acercás.',
     listo: (e) => e.construcciones.some((c) => c.recurso),
-    bien: 'Esa mina ya junta sola y <b>no se agota nunca</b>. Arriba ves cuánto tenés de cada cosa: con madera y piedra se construye casi todo. Poné otra cuando puedas.',
+    bien: 'Esa mina ya junta sola y trabaja el macizo entero: los comunes <b>no se agotan nunca</b>. Arriba ves cuánto tenés de cada cosa: con madera y piedra se construye casi todo. Poné otra cuando puedas.',
   },
   {
     dibujo: 'pelea', marca: 'torre', titulo: 'Poné una torre',
@@ -61,7 +61,7 @@ const PASOS = [
 const CUANDO_PASE = {
   heroeLibre: ['El héroe es tuyo', 'Movelo con {arriba}, {izquierda}, {abajo} y {derecha}. La barra celeste es su ki: su fuerza y su luz. En lo oscuro se gasta y camina lento; en la luz de tu base se recarga. Los que lo ven lo persiguen: traelos a tus torres.'],
   nivel: ['Una construcción subió de nivel', 'Llegan hasta el nivel 10. En el 3, muchas torres eligen uno de dos caminos, y es para siempre: miralos en Mejoras antes de decidir.'],
-  hoguera: ['Encendiste una hoguera', 'Cada una le enseña un poder al héroe y te da más lugar para guardar. Además ganás brasas, que quedan aunque pierdas: en la tienda del menú comprás torres, reliquias y ropa para todas las partidas.'],
+  hoguera: ['Encendiste una hoguera', 'Cada una le enseña un poder al héroe y te da más lugar para guardar. Además ganás brasas, que quedan aunque pierdas: en Mi equipo comprás torres, reliquias y ropa para todas las partidas.'],
 };
 
 /** `contar(titulo, texto)` muestra una noticia en la partida. */

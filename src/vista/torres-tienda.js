@@ -1,4 +1,4 @@
-// Las veintitrés torres que se compran en la tienda después de las clásicas. Mismas reglas que torres.js.
+// Las torres que se compran en la tienda después de las clásicas. Mismas reglas que torres.js.
 import { barra, borde, C, cap, cil, cris, disco, luz, orbe, piso, pol, punta } from './plano.js';
 import { arcoGiro, banda, forma, tubo } from './torres.js';
 

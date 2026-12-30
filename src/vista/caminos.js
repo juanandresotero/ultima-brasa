@@ -37,7 +37,7 @@ function dosCaminos(estado, tipo, p, vista) {
 function combinaciones(estado, tipo, iconos) {
   return parejasDe(tipo).map(({ otra, combinacion: c }) => {
     const tiene = estado.equipo.includes(otra);
-    return `<div class="combina${tiene ? '' : ' falta'}"><i class="dibujo ${iconos.construccion(tipo)}"></i><span>+</span><i class="dibujo ${iconos.construccion(otra)}"></i><div><b>Pareja con ${CONSTRUCCIONES[otra].nombre}: ${c.nombre}</b><small>${c.texto} ${c.pide ?? ''}${tiene ? '' : ` No llevás ${CONSTRUCCIONES[otra].nombre} en este equipo: se suma desde la Tienda.`}</small></div></div>`;
+    return `<div class="combina${tiene ? '' : ' falta'}"><i class="dibujo ${iconos.construccion(tipo)}"></i><span>+</span><i class="dibujo ${iconos.construccion(otra)}"></i><div><b>Pareja con ${CONSTRUCCIONES[otra].nombre}: ${c.nombre}</b><small>${c.texto} ${c.pide ?? ''}${tiene ? '' : ` No llevás ${CONSTRUCCIONES[otra].nombre} en este equipo: se suma desde Mi equipo.`}</small></div></div>`;
   }).join('');
 }
 

@@ -2,6 +2,7 @@ import { ARBOL, CONSTRUCCIONES, RAMAS, RANGOS_PARA_FINAL } from '../datos.js';
 import { alcanzables, costoNodo, estadoNodo, finalDe, previoDe, rangoDe, rangosEn } from '../reglas/arbol.js';
 import { aprendenJuntas } from '../reglas/actos.js';
 import { cuantasEntran, disponibles, sugerida } from '../reglas/mejoras.js';
+import { agrupar } from './base.js';
 import { htmlCaminos, porElegir, tiposConCamino } from './caminos.js';
 import { htmlConstrucciones, textoTienda } from './mejoras.js';
 
@@ -160,7 +161,7 @@ export class PantallaArbol {
   filas(estado, rama) {
     const ids = alcanzables(estado, rama);
     const esMaestro = (id) => Boolean(ARBOL[id].torre);
-    const filas = Map.groupBy(ids.filter((id) => !esMaestro(id)), (id) => ARBOL[id].lugar[1]);
+    const filas = agrupar(ids.filter((id) => !esMaestro(id)), (id) => ARBOL[id].lugar[1]);
     const maestros = ids.filter(esMaestro);
     const final = filas.get(FILA_MAESTROS) ?? [];
     for (const ids of filas.values()) ids.sort((a, b) => Boolean(ARBOL[a].final) - Boolean(ARBOL[b].final));

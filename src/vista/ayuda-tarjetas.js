@@ -1,6 +1,7 @@
 // Las escenas de las tarjetas de "Cómo se juega": cada tema se cuenta con los mismos muñecos del juego, moviéndose,
 // con su luz y su oscuridad. Mismo trato que tutorial-escenas.js: pintar(c, t, s), con (0, 0) en el centro.
 // Ninguna muestra al héroe, a su equipo ni a las torres ya crecidos: eso se descubre jugando.
+import { nombreTecla, teclaDe } from './controles.js';
 import { GUERRERO, pintarZorro } from './criaturas.js';
 import { fuego } from './pincel.js';
 import { C, luz, orbe, pol } from './plano.js';
@@ -172,12 +173,13 @@ const PROPIAS = {
   } },
 
   // --- Tu base ---
-  /** Las minas van sobre lo que hay en el suelo, y no se agotan. */
+  /** Las minas van pegadas a lo que hay en el suelo, y lo trabajan entero. */
   minas: { dura: 10, pintar(c, t, s) {
     suelo(c, s);
     [[-122, 34, 'madera', MADERA, arbol], [0, 44, 'piedra', PIEDRA, roca], [122, 34, 'cristal', CRISTAL, cristal]].forEach(([x, y, recurso, rgb, veta], i) => {
       const cuando = 0.6 + i * 1.3;
-      if (t < cuando) veta(c, x, y, 1.6); else construccion(c, s, 'mina', x, y, { recurso, tam: 1.6 * salto(t, cuando) });
+      veta(c, x - 24, y, 1.3); // el macizo queda: la mina va al lado, pegada
+      if (t >= cuando) construccion(c, s, 'mina', x + 26, y + 4, { recurso, tam: 1.3 * salto(t, cuando) });
       if (t > cuando + 0.5) for (let n = 0; n < 3; n++) { const v = ((t - cuando) * 0.5 + n / 3) % 1; c.globalAlpha = sin(v * PI); bolita(c, x + sin(n * 3 + i) * 16, y - 34 - v * 62, rgb, 4.5); c.globalAlpha = 1; }
     });
     oscuridad(c, s, [[0, 10, 270]]);
@@ -241,7 +243,7 @@ const PROPIAS = {
     oscuridad(c, s, [[0, 10, 270]]);
     barrita(c, -92, -50, 0.25 + 0.75 * arregla, arregla < 1 ? '#e2574a' : '#7ccb6b', 48);
     aro(c, -92, 16, (t - 2.5) / 0.8, 74, VERDE);
-    tecla(c, 'R', -92, 74, t > 2.1 && t < 3.4); tecla(c, 'X', 92, 74, t > 6.1 && t < 7.4);
+    tecla(c, nombreTecla(teclaDe('reparar')), -92, 74, t > 2.1 && t < 3.4); tecla(c, nombreTecla(teclaDe('vender')), 92, 74, t > 6.1 && t < 7.4);
     if (t > 6.4) for (let n = 0; n < 6; n++) { const k = entre((t - 6.4 - n * 0.09) / 1.1); if (k > 0 && k < 1) bolita(c, ...salta([92, 20], [92 + (n - 2.5) * 22, -84], k, 26), n % 2 ? PIEDRA : MADERA, 4.5); }
     aro(c, 92, 16, (t - 6.5) / 0.8, 74);
   } },

@@ -9,7 +9,7 @@ import { abrirTodo } from './desbloqueo.js';
 export function cruzarALaNoche(bagaje, semilla, { dificultad, laberintos, experiencia, equipo }) {
   const estado = crearEstado(semilla, 'expansion', { dificultad, tamanio: 'grande', laberintos, experiencia, equipo, episodio: 3 });
   estado.recursos = { ...estado.recursos, ...ISLAS.recursos };
-  abrirTodo(estado, ['torre']); // todas las torres que lleva, abiertas
+  abrirTodo(estado); // todo lo que lleva, abierto: acá el Núcleo no se aviva
   const { heroe, pelaje } = bagaje;
   desempacar(estado, bagaje);
   estado.mascota.pelaje = pelaje;

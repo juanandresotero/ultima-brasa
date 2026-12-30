@@ -20,7 +20,7 @@ const DIAGONAL = Math.SQRT2;
 
 /** Para cada casilla, cuál es la siguiente en el camino más barato a su meta: lo más cercano que vengan a romper (ver esBlanco). */
 export function rutas(estado) {
-  if (!estado.rutas?.cercana || estado.rutas.version !== estado.versionMapa) { // sin `cercana` es de una versión anterior
+  if (estado.rutas?.cercana === undefined || estado.rutas.version !== estado.versionMapa) { // sin `cercana` es de una versión anterior (si vale null, está hecha: no hay nada que rehacer)
     // `cercana`: cuál es la luz que le queda más cerca a cada casilla aunque esté encerrada. Un muro no esconde una luz.
     estado.rutas = { version: estado.versionMapa, en: estado.tiempo, ...calcular(estado), cercana: estado.modo === 'expansion' && !rompen(estado) ? calcular(estado, null, -1, true).origen : null };
   }

@@ -1,6 +1,12 @@
 // Medidas, colores y trazos que comparten todos los dibujos.
 export const CASILLA = 40;
 export const T = CASILLA;
+/** Lo mismo que Map.groupBy, que en celulares de hace unos años todavía no existe. */
+export function agrupar(lista, clave) {
+  const grupos = new Map();
+  for (const x of lista) { const k = clave(x); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(x); }
+  return grupos;
+}
 export const medio = (n) => (n + 0.5) * T;
 
 export const COLOR = {

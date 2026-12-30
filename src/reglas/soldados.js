@@ -17,7 +17,6 @@ const TIPO = 'soldado';
 export const guerrerosDe = (estado, c) => (estado.soldados ?? []).filter((s) => s.de === c.id && s.vida > 0);
 
 /** Cuántos saca esa torre, con sus mejoras. */
-export const cupoDe = (c) => Math.round(atributos(c).guardia);
 
 /** Vida de cada guerrero: crece con todo lo que le da vida a su torre (nivel, mejoras, mutaciones). */
 const vidaDe = (c, a) => a.aguante * (a.vidaMax / CONSTRUCCIONES[c.tipo].vida);

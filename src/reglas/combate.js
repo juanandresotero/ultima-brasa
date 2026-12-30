@@ -33,6 +33,7 @@ const AVISA_PAREJA = 0.7; // segundos entre un aviso y otro de la misma pareja s
 const TOPE_HERIDAS = 5; // las de la cerbatana: cada dardo abre una y renueva todas
 const DURA_SANGRE = 4;
 const RAFAGA = 0.16; // segundos entre un virote guardado y el siguiente
+const VELOZ = 2; // desde qué velocidad un enemigo cuenta como veloz para las boleadoras: rápidos, corredores y todo lo que vuela
 
 // Las parejas que siguen la regla común: quién prepara al enemigo y quién gana algo al pegarle preparado.
 const PAREJAS = Object.values(COMBINACIONES).filter((c) => c.ventana);
@@ -79,27 +80,28 @@ function renacer(estado, nucleo, { vidaMax, escudoMax }, eventos) {
 export const amparado = (estado, e) => Boolean(ENEMIGOS[e.tipo].amparo) && estado.enemigos.some((o) => o.vida > 0 && o.nido === e.nido && ENEMIGOS[o.tipo].socio);
 
 /** Encadenados: lo que recibe uno lo sienten los otros de su cadena. Ese eco no se vuelve a repartir. */
-function compartir(estado, e, real, eventos, fuente) {
+function compartir(estado, e, real, eventos, fuente, extra) {
   const { id, parte } = e.cadena;
-  for (const o of estado.enemigos) if (o !== e && o.cadena?.id === id && o.cadena.hasta > estado.tiempo) daniarEnemigo(estado, o, real * parte, eventos, { fuente, ignoraBlindaje: true, eco: true });
+  for (const o of estado.enemigos) if (o !== e && o.cadena?.id === id && o.cadena.hasta > estado.tiempo) daniarEnemigo(estado, o, real * parte, eventos, { ...extra, fuente, ignoraBlindaje: true, eco: true });
 }
 
 export function daniarEnemigo(estado, e, cantidad, eventos, { fuente, ignoraBlindaje, remata = 0, botin = 0, gemas = 0, contraJefes = 0, eco = false } = {}) {
   const { jefe, propia, desdeTorres } = ENEMIGOS[e.tipo];
   if (e.vida <= 0 || e.dormida || e.rendida) return;
   if (propia && fuente) cantidad *= desdeTorres; // a Ella la vence el héroe: las torres apenas ayudan
-  cantidad *= propia || iluminada(estado, Math.round(e.x), Math.round(e.y)) ? 1 + bono(estado, 'claridad') : EXPANSION.oscuridad.danioRecibido;
+  // El eco de una cadena ya trae la luz, la marca y lo demás del golpe que lo causó: no se le vuelven a aplicar.
+  if (!eco) cantidad *= propia || iluminada(estado, Math.round(e.x), Math.round(e.y)) ? 1 + bono(estado, 'claridad') : EXPANSION.oscuridad.danioRecibido;
   if (e.tipo === 'eterna' && !estado.luzBase[Math.round(e.y) * estado.lado + Math.round(e.x)]) cantidad *= ENEMIGOS.eterna.aOscuras;
-  if (jefe) cantidad *= 1 + bono(estado, 'cazajefes') + contraJefes;
+  if (jefe && !eco) cantidad *= 1 + bono(estado, 'cazajefes') + contraJefes;
   if (amparado(estado, e)) cantidad *= 1 - ENEMIGOS[e.tipo].amparo;
   const blindaje = ignoraBlindaje ? 0 : Math.max(0, (ENEMIGOS[e.tipo].blindaje ?? 0) - (e.mella ?? 0)); // lo que le abolló el rompecorazas ya no lo cubre
   let danio = Math.max(Math.min(1, cantidad), cantidad - blindaje);
-  if (e.fragil && e.frenadoHasta > estado.tiempo) danio *= 1 + e.fragil;
-  if (e.marcaHasta > estado.tiempo && !propia) danio *= 1 + e.marca;
+  if (!eco && e.fragil && e.frenadoHasta > estado.tiempo) danio *= 1 + e.fragil;
+  if (!eco && e.marcaHasta > estado.tiempo && !propia) danio *= 1 + e.marca;
   const real = Math.min(danio, e.vida, e.entereza ?? Infinity);
   if (e.entereza !== undefined) e.entereza -= real;
   e.vida -= real;
-  if (!eco && real > 0 && e.cadena?.hasta > estado.tiempo) compartir(estado, e, real, eventos, fuente);
+  if (!eco && real > 0 && e.cadena?.hasta > estado.tiempo) compartir(estado, e, real, eventos, fuente, { botin, gemas }); // lo que cae por el eco también deja lo suyo
   if (!jefe && e.vida < e.vidaMax * Math.max(remata, bono(estado, 'remate'))) e.vida = 0;
   if (fuente) {
     ganarExperiencia(estado, fuente, real, eventos);
@@ -238,12 +240,12 @@ export function alcanzar(estado, c, a, x, danio, eventos) {
     if (aturdir(estado, x, dura)) x.congeladoHasta = estado.tiempo + dura;
   }
   if (a.aturde && !(x.sordoHasta > estado.tiempo)) {
-    aturdir(estado, x, a.aturde);
+    aturdir(estado, x, Math.max(a.aturde, listo?.aturde ?? 0)); // si su pareja lo preparó, vale el quieto más largo de los dos: aplicados uno detrás del otro, el segundo no entraba
     if (a.sordera) x.sordoHasta = estado.tiempo + a.sordera;
   }
   if (a.mella) x.mella = Math.min(ENEMIGOS[x.tipo].blindaje ?? 0, (x.mella ?? 0) + a.mella);
   if (a.lejania) danio *= 1 + a.lejania * distancia(x, c);
-  if (a.antiaereo && ENEMIGOS[x.tipo].vuela) danio *= 1 + a.antiaereo;
+  if (a.veloz && (ENEMIGOS[x.tipo].vuela || ENEMIGOS[x.tipo].velocidad >= VELOZ)) danio *= 1 + a.veloz;
   const opciones = { fuente: c, ignoraBlindaje: a.rompe || listo?.rompe, remata: a.remata + (listo?.remata ?? 0), botin: a.botin, gemas: a.gemas, contraJefes: a.contraJefes };
   if (c.tipo === 'flechas' && x.aturdidoHasta > estado.tiempo) danio *= 1 + COMBINACIONES.blancoFacil.suma;
   if (listo) danio *= 1 + (listo.suma ?? 0);

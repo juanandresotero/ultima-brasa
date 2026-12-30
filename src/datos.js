@@ -53,7 +53,7 @@ export const CONSTRUCCIONES = {
   // Ya no se construye: queda para las partidas guardadas que tengan alguno en pie.
   deposito: { familia: 'deposito', soloEn: 'expansion', retirado: true, nombre: 'Depósito', texto: 'Suma 1.500 de lugar para cada recurso.', costo: { madera: 70, piedra: 60 }, vida: 200, guarda: 1500 },
 
-  // Los muros son lo que hace a la fortaleza (pedido del 29/12/2026): el triple de vida que antes y todos con dureza, que le saca 2 a cada golpe.
+  // Los muros son lo que hace a la fortaleza (pedido del 29/12/2026): el triple de vida que antes y todos con dureza, que le saca 3 a cada golpe (6 el de hierro).
   // Además, a los muros no les llega la fuerza de la dificultad y les pegan de a tres (enemigos.js). Antes, una muralla cerrada no cambiaba nada.
   muro: { familia: 'muro', nombre: 'Muro', texto: 'Frena enemigos y le saca 3 a cada golpe. Todos los muros aprenden juntos.', costo: { piedra: 5 }, vida: 450, defensa: 3 },
   muroPuas: { familia: 'muro', precio: 230, nombre: 'Muro de púas', texto: 'Devuelve 6 de daño por cada golpe, y le saca 3.', costo: { piedra: 8, madera: 4 }, vida: 450, espinas: 6, defensa: 3 },

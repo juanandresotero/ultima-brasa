@@ -153,6 +153,7 @@ export class Apertura {
     document.body.classList.remove('en-apertura');
     this.raiz.hidden = true;
     removeEventListener('resize', this.medir);
+    clearTimeout(this.porMedir); // una medición pendiente volvía a armar los lienzos de la apertura después de cerrarla
     removeEventListener('pointerdown', this.tocar);
     removeEventListener('keydown', this.tocar);
     removeEventListener('pointermove', this.seguir);

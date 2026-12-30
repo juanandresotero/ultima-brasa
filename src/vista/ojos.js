@@ -117,6 +117,7 @@ export class Ojos extends Phaser.Scene {
 
   armar(estado) {
     this.soltar();
+    this.rayos = []; // las cajas del rayo eran del mundo anterior: si quedaban, el rayo de los espejos no se veía más hasta recargar
     this.estado = estado;
     const { width, height } = this.scale;
     const w = this.mundo = this.add.world3D(width / 2, height / 2, width, height);

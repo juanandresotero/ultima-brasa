@@ -45,7 +45,7 @@ export function costoNodo(estado, id) {
 function traba(estado, id) {
   const { rama, torre, final } = ARBOL[id];
   const pide = previoDe(estado, id);
-  if (torre && !estado.equipo.includes(torre)) return `Se compra en la tienda: ${CONSTRUCCIONES[torre].nombre}`;
+  if (torre && !estado.equipo.includes(torre)) return `No la llevás: sumala en Mi equipo (${CONSTRUCCIONES[torre].nombre})`;
   if (torre && trabada(estado, torre)) return cuandoSeAbre(estado, torre);
   if (pide && !rangoDe(estado, pide)) return `Primero necesitás: ${ARBOL[pide].nombre}`;
   if (!final) return null;

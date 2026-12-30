@@ -14,7 +14,7 @@ const ATRIBUTOS = {
   suerte: ['Veta doble', '+4 % de probabilidad de sacar el doble', 'gema', parte],
   precio: ['Más barata', 'las próximas cuestan 5 % menos', 'moneda', (n) => `-${n} %`],
   aura: ['Zona', '+0,4 casillas de zona', 'bandera', casillas],
-  defensa: ['Dureza', 'resiste 1 más por golpe', 'muro', (n) => `+${n} por golpe`],
+  defensa: ['Dureza', 'le saca 1 más a cada golpe', 'muro', (n) => `+${n} por golpe`],
   espinas: ['Púas', 'devuelve 1,5 más por golpe', 'pua', (n) => `+${n} por golpe`],
   regenera: ['Se repara', '+0,5 de vida por segundo', 'cruz', (n) => `+${n} por segundo`],
   vida: ['Vida', '+20 % de vida', 'corazon', parte],
@@ -80,7 +80,7 @@ function htmlTandas(estado) {
 /** Lo que se mejora afuera de la partida, para que tampoco quede olvidado. */
 export function textoTienda(estado) {
   const torres = estado.equipo.filter((t) => CONSTRUCCIONES[t].torre && precioMutacion(t) !== null && !faltaParaMutar(t));
-  const fuera = tiposConstruidos(estado).some((c) => sinLlevar(estado, c.tipo)) ? ' Lo que está fuera de tu equipo sigue funcionando; para construir más, sumalo en la Tienda.' : '';
+  const fuera = tiposConstruidos(estado).some((c) => sinLlevar(estado, c.tipo)) ? ' Lo que está fuera de tu equipo sigue funcionando; para construir más, sumalo en Mi equipo.' : '';
   const vale = `Cada mejora vale para todas las de su tipo.${fuera}`;
-  return torres.length ? `${vale} Además, ya te alcanza para mutar en la Tienda: ${torres.map((t) => CONSTRUCCIONES[t].nombre).join(', ')}.` : vale;
+  return torres.length ? `${vale} Además, ya te alcanza para mutar en Mi equipo: ${torres.map((t) => CONSTRUCCIONES[t].nombre).join(', ')}.` : vale;
 }

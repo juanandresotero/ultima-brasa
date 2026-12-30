@@ -67,7 +67,6 @@ export function ponerEspejos(estado, eventos) {
 
 /** El que hay que girar ahora: el primero al que le llega la luz y no está en su lugar. */
 export const espejoDeTurno = (estado) => estado.espejos?.find((m) => !m.puesto) ?? null;
-export const rayoCompleto = (estado) => Boolean(estado.espejos) && !espejoDeTurno(estado);
 
 export function pasoEspejos(estado, dt, eventos) {
   if (!estado.espejos || estado.rayoLlego) return;

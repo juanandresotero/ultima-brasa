@@ -11,7 +11,6 @@ const esTorre = (tipo) => claseDe(tipo) === 'torre';
 const enOrden = (equipo, clase = 'torre') => equipo.filter((t) => claseDe(t) === clase);
 
 /** Las torres de ese equipo que arrancan abiertas en la aventura: las de los primeros lugares. */
-export const abrenAlEmpezar = (equipo) => enOrden(equipo).slice(0, EXPANSION.espacios.torre);
 
 // Hasta la versión 194 el candado era de cada cosa, y `abiertas` la lista de lo abierto: tenían candado las torres, y los muros, las luces y las minas que se compran.
 const teniaCandado = (tipo) => esTorre(tipo) || (['muro', 'farol', 'mina'].includes(claseDe(tipo)) && Boolean(CONSTRUCCIONES[tipo].precio));
@@ -21,7 +20,9 @@ const teniaCandado = (tipo) => esTorre(tipo) || (['muro', 'farol', 'mina'].inclu
  * y deja abiertos esos tantos lugares: nada de lo ganado se pierde, pero desde ahí manda el lugar.
  */
 export function abrirTorres(estado) {
-  if (estado.modo !== 'expansion' || estado.espacios) return [];
+  if (estado.modo !== 'expansion') return [];
+  if ((estado.episodio ?? 1) > 1) abrirTodo(estado); // después del primer acto el Núcleo ya no se aviva: un candado ahí no se abriría nunca (también arregla las partidas guardadas que quedaron así)
+  if (estado.espacios) return [];
   // Lo que tenía abierto con las reglas de antes. Sin lista es una partida de antes de los candados: ahí las torres no los tenían, y siguen sin tenerlos.
   const lista = estado.abiertas ? [...estado.abiertas] : enOrden(estado.equipo);
   // Las de antes de avivar el Núcleo conservan los muros y las luces que llevaban: esos no tenían candado.
@@ -43,7 +44,6 @@ export function trabada(estado, tipo) {
 }
 
 /** Lo que lleva en el equipo y todavía tiene candado. */
-export const conCandadoAhora = (estado) => estado.equipo.filter((t) => trabada(estado, t));
 /** Lo que se puede abrir ahora: de cada clase, lo que está en su próximo lugar cerrado. */
 export const porAbrir = (estado) => CLASES.map((c) => enOrden(estado.equipo, c).find((t) => trabada(estado, t))).filter(Boolean);
 /** Abre el próximo lugar de la clase de `tipo`. */
@@ -57,4 +57,4 @@ export function abrirTodo(estado, clases = CLASES) {
 }
 
 /** Cómo se abre algo con candado, para contarlo. */
-export const cuandoSeAbre = (estado, tipo) => (estado && tipo ? `Espacio ${enOrden(estado.equipo, claseDe(tipo)).indexOf(tipo) + 1}, con candado: los espacios se abren de a uno, en orden, avivando el Núcleo` : 'Tiene candado: se abre avivando el Núcleo');
+export const cuandoSeAbre = (estado, tipo) => (estado && tipo ? `Lugar ${enOrden(estado.equipo, claseDe(tipo)).indexOf(tipo) + 1}, con candado: los lugares se abren de a uno, en orden, avivando el Núcleo` : 'Tiene candado: se abre avivando el Núcleo');

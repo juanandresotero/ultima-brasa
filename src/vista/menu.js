@@ -451,6 +451,7 @@ export class Menu {
     if (cual === 'pruebas') this.pruebas.mostrar(this.guardadas);
     if (cual === 'tienda') this.tienda.mostrar();
     if (cual === 'ayuda') this.ayuda.mostrar();
+    else this.ayuda.cambiando = null; // si se fue de Controles con una acción esperando su tecla, la próxima tecla que apretara en cualquier lado quedaba asignada
   }
 
   elegirOpcion(opcion, valor) {

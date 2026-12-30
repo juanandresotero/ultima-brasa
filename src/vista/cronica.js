@@ -4,6 +4,7 @@ import { caminosDe } from '../datos-camino.js';
 import { conocidos, hastaAca, lugares } from '../datos-cronica.js';
 import { HALLAZGOS, RELATOS, RELATOS_CARCEL } from '../datos.js';
 import { RECUERDOS } from '../datos-historia.js';
+import { agrupar } from './base.js';
 import { lugarPintado } from './camino-pintado.js';
 import { escenaDe, retrato, tinta } from './cronica-escenas.js';
 import { accionDe } from './controles.js';
@@ -122,7 +123,7 @@ export class Cronica {
       return `<div class="hitos">${this.partes.camino.map((p, i) => { const corte = p.camino.acto !== acto ? `<small>${NUMEROS[acto = p.camino.acto]}: ${p.camino.titulo}</small>` : ''; return `${corte}<button class="hito paso ${p.como}${actual(i)}" data-n="${i}">${simboloSVG(p.que)}<em>${p.camino.acto}.${p.i + 1}</em> ${p.corto}</button>`; }).join('')}${faltan ? `<span class="hito paso falta">${faltan === 1 ? 'Queda un paso más' : `Quedan ${faltan} pasos más`}</span>` : ''}</div>`;
     }
     // Numeradas de corrido, para que se sepa en qué orden se leen, y cada acto empieza arriba de su columna.
-    const actos = Map.groupBy(this.partes.paso.map((m, i) => ({ ...m, i })), (m) => m.acto);
+    const actos = agrupar(this.partes.paso.map((m, i) => ({ ...m, i })), (m) => m.acto);
     return `<div class="hitos actos">${[...actos].map(([n, ms]) => `<section><small>${NUMEROS[n]}</small>${ms.map((m) => `<button class="hito numero${actual(m.i)}${m.i >= this.leidos ? ' nuevo' : ''}" data-n="${m.i}"><i>${m.i + 1}</i>${m.titulo}</button>`).join('')}</section>`).join('')}</div>`;
   }
 

@@ -2,6 +2,7 @@
 // `sonidos`: [segundo, nombre]. `pintar(c, t, s)`: t son los segundos desde que se abrió la página; (0, 0) es el centro
 // y `s` trae { ancho, arriba, abajo } de lo que se ve, `fotos` y `practica` (lo que hace la persona en la página de moverse).
 import { CAMINO } from './camino-pintado.js';
+import { nombreTecla, teclaDe } from './controles.js';
 import { CRIATURAS, CUADROS, pintarHeroe, pintarZorro } from './criaturas.js';
 import { pintarAltar, pintarCristal, RUINAS_2D } from './hallazgos.js';
 import { fuego } from './pincel.js';
@@ -265,7 +266,7 @@ export const ESCENAS = {
     mapita(d, 0, 1);
     const pausa = Math.sin(t * 1.2) > 0;
     if (pausa) { c.fillStyle = '#ffe9bd'; for (const l of [-1, 1]) c.fillRect(d + l * 9 - 4, -34, 8, 28); }
-    if (!dedos) { caja(d, 50, 92, 24, pausa); texto(c, 'Espacio', d, 55, { tam: 13 }); }
+    if (!dedos) { caja(d, 50, 92, 24, pausa); texto(c, nombreTecla(teclaDe('pausa')), d, 55, { tam: 13 }); }
     [[-d, 'Arrastrar mueve el mapa'], [0, dedos ? 'Dos dedos acercan' : 'La rueda acerca'], [d, 'Pausa: podés construir igual']].forEach(([x, que]) => texto(c, que, x, 92, { tam: 14, color: '#ffe9bd' }));
   } },
 
@@ -276,10 +277,12 @@ export const ESCENAS = {
     construccion(c, s, 'nucleo', -70, 6, { tam: 1.6 });
     const vetas = [[arbol, -180, -34, 'madera', '201,141,82', 1], [roca, -164, 58, 'piedra', '170,180,184', 2.4], [cristal, -40, -84, 'cristal', '111,227,225', 3.8]];
     vetas.forEach(([dibujo, x, y, recurso, color, cuando], i) => {
-      if (t < cuando) return dibujo(c, x, y, 1.2);
-      construccion(c, s, 'mina', x, y, { recurso, tam: 1.25 * salto(t, cuando) });
+      dibujo(c, x - 16, y, 1.1); // el macizo queda: la mina va al lado, pegada
+      if (t < cuando) return;
+      const mx = x + 24;
+      construccion(c, s, 'mina', mx, y + 4, { recurso, tam: 1.1 * salto(t, cuando) });
       const v = (t * 0.55 + i * 0.3) % 1;
-      if (t > cuando + 0.6) poner(c, x + (-70 - x) * v, y + (0 - y) * v - Math.sin(v * Math.PI) * 26, (k) => { luz(k, 0, 0, 14, color, 0.6); orbe(k, [`rgb(${color})`, `rgb(${color})`, '#3a3a3a', '#111'], 0, 0, 5, 1.2); });
+      if (t > cuando + 0.6) poner(c, mx + (-70 - mx) * v, y + (0 - y) * v - Math.sin(v * Math.PI) * 26, (k) => { luz(k, 0, 0, 14, color, 0.6); orbe(k, [`rgb(${color})`, `rgb(${color})`, '#3a3a3a', '#111'], 0, 0, 5, 1.2); });
     });
     [[52, -34, 'flechas'], [52, 40, 'canon']].forEach(([x, y, que]) => t > 5.4 && construccion(c, s, que, x, y, { tam: 1.25 * salto(t, 5.4) }));
     arbol(c, 190, -46); cristal(c, 214, 34, 1.1); roca(c, 160, 66);

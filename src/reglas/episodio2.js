@@ -52,7 +52,7 @@ export function empezarAlFinal(semilla, opciones) {
 function crear(semilla, { dificultad, laberintos, experiencia, equipo, heroe }) {
   const estado = crearEstado(semilla, 'expansion', { dificultad, tamanio: 'grande', laberintos, experiencia, equipo, episodio: 2, heroe });
   estado.recursos = { ...estado.recursos, ...E.recursos };
-  abrirTodo(estado, ['torre']); // todas las torres que lleva, abiertas
+  abrirTodo(estado); // todo lo que lleva, abierto: acá el Núcleo no se aviva
   return estado;
 }
 

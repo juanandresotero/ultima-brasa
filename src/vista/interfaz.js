@@ -393,7 +393,7 @@ export class Interfaz {
       else if (e.tipo === 'entraCueva') this.noticia(CUEVAS[e.cual].nombre, e.sigue ? 'Volvés desde el último fogón.' : 'Por donde pasás queda luz, y se apaga muy despacio. Los monstruos solo te ven si te acercás. Sueltan mucho equipo: tocalo de cerca para agarrarlo. Los cofres guardan piezas mágicas. En los fogones se descansa.');
       else if (e.tipo === 'dragonDespierta') this.noticia(`Despertó: ${ENEMIGOS[e.que].nombre}`, 'Lo que se pinta en el piso es donde va a pegar: salí de ahí antes de que se llene. Si te alejás mucho, vuelve a dormirse y se cura.', { mal: true });
       else if (e.tipo === 'dragonLlama') this.noticia(`${ENEMIGOS[e.que].nombre} llamó a los suyos`, 'Vienen a defender la guarida.', { mal: true });
-      else if (e.tipo === 'cofreMagico') this.noticia(e.delJefe ? 'Lo que guardaba' : 'Cofre de la cueva', `${e.texto}. Con la I ves qué hace.`);
+      else if (e.tipo === 'cofreMagico') this.noticia(e.delJefe ? 'Lo que guardaba' : 'Cofre de la cueva', `${e.texto}. Con {equipo} ves qué hace.`);
       else if (e.tipo === 'pantano' && e.primera) this.noticia('Pantano de sombra', 'Oscuridad hecha charco: adentro casi no avanzás. Tu luz lo seca, y volando se pasa por arriba.', { mal: true });
       else if (e.tipo === 'dragonVencido') this.noticia(`Venciste: ${ENEMIGOS[e.que].nombre}`, `Lo que guardaba ya es tuyo. Ahora tomá ${Object.values(CUEVAS).find((c) => c.jefe === e.que).deja.que}: está donde cayó.`);
       else if (e.tipo === 'chispas') this.hablar('El héroe', CUEVAS[e.cual].deja.dice);
@@ -453,7 +453,7 @@ export class Interfaz {
         this.noticia('Alas de ceniza', 'Cayeron en la oscuridad. Seguí la señal dorada antes de encender la tercera hoguera, o se apagan.');
         this.hablar('El héroe', 'Algo con alas cayó allá afuera… Con eso podría volar. Llevame antes de encender la próxima hoguera, o se van a apagar.');
       }
-      else if (e.tipo === 'alasTomadas') this.noticia('Ahora tu héroe vuela', `Con la Z despega y baja. Al principio aguanta ${HEROE.alas.aguante[0]} segundos: las alas se mejoran con cristal, en su ventana. Fuera de tu luz casi no puede volar: se cansa mucho más rápido y, si se queda sin aliento ahí, cae mareado.`);
+      else if (e.tipo === 'alasTomadas') this.noticia('Ahora tu héroe vuela', `Con {volar} despega y baja. Al principio aguanta ${HEROE.alas.aguante[0]} segundos: las alas se mejoran con cristal, en su ventana. Fuera de tu luz casi no puede volar: se cansa mucho más rápido y, si se queda sin aliento ahí, cae mareado.`);
       else if (e.tipo === 'cielo' && !this.vistosEnElCielo.has(e.que)) {
         this.vistosEnElCielo.add(e.que); // cada uno se presenta una sola vez
         this.noticia(`En el cielo: ${ENEMIGOS[e.que].nombre}`, `${COMO_VUELA[e.que]} Si bajás, te dejan.`, { mal: true });
@@ -465,7 +465,7 @@ export class Interfaz {
       else if (e.tipo === 'cansado') this.avisar('Se quedó sin aliento: en unos segundos puede volver a volar');
       else if (e.tipo === 'mareado') this.avisar('Se quedó sin aliento en la oscuridad: cayó mareado');
       else if (e.tipo === 'alasPerdidas') this.noticia('Las alas se apagaron', 'La tercera hoguera ardió antes de que las tomaras. Puede que vuelvan más adelante.', { mal: true });
-      else if (e.tipo === 'agotada') this.noticia('Veta agotada', 'Esa mina dorada ya dio todo.');
+      else if (e.tipo === 'agotada') this.noticia('Veta agotada', 'Esa veta rica ya dio todo.');
       else if (e.tipo === 'meteorito') this.noticia('Cayó un meteorito', e.cerca ? 'Dentro de tu luz: tocalo para recogerlo.' : 'Lejos, en la oscuridad. Va a quedar ahí hasta que llegues con tu luz.');
       else if (e.tipo === 'regreso') this.noticia('La oscuridad recuperó una zona', `${e.cantidad} criaturas volvieron a su lugar.`, { mal: true });
       else if (e.tipo === 'destruida' && estado.modo === 'expansion' && CONSTRUCCIONES[e.que].luz && performance.now() - (this.avisoLuz ?? -Infinity) > ESPERA_AVISO_LUZ) {
@@ -693,7 +693,7 @@ export class Interfaz {
       const lleno = estado.recursos[r] >= lugar;
       const { ritmo, cantidad } = this.minas[r];
       const detalle = lleno ? `lleno: entran ${lugar}` : cantidad ? `+${Math.round(ritmo * 60)}/min, ${cantidad} ${cantidad === 1 ? 'mina' : 'minas'}` : 'sin minas';
-      return `<span class="recurso${lleno ? ' lleno' : cantidad ? '' : ' parado'}" data-tip="${nombre}|${lugar < Infinity ? `Los yacimientos no se agotan nunca. Podés tener guardado hasta ${lugar}; cada hoguera que encendés suma ${EXPANSION.almacen.porHoguera}. Al llenarse, las minas esperan: no se pierde nada.${r !== 'cristal' && estado.heroe && !estado.heroe.cautivo ? ' Lo que sobra se puede llevar a la Forja, en la ventana del héroe ({equipo}).' : ''}` : 'Sale de las minas.'}"><i class="punto ${r}"></i><b>${Math.floor(estado.recursos[r])}</b><span>${nombre}</span><small>${detalle}</small></span>`;
+      return `<span class="recurso${lleno ? ' lleno' : cantidad ? '' : ' parado'}" data-tip="${nombre}|${lugar < Infinity ? `Los yacimientos comunes no se agotan nunca; los ricos rinden 4 veces más, pero se acaban. Podés tener guardado hasta ${lugar}; cada hoguera que encendés suma ${EXPANSION.almacen.porHoguera}. Al llenarse, las minas esperan: no se pierde nada.${r !== 'cristal' && estado.heroe && !estado.heroe.cautivo ? ' Lo que sobra se puede llevar a la Forja, en la ventana del héroe ({equipo}).' : ''}` : 'Sale de las minas.'}"><i class="punto ${r}"></i><b>${Math.floor(estado.recursos[r])}</b><span>${nombre}</span><small>${detalle}</small></span>`;
     }).join('');
     this.html('recursos', recursos);
     const dia = estado.fase === 'dia';
@@ -730,7 +730,7 @@ export class Interfaz {
     $('nucleo-vida').style.strokeDasharray = `${sano * 100} 100`;
     $('nucleo').classList.toggle('peligro', sano < 0.35);
     this.html('nucleo-num', `${redondo(nucleo.vida)}`);
-    this.html('extras', `<span data-tip="Brasas|Se ganan jugando y se gastan en la tienda del menú."><i class="punto brasas"></i><b>${perfil.brasas}</b> brasas</span>`);
+    this.html('extras', `<span data-tip="Brasas|Se ganan jugando. Se gastan en Mi equipo ({tienda}) y al avivar el Núcleo."><i class="punto brasas"></i><b>${perfil.brasas}</b> brasas</span>`);
   }
 
   menu(estado) {
@@ -738,7 +738,7 @@ export class Interfaz {
     this.html('construir', Object.entries(CATEGORIAS).map(([id, { nombre, familias, lugares = 0 }]) => {
       const suyas = obras.filter((t) => familias.includes(CONSTRUCCIONES[t].familia));
       if (!suyas.length) return '';
-      const libres = '<i class="libre" data-tip="Lugar libre|Entran seis torres de pelea. Se eligen en la Tienda, desde el menú."></i>'.repeat(Math.max(0, lugares - suyas.length));
+      const libres = '<i class="libre" data-tip="Lugar libre|Entran seis torres de pelea. Se eligen en Mi equipo ({tienda})."></i>'.repeat(Math.max(0, lugares - suyas.length));
       return `<section class="categoria ${id}"><h4 aria-label="${nombre}" data-tip="${nombre}"></h4>${
         suyas.map((t) => this.botonObra(estado, t, obras.indexOf(t))).join('')}${libres}</section>`;
     }).join(''));
@@ -858,7 +858,7 @@ export class Interfaz {
 
   consejo(estado) {
     const { obra, vendiendo } = this.partida;
-    if (vendiendo) return 'Vendiendo: tocá una construcción o arrastrá por encima de varias. Te devuelve la mitad del costo. {vender}, Esc o clic derecho para terminar.';
+    if (vendiendo) return 'Vendiendo: tocá una construcción o arrastrá por encima de varias. Te devuelve la mitad del costo (todo, si casi no se usó). {vender}, Esc o clic derecho para terminar.';
     if (obra) {
       const p = this.partida.cursor;
       const viejo = p && reemplaza(estado, obra, p.x, p.y);
@@ -1027,7 +1027,7 @@ export class Interfaz {
       a.guardia && [Math.round(a.guardia), 'guerreros'],
       a.alcance && [+a.alcance.toFixed(1), 'alcance'],
       a.produccion && [Math.round(a.produccion * 60), 'por minuto'],
-      a.defensa && [a.defensa, 'defensa'],
+      a.defensa && [a.defensa, 'dureza'],
     ].filter(Boolean).map(([n, que]) => `<span><b>${n}</b>${que}</span>`).join('');
     const opcion = (orden, datos, { nombre: titulo, texto: detalle }, traba = '') => `<button class="opcion" data-orden="${orden}" ${datos} ${traba}>${titulo}<small>${detalle}</small></button>`;
     const elegir = p.compartido && !p.propio && p.pendientes.length && aprendenJuntas(estado) ? '<h3>Tiene algo para elegir</h3><p>Miralo completo antes: es para siempre.</p><button class="opcion" data-orden="caminos">Ver sus caminos</button>' : p.pendientes.map((n) => `<h3>Elegí una, por llegar al nivel ${n}</h3><div class="opciones-panel">${lista[n].map((h) => opcion('elegir', `data-nivel="${n}" data-habilidad="${h.id}"`, h)).join('')}</div>${this.botonParaTodas(estado, c)}`).join('');
@@ -1056,6 +1056,6 @@ export class Interfaz {
       <nav>${Object.entries(solapas).map(([id, [rotulo]]) => `<button data-orden="solapa" data-solapa="${id}" class="${id === activa ? 'activo' : ''}${id === 'elegir' ? ' nuevo' : ''}">${rotulo}</button>`).join('')}</nav>
       <section>${solapas[activa][1]}</section>
       ${a.guardia ? '<button class="opcion mover" data-orden="apostar" data-tip="Mover a los guerreros|Tocá un lugar dentro del círculo de la torre: van a esperar ahí y a cuidar su propia zona, la celeste.">Mover a los guerreros</button>' : ''}
-      <div class="pie"><button data-orden="reparar" id="p-reparar"></button>${costo ? `<button data-orden="demoler" title="Devuelve la mitad del costo">Vender</button>` : ''}</div>`;
+      <div class="pie"><button data-orden="reparar" id="p-reparar"></button>${costo ? `<button data-orden="demoler" title="Devuelve la mitad del costo; todo, si casi no se usó">Vender</button>` : ''}</div>`;
   }
 }
