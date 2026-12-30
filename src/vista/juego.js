@@ -41,7 +41,7 @@ import { Menu } from './menu.js';
 import { Modelos } from './modelos.js';
 import { Minimapa } from './minimapa.js';
 import { Ojos } from './ojos.js';
-import { apaciguar, frenarMusica, nivelMusica, ponerTema, temaActual, tensar } from './musica.js';
+import { apaciguar, apagarEnPausa, nivelMusica, ponerTema, temaActual, tensar } from './musica.js';
 import { Oscuridad } from './oscuridad.js';
 import { ZonasDeDios } from './zonas-dios.js';
 import { abrirRegla, anotarBomba, brasasDe, ensayar, equipoOrdenado, ganar, guardarCarta, guardarPerfil, guardarPiedras, llevados, perfil, recordar, reglaAbierta } from './perfil.js';
@@ -1105,7 +1105,7 @@ class Partida extends Phaser.Scene {
       ponerTema(this.menu.abierto && !this.menu.alVolver ? 'portada' : gano(this.estado) ? 'amanecer' : situacion(this.estado));
     }
     apaciguar(this.leyendo);
-    frenarMusica(this.menu.abierto ? Boolean(this.menu.alVolver) : !this.velocidad || Boolean(this.espiritu));
+    apagarEnPausa(this.menu.abierto ? Boolean(this.menu.alVolver) : !this.velocidad || Boolean(this.espiritu));
     const callado = this.menu.abierto || document.hidden;
     this.paisaje.avanzar(delta / 1000, callado ? null : this.estado, callado ? null : this.oido());
     marcar('fondo sonoro');
