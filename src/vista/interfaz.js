@@ -166,8 +166,12 @@ export class Interfaz {
     this.html('pista-texto', texto);
     this.precioPista();
     const dibujo = elemento.dataset.obra && elemento.querySelector('.dibujo');
-    $('pista-dibujo').hidden = !dibujo;
-    if (dibujo) $('pista-dibujo').className = dibujo.className;
+    const pieza = elemento.dataset.ver !== undefined && elemento.querySelector('svg:not(.candado)'); // una pieza del héroe: va con su dibujo y el color de su magia
+    $('pista-dibujo').hidden = !dibujo && !pieza;
+    $('pista-dibujo').className = dibujo ? dibujo.className : 'pieza';
+    $('pista-dibujo').replaceChildren(...(pieza && !dibujo ? [pieza.cloneNode(true)] : []));
+    $('pista').style.setProperty('--grado', elemento.style.getPropertyValue('--grado') || 'var(--brasa)');
+    $('pista').classList.toggle('de-pieza', Boolean(pieza));
     $('pista').dataset.grupo = elemento.closest('.categoria')?.classList[1] ?? '';
     const r = elemento.getBoundingClientRect();
     const p = $('pista').getBoundingClientRect();
@@ -176,6 +180,9 @@ export class Interfaz {
     // En el panel del héroe va al costado, para no taparlo.
     const [px, py] = elemento.closest('#heroe') ? [$('heroe').getBoundingClientRect().right + 14, r.top - 12] : [x, y > 0 ? y : r.bottom + 10];
     $('pista').style.transform = `translate(${Math.round(px)}px, ${Math.round(py)}px)`;
+    // La puntita que señala de qué habla.
+    $('pista').dataset.punta = elemento.closest('#heroe') ? 'izquierda' : y > 0 ? 'abajo' : 'arriba';
+    $('pista').style.setProperty('--punta', `${Math.round(Math.min(p.width - 20, Math.max(20, r.left + r.width / 2 - px)))}px`);
   }
 
   precioPista() {

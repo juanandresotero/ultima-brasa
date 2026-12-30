@@ -34,7 +34,13 @@ async function usar(modo, accion) {
   }
 }
 
-export const guardar = (estado) => usar('readwrite', (a) => a.put({ version: VERSION, fecha: Date.now(), estado }, enBase(estado)));
+/** Los caminos y las zonas se vuelven a calcular solos: se sacan mientras el navegador copia la partida (lo hace en el momento, dentro de `put`) y se devuelven enseguida. Eran la mayor parte de lo que se copiaba. */
+function sinLoCalculado(estado, copiar) {
+  const guardadas = [estado, ...estado.construcciones].filter((o) => o.rutas).map((o) => [o, o.rutas]);
+  for (const [o] of guardadas) delete o.rutas;
+  try { return copiar(); } finally { for (const [o, rutas] of guardadas) o.rutas = rutas; }
+}
+export const guardar = (estado) => usar('readwrite', (a) => sinLoCalculado(estado, () => a.put({ version: VERSION, fecha: Date.now(), estado }, enBase(estado))));
 /** Guarda una partida con su nombre nuevo, sin tocar cuándo se jugó. `g`: { estado, fecha }. */
 export const renombrar = ({ estado, fecha }) => usar('readwrite', (a) => a.put({ version: VERSION, fecha, estado }, enBase(estado)));
 export const borrar = (estado) => usar('readwrite', (a) => a.delete(enBase(estado)));

@@ -30,7 +30,7 @@ export class Orquesta {
     this.mezcla = this.nodo('Gain', { gain: 1 }, this.color);
     // La sala: una cola larga y oscura, como de piedra, para que las notas queden flotando; y un eco suave que las repite lejos.
     this.eco = this.nodo('Gain', { gain: 1 });
-    const sala = this.nodo('Convolver', { buffer: cola(ctx, 3.6) }, this.nodo('Gain', { gain: 0.9 }, this.mezcla));
+    const sala = this.nodo('Convolver', { buffer: cola(ctx, 2.6) }, this.nodo('Gain', { gain: 0.9 }, this.mezcla));
     this.eco.connect(sala);
     const demora = this.nodo('Delay', { delayTime: 0.47 }, this.nodo('Gain', { gain: 0.6 }, this.mezcla));
     const retorno = this.nodo('Gain', { gain: 0.35 }, demora);

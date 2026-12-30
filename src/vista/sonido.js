@@ -22,6 +22,8 @@ function leer() {
 }
 
 export const sonidoActivo = () => activo;
+/** Por dónde va el reloj del sonido, o null si no está sonando. */
+export const relojDelSonido = () => (ctx?.state === 'running' ? ctx.currentTime : null);
 export function alternarSonido() {
   activo = !activo;
   try { localStorage.setItem(claveDe('sonido'), activo ? 'si' : 'no'); } catch { /* sin permiso para recordar: vale solo por ahora */ }

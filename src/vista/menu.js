@@ -1,6 +1,7 @@
 import { DIFICULTADES, MUNDOS, REGLAS, RITMO } from '../datos.js';
 import { bajarCopia, leerCopia, ponerCopia } from './copia.js';
 import { ganoExpansion, textoDiario } from './diario.js';
+import { textoDiagnostico } from './medidor.js';
 import { actoDe } from '../reglas/actos.js';
 import { borrarLasDe, cargarTodas, clave, LUGARES, modoGuardado, MODOS_GUARDADOS, reponer } from './guardado.js';
 import { borrarPersonaje, crearPersonaje, MAXIMO, personajeActual, personajes, renombrarPersonaje, resumenDe, usarPersonaje } from './personajes.js';
@@ -75,7 +76,8 @@ export class Menu {
       else if (d.ver) { if (d.ver === 'tienda' && b.closest('[data-seccion="principal"]')) this.tienda.abrirTema('torres'); this.ver(d.ver); }
       else if (d.opcion) this.elegirOpcion(d.opcion, d.valor);
       else if (b.id === 'ver-tutorial') this.tutorial.abrir(null, this.guardadas.map((g) => g.estado));
-      else if (b.id === 'copiar-diario') this.copiarDiario();
+      else if (b.id === 'copiar-diario') this.copiar(textoDiario(), 'Diario copiado');
+      else if (b.id === 'copiar-diagnostico') this.copiar(textoDiagnostico(), 'Diagnóstico copiado');
       else if (b.id === 'bajar-copia') this.bajarCopia();
       else if (b.id === 'subir-copia') this.subirCopia();
       else if (b.id === 'borrar-todo') this.borrarTodo();
@@ -279,12 +281,11 @@ export class Menu {
     $('subir-copia').classList.remove('seguro');
   }
 
-  async copiarDiario() {
-    const texto = textoDiario();
+  async copiar(texto, listo) {
     if (!texto) return this.listarPartidas('Todavía no hay nada anotado: jugá un rato y volvé.');
     try {
       await navigator.clipboard.writeText(texto);
-      this.listarPartidas('Diario copiado. Pegalo donde lo quieras mandar.');
+      this.listarPartidas(`${listo}. Pegalo donde lo quieras mandar.`);
     } catch {
       this.listarPartidas('El navegador no dejó copiar. Probá de nuevo.');
     }

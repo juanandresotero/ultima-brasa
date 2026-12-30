@@ -1,6 +1,5 @@
 // La música de fondo: qué pieza suena y cuándo se pasa a otra. Las piezas están en temas.js y los instrumentos en orquesta.js.
 import { Orquesta } from './orquesta.js';
-import { audio } from './sonido.js';
 import { TEMAS } from './temas.js';
 import { claveDe } from './personajes.js';
 
@@ -14,6 +13,16 @@ let baja = false;
 let activa = leer() !== 'no';
 let equipo = null;
 let sonando = false;
+let parlante = null;
+/** La música tiene su propio equipo de sonido, con mucha más reserva que los golpes: nadie nota si sale un instante después, y cuando la PC viene cargada no se arrastra. */
+function audio() {
+  if (!parlante) {
+    parlante = new AudioContext({ latencyHint: 0.4 });
+    document.addEventListener('visibilitychange', () => (document.hidden ? parlante.suspend() : parlante.resume()));
+  }
+  if (parlante.state === 'suspended' && !document.hidden) parlante.resume();
+  return parlante;
+}
 let tension = 0; // la que suena: se acerca de a poco a la pedida
 let pedida = 0;
 const [SE_TENSA, SE_AFLOJA] = [0.3, 0.05]; // parte del camino que recorre cada vuelta (5 por segundo): se tensa en un segundo y afloja en varios

@@ -49,6 +49,7 @@ import { ambientar, sonar, sonarEventos, vocear } from './sonido.js';
 import { Vida } from './vida.js';
 import { Suelo } from './suelo.js';
 import { anotar } from './diario.js';
+import { marcar, medir, textoDiagnostico } from './medidor.js';
 import { avisarFalla } from './fallas.js';
 import { TACTIL, Tactil } from './tactil.js';
 import { Viaje } from './viaje.js';
@@ -388,6 +389,7 @@ class Partida extends Phaser.Scene {
     this.sinGuardar = 0;
     try {
       const proximo = this.proximoActo();
+      marcar('carteles');
       await (terminada(this.mundo) && !gano(this.mundo) && !proximo ? borrar(this.mundo) : guardar(proximo ?? this.mundo));
       if (avisar) this.interfaz.avisar('Partida guardada. La encontrás en "Mis partidas".', true);
     } catch {
@@ -923,7 +925,10 @@ class Partida extends Phaser.Scene {
   }
 
   simular(segundos) {
+    marcar('cámara');
     const eventos = avanzar(this.mundo, segundos);
+    marcar('reglas');
+    if (eventos.length) this.loUltimo = eventos;
     if (!this.mundo.prueba) anotar(this.mundo, eventos);
     // Entró a la cueva o salió: lo que pasó antes fue en el otro mapa y acá no se dibuja.
     const cambio = activo(this.mundo) !== this.estado;
@@ -941,10 +946,12 @@ class Partida extends Phaser.Scene {
     }
     this.alarmas.recibir(eventos, estado);
     this.guia.recibir(eventos);
+    marcar('efectos');
     sonarEventos(eventos, estado, this.oido());
     if (eventos.some((e) => e.tipo === 'bombaExplota')) sonar('farol');
     ambientar(segundos, estado);
     vocear(segundos, estado, this.oido());
+    marcar('sonido');
     const contar = () => { this.interfaz.contar(eventos, estado); this.premiar(eventos); };
     // Pueden venir varias juntas: si encendió una hoguera antes de encontrar a la zorra, al encontrarla se cumplen las dos misiones. Se muestran una atrás de la otra.
     const vueltas = [...new Set(eventos.map((e) => vueltaDe(e, estado)).filter(Boolean))];
@@ -1057,6 +1064,7 @@ class Partida extends Phaser.Scene {
   }
 
   cuadro(tiempo, delta) {
+    marcar();
     // A oscuras el héroe cambia el clima: música más tensa, colores fríos y bordes que se cierran.
     const perdido = !this.menu.abierto && Boolean(vivo(this.estado)?.enSombra);
     document.body.classList.toggle('en-sombra', perdido);
@@ -1069,6 +1077,7 @@ class Partida extends Phaser.Scene {
     apaciguar(this.leyendo);
     const callado = this.menu.abierto || document.hidden;
     this.paisaje.avanzar(delta / 1000, callado ? null : this.estado, callado ? null : this.oido());
+    marcar('fondo sonoro');
     this.sys.setVisible(!this.menu.tapa); // la portada tapa todo: el motor tampoco tiene que dibujar el mapa detrás
     if (this.menu.abierto || this.cronica.abierta || this.carta.abierta) return;
     // Con una lámina puesta el juego no avanza, pero el mapa se sigue dibujando: cuando la lámina se quema, lo que asoma atrás es lo de ahora
@@ -1097,12 +1106,15 @@ class Partida extends Phaser.Scene {
 
     this.oscuridad += ((this.estado.fase === 'noche' ? 1 : 0) - this.oscuridad) * Math.min(1, segundos * 1.5);
     this.capas.sombra.setAlpha(this.oscuridad * 0.55);
+    marcar('efectos');
     this.capas.oscuridad.avanzar(this.estado, segundos, this.oido());
+    marcar('oscuridad');
     this.suelo.mostrar({ x0, y0, x1, y1 });
     this.suelo.animar(tiempo / 1000, ver, lejos);
     this.capas.ambiente.avanzar(this.estado, segundos, ver);
     this.alarmas.avanzar(segundos, this.interfaz.hayPanel || this.ocupada ? null : w);
     this.minimapa.avanzar(segundos, w, this.alarmas.focos);
+    marcar('suelo y mapita');
     dibujar(this.capas, this.estado, {
       reloj: tiempo / 1000,
       ver,
@@ -1118,7 +1130,9 @@ class Partida extends Phaser.Scene {
       venta: this.vendiendo && this.cursor ? construccionEn(this.estado, this.cursor.x, this.cursor.y) : null,
       efectos: this.efectos,
     });
+    marcar('dibujar el mapa');
     this.cuidarInterfaz(segundos);
+    marcar('botones y carteles');
   }
 
   /** Rehacer los carteles en cada cuadro se llevaba mucho tiempo: con diez veces por segundo se ve igual. */
@@ -1192,10 +1206,26 @@ const juego = new Phaser.Game({
   scene: [Partida, Ojos],
 });
 
+// Cómo está la partida, para el diagnóstico (medidor.js). Se cuenta dos veces por segundo: se pide en cada cuadro.
+let contado = null;
+function contarSiHaceFalta(e, cuantas) {
+  const s = escena();
+  if (!contado || performance.now() - contado.en > 500) contado = { en: performance.now(), torres: cuantas('torre'), muros: cuantas('muro') };
+  const raros = [...new Set((s.loUltimo ?? []).map((x) => x.tipo))].filter((t) => ['destruida', 'nivel', 'obraLista', 'hoguera', 'explosion', 'despertar', 'hordaSale', 'mision'].includes(t));
+  s.loUltimo = null;
+  return { torres: contado.torres, muros: contado.muros, guerreros: e.soldados?.length ?? 0, enemigos: e.enemigos.length, velocidad: s.velocidad, zoom: +s.cameras.main.zoom.toFixed(2), primera: Boolean(s.enPrimera), paso: [s.sinGuardar < 0.2 && 'guardado', ...raros].filter(Boolean).join(' ') };
+}
+
 // Acceso para las pruebas automáticas.
 const escena = () => juego.scene.getScene('Partida');
 // Si la computadora se queda sin memoria para dibujar, el navegador le saca el dibujo al juego y la pantalla queda negra. Se guarda la partida y se avisa; si el dibujo vuelve solo, el aviso se va.
 juego.events.once('ready', () => {
+  medir(juego, () => {
+    const e = escena()?.estado;
+    if (!e || escena().menu?.abierto || !escena().velocidad) return null;
+    const cuantas = (que) => e.construcciones.filter((c) => (que === 'torre' ? CONSTRUCCIONES[c.tipo].torre : CONSTRUCCIONES[c.tipo].familia === que)).length;
+    return contarSiHaceFalta(e, cuantas);
+  });
   const aviso = document.getElementById('sin-imagen');
   aviso.querySelector('button').onclick = () => location.reload();
   juego.canvas.addEventListener('webglcontextlost', () => { escena().guardarAhora(); aviso.hidden = false; });
@@ -1207,6 +1237,7 @@ window.juego = {
   fps: () => juego.loop.actualFps,
   musica: nivelMusica,
   tema: temaActual,
+  diagnostico: textoDiagnostico,
   estado: () => escena().estado,
   mundo: () => escena().mundo,
   avanzar: (s) => escena().simular(s),
