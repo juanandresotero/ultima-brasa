@@ -1,7 +1,7 @@
 // Los dibujos del libro de la historia. Mismo trato que tutorial-escenas.js: { pintar(c, t, s) }, con (0, 0) en el centro.
-// Un dibujo se pide por su clave: una escena de acá o del tutorial, 'arte:nombre' (src/arte) o 'pintura:acto' (comienzo.js).
-import { CRIATURAS, GUERRERO, pintarZorro } from './criaturas.js';
-import { pinturaDe } from './comienzo.js';
+// Un dibujo se pide por su clave: una escena de acá o del tutorial, o una pintura de src/arte: 'arte:nombre', 'lugar:cual' o 'quien:cual'.
+import { pintarZorro } from './criaturas.js';
+import { llamaViva, resplandor } from './comienzo.js';
 import { pintarAparato, pintarFaro, PIEZAS } from './faro.js';
 import { fuego } from './pincel.js';
 import { luz, orbe } from './plano.js';
@@ -95,21 +95,6 @@ const PROPIAS = {
     luz(c, -170 + va, 56, 70, '255,160,70', 0.4);
     if (llega) { fuego(c, 184, 58, 60 * llega); chispear(c, 184, 30, t, 90); }
     ronda(c, s, t, 1 - llega);
-  },
-  capullos(c, t, s) {
-    carcel(c, s);
-    const suelta = tramo(t, 2.6, 3.4);
-    [-166, 24, 176].forEach((x, i) => {
-      const abierto = i === 1 ? suelta : 0; const y = -18 + i * 6; const mece = sin(t * 1.1 + i) * 5;
-      c.strokeStyle = 'rgba(214,206,226,.5)'; c.lineWidth = 2; for (const d of [-9, 0, 9]) { c.beginPath(); c.moveTo(x + d * 3, s.arriba); c.lineTo(x + mece, y - 46); c.stroke(); }
-      c.save(); c.translate(x + mece, y); c.globalAlpha = 1 - abierto;
-      const g = c.createLinearGradient(-26, 0, 26, 0); g.addColorStop(0, '#e6dfec'); g.addColorStop(0.5, '#a9a0b8'); g.addColorStop(1, '#54495f'); c.fillStyle = g; c.strokeStyle = '#1c1624'; c.lineWidth = 3; c.beginPath(); c.ellipse(0, 0, 25, 50, 0, 0, TAU); c.fill(); c.stroke();
-      c.strokeStyle = 'rgba(60,48,72,.6)'; c.lineWidth = 1.6; for (let k = -3; k <= 3; k++) { c.beginPath(); c.moveTo(-23, k * 12); c.quadraticCurveTo(0, k * 12 + 11, 23, k * 12 - 5); c.stroke(); }
-      c.restore(); luz(c, x + mece, y, 34, '255,140,50', (0.35 + sin(t * 2.5 + i * 2) * 0.25) * (1 - abierto) + 0.02);
-    });
-    if (suelta) { poner(c, 24, 76 - (1 - suelta) * 70, (k) => GUERRERO.pintar(k, cuadro(t)), { tam: 2.1, lado: -1 }); chispear(c, 24, 40, t, 100); }
-    heroe(c, -62, 78, t, { tam: 2, camina: false });
-    oscuridad(c, s, [[-30, 40, 150 + suelta * 40], [-166, -10, 74], [176, -6, 74]], 0.8);
   },
   presa(c, t, s) {
     carcel(c, s);
@@ -217,21 +202,9 @@ const PROPIAS = {
   },
 };
 
-/** Un retrato grande: `quien` es una clave de CRIATURAS, 'heroe' o 'zorro'. */
-export const retrato = (quien, traje) => ({ pintar(c, t, s) {
-  noche(c, s, '#241a22', '#0a080d'); piso(c, s, 84, '#120d12');
-  const alto = CRIATURAS[quien] ? Math.abs(CRIATURAS[quien].mirada[1]) : 14; const tam = Math.min(4.6, Math.max(2.4, 215 / (alto + 34)));
-  luz(c, 0, -10, 190, '255,150,70', 0.3 + sin(t * 1.6) * 0.04);
-  if (quien === 'heroe') heroe(c, 0, 66, t, { tam: 4.4, camina: false, ...(traje && { d: traje }) });
-  else if (quien === 'zorro') zorro(c, 0, 66, t * 0.4, 'sentado', { tam: 4.6 });
-  else if (quien === 'yunque') { criatura(c, 'yunque', -66, 74, t * 0.3, { tam: 2.6 }); criatura(c, 'honda', 76, 74, t * 0.3, { tam: 2.6, lado: -1 }); }
-  else criatura(c, quien, quien === 'dragon' ? -20 : 0, 74, t * 0.3, { tam });
-  chispear(c, -110, 90, t, 150); chispear(c, 110, 90, t + 5, 150);
-} });
-
 // Lo que flota delante de cada pintura. Antes todas tenían brasas subiendo, y en una mañana de sol, bajo la lluvia o en la niebla no iban:
 // cada una lleva lo que hay en su aire. Las que no figuran acá tienen fuego en la escena, y llevan brasas.
-const AIRE = { carta: 'polen', atado: 'lluvia', apagado: 'ceniza', aguante: 'niebla', despierta: 'niebla', cartas: 'polvo', otrolado: 'polvo', llavera: 'polvo', portal: 'frio', lagrimas: 'oro', eterna: 'sombra' };
+const AIRE = { carta: 'polen', atado: 'lluvia', apagado: 'ceniza', aguante: 'niebla', despierta: 'niebla', cartas: 'polvo', otrolado: 'polvo', llavera: 'polvo', portal: 'frio', lagrimas: 'oro', eterna: 'sombra', capullos: 'polvo', reliquia: 'sombra', 'quien-tejedora': 'polvo', 'quien-coloso': 'polvo', 'lugar-ruina': 'polvo', 'lugar-altar': 'violeta' };
 const mota = (c, x, y, r, rgb, alfa) => { c.fillStyle = `rgba(${rgb},${Math.max(0, alfa)})`; c.beginPath(); c.arc(x, y, r, 0, PI * 2); c.fill(); };
 /** Motas que suben desde abajo y se apagan: de fuego, de frío o de sombra. */
 const suben = (rgb, cuantas, paso, fuerza) => (c, t, s) => {
@@ -241,6 +214,7 @@ const FLOTA = {
   brasas: suben((i) => `255,${150 + (i % 4) * 22},70`, 20, 0.06, 0.85),
   frio: suben((i) => `${150 + (i % 3) * 20},${205 + (i % 2) * 20},255`, 16, 0.04, 0.7),
   sombra: suben(() => '128,82,200', 16, 0.03, 0.55),
+  violeta: suben((i) => `${170 + (i % 3) * 20},140,255`, 18, 0.03, 0.75),
   // Pelusa al sol: cruza despacio, casi sin subir.
   polen(c, t, s) { for (let i = 0; i < 16; i++) mota(c, (((azar(i) + t * (0.012 + (i % 4) * 0.004)) % 1) - 0.5) * s.ancho * 2, s.arriba + azar(i + 50) * (s.abajo - s.arriba) + sin(t * 0.6 + i) * 10, 1.1 + (i % 3) * 0.5, '255,250,222', 0.24 + 0.2 * sin(t * 0.9 + i * 2)); },
   lluvia(c, t, s) {
@@ -265,19 +239,59 @@ const FLOTA = {
   oro(c, t, s) { for (let i = 0; i < 14; i++) { const k = (t * 0.02 + azar(i)) % 1; mota(c, (azar(i + 7) - 0.5) * s.ancho * 2, s.abajo - k * (s.abajo - s.arriba), 1.2 + (i % 3) * 0.6, '255,228,150', sin(k * PI) * (0.35 + 0.35 * sin(t * 2.3 + i * 4))); } },
 };
 
+// Las pinturas llegaron apagadas: acá se les prende la luz. Medidas de 1600 x 900 con el cero en el medio. `luces`: [x, y, radio, color, fuerza]; `llamas`: [x, y, tamaño];
+// `cerca`: [x, y, aumento] de lo que se quiere ver. Los que cuidaban un fuego tienen un hueco en el pecho, y ahí les late la brasa.
+const brasaEn = (x, y, r = 1) => [[x, y, 74 * r, '255,150,60', 0.95], [x, y, 260 * r, '255,110,40', 0.34]];
+const VIVA = {
+  dueno: { luces: [[-112, 145, 300, '255,140,50', 0.5], [130, -308, 90, '170,200,255', 0.5]], llamas: [[-112, 142, 46]] },
+  reliquia: { luces: [[0, 10, 240, '140,90,255', 0.5], [-190, -20, 150, '255,200,110', 0.3], [190, -20, 150, '255,200,110', 0.3]] },
+  'lugar-ruina': { luces: [[174, 128, 190, '255,214,140', 0.5], [-90, 50, 150, '255,170,80', 0.3]] },
+  'lugar-torre': { luces: [[90, -260, 230, '255,170,80', 0.4], [10, 40, 170, '255,140,50', 0.35]] },
+  'lugar-altar': { luces: [[0, -200, 300, '160,110,255', 0.6], [0, -200, 110, '225,200,255', 0.6]] },
+  'lugar-santuario': { luces: [[0, 30, 420, '255,150,60', 0.55]], llamas: [[0, 42, 92]] },
+};
+const RETRATOS = {
+  zorro: { arte: 'quien-ascua', luces: [[190, 270, 300, '255,130,40', 0.4], [130, -40, 170, '255,140,50', 0.35]] },
+  lenador: { arte: 'quien-lenador', luces: brasaEn(8, 88) },
+  campanera: { arte: 'quien-campanera', luces: brasaEn(8, 88) },
+  farolero: { arte: 'quien-farolero', luces: brasaEn(0, 88, 0.85) },
+  yunque: { arte: 'quien-mellizos', luces: [...brasaEn(-146, 20, 0.9), ...brasaEn(164, 40, 0.75)] },
+  dragon: { arte: 'quien-dragon', luces: brasaEn(4, 60) },
+  primero: { arte: 'quien-cuidador', luces: brasaEn(26, 262, 1.1) },
+  ella: { arte: 'ella', cerca: [300, 90, 2.1], luces: [[250, 55, 170, '255,200,110', 0.4]] },
+  llavera: { arte: 'llavera', cerca: [-280, -110, 1.35], luces: [] },
+  tejedora: { arte: 'quien-tejedora', luces: [[0, 200, 100, '255,80,50', 0.95], [0, 200, 300, '255,50,40', 0.34], [-8, -95, 70, '255,90,80', 0.5]] },
+  coloso: { arte: 'quien-coloso', luces: [[-56, -212, 44, '255,120,50', 0.95], [52, -212, 44, '255,120,50', 0.95], [0, -200, 260, '255,110,40', 0.2]] },
+  eterna: { arte: 'eterna', cerca: [160, -140, 1.6], luces: [[600, -190, 380, '140,90,255', 0.25]] },
+  dueno: { arte: 'dueno', cerca: [170, -190, 1.6], luces: VIVA.dueno.luces, llamas: VIVA.dueno.llamas },
+};
+/** El retrato grande de alguien. El héroe sigue dibujado: se lo ve con lo que lleva puesto. */
+export const retrato = (quien, traje) => (RETRATOS[quien] ? lamina(`quien:${quien}`) : { pintar(c, t, s) {
+  noche(c, s, '#241a22', '#0a080d'); piso(c, s, 84, '#120d12');
+  luz(c, 0, -10, 190, '255,150,70', 0.3 + sin(t * 1.6) * 0.04);
+  heroe(c, 0, 66, t, { tam: 4.4, camina: false, ...(traje && { d: traje }) });
+  chispear(c, -110, 90, t, 150); chispear(c, 110, 90, t + 5, 150);
+} });
+
 const laminas = new Map();
 function lamina(clave) {
   if (laminas.has(clave)) return laminas.get(clave);
   const [clase, cual] = clave.split(':');
-  let imagen;
-  if (clase === 'pintura') imagen = pinturaDe(Number(cual));
-  else { imagen = new Image(); imagen.src = new URL(`../arte/${cual}.webp`, import.meta.url).href; }
+  const nombre = clase === 'quien' ? RETRATOS[cual].arte : clase === 'lugar' ? `lugar-${cual}` : cual;
+  const { cerca: [cx, cy, z] = [0, 0, 1], luces = [], llamas = [] } = clase === 'quien' ? RETRATOS[cual] : VIVA[nombre] ?? {};
+  const imagen = Object.assign(new Image(), { src: new URL(`../arte/${nombre}.webp`, import.meta.url).href });
   const escena = { pintar(c, t, s) {
     noche(c, s, '#07080e', '#030407');
-    if (clase === 'arte' && !(imagen.complete && imagen.naturalWidth)) return; // todavía está llegando
-    const k = Math.max((s.ancho * 2) / 1600, (s.abajo - s.arriba) / 900) * (1.02 + (1 - Math.cos(t * 0.16)) * 0.035);
-    c.drawImage(imagen, -800 * k, (s.arriba + s.abajo) / 2 - 450 * k, 1600 * k, 900 * k);
-    FLOTA[AIRE[cual] ?? 'brasas'](c, t, s);
+    if (!(imagen.complete && imagen.naturalWidth)) return; // todavía está llegando
+    const k = Math.max((s.ancho * 2) / 1600, (s.abajo - s.arriba) / 900) * z * (1.02 + (1 - Math.cos(t * 0.16)) * 0.035);
+    const [ax, ay] = [800 - s.ancho / k, 450 - (s.abajo - s.arriba) / 2 / k]; // hasta dónde se puede correr sin que asome el borde
+    c.save();
+    c.translate(0, (s.arriba + s.abajo) / 2); c.scale(k, k); c.translate(-Math.max(-ax, Math.min(ax, cx)), -Math.max(-ay, Math.min(ay, cy)));
+    c.drawImage(imagen, -800, -450, 1600, 900);
+    luces.forEach(([x, y, r, rgb, fuerza], i) => resplandor(c, x, y, r * (1 + sin(t * 1.3 + i) * 0.07), rgb, fuerza * (0.86 + sin(t * 2.1 + i) * 0.1 + sin(t * 7.3 + i * 2) * 0.04)));
+    llamas.forEach((l, i) => llamaViva(c, l, t, i));
+    c.restore();
+    FLOTA[AIRE[nombre] ?? 'brasas'](c, t, s);
   } };
   laminas.set(clave, escena);
   return escena;

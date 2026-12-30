@@ -153,7 +153,7 @@ export class Cronica {
   }
 
   contarLugar(l) {
-    this.escena = lugarPintado(l?.que ?? 'ruina', this.estado.episodio ?? 1);
+    this.escena = this.estado.episodio === 2 ? lugarPintado(l?.que ?? 'ruina', 2) : escenaDe(`lugar:${l?.que ?? 'ruina'}`); // las pinturas son del mundo de arriba: en la cárcel no hay bosque
     if (!l) return '<h3>Todavía ninguno</h3><p>Donde algo brilla en lo oscuro hay un lugar del mundo viejo. Acercale la luz y va a quedar anotado acá.</p>';
     return `<small>${l.dio.length === 1 ? 'Encontraste uno' : `Encontraste ${l.dio.length}`}</small><h3>${l.nombre}</h3><p>${l.texto}</p><ul class="dio">${l.dio.slice(-6).map((d) => `<li>${d}</li>`).join('')}</ul>`;
   }

@@ -1,7 +1,6 @@
-// Las láminas del cuento: una al empezar cada acto, pintada en el momento, y una en cada vuelta de la historia, con las artes de src/arte.
+// Las láminas del cuento: una al empezar cada acto y una en cada vuelta de la historia, con las artes de src/arte.
 // Título, una frase, y un toque para seguir. Entra y sale quemándose (quema.js); encima se mueven las brasas, los fuegos, los rayos de luz y el humo.
-// Comparte decorado con la apertura; las medidas son las mismas: 1600 x 900, con el cero en el medio. No cuenta nada que no se sepa al llegar.
-import { BRASA, entre, pintarCielo, pintarFuerte, pintarHeroe, pintarLejos, sorteo } from './apertura-pinturas.js';
+// Las medidas son las de la apertura: 1600 x 900, con el cero en el medio. No cuenta nada que no se sepa al llegar.
 import { Quema, bocanada } from './quema.js';
 import { sonar } from './sonido.js';
 import { pasoDe } from '../datos-camino.js';
@@ -11,134 +10,18 @@ const TAU = Math.PI * 2;
 const SIN_QUERER = 700; // milisegundos: el mismo toque que la abrió no la cierra
 const [ENTRA, SALE] = [2.3, 1.25]; // segundos que tarda en quemarse
 const { sin, cos } = Math;
-const SUBE = 105; // la pintura va corrida hacia arriba: abajo queda lugar para el nombre
-
-const cielo = (c, a, b) => { pintarCielo(c, a, b); c.globalCompositeOperation = 'source-over'; };
-function resplandor(c, x, y, r, rgb, fuerza) {
+export function resplandor(c, x, y, r, rgb, fuerza) {
   const g = c.createRadialGradient(x, y, 0, x, y, r);
   g.addColorStop(0, `rgba(${rgb},${fuerza})`); g.addColorStop(0.3, `rgba(${rgb},${fuerza * 0.4})`); g.addColorStop(1, `rgba(${rgb},0)`);
   c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); c.restore();
-}
-function llama(c, x, y, tam) {
-  resplandor(c, x, y, tam * 9, '255,140,50', 0.7);
-  for (const [k, color] of [[1, '#e0561c'], [0.72, '#ffab3d'], [0.4, '#fff0b5']]) {
-    c.fillStyle = color; c.beginPath(); c.moveTo(x, y - tam * 1.9 * k); c.quadraticCurveTo(x + tam * 1.1 * k, y - tam * 0.3, x + tam * 0.55 * k, y + tam * 0.5); c.quadraticCurveTo(x, y + tam * 0.8, x - tam * 0.55 * k, y + tam * 0.5); c.quadraticCurveTo(x - tam * 1.1 * k, y - tam * 0.3, x, y - tam * 1.9 * k); c.fill();
-  }
 }
 function ojos(c, x, y, tam, color) {
   c.fillStyle = color; c.shadowColor = color; c.shadowBlur = tam * 3;
   for (const l of [-1, 1]) { c.beginPath(); c.ellipse(x + l * tam * 1.7, y, tam, tam * 0.7, l * 0.25, 0, TAU); c.fill(); }
   c.shadowBlur = 0;
 }
-/** El piso de adelante, de lado a lado. */
-function tierra(c, a, b, alto, color, n) {
-  c.fillStyle = color; c.beginPath(); c.moveTo(-a, b + 9);
-  for (let x = -a; x <= a + 14; x += 14) c.lineTo(x, alto(x) - n() * 5);
-  c.lineTo(a + 14, b + 9); c.fill();
-}
-
-const PINTURAS = {
-  /** Portones adentro de portones, y al fondo algo que ya se dio cuenta. */
-  2(c, a, b) {
-    const n = sorteo(77);
-    c.fillStyle = '#05040a'; c.fillRect(-a, -b, a * 2, b * 2);
-    const [fx, fy] = [150, -40]; // hacia dónde va el pasillo
-    resplandor(c, fx, fy, 520, '120,60,190', 0.3);
-    for (let k = 0; k < 6; k++) { // del fondo hacia adelante
-      const s = 0.13 * 1.62 ** k;
-      const [w, h] = [430 * s, 520 * s];
-      const [x, y] = [fx * (1 - k / 6), fy + 120 * s];
-      const luz = 14 + k * 4;
-      const muro = c.createLinearGradient(x, y - h, x, y + h * 0.6);
-      muro.addColorStop(0, `rgb(${luz * 0.7},${luz * 0.7},${luz * 1.15})`); muro.addColorStop(1, `rgb(${luz * 1.7},${luz * 1.25},${luz * 1.3})`);
-      c.fillStyle = muro;
-      c.beginPath(); c.rect(-a - 9, -b - 9, a * 2 + 18, b * 2 + 18); // la pared, con el arco calado
-      c.moveTo(x - w / 2, y + h * 0.55); c.lineTo(x - w / 2, y - h * 0.3); c.arc(x, y - h * 0.3, w / 2, Math.PI, 0); c.lineTo(x + w / 2, y + h * 0.55); c.closePath(); c.fill('evenodd');
-      c.strokeStyle = `rgba(150,140,170,${0.1 + k * 0.03})`; c.lineWidth = 5 * s;
-      c.beginPath(); c.moveTo(x - w / 2, y + h * 0.55); c.lineTo(x - w / 2, y - h * 0.3); c.arc(x, y - h * 0.3, w / 2, Math.PI, 0); c.lineTo(x + w / 2, y + h * 0.55); c.stroke();
-      const sube = k > 3 ? 0.62 : 0; // los de adelante ya se levantaron
-      c.save(); c.beginPath(); c.moveTo(x - w / 2, y + h * 0.55); c.lineTo(x - w / 2, y - h * 0.3); c.arc(x, y - h * 0.3, w / 2, Math.PI, 0); c.lineTo(x + w / 2, y + h * 0.55); c.closePath(); c.clip();
-      const hasta = y + h * (0.55 - sube * 1.15);
-      for (const [ancho, color] of [[15, '#020207'], [8, `rgb(${40 + k * 12},${42 + k * 12},${52 + k * 13})`]]) {
-        c.strokeStyle = color; c.lineWidth = ancho * s; c.lineCap = 'round';
-        c.beginPath();
-        for (let i = -3; i <= 3; i++) { c.moveTo(x + (i * w) / 7, y - h); c.lineTo(x + (i * w) / 7, hasta); }
-        for (const d of [0.12, 0.45, 0.78]) { c.moveTo(x - w / 2, hasta - h * d); c.lineTo(x + w / 2, hasta - h * d); }
-        c.stroke();
-      }
-      c.restore();
-    }
-    resplandor(c, fx, fy + 10, 90, '255,60,40', 0.5);
-    ojos(c, fx, fy + 10, 5, '#ff4a34');
-    const piso = c.createLinearGradient(0, 260, 0, b);
-    piso.addColorStop(0, '#1c1420'); piso.addColorStop(1, '#040308');
-    tierra(c, a, b, () => 322, piso, n);
-    c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 2;
-    for (let i = -14; i <= 14; i++) { c.beginPath(); c.moveTo(i * 60, 322); c.lineTo(i * 190, b + 9); c.stroke(); }
-    resplandor(c, -270, 290, 430, '255,140,55', 0.55);
-    pintarHeroe(c, { x: -345, y: 340, tam: 1.9, solo: true });
-    llama(c, -232, 300, 15);
-  },
-  /** El Faro prendido en el medio de la noche, y todos los que lo vieron. */
-  3(c, a, b) {
-    const n = sorteo(59);
-    cielo(c, a, b);
-    const [x, y] = [250, -160];
-    c.save(); c.globalCompositeOperation = 'lighter';
-    for (const [giro, abre, fuerza] of [[Math.PI + 0.13, 0.1, 0.5], [-0.2, 0.12, 0.42]]) {
-      const g = c.createRadialGradient(x, y, 20, x, y, 1500);
-      g.addColorStop(0, `rgba(255,226,160,${fuerza})`); g.addColorStop(1, 'rgba(255,190,110,0)');
-      c.fillStyle = g; c.beginPath(); c.moveTo(x, y); c.lineTo(x + cos(giro - abre) * 1900, y + sin(giro - abre) * 1900); c.lineTo(x + cos(giro + abre) * 1900, y + sin(giro + abre) * 1900); c.fill();
-    }
-    c.restore();
-    pintarLejos(c, a);
-    tierra(c, a, b, (px) => 335 - 90 * entre(1 - Math.abs(px - 250) / 430) ** 1.4, '#070910', n);
-    // La torre.
-    c.fillStyle = '#0b0e16'; c.beginPath(); c.moveTo(188, 262); c.lineTo(216, -118); c.lineTo(284, -118); c.lineTo(312, 262); c.fill();
-    c.fillStyle = 'rgba(255,170,80,.28)'; c.beginPath(); c.moveTo(216, -118); c.lineTo(222, -118); c.lineTo(198, 262); c.lineTo(188, 262); c.fill();
-    for (const h of [180, 90, 0]) { c.fillStyle = '#04060a'; c.fillRect(200, h, 100, 5); c.fillStyle = '#ffb45c'; c.beginPath(); c.arc(250, h + 34, 7, Math.PI, 0); c.fillRect(243, h + 34, 14, 14); c.fill(); }
-    c.fillStyle = '#0b0e16'; c.fillRect(202, -126, 96, 12); c.fillRect(214, -206, 6, 84); c.fillRect(280, -206, 6, 84);
-    c.beginPath(); c.moveTo(206, -204); c.lineTo(250, -250); c.lineTo(294, -204); c.fill(); c.fillRect(248, -278, 4, 32);
-    resplandor(c, x, y, 330, '255,214,140', 1);
-    c.fillStyle = '#fff6dd'; c.beginPath(); c.ellipse(x, y, 19, 27, 0, 0, TAU); c.fill();
-    pintarHeroe(c, { x: 60, y: 306, tam: 1.05, solo: true });
-    // Los que vienen: una marea negra, con todos los ojos puestos en la luz.
-    for (const [alto, color, cuantos, tam] of [[352, '#05060c', 34, 2], [402, '#020306', 26, 3.4]]) {
-      tierra(c, a, b, (px) => alto - 24 * Math.abs(sin(px * 0.021 + alto)) - 16 * Math.abs(sin(px * 0.057)), color, n);
-      for (let i = 0; i < cuantos; i++) ojos(c, -a + (i + n()) * ((a * 2) / cuantos), alto + 6 + n() * 14, tam * (0.6 + n() * 0.5), i % 4 ? '#ffb84a' : '#ff543a');
-    }
-  },
-  /** Lo que se levantó, agachado sobre la única luz. */
-  4(c, a, b) {
-    const n = sorteo(23);
-    cielo(c, a, b);
-    const noche = c.createLinearGradient(0, -430, 0, 300);
-    noche.addColorStop(0, '#03040b'); noche.addColorStop(1, '#0c1230');
-    const cuerpo = () => { c.beginPath(); c.moveTo(-760, 420); c.bezierCurveTo(-700, 40, -520, -120, -250, -170); c.bezierCurveTo(-190, -190, -150, -240, -138, -300); c.bezierCurveTo(-120, -420, 120, -420, 138, -300); c.bezierCurveTo(150, -240, 190, -190, 250, -170); c.bezierCurveTo(520, -120, 700, 40, 760, 420); c.closePath(); };
-    resplandor(c, 0, -120, 760, '90,130,255', 0.3);
-    c.fillStyle = noche; cuerpo(); c.fill();
-    c.strokeStyle = 'rgba(143,180,255,.4)'; c.lineWidth = 2.5; cuerpo(); c.stroke();
-    c.save(); cuerpo(); c.clip();
-    for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(214,226,255,${0.15 + n() * 0.6})`; c.beginPath(); c.arc((n() - 0.5) * 1500, -400 + n() * 720, 0.6 + n() * 1.5, 0, TAU); c.fill(); } // está hecho de noche
-    resplandor(c, 0, 190, 430, '255,140,60', 0.4);
-    c.restore();
-    c.strokeStyle = '#ddd8f2'; c.lineWidth = 15; c.lineCap = 'round'; c.beginPath(); c.arc(0, -455, 92, 0.42, Math.PI - 0.42); c.stroke(); // la luna, dada vuelta
-    ojos(c, 0, -285, 13, '#e6f0ff');
-    pintarLejos(c, a);
-    pintarFuerte(c, a);
-    resplandor(c, BRASA.x, BRASA.y, 330, '255,150,60', 0.9);
-    llama(c, BRASA.x, BRASA.y, 24);
-    // Las manos, una de cada lado: no aprietan, se calientan.
-    for (const l of [-1, 1]) {
-      const dedo = (x0, y0, x1, y1, x2, y2, w) => { for (const [mas, color] of [[5, 'rgba(143,180,255,.55)'], [0, '#090e24']]) { c.strokeStyle = color; c.lineWidth = w + mas; c.lineJoin = 'round'; c.beginPath(); c.moveTo(l * x0, y0); c.lineTo(l * x1, y1); c.lineTo(l * x2, y2); c.stroke(); } };
-      dedo(640, 330, 560, 250, 470, 250, 92);
-      dedo(470, 222, 385, 150, 318, 178, 34); dedo(462, 246, 360, 190, 296, 220, 36); dedo(462, 270, 362, 232, 306, 262, 34); dedo(480, 292, 392, 280, 346, 306, 30); dedo(510, 212, 455, 122, 398, 104, 32);
-    }
-  },
-};
-
 const [FUEGO, SOMBRA, CELESTE] = ['255,140,50', '140,90,255', '143,180,255'];
-// Lo que dice cada una y sus luces, que laten: [x, y, radio, color]. `arte`: el nombre de su pintura; sin él, la pinta PINTURAS.
+// Lo que dice cada una y sus luces, que laten: [x, y, radio, color]. `arte`: el nombre de su pintura.
 // `ojos`: dónde se abren y se cierran en lo oscuro. `rayo`: cada cuántos segundos hay un refucilo.
 // `mision`: [acto, número] de la misión que empieza con ella: es el "1.2" que lleva arriba, para saber por dónde se va.
 const ALTO_PLACA = -150; // dónde va el símbolo: arriba del nombre
@@ -152,7 +35,7 @@ const LAMINAS = {
   1: { mision: [1, 1], arte: 'nucleo', dice: ['Acto uno', 'La última brasa', 'El sol se apagó. Quedó una sola luz.'], luces: [[4, -30, 340, FUEGO]], gira: [4, -30, 176, 0.22] },
   2: { mision: [2, 1], arte: 'otrolado', dice: ['Acto dos', 'El final de la oscuridad', 'Un solo camino. Y todos los portones, cerrados.'], luces: [[-30, 110, 260, FUEGO]] },
   3: { mision: [3, 1], arte: 'islas', dice: ['Acto tres', 'La Noche Primera', 'La luz de la reliquia lo llevó sola. De acá sale toda la oscuridad.'], sube: 110, luces: [[-141, 50, 300, FUEGO]], llamas: [[-141, 72, 64]] },
-  4: { dice: ['Esa brasa era suya', 'El Dueño de la Noche', 'No es un monstruo más. Viene a buscar lo que le sacaron.'], luces: [[BRASA.x, BRASA.y - SUBE, 320, FUEGO], [0, -390, 200, CELESTE]] },
+  4: { arte: 'dueno', sube: 45, dice: ['Esa brasa era suya', 'El Dueño de la Noche', 'No es un monstruo más. Viene a buscar lo que le sacaron.'], luces: [[-112, 100, 300, FUEGO], [130, -353, 130, CELESTE]], llamas: [[-112, 97, 62]] },
   // Las vueltas del acto uno, una por misión. Las que todavía no tienen pintura propia no se muestran (ver `hayLamina`).
   atado: { mision: [1, 2], arte: 'atado', dice: ['Lo encontraste', 'Alguien seguía vivo', 'Leyó la carta, salió esa noche, y lo ataron lejos de toda luz.'], luces: [[-420, 160, 300, FUEGO]] },
   ascua: { mision: [1, 3], arte: 'ascua', dice: ['Su guardiana', 'Ascua', 'Lo esperó todo este tiempo, encendida en medio de lo negro.'], luces: [[-380, 120, 320, FUEGO]] },
@@ -183,6 +66,9 @@ const PINTURA_DE_PASO = {
   '2:4': { arte: 'espejos', luces: [[-204, 19, 230, LUZ_FRIA], [260, 130, 170, LUZ_FRIA], [49, 161, 130, LUZ_FRIA]], rayos: [[125, -450, 118, -150], [-204, 19, 260, 130], [260, 130, 49, 161]] },
   '2:5': { arte: 'porton3', luces: [[127, 57, 210, SOMBRA], [-717, -150, 220, FUEGO], [667, -150, 220, FUEGO]], llamas: [[-717, -148, 50], [-249, 22, 28], [396, 18, 28], [667, -148, 50]] }, // por la rendija sale el aliento de la que espera
   '2:6': { arte: 'coloso', sube: 100, luces: [[253, 285, 320, FUEGO], [118, -345, 150, CELESTE]], llamas: [[253, 305, 90]], ojos: [[118, -345]] },
+  '2:7': { arte: 'boveda', sube: 115, luces: [[0, 0, 260, '255,200,110'], [-572, 125, 260, FUEGO], [592, 125, 260, FUEGO]], llamas: [[-572, 128, 60], [592, 128, 60]] }, // la llave despierta al sol del portón
+  '3:2': { arte: 'puente', sube: 70, luces: [[90, -10, 300, LUZ_FRIA], [-165, 105, 120, FUEGO]], rayos: [[-140, 90, 300, -110]] },
+  '3:3': { arte: 'pozo-hondo', sube: 80, luces: [[5, 60, 340, SOMBRA], ...[-98, 110].flatMap((x) => [[x, 58, 90, LUZ_FRIA], [x, 58, 34, LUZ_FRIA], [x, 58, 34, LUZ_FRIA]])] }, // allá abajo, dos ojos enormes
 };
 /** La pintura de una misión, con todo corrido lo que ella sube. */
 function pintadaDe({ sube = 0, luces, llamas = [], ojos = [], rayos = [], ...resto }) {
@@ -278,7 +164,7 @@ function avivarFuego(c, [x, y, r, vel], t) {
   c.restore();
 }
 /** Una llama que no estaba en la pintura: tres lenguas, de la naranja a la más clara, que bailan cada una a su ritmo. Las pinturas nuevas traen sus fuegos apagados y se prenden acá. */
-function llamaViva(c, [x, y, tam], t, i) {
+export function llamaViva(c, [x, y, tam], t, i) {
   c.save(); c.translate(x, y); c.globalCompositeOperation = 'lighter';
   for (const [k, rgb, alfa] of [[1, '255,110,30', 0.7], [0.66, '255,180,80', 0.8], [0.36, '255,240,200', 0.85]]) {
     const baila = sin(t * (7 + k * 5) + i * 3 + k * 9);
@@ -324,19 +210,10 @@ function mirada(c, [x, y], t, i) {
 }
 const CALMA = matchMedia('(prefers-reduced-motion: reduce)');
 
-/** La pintura de un acto en un lienzo suelto de 1600 x 900, para mostrarla en otro lado. */
 /** Las pinturas que ya están en el juego: una lámina cuya pintura todavía no llegó, no se muestra. */
-const PINTADAS = ['capullos', 'porton2', 'espejos', 'porton3', 'coloso', 'celda', 'islas', 'final', 'sellado', 'nucleo', 'atado', 'ascua', 'lenador', 'venganza', 'aguante', 'dragon', 'chispas', 'portal', 'lagrimas', 'despierta', 'ella', 'eterna', 'otrolado'];
+const PINTADAS = ['dueno', 'boveda', 'puente', 'pozo-hondo', 'capullos', 'porton2', 'espejos', 'porton3', 'coloso', 'celda', 'islas', 'final', 'sellado', 'nucleo', 'atado', 'ascua', 'lenador', 'venganza', 'aguante', 'dragon', 'chispas', 'portal', 'lagrimas', 'despierta', 'ella', 'eterna', 'otrolado'];
 /** ¿Hay lámina para esa vuelta de la historia? */
 export const hayLamina = (clave) => { const l = laminaDe(clave); return Boolean(l) && (!l.arte || PINTADAS.includes(l.arte)); };
-
-export function pinturaDe(acto) {
-  const lienzo = Object.assign(document.createElement('canvas'), { width: 1600, height: 900 });
-  const c = lienzo.getContext('2d');
-  c.translate(800, 450 - SUBE);
-  PINTURAS[acto](c, 800, 450 + SUBE);
-  return lienzo;
-}
 
 const MEDALLA = [0, -108, 260]; // dónde está la del festejo (hito.css), en las medidas de la lámina: de ahí prende
 const direccion = (arte) => new URL(`../arte/${arte}.webp`, import.meta.url).href;
@@ -413,9 +290,7 @@ export class Comienzo {
     const { c, a, b } = this.preparar('.pintura', Math.min(devicePixelRatio || 1, 1.5));
     this.caja.classList.toggle('lista', !this.lamina.arte || !!this.imagen);
     if (this.lamina.arte) { if (this.imagen) this.pintarArte(c); return; }
-    if (this.lamina.simbolo) { pintarPlaca(c, a, b, this.lamina); return; }
-    c.translate(0, -SUBE);
-    PINTURAS[this.acto](c, a, b + SUBE);
+    pintarPlaca(c, a, b, this.lamina);
   }
 
   /** La pintura. Con `sube` va corrida hacia arriba, para que el título no tape lo que arde abajo (las luces y las llamas ya vienen con esa corrida); lo que falta abajo se funde a negro. */

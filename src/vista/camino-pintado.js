@@ -142,6 +142,21 @@ function alFondo(c, acto, x, y) {
   else { ovalo(c, x, y - 18, 21, 21, '#1a1220'); c.strokeStyle = '#ff9a5a88'; c.lineWidth = 1.8; c.beginPath(); c.arc(x, y - 18, 21, 0, TAU); c.stroke(); brillo(c, x, y - 18, 58, '255,120,70', 0.3); } // el sol apagado
 }
 
+// Los actos que ya tienen su paisaje pintado (src/arte): [cuál, a qué altura de la pintura (de 0 a 1) queda el horizonte del dibujo].
+const PINTADOS = { 1: ['mapa-valle', 0.27], 2: ['mapa-carcel', 0.33] };
+const paisajes = {};
+/** El paisaje pintado de un acto, o nada si no tiene o todavía está llegando. */
+function paisaje(acto) {
+  if (!PINTADOS[acto]) return null;
+  const im = paisajes[acto] ??= Object.assign(new Image(), { src: new URL(`../arte/${PINTADOS[acto][0]}.webp`, import.meta.url).href });
+  return im.complete && im.naturalWidth ? im : null;
+}
+function ponerPaisaje(c, im, acto, s, horizonte) {
+  const [alto, h] = [s.abajo - s.arriba, PINTADOS[acto][1]];
+  const k = max((s.ancho * 2) / 1600, alto / 900, (horizonte - s.arriba) / (900 * h), (s.abajo - horizonte) / (900 * (1 - h))); // cubre todo y deja el horizonte donde va
+  c.drawImage(im, -800 * k, horizonte - 900 * h * k, 1600 * k, 900 * k);
+}
+
 /** Por dónde pasa el sendero: los lugares y los puntos entre uno y otro. */
 function trazado(n, s) {
   const dos = n > 5;
@@ -176,14 +191,16 @@ export const CAMINO = { sonidos: [[0.5, 'pagina']], pintar(c, t, s) {
   const { lugares, tramos, tam, horizonte } = trazado(pasos.length, s);
   const p = NOCHES[acto];
   const cuando = (i) => 0.25 + i * 0.24;
-  copiar(c, s, `camino-${acto}-${pasos.length}`, (f) => {
-    cieloYSuelo(f, s, acto, horizonte); alFondo(f, acto, acto === 1 ? -s.ancho * 0.62 : s.ancho * 0.5, horizonte);
+  const pintado = paisaje(acto);
+  copiar(c, s, `camino-${acto}-${pasos.length}-${!!pintado}`, (f) => {
+    if (pintado) ponerPaisaje(f, pintado, acto, s, horizonte);
+    else { cieloYSuelo(f, s, acto, horizonte); alFondo(f, acto, acto === 1 ? -s.ancho * 0.62 : s.ancho * 0.5, horizonte); }
     const todo = tramos.flat();
     senda(f, todo.map(([x, y]) => [x, y + 5]), '#00000070', 25); senda(f, todo, p.senda[1], 22); senda(f, todo.map(([x, y]) => [x, y - 1]), p.senda[0], 16);
     for (const dx of [-3.500, 3.500]) senda(f, todo.map(([x, y]) => [x, y + dx]), `${p.senda[1]}80`, 1.6);
     todo.forEach(([x, y], i) => { if (i % 3 === 0) penasco(f, x + (azar(i) - 0.5) * 8, y + (i % 2 ? 11 : -10), 1.8 + azar(i + 5) * 2, M.roca, i); });
     const libre = (x, y) => todo.every(([a, b]) => Math.abs(a - x) > 17 || Math.abs(b - y) > 21) && lugares.every(([a, b]) => Math.abs(a - x) > 45 || b - y > 74 || y - b > 48);
-    const matas = Array.from({ length: 130 }, (_, i) => [(azar(i + 1000) - 0.5) * s.ancho * 1.98, horizonte + 20 + azar(i + 1200) * (s.abajo - horizonte - 12), i]).filter(([x, y]) => libre(x, y)).sort((a, b) => a[1] - b[1]);
+    const matas = pintado ? [] : Array.from({ length: 130 }, (_, i) => [(azar(i + 1000) - 0.5) * s.ancho * 1.98, horizonte + 20 + azar(i + 1200) * (s.abajo - horizonte - 12), i]).filter(([x, y]) => libre(x, y)).sort((a, b) => a[1] - b[1]);
     for (const [x, y, i] of matas) { const k = 0.65 + azar(i) * 0.6 + (y - horizonte) / 500; if (acto === 2 || i % 5 === 0) penasco(f, x, y, 6 * k, M.roca, i); else pino(f, x, y, k, p.mata); }
     const v = f.createRadialGradient(0, 0, s.ancho * 0.5, 0, 0, s.ancho * 1.15); v.addColorStop(0, 'transparent'); v.addColorStop(1, '#020308d8'); f.fillStyle = v; f.fillRect(-s.ancho, s.arriba, s.ancho * 2, s.abajo - s.arriba);
   });

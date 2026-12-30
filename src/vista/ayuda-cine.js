@@ -208,7 +208,7 @@ const VIDA = {
   'mundo-10': { fuegos: [[0, 150, 270, FUEGO, 1.1], [0, 285, 310], [-505, -70, 110, FUEGO, 0.8], [510, -70, 110, FUEGO, 0.8]], niebla: 0.12, nieblaEn: [150, 430] },
   'mundo-11': { llamas: [[80, 50, 42, 62, 0.7], [600, -18, 84, 112, 0.7]], fuegos: [[80, 30, 390, VELA], [-550, -150, 90, VELA, 0.8], [540, -20, 200, FUEGO, 0.7]], motas: ['255,220,170', 18, -1] },
   'mundo-12': { llamas: [[115, -58, 340, 372]], fuegos: [[115, -200, 720, FUEGO, 1.1]], brasas: [[115, -150, 300, 300, 30]], niebla: 0.08, nieblaEn: [200, 430] },
-  'mundo-13': { llamas: [[-390, 186, 26, 36, 0.6], [-310, 200, 26, 36, 0.6], [-285, 246, 26, 36, 0.6], [-195, 250, 26, 36, 0.6]], fuegos: [[-300, 210, 270, FUEGO, 0.9], [215, -295, 150, '255,90,50', 0.6]], niebla: 0.12, nieblaEn: [100, 420] },
+  reliquia: { fuegos: [[0, 10, 260, '150,100,255', 0.9], [-190, -20, 150, '255,200,110', 0.5], [190, -20, 150, '255,200,110', 0.5]], niebla: 0.12, nieblaEn: [150, 420], motas: ['150,110,230', 16, -1] },
   'mundo-14': { llamas: [[-235, 190, 42, 52, 0.7]], fuegos: [[-235, 175, 250]], niebla: 0.12, nieblaEn: [100, 420], estrellas: 46 },
   'mundo-15': { llamas: [[-135, 102, 42, 62, 0.7], [-70, 172, 52, 42, 0.6]], fuegos: [[-135, 85, 200], [-70, 155, 210]], niebla: 0.1, nieblaEn: [150, 420], estrellas: 46 },
 };
@@ -362,21 +362,6 @@ function seDuerme(c, u, t) {
   rescoldo(c, 115, -66, k, t);
 }
 
-// El Faro, como era: su haz daba la vuelta. Hasta que lo partieron.
-function eraUnFaro(c, u, t) {
-  const vivo = (1 - tramo(u, 7.6, 7.9)) * (u > 6.6 && sin(u * 31) > 0.3 ? 0.4 : 1);
-  for (const lado of [0, PI]) {
-    c.save(); c.translate(-420, -338); c.rotate(lado + 0.12 + sin(t * 0.45) * 0.5); c.globalCompositeOperation = 'lighter';
-    const g = c.createLinearGradient(0, 0, 1300, 0);
-    g.addColorStop(0, `rgba(255,226,160,${0.42 * vivo})`); g.addColorStop(1, 'rgba(255,226,160,0)');
-    c.fillStyle = g; c.beginPath(); c.moveTo(0, 0); c.lineTo(1300, -150); c.lineTo(1300, 150); c.fill(); c.restore();
-  }
-  c.globalCompositeOperation = 'source-over';
-  brillo(c, -420, -338, 220, '255,226,160', 0.9 * vivo);
-  brillo(c, -420, -338, 1500, '255,255,255', 0.6 * sin(entre((u - 7.6) / 0.7) * PI));
-  aro(c, -420, -338, (u - 7.7) / 1.6, 700, '255,226,160');
-}
-
 // El Dueño de la Noche: de la brasa que le dejaron suben chispas, y se quedan: son las estrellas.
 function nacenEstrellas(c, u, t) {
   for (let i = 0; i < 16; i++) {
@@ -404,7 +389,7 @@ const GUIONES = {
   yunque: [['mundo-10', 12, [-310, 80, 1.7], [0, 60, 1.5], golpean], ['mundo-10', 12, [300, 80, 1.7], [0, 250, 1.7], golpean], ['mundo-10', 17, [0, -40, 1], [0, 60, 1.25], (c, u, t) => golpean(c, u, t, 6)]],
   primero: [['mundo-11', 13, [-200, 280, 1.7], [-270, -120, 1.6]], ['mundo-11', 12, [80, 40, 1.7], [520, -20, 1.75]], ['mundo-11', 15, [0, 0, 1], [-100, 60, 1.25], velaTiembla]],
   ella: [['mundo-12', 13, [600, 100, 1.6], [115, -200, 1.4]], ['mundo-12', 12, [-420, 80, 1.7], [-230, 50, 1.6]], ['mundo-12', 17, [0, -20, 1], [-150, 20, 1.25], seDuerme]],
-  faro: [['mundo-13', 13, [-420, -150, 1.55], [-50, 60, 1.5], eraUnFaro], ['mundo-13', 11, [330, 0, 1.7], [215, -280, 1.7]], ['mundo-13', 14, [0, 0, 1], [-250, 150, 1.4]]],
+  faro: [['reliquia', 13, [0, 0, 1], [0, 0, 1.6]], ['reliquia', 11, [-190, -20, 2.2], [190, -20, 2.2]], ['reliquia', 14, [0, -230, 1.8], [0, 0, 1]]],
   magia: [['mundo-14', 13, [460, -120, 1.7], [-200, -80, 1.5]], ['mundo-14', 12, [-230, 200, 1.75], [-100, 150, 1.5]], ['mundo-14', 15, [0, 0, 1], [-150, 80, 1.25]]],
   dueno: [['mundo-15', 13, [90, -260, 1.7], [20, 60, 1.6]], ['mundo-15', 12, [-250, 110, 1.75], [-70, 150, 1.75]], ['mundo-15', 16, [0, 0, 1], [0, -150, 1.3], nacenEstrellas]],
 };
