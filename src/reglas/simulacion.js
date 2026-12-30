@@ -166,7 +166,8 @@ function pasoConstrucciones(estado, dt, eventos) {
     }
   }
   for (const f of auras(estado).reparan) {
-    for (const c of estado.construcciones) if (enZona(f, c)) curar(c, f.repara * dt);
+    f.cubre ??= estado.construcciones.filter((c) => enZona(f, c)); // las zonas se rehacen cuando cambia lo construido
+    for (const c of f.cubre) curar(c, f.repara * dt);
   }
 }
 

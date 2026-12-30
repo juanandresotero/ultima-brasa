@@ -41,7 +41,7 @@ import { Menu } from './menu.js';
 import { Modelos } from './modelos.js';
 import { Minimapa } from './minimapa.js';
 import { Ojos } from './ojos.js';
-import { apaciguar, nivelMusica, ponerTema, temaActual, tensar } from './musica.js';
+import { apaciguar, frenarMusica, nivelMusica, ponerTema, temaActual, tensar } from './musica.js';
 import { Oscuridad } from './oscuridad.js';
 import { ZonasDeDios } from './zonas-dios.js';
 import { abrirRegla, brasasDe, ensayar, equipoOrdenado, ganar, guardarCarta, guardarPerfil, guardarPiedras, llevados, perfil, recordar, reglaAbierta } from './perfil.js';
@@ -1036,8 +1036,8 @@ class Partida extends Phaser.Scene {
   /** Desde dónde se escucha: el centro de lo que se ve, o los ojos del héroe. */
   oido() {
     if (this.enPrimera) return { x: this.estado.heroe.x, y: this.estado.heroe.y, alcance: 14 };
-    const { worldView: w } = this.cameras.main;
-    return { x: w.centerX / CASILLA, y: w.centerY / CASILLA, alcance: Math.max(1, w.width / CASILLA / 2) }; // antes del primer cuadro la cámara todavía mide 0
+    const { worldView: w, zoom } = this.cameras.main;
+    return { x: w.centerX / CASILLA, y: w.centerY / CASILLA, alcance: Math.max(1, w.width / CASILLA / 2), zoom }; // antes del primer cuadro la cámara todavía mide 0
   }
 
   /** Lo que soltó un enemigo flota donde cayó. El equipo común no se nombra: su contorno ya se ve en el piso. */
@@ -1103,6 +1103,7 @@ class Partida extends Phaser.Scene {
       ponerTema(this.menu.abierto && !this.menu.alVolver ? 'portada' : gano(this.estado) ? 'amanecer' : situacion(this.estado));
     }
     apaciguar(this.leyendo);
+    frenarMusica(this.menu.abierto ? Boolean(this.menu.alVolver) : !this.velocidad || Boolean(this.espiritu));
     const callado = this.menu.abierto || document.hidden;
     this.paisaje.avanzar(delta / 1000, callado ? null : this.estado, callado ? null : this.oido());
     marcar('fondo sonoro');

@@ -127,11 +127,26 @@ export function enPelea(estado, c, refuerzos = auras(estado).refuerzos) {
   return { ...propios, danio: propios.danio * (1 + (b?.danio ?? 0)), cadencia: propios.cadencia * (1 + (b?.cadencia ?? 0)) };
 }
 
+const reforzados = new WeakMap(); // refuerzo de una torre -> sus atributos ya sumados
+/** Lo mismo que `enPelea`, sin volver a sumar mientras nada cambie: para quien pregunta en cada paso y no los modifica. */
+export function enPeleaFijo(estado, c, refuerzos) {
+  const propios = atributos(c);
+  const b = refuerzos.get(c.id);
+  if (!b) return propios;
+  let r = reforzados.get(b);
+  if (r?.propios !== propios) reforzados.set(b, r = { propios, a: enPelea(estado, c, refuerzos) });
+  return r.a;
+}
+
 function hayAlguienCerca(estado, c, zonas) {
   const { alcance } = atributos(c);
   if (!puedeHaber(zonas, c.x, c.y, alcance)) return false;
-  const r = alcance ** 2;
-  for (const e of estado.enemigos) if ((e.x - c.x) ** 2 + (e.y - c.y) ** 2 <= r && e.vida > 0 && !e.dormida) return true;
+  const r = alcance * alcance;
+  for (const e of estado.enemigos) {
+    const dx = e.x - c.x;
+    const dy = e.y - c.y;
+    if (dx * dx + dy * dy <= r && e.vida > 0 && !e.dormida) return true;
+  }
   return false;
 }
 

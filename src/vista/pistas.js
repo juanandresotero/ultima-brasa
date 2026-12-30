@@ -16,6 +16,7 @@ export class Pistas {
     this.salida = salida;
     this.listas = {}; // cual -> { audio, perilla, salio }, o null si no se pudo
     this.suena = null;
+    this.ritmo = 1;
   }
 
   /** Baja todas, de a una; siempre primero la que hace falta ya. */
@@ -34,6 +35,7 @@ export class Pistas {
       if (!r.ok) throw new Error(r.status);
       const audio = new Audio(URL.createObjectURL(await r.blob()));
       audio.loop = true;
+      audio.preservesPitch = false; // al frenarse también baja de tono, como un disco
       await new Promise((bien, mal) => { audio.oncanplaythrough = bien; audio.onerror = mal; audio.load(); });
       const perilla = this.ctx.createGain();
       perilla.gain.value = 0;
@@ -50,9 +52,22 @@ export class Pistas {
     const t = this.ctx.currentTime;
     if (t - salio > SIGUE) audio.currentTime = 0;
     clearTimeout(this.listas[cual].pausa);
+    audio.playbackRate = this.ritmo;
     audio.play().catch(() => {});
     perilla.gain.setTargetAtTime(1, t, tarda / 3);
     this.suena = cual;
+  }
+
+  /** Lleva la velocidad de a poquito hasta `meta`, en `tarda` segundos. */
+  llevarA(meta, tarda) {
+    clearInterval(this.cambio);
+    const [desde, empezo] = [this.ritmo, performance.now()];
+    this.cambio = setInterval(() => {
+      const k = Math.min(1, (performance.now() - empezo) / 1000 / tarda);
+      this.ritmo = desde + (meta - desde) * k * k * (3 - 2 * k);
+      if (this.suena) this.listas[this.suena].audio.playbackRate = this.ritmo;
+      if (k === 1) clearInterval(this.cambio);
+    }, 60);
   }
 
   salir(tarda) {

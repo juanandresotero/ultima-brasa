@@ -7,8 +7,8 @@ import { CONSTRUCCIONES, ENEMIGOS, EXPANSION, GUERREROS as G } from '../datos.js
 import { atributos } from './atributos.js';
 import { auras } from './auras.js';
 import { azar } from './azar.js';
-import { alcanzar, enPelea } from './combate.js';
-import { bloqueada, cierra, construccionEn, dentro, distancia, porId } from './estado.js';
+import { alcanzar, enPeleaFijo } from './combate.js';
+import { cierra, construccionEn, dentro, distancia, porId } from './estado.js';
 import { iluminada } from './luz.js';
 import { puedeHaber, zonasOcupadas } from './zonas.js';
 
@@ -34,7 +34,7 @@ export function pasoSoldados(estado, dt, eventos) {
   const zonas = zonasOcupadas(alcanzables);
   let rehacen = REHACEN_POR_PASO;
   for (const c of cuarteles) {
-    const a = refuerzos.has(c.id) ? enPelea(estado, c, refuerzos) : atributos(c);
+    const a = enPeleaFijo(estado, c, refuerzos);
     const vidaMax = vidaDe(c, a);
     const suyos = porCuartel.get(c.id);
     reclutar(estado, c, a, suyos, vidaMax, eventos);
@@ -67,7 +67,8 @@ export function pasoSoldados(estado, dt, eventos) {
       else if (estado.tiempo >= s.golpeEn) pegar(estado, c, a, s, blanco, eventos);
     }
   }
-  const enPie = new Set(estado.construcciones.map((c) => c.id));
+  const enPie = new Set();
+  for (const c of estado.construcciones) if (CONSTRUCCIONES[c.tipo].guardia) enPie.add(c.id);
   estado.soldados = soldados.filter((s) => s.vida > 0 && enPie.has(s.de)); // sin su torre, se van
 }
 
@@ -87,30 +88,48 @@ function reclutar(estado, c, a, suyos, vidaMax, eventos) {
 
 /** Por dónde camina un guerrero: ni montes, ni agua, ni murallas (por las puertas sí). */
 function libre(estado, x, y) {
-  const [cx, cy] = [Math.round(x), Math.round(y)];
-  return dentro(estado, cx, cy) && !bloqueada(estado, cx, cy) && !cierra(construccionEn(estado, cx, cy));
+  const cx = Math.round(x);
+  const cy = Math.round(y);
+  return dentro(estado, cx, cy) && pasa(estado, cy * estado.lado + cx);
 }
+const pasa = (estado, i) => estado.terreno[i] === 0 && !cierra(estado.casillas[i]);
 
 /**
  * A cuántos pasos queda cada casilla de `origen`, caminando, dentro de un cuadrado de `radio` casillas. -1: no se llega.
  * Es lo que hace falta para rodear una muralla y encontrar la puerta.
+ * `hasta`: con llegar al lado de esa casilla alcanza, y no se sigue recorriendo el resto.
  */
-function pasosDesde(estado, origen, radio) {
-  const [x0, y0, ancho] = [Math.round(origen.x) - radio, Math.round(origen.y) - radio, radio * 2 + 1];
+function pasosDesde(estado, origen, radio, hasta) {
+  const x0 = Math.round(origen.x) - radio;
+  const y0 = Math.round(origen.y) - radio;
+  const ancho = radio * 2 + 1;
+  const { lado } = estado;
   const pasos = new Int16Array(ancho * ancho).fill(-1);
-  const cola = [radio * ancho + radio];
+  if (cola.length < ancho * ancho) cola = new Int32Array(ancho * ancho);
+  cola[0] = radio * ancho + radio;
   pasos[cola[0]] = 0;
-  for (let i = 0; i < cola.length; i++) {
-    const [x, y] = [cola[i] % ancho, Math.floor(cola[i] / ancho)];
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const [nx, ny] = [x + dx, y + dy];
-      if (nx < 0 || ny < 0 || nx >= ancho || ny >= ancho || pasos[ny * ancho + nx] >= 0 || !libre(estado, x0 + nx, y0 + ny)) continue;
-      pasos[ny * ancho + nx] = pasos[cola[i]] + 1;
-      cola.push(ny * ancho + nx);
+  let tope = Infinity;
+  for (let i = 0, cuantos = 1; i < cuantos; i++) {
+    const n = pasos[cola[i]] + 1;
+    if (n > tope) break;
+    const x = cola[i] % ancho;
+    const y = (cola[i] - x) / ancho;
+    for (let k = 0; k < 4; k++) {
+      const nx = x + LADO_X[k];
+      const ny = y + LADO_Y[k];
+      if (nx < 0 || ny < 0 || nx >= ancho || ny >= ancho || pasos[ny * ancho + nx] >= 0) continue;
+      const mx = x0 + nx;
+      const my = y0 + ny;
+      if (mx < 0 || my < 0 || mx >= lado || my >= lado || !pasa(estado, my * lado + mx)) continue;
+      pasos[ny * ancho + nx] = n;
+      cola[cuantos++] = ny * ancho + nx;
+      if (hasta && n < tope && Math.abs(mx - hasta.x) + Math.abs(my - hasta.y) === 1) tope = n;
     }
   }
   return { x0, y0, ancho, pasos };
 }
+let cola = new Int32Array(0); // la misma para todos los recorridos: solo crece
+const [LADO_X, LADO_Y] = [[1, -1, 0, 0], [0, 0, 1, -1]];
 const pasosA = ({ x0, y0, ancho, pasos }, x, y) => { const [cx, cy] = [Math.round(x) - x0, Math.round(y) - y0]; return cx < 0 || cy < 0 || cx >= ancho || cy >= ancho ? -1 : pasos[cy * ancho + cx]; };
 
 /** Hasta dónde llegan caminando los guerreros desde donde esperan. Sin murallas cerca no hace falta calcular nada: llegan a todos lados. Se rehace cuando cambia lo construido. */
@@ -133,16 +152,23 @@ function despejado(estado, a, b) {
 /** La casilla vecina por la que conviene seguir para rodear lo que tapa el paso. Null si no hay por dónde. Se recuerda un momento: no cambia en cada paso. */
 function desvio(estado, s, meta) {
   if (s.via?.hasta > estado.tiempo && distancia(s, s.via) > 0.05) return s.via;
-  const campo = pasosDesde(estado, meta, Math.ceil(distancia(s, meta)) + G.margen);
   const [x, y] = [Math.round(s.x), Math.round(s.y)];
+  const radio = Math.ceil(distancia(s, meta)) + G.margen;
+  // Al que no tiene por dónde se le buscaba el camino de nuevo en cada paso, que es la búsqueda más larga de todas. Mientras nada cambie, la respuesta es la misma.
+  const busca = `${x},${y},${Math.round(meta.x)},${Math.round(meta.y)},${radio},${estado.versionMapa}`;
+  const antes = sinCamino.get(s);
+  if (antes?.busca === busca && antes.hasta > estado.tiempo) return null;
+  const campo = pasosDesde(estado, meta, radio, { x, y });
   let mejor = null;
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     const pasos = pasosA(campo, x + dx, y + dy);
     if (pasos >= 0 && (!mejor || pasos < mejor.pasos)) mejor = { x: x + dx, y: y + dy, pasos };
   }
   s.via = mejor && { ...mejor, hasta: estado.tiempo + G.repiensa };
+  if (!mejor) sinCamino.set(s, { busca, hasta: estado.tiempo + G.repiensa });
   return s.via;
 }
+const sinCamino = new WeakMap(); // guerrero -> la última búsqueda que no encontró por dónde
 
 /** Un lugar cualquiera donde esperar, cerca del centro y sin pisar a un compañero. Si no encuentra, el centro mismo. */
 function dondePararse(estado, centro, suyos) {

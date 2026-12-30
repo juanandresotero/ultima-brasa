@@ -5,7 +5,7 @@ import { CONSTRUCCIONES } from '../datos.js';
 import { dentro } from '../reglas/estado.js';
 import { daLuz, iluminada } from '../reglas/luz.js';
 import { biomaEn } from '../reglas/mundo.js';
-import { cercania, sonarEn, sonidoActivo, taller } from './sonido.js';
+import { cercania, MUY_CERCA, sonarEn, sonidoActivo, taller } from './sonido.js';
 
 const CADA = 0.35; // segundos entre una escucha y otra
 const SUAVE = 0.7; // segundos que tarda en llegar al volumen nuevo
@@ -76,6 +76,7 @@ export class Paisaje {
 /** Un fondo suelto, fuera de la partida (la apertura). Devuelve su perilla de volumen, que arranca en cero. */
 export const tenderCama = (cual) => tender(taller(), cual);
 
+const EN_LO_ALTO = 0.16; // el viento de cuando se mira desde bien arriba: es lo único que queda, y apenas
 const SIN_GRABAR = new Set(['desierto']);
 const bajadas = {}; // nombre -> promesa de su grabación
 const grabada = (ctx, cual) => (bajadas[cual] ??= fetch(`src/sonidos/cama-${cual}.ogg`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((d) => ctx.decodeAudioData(d)));
@@ -84,7 +85,11 @@ function tender(t, cual) {
   const perilla = t.ctx.createGain();
   perilla.gain.value = 0;
   perilla.connect(t.salida);
-  if (SIN_GRABAR.has(cual)) CAMAS[cual](t, perilla);
+  if (cual === 'altura') { // el mismo viento de la montaña, sin nada de silbido: un soplo grave y lejano
+    const sordo = new BiquadFilterNode(t.ctx, { frequency: 420, Q: 0.3 });
+    sordo.connect(perilla);
+    grabada(t.ctx, 'montania').then((buffer) => { const fuente = new AudioBufferSourceNode(t.ctx, { buffer, loop: true, playbackRate: 0.75 }); fuente.connect(sordo); fuente.start(); }, () => CAMAS.montania(t, sordo));
+  } else if (SIN_GRABAR.has(cual)) CAMAS[cual](t, perilla);
   else grabada(t.ctx, cual).then((buffer) => {
     const fuente = new AudioBufferSourceNode(t.ctx, { buffer, loop: true });
     fuente.connect(perilla);
@@ -111,6 +116,7 @@ export function escuchar(estado, oido) {
   for (const que in suena) suena[que] = Math.min(1, suena[que] / total) * cerca;
   const llama = masCerca(estado.construcciones.filter(daLuz), oido, 8);
   if (llama) suena.fuego = (1 - llama.d / 8) ** 1.5 * cerca;
+  if (!estado.huella) suena.altura = EN_LO_ALTO * Math.max(0, 1 - cercania(oido) / MUY_CERCA) ** 3; // en la cueva no hay cielo
   return suena;
 }
 

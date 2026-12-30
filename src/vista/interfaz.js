@@ -857,8 +857,8 @@ export class Interfaz {
   ajustarConsola() {
     if (document.documentElement.classList.contains('tactil')) return;
     const consola = $('consola');
-    // Medir obliga al navegador a rehacer la página entera: una vez por segundo alcanza, o enseguida si cambió la ventana o la cantidad de botones.
-    const rapida = `${innerWidth}:${consola.querySelectorAll('button').length}:${Math.floor(performance.now() / 1000)}`;
+    // Medir obliga al navegador a rehacer la página entera: se mide solo si cambió la ventana, la cantidad de botones o lo que dicen; y cada tanto, por las dudas.
+    const rapida = `${innerWidth}:${consola.querySelectorAll('button').length}:${$('acciones').textContent.length}:${Math.floor(performance.now() / 20000)}`;
     if (rapida === this.medidaConsola) return;
     this.medidaConsola = rapida;
     const clave = `${innerWidth}:${consola.querySelectorAll('button').length}:${$('acciones').offsetWidth}`;

@@ -252,6 +252,7 @@ export function unionDe(estado, c) {
 /** El nivel que de verdad cambia el dibujo: las torres y las minas solo cambian en el 3, el 6, el 7 y el 9, y nada cambia después del 9. Sin esto se fabricaba (y se guardaba para siempre) un dibujo igual por cada nivel. */
 export const nivelQueSeVe = (tipo, nivel) => (['torre', 'mina'].includes(CONSTRUCCIONES[tipo].familia) ? [9, 7, 6, 3].find((n) => nivel >= n) ?? 1 : Math.min(9, nivel));
 const NUEVAS_POR_CUADRO = 1;
+const BICHOS_POR_CUADRO = 2;
 
 function rasgos(estado, c) {
   const { familia } = CONSTRUCCIONES[c.tipo];
@@ -269,6 +270,8 @@ export class Modelos {
     this.imagenes = [];
     this.lista = [];
     this.nuevas = 0; // dibujos fabricados en este cuadro
+    this.bichos = 0; // y de esos, los de lo que camina
+    this.poses = new Map(); // familia de dibujos (un monstruo, un guerrero) -> el último que se fabricó
     this.puesta = new Map(); // construcción -> el último dibujo que mostró
     this.macizos = new Map(); // casilla de yacimiento -> sus dos dibujos, ya sorteados
   }
@@ -302,6 +305,7 @@ export class Modelos {
 
   empezar() {
     this.nuevas = 0;
+    this.bichos = 0;
     this.lista = [];
   }
 
@@ -324,6 +328,12 @@ export class Modelos {
 
   /** Algo que camina. `lado`: 1 mira a la derecha, -1 a la izquierda. */
   criatura(clave, pintar, x, y, lado, tam = 1, gesto = null) {
+    // La primera vez que llegaba una horda de tipos nuevos se pintaban decenas de dibujos en el mismo cuadro, y se sentía el tirón. Mientras se fabrica el suyo, muestra otra pose de las que ya están.
+    if (!this.escena.textures.exists(clave)) {
+      const especie = clave.slice(0, clave.lastIndexOf('-'));
+      if (this.bichos >= BICHOS_POR_CUADRO && this.poses.has(especie)) clave = this.poses.get(especie);
+      else { this.bichos++; this.poses.set(especie, clave); }
+    }
     this.poner(this.textura(clave, pintar), x, y, y, null, tam, lado, gesto);
   }
 

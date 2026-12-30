@@ -132,7 +132,7 @@ export function dibujar(capas, estado, v) {
   for (const s of guerreros) if (ver(s.x, s.y)) dibujarGuerrero(criaturas, frente, estado, s, v);
   v.multitud = estado.enemigos.length > MULTITUD && estado.enemigos.filter((e) => ver(e.x, e.y)).length > MULTITUD;
   for (const e of estado.enemigos) if (ver(e.x, e.y)) dibujarEnemigo(criaturas, frente, estado, e, v);
-  dibujarCadenas(frente, estado);
+  dibujarCadenas(frente, estado, ver);
   for (const e of v.efectos.lista) if (e.clase === 'muerte' && ver(e.datos.x, e.datos.y)) dibujarCaida(criaturas, frente, e);
   if (estado.piedra && !estado.piedra.rota) dibujarPiedra(frente, estado.piedra, reloj);
   if (estado.portal) dibujarPortal(frente, estado.portal, reloj);
@@ -244,13 +244,14 @@ function dibujarGuerrero(criaturas, frente, estado, s, { mezcla, efectos }) {
 }
 
 /** Los eslabones entre los que comparten una cadena de los grilletes. */
-function dibujarCadenas(g, estado) {
+function dibujarCadenas(g, estado, ver) {
   const atados = estado.enemigos.filter((e) => e.vida > 0 && e.cadena?.hasta > estado.tiempo);
   if (!atados.length) return;
   for (const grupo of agrupar(atados, (e) => e.cadena.id).values()) for (let i = 1; i < grupo.length; i++) {
     const [a, b] = [grupo[i - 1], grupo[i]];
+    if (!ver(a.x, a.y) && !ver(b.x, b.y)) continue;
     const n = Math.max(2, Math.round(Math.hypot(b.x - a.x, b.y - a.y) * 3));
-    for (let k = 0; k <= n; k++) g.lineStyle(1.5, k % 2 ? 0x3fcf8e : 0xc8ffe2, 0.85).strokeCircle(medio(a.x + ((b.x - a.x) * k) / n), medio(a.y + ((b.y - a.y) * k) / n) + 8 + Math.sin((k / n) * Math.PI) * 5, 2.6);
+    for (let k = 0; k <= n; k++) g.lineStyle(1.5, k % 2 ? 0x3fcf8e : 0xc8ffe2, 0.85).strokeEllipse(medio(a.x + ((b.x - a.x) * k) / n), medio(a.y + ((b.y - a.y) * k) / n) + 8 + Math.sin((k / n) * Math.PI) * 5, 5.2, 5.2, 8); // con ocho lados alcanza: son cientos, y chiquitos
   }
 }
 

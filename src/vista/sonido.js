@@ -222,6 +222,10 @@ const SONIDOS = {
   },
   flechaDa() { SONIDOS.flecha(); if (!grabacion('flecha', 1, 0.09)) { golpe(alAzar(95, 125), 0.95, 0.09); soplido(0.1, 2000, 220, 0.7, { espera: 0.09 }); } chillido(0.14); },
   // El bastón: aire que se enciende y sale. Nada de campanitas: es un soplo con brasa adentro.
+  // La chispa del mago: cada arma suena a lo suyo, y al pegar se le suma el rayo que toca.
+  'chispa-baston'() { if (!grabacion('arma-baston', 0.6)) SONIDOS.chispa(); },
+  'chispa-vara'() { if (!grabacion('arma-vara', 0.45)) SONIDOS.chispa(); },
+  'chispa-cetro'() { if (!grabacion('arma-cetro', 0.7)) SONIDOS.chispa(); },
   chispa() { soplido(0.2, 420, 2600, 0.2, { paso: 'bandpass', q: 1.8 }); soplido(0.06, 3200, 1200, 0.1, { espera: 0.1 }); },
   chispaDa() { SONIDOS.chispa(); soplido(0.18, 2400, 160, 0.5, { espera: 0.1 }); golpe(alAzar(95, 125), 0.5, 0.1); for (let i = 0; i < 3; i++) soplido(0.03, alAzar(1800, 3000), 900, 0.14, { espera: 0.14 + i * 0.05 }); chillido(0.16); },
   // Paró el golpe entero: el escudo lo devuelve seco, con más metal.
@@ -611,11 +615,13 @@ export function callarMurmullo() {
   murmullo = null;
 }
 
+export const MUY_CERCA = 1.35;
+const [ZOOM_MUDO, ZOOM_LLENO] = [0.34, 1.1];
 /**
- * Cuánto más fuerte se oye todo por mirar de cerca: con la cámara encima pasa de 1, y al alejarla se apaga rápido
- * (a mitad de zoom queda en menos de la mitad, y desde muy lejos, en un murmullo). Antes bajaba despacio y tenía un piso alto: de lejos seguía sonando todo.
+ * Cuánto más fuerte se oye todo por mirar de cerca: con la cámara encima pasa de 1, a media altura ya queda en un cuarto, y con el zoom
+ * al fondo no se oye nada del suelo: solo el viento (paisaje.js) y los avisos que importan, apagados. Con los ojos del héroe no hay zoom: se oye todo.
  */
-export const cercania = ({ alcance }) => Math.max(0.12, Math.min(1.35, (26 / alcance) ** 1.5));
+export const cercania = ({ zoom = ZOOM_LLENO }) => MUY_CERCA * Math.max(0, Math.min(1, (zoom - ZOOM_MUDO) / (ZOOM_LLENO - ZOOM_MUDO))) ** 1.5;
 
 /** Uno que sale de un lugar del mapa. `pausa`: segundos hasta que puede repetirse. */
 export function sonarEn(nombre, lugar, oido, pausa) {
@@ -638,6 +644,7 @@ export function tronar(lugar, oido) {
   const d = Math.hypot(lugar.x - oido.x, lugar.y - oido.y);
   const cerca = Math.max(0, 1 - d / (oido.alcance * 1.6));
   nivel = cercania(oido) * (0.22 + 0.78 * cerca);
+  if (nivel < 0.04) { nivel = 1; return; }
   lado = Math.max(-0.8, Math.min(0.8, (lugar.x - oido.x) / oido.alcance));
   const demora = Math.min(1.5, d * 0.05); // el sonido tarda en llegar
   if (cerca > 0.55) uno('relampago', () => relampago(demora), 0.3);
@@ -741,6 +748,12 @@ Object.assign(SONIDOS, {
   guardianLibre() { aire(1.5, 1600, 200, 0.4, 0, 2); garganta(150, 96, 1.4, { boca: 700, ronca: 16, fuerza: 0.3, espera: 0.5 }); soplido(1.6, 180, 1900, 0.35, { espera: 1.3 }); acorde([98, 147, 196, 247], 2.2, 0.13, 0.14); },
 });
 
+for (const arma of ['baston', 'vara', 'cetro']) SONIDOS[`chispa-${arma}Da`] = () => { if (!grabacion('arma-pega', 0.5, 0.08)) return SONIDOS.chispaDa(); SONIDOS[`chispa-${arma}`](); };
+
+// Los que se eligieron de oído entre varios: ya vienen mezclados (grabados.js). Los de arriba quedan para cuando no se pudieron bajar.
+const ELEGIDOS = { 'poder-destello': 0.9, 'poder-onda': 1, 'poder-amanecer': 1, 'poder-lanza': 0.9, 'poder-abanico': 0.8, 'poder-desafio': 0.9, 'poder-firme': 1, 'poder-paso': 0.9, 'poder-velo': 0.8, 'poder-aliento': 0.8, 'poder-respiro': 0.8, 'poder-serena': 0.7, 'poder-bendicion': 0.8, 'poder-sol': 1, 'dios-sol': 1.1, 'dios-manantial': 1, 'dios-meteoro': 1 };
+for (const [nombre, fuerza] of Object.entries(ELEGIDOS)) { const fabricado = SONIDOS[nombre]; SONIDOS[nombre] = () => grabacion(nombre, fuerza) || fabricado(); }
+
 const PAUSA = { obraLista: 0.25, golpe: 0.16, golpeMuro: 0.22, cuerpo: 0.4, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, comboHielo: 0.12, comboArde: 0.15, espada: 0.08, tajoGuerrero: 0.3, golpeGuerrero: 0.35, guerreroCae: 0.4, recluta: 0.5, pareja: 0.6, destruida: 0.25, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
 const LEJOS_SE_OYE = new Set(['impactoMeteoro', 'mania-eclipse', 'eclipseCae', 'parteFaro', 'armador', 'duenoPierde', 'duenoCae', 'guardianLibre', 'nucleoFuerte', 'provocada', 'puerta', 'llavera', 'mano', 'manoSeVa', 'espejoRoto', 'rayoLlega', 'eternaRinde', 'eternaSeSuelta', 'eternaEncerrada', 'eternaEspera', 'eternaDespierta', 'despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'hordaNucleo', 'tandaPiedra', 'mareaAviso', 'mareaSale', 'hordaAviso', 'hordaSale', 'hordaVencida', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'heroeVuelve', 'heroeLibre', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
 
@@ -754,7 +767,7 @@ function nombrar(e, estado) {
   if (e.tipo === 'muerte' && ENEMIGOS[e.que]?.semi) return 'muerteSemi';
   if (e.tipo === 'muerte') return `muerte${e.que[0].toUpperCase()}${e.que.slice(1)}`;
   if (e.tipo === 'golpe') return e.x === estado.nucleo.x && e.y === estado.nucleo.y ? 'golpeNucleo' : e.escudo ? 'golpeEscudo' : CONSTRUCCIONES[e.que]?.familia === 'muro' ? 'golpeMuro' : 'golpe';
-  if (e.tipo === 'espada') return `${e.tira === 'flecha' ? 'flecha' : e.tira === 'magia' ? 'chispa' : e.con === 'mazo' || e.con === 'espadon' ? 'mazazo' : 'espada'}${e.pega ? 'Da' : ''}`;
+  if (e.tipo === 'espada') return `${e.tira === 'flecha' ? 'flecha' : e.tira === 'magia' ? `chispa-${['vara', 'cetro'].includes(e.con) ? e.con : 'baston'}` : e.con === 'mazo' || e.con === 'espadon' ? 'mazazo' : 'espada'}${e.pega ? 'Da' : ''}`;
   if (e.tipo === 'golpeHeroe' && e.parado) return 'parado';
   if (e.tipo === 'golpeHeroe' && e.cubierto) return 'escudo';
   if (e.tipo === 'impacto') return e.que === 'meteoro' ? 'impactoMeteoro' : ''; // el que cae solo ya trae su golpe en 'meteorito'
@@ -780,7 +793,7 @@ export function sonarEventos(eventos, estado, oido) {
     if (d < (clases.get(nombre)?.d ?? EN_TODOS_LADOS)) clases.set(nombre, { d, dx: e.x === undefined ? 0 : e.x - oido.x });
   }
   for (const [nombre, { d, dx }] of clases) {
-    ubicar(d, dx, oido, LEJOS_SE_OYE.has(nombre) ? 0.6 : 0);
+    ubicar(d, dx, oido, LEJOS_SE_OYE.has(nombre) ? 0.2 + 0.4 * Math.min(1, cercania(oido)) : 0);
     if (nivel < 0.05 || (lento && voces > VOCES_LENTO && !LEJOS_SE_OYE.has(nombre) && !nombre.startsWith('poder-'))) continue; // el poder que tiró quien juega se oye siempre
     if (nombre.startsWith('tiro-')) uno(nombre, TIROS[nombre.slice(5)], PAUSA_TIRO[nombre.slice(5)] ?? 0.14);
     else uno(nombre, SONIDOS[nombre], PAUSA[nombre] ?? (nombre.startsWith('muerte') ? 0.14 : 0.05));

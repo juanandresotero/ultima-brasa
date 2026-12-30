@@ -34,6 +34,7 @@ export class Oscuridad {
     this.rayos = [];
     this.proximoRayo = 2;
     this.version = -1;
+    this.firme = null;
     if (estado.modo !== 'expansion' || estado.amanecio) return; // volvió el sol: no hay nada que tapar
     const { textures, add } = this.escena;
     if (textures.exists('manto')) textures.remove('manto');
@@ -159,25 +160,32 @@ export class Oscuridad {
     for (const o of this.ojos) o.apagado = o.nido?.despierto || iluminada(estado, o.x, o.y);
   }
 
+  /** El manto con las luces que ya no cambian (casi todas): se pinta una vez y se reusa, porque en cada pintada solo se mueve la del héroe. */
+  mantoFirme(L) {
+    const quietas = [...this.radios].filter(([id, r]) => typeof id === 'number' && r.radio === r.meta);
+    const firma = quietas.map(([id, r]) => `${id}:${r.radio}`).join();
+    if (this.firme?.firma !== firma) {
+      const lienzo = this.firme?.lienzo ?? new OffscreenCanvas(L, L);
+      const ctx = lienzo.getContext('2d');
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.clearRect(0, 0, L, L);
+      ctx.fillStyle = 'rgba(5,7,13,0.955)';
+      ctx.fillRect(0, 0, L, L);
+      ctx.globalCompositeOperation = 'destination-out';
+      for (const [, r] of quietas) agujero(ctx, r);
+      this.firme = { firma, lienzo };
+    }
+    return this.firme.lienzo;
+  }
+
   pintar(estado) {
     const ctx = this.lienzo.getContext();
     const L = estado.lado * PX;
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.clearRect(0, 0, L, L);
-    ctx.fillStyle = 'rgba(5,7,13,0.955)';
-    ctx.fillRect(0, 0, L, L);
+    ctx.globalCompositeOperation = 'copy';
+    ctx.drawImage(this.mantoFirme(L), 0, 0);
     ctx.globalCompositeOperation = 'destination-out';
     if (estado.huella) this.pintarHuella(ctx, estado, L);
-    for (const { x, y, radio } of this.radios.values()) {
-      const [cx, cy, r] = [(x + 0.5) * PX, (y + 0.5) * PX, Math.max(0.1, radio * 1.14 * PX)];
-      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-      g.addColorStop(0, 'rgba(0,0,0,1)');
-      g.addColorStop(0.62, 'rgba(0,0,0,0.92)');
-      g.addColorStop(0.86, 'rgba(0,0,0,0.5)');
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-    }
+    for (const [id, r] of this.radios) if (typeof id !== 'number' || r.radio !== r.meta) agujero(ctx, r);
     for (const hueco of this.huecos ?? []) { // tres pasadas, de afuera hacia adentro: el borde queda blando y el centro, limpio
       const [cx, cy] = ['x', 'y'].map((e) => hueco.reduce((s, p) => s + p[e], 0) / hueco.length);
       for (const [agranda, alfa] of [[1.14, 0.45], [1.05, 0.75], [0.96, 1]]) {
@@ -227,6 +235,18 @@ export class Oscuridad {
       g.fillTriangle(x, y - r * 1.4, x - 2, y, x + 2, y).fillTriangle(x, y + r * 1.4, x - 2, y, x + 2, y);
     }
   }
+}
+
+/** El claro que abre una luz en el manto. */
+function agujero(ctx, { x, y, radio }) {
+  const [cx, cy, r] = [(x + 0.5) * PX, (y + 0.5) * PX, Math.max(0.1, radio * 1.14 * PX)];
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+  g.addColorStop(0, 'rgba(0,0,0,1)');
+  g.addColorStop(0.62, 'rgba(0,0,0,0.92)');
+  g.addColorStop(0.86, 'rgba(0,0,0,0.5)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
 }
 
 const aOscuras = (estado, x, y) => x >= 0 && y >= 0 && x < estado.lado && y < estado.lado && !iluminada(estado, Math.round(x), Math.round(y)) && !alSol(estado, { x, y });

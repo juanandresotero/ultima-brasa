@@ -34,6 +34,7 @@ export const grabado = (nombre) => listos[nombre]?.[Math.floor(Math.random() * l
 
 /** Baja las grabaciones y arma los sonidos de a uno, con todas sus tomas juntas, sin frenar el juego. */
 export async function prepararGrabados(ctx) {
+  prepararPoderes(ctx);
   try {
     const r = await fetch('src/sonidos/golpes.json');
     if (!r.ok) return;
@@ -48,6 +49,25 @@ export async function prepararGrabados(ctx) {
       listos[nombre] = tomas;
     }
   } catch { /* sin internet, o el navegador no sabe leerlas: quedan los fabricados */ }
+}
+
+/** Los de los poderes y las armas del mago vienen ya mezclados: solo hay que abrirlos. */
+async function prepararPoderes(ctx) {
+  try {
+    const r = await fetch('src/sonidos/poderes.json');
+    if (!r.ok) return;
+    for (const [nombre, texto] of Object.entries(await r.json())) listos[nombre] = [desdeQueSuena(await ctx.decodeAudioData(Uint8Array.from(atob(texto), (l) => l.charCodeAt(0)).buffer))];
+  } catch { /* igual que los golpes: quedan los fabricados */ }
+}
+
+const MUDO_AL_GRABAR = 0.24; // segundos: con esa espera se grabaron. Más no se saca: hay los que arrancan casi en silencio, y su golpe tiene que caer junto con el dibujo
+/** Le saca el silencio de los dos lados. */
+function desdeQueSuena(buffer) {
+  const inicio = Math.min(buffer.getChannelData(0).findIndex((v) => Math.abs(v) > SILENCIO), Math.round(MUDO_AL_GRABAR * buffer.sampleRate));
+  if (inicio <= 0) return recortar(buffer);
+  const corto = new AudioBuffer({ length: buffer.length - inicio, sampleRate: buffer.sampleRate });
+  corto.copyToChannel(buffer.getChannelData(0).subarray(inicio), 0);
+  return recortar(corto);
 }
 
 /** El eco: ruido que se apaga y se va poniendo sordo. */
