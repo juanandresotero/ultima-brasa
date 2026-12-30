@@ -1,7 +1,8 @@
-// Sonidos fabricados en el momento: no hay archivos de audio.
-import { ENEMIGOS } from '../datos.js';
+// Casi todo se fabrica en el momento; los golpes, los pasos y los hierros son grabaciones (grabados.js).
+import { CONSTRUCCIONES, ENEMIGOS } from '../datos.js';
 import { atributos } from '../reglas/atributos.js';
 import { biomaEn } from '../reglas/mundo.js';
+import { grabado, prepararGrabados } from './grabados.js';
 import { claveDe } from './personajes.js';
 
 let ctx;
@@ -36,6 +37,7 @@ export function audio() {
     salida = ctx.createGain();
     salida.gain.value = 0.75; // los ruidos van por delante de la música
     salida.connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
+    prepararGrabados(ctx);
   }
   if (ctx.state === 'suspended' && !document.hidden) ctx.resume();
   return ctx;
@@ -81,6 +83,19 @@ function nota(desde, hasta, dura, { onda = 'triangle', fuerza = 0.3, espera = 0 
   o.frequency.exponentialRampToValueAtTime(hasta, t + dura);
   o.connect(volumen(t, dura, fuerza));
   tocar(o, t, dura);
+}
+
+/** Suelta una grabación, cada vez apenas distinta. Devuelve si pudo: si no, quien llama fabrica el sonido. */
+function grabacion(nombre, fuerza = 1, espera = 0) {
+  const buffer = grabado(nombre);
+  if (!buffer) return false;
+  if (voces > VOCES_MAX) return true;
+  const fuente = new AudioBufferSourceNode(ctx, { buffer, playbackRate: alAzar(0.94, 1.06) });
+  fuente.connect(new GainNode(ctx, { gain: fuerza * nivel })).connect(new StereoPannerNode(ctx, { pan: lado })).connect(salida);
+  voces++;
+  fuente.onended = () => voces--;
+  fuente.start(ctx.currentTime + AIRE + espera);
+  return true;
 }
 
 let siseo; // dos segundos de ruido, siempre el mismo: cada soplido usa un pedazo al azar
@@ -147,24 +162,25 @@ const SONIDOS = {
   // Construir y manejar
   farol() { soplido(0.7, 300, 3000, 0.3); golpe(80, 0.35); acorde([220, 330], 0.8, 0.2, 0.12); },
   // Terminó una obra: un último martillazo y la madera que se acomoda.
-  obraLista() { golpe(120, 0.35); soplido(0.06, 1600, 400, 0.4); soplido(0.14, 700, 160, 0.25, { espera: 0.09 }); },
-  obra() { golpe(95, 0.5); soplido(0.09, 1200, 200, 0.5); soplido(0.07, 900, 200, 0.35, { espera: 0.11 }); },
-  tocar() { golpe(140, 0.16); soplido(0.03, 2500, 700, 0.12); },
-  elegir() { nota(180, 150, 0.09, { fuerza: 0.14 }); soplido(0.04, 1800, 600, 0.1); },
+  obraLista() { if (grabacion('construir', 0.7)) return; golpe(120, 0.35); soplido(0.06, 1600, 400, 0.4); soplido(0.14, 700, 160, 0.25, { espera: 0.09 }); },
+  obra() { if (grabacion('construir')) return; golpe(95, 0.5); soplido(0.09, 1200, 200, 0.5); soplido(0.07, 900, 200, 0.35, { espera: 0.11 }); },
+  tocar() { if (grabacion('boton')) return; golpe(140, 0.16); soplido(0.03, 2500, 700, 0.12); },
+  elegir() { if (grabacion('boton')) return; nota(180, 150, 0.09, { fuerza: 0.14 }); soplido(0.04, 1800, 600, 0.1); },
   error() { nota(92, 78, 0.24, { onda: 'square', fuerza: 0.1 }); nota(98, 82, 0.24, { onda: 'square', fuerza: 0.08 }); },
   vender() { soplido(0.35, 1500, 120, 0.45); [0, 0.07, 0.16].forEach((e) => metal(alAzar(900, 1400), 0.12, 0.05, e)); },
   reparar() { [0, 0.16, 0.32].forEach((e) => { metal(alAzar(480, 560), 0.16, 0.12, e); golpe(120, 0.2, e); }); },
   mejorar() { metal(165, 0.9, 0.2); nota(110, 220, 0.5, { onda: 'sawtooth', fuerza: 0.09 }); },
-  equipar() { soplido(0.12, 3500, 900, 0.2, { paso: 'bandpass', q: 3 }); metal(620, 0.3, 0.07, 0.05); },
+  equipar() { if (grabacion('equipar', 3)) return; soplido(0.12, 3500, 900, 0.2, { paso: 'bandpass', q: 3 }); metal(620, 0.3, 0.07, 0.05); },
   comprar() { golpe(70, 0.5); metal(147, 1.6, 0.22); acorde([294, 349, 440], 1.2, 0.09, 0.1); },
   mutar() { garganta(60, 150, 0.9, { boca: 700, ronca: 18, fuerza: 0.4 }); soplido(0.9, 200, 3500, 0.3); metal(110, 2, 0.25, 0.75); },
   nivel() { acorde([220, 262], 0.35, 0.13, 0.12); },
 
   // Lo que les pasa a tus cosas
   golpe() { golpe(alAzar(85, 120), 0.32); soplido(0.08, alAzar(700, 1300), 150, 0.3); },
+  golpeMuro() { if (!grabacion('golpeMuro', 0.7)) SONIDOS.golpe(); },
   golpeEscudo() { metal(alAzar(700, 820), 0.14, 0.09); },
   golpeNucleo() { golpe(48, 0.9); metal(98, 0.8, 0.18); soplido(0.2, 500, 60, 0.5); },
-  destruida() { soplido(0.5, 900, 60, 0.7); golpe(58, 0.6); [0.12, 0.22, 0.38].forEach((e) => soplido(0.07, alAzar(1200, 2400), 300, 0.25, { espera: e })); },
+  destruida() { if (grabacion('caeMuro')) return; soplido(0.5, 900, 60, 0.7); golpe(58, 0.6); [0.12, 0.22, 0.38].forEach((e) => soplido(0.07, alAzar(1200, 2400), 300, 0.25, { espera: e })); },
   renace() { SONIDOS.golpeNucleo(); soplido(2, 100, 3500, 0.5); acorde([110, 165, 220, 262], 2.4, 0.18, 0.15); },
   comboHielo() { [0, 0.04, 0.09, 0.15].forEach((e) => metal(alAzar(1500, 2600), 0.22, 0.09, e)); soplido(0.18, 5200, 1400, 0.35); golpe(90, 0.4); },
   comboArde() { soplido(0.45, 300, 2600, 0.45); golpe(70, 0.3); },
@@ -204,27 +220,27 @@ const SONIDOS = {
     soplido(0.26, 1400, 5200, 0.24, { paso: 'bandpass', q: 2 });
     for (let i = 0; i < 3; i++) soplido(0.05, alAzar(380, 520), alAzar(300, 420), 0.1, { paso: 'bandpass', q: 6, espera: 0.3 + i * 0.09 + alAzar(0, 0.03) });
   },
-  flechaDa() { SONIDOS.flecha(); golpe(alAzar(95, 125), 0.95, 0.09); soplido(0.1, 2000, 220, 0.7, { espera: 0.09 }); chillido(0.14); },
+  flechaDa() { SONIDOS.flecha(); if (!grabacion('flecha', 1, 0.09)) { golpe(alAzar(95, 125), 0.95, 0.09); soplido(0.1, 2000, 220, 0.7, { espera: 0.09 }); } chillido(0.14); },
   // El bastón: aire que se enciende y sale. Nada de campanitas: es un soplo con brasa adentro.
   chispa() { soplido(0.2, 420, 2600, 0.2, { paso: 'bandpass', q: 1.8 }); soplido(0.06, 3200, 1200, 0.1, { espera: 0.1 }); },
   chispaDa() { SONIDOS.chispa(); soplido(0.18, 2400, 160, 0.5, { espera: 0.1 }); golpe(alAzar(95, 125), 0.5, 0.1); for (let i = 0; i < 3; i++) soplido(0.03, alAzar(1800, 3000), 900, 0.14, { espera: 0.14 + i * 0.05 }); chillido(0.16); },
   // Paró el golpe entero: el escudo lo devuelve seco, con más metal.
-  parado() { golpe(alAzar(100, 125), 0.8); metal(alAzar(190, 240), 0.5, 0.26); soplido(0.1, 3200, 500, 0.5); },
+  parado() { if (grabacion('escudo', 1.2)) return; golpe(alAzar(100, 125), 0.8); metal(alAzar(190, 240), 0.5, 0.26); soplido(0.1, 3200, 500, 0.5); },
   mazazo() { soplido(0.2, 500, 1500, 0.22, { paso: 'bandpass', q: 1.5 }); },
   mazazoDa() { SONIDOS.mazazo(); golpe(alAzar(50, 64), 1, 0.08); soplido(0.22, 1000, 70, 0.75, { espera: 0.08 }); metal(alAzar(120, 150), 0.25, 0.1, 0.08); chillido(0.16); },
   espada() { soplido(0.12, 5200, 1200, 0.18, { paso: 'bandpass', q: 2.5 }); },
   // Los guerreros del cuartel: todo aire y golpes sordos, sin notas, que son muchos y pegan seguido.
   tajoGuerrero() { soplido(0.1, 4600, 1300, 0.1, { paso: 'bandpass', q: 2.2 }); soplido(0.08, 1600, 300, 0.22, { espera: 0.05 }); },
-  golpeGuerrero() { soplido(0.07, 2400, 500, 0.3); golpe(alAzar(120, 150), 0.3, 0.01); },
+  golpeGuerrero() { if (grabacion('espada', 0.35)) return; soplido(0.07, 2400, 500, 0.3); golpe(alAzar(120, 150), 0.3, 0.01); },
   guerreroCae() { garganta(alAzar(120, 150), 70, 0.28, { boca: 600, ronca: 24, fuerza: 0.35 }); soplido(0.25, 900, 120, 0.4, { espera: 0.08 }); },
   recluta() { soplido(0.16, 500, 1700, 0.16); soplido(0.06, 3000, 900, 0.2, { espera: 0.16 }); },
   pareja() { soplido(0.3, 700, 4200, 0.3, { paso: 'bandpass', q: 1.6 }); golpe(96, 0.4, 0.04); },
-  espadaDa() { SONIDOS.espada(); metal(alAzar(520, 700), 0.12, 0.07, 0.04); soplido(0.12, 2600, 250, 0.6, { espera: 0.05 }); golpe(alAzar(85, 110), 0.75, 0.05); chillido(0.12); },
-  escudo() { golpe(alAzar(80, 100), 0.95); metal(alAzar(260, 340), 0.3, 0.2); soplido(0.14, 1500, 200, 0.55); },
+  espadaDa() { if (!grabacion('espada')) { SONIDOS.espada(); metal(alAzar(520, 700), 0.12, 0.07, 0.04); soplido(0.12, 2600, 250, 0.6, { espera: 0.05 }); golpe(alAzar(85, 110), 0.75, 0.05); } chillido(0.12); },
+  escudo() { if (grabacion('escudo')) return; golpe(alAzar(80, 100), 0.95); metal(alAzar(260, 340), 0.3, 0.2); soplido(0.14, 1500, 200, 0.55); },
   salto() { soplido(0.16, 400, 1300, 0.18, { paso: 'bandpass', q: 1.5 }); golpe(alAzar(70, 85), 0.3, 0.42); soplido(0.07, 1100, 250, 0.2, { espera: 0.42 }); },
   // Cada suelo suena distinto bajo las botas.
   paso(zona) {
-    (PISADAS[zona] ?? PISADAS.pradera)();
+    if (!grabacion(BOTAS[zona] ?? (PISADAS[zona] ? '' : 'pasto'), 0.6)) (PISADAS[zona] ?? PISADAS.pradera)();
   },
   aletazo() { soplido(0.28, 260, 900, 0.3, { paso: 'bandpass', q: 1.2 }); },
   volar() { soplido(1.3, 150, 2600, 0.45); acorde([147, 220, 294, 349], 1.6, 0.16, 0.14); },
@@ -291,7 +307,7 @@ const SONIDOS = {
   saleCueva() { soplido(1.4, 90, 1800, 0.4); acorde([147, 220, 294], 1, 0.12, 0.14); },
   faltanChispas() { soplido(0.9, 1600, 90, 0.4); nota(147, 87, 0.9, { fuerza: 0.18 }); },
   cofreMagico() { SONIDOS.cofre(); acorde([587, 740, 880, 1175, 1480], 1.2, 0.1, 0.09); },
-  puerta() { soplido(2.4, 200, 1800, 0.55); golpe(42, 0.9); metal(82, 2.4, 0.25, 0.3); acorde([110, 165, 220], 1.8, 0.14, 0.2); },
+  puerta() { if (grabacion('porton')) soplido(2.4, 200, 1800, 0.25); else { soplido(2.4, 200, 1800, 0.55); golpe(42, 0.9); metal(82, 2.4, 0.25, 0.3); } acorde([110, 165, 220], 1.8, 0.14, 0.2); },
   fogon() { soplido(1.1, 200, 2200, 0.4); acorde([196, 294, 392], 1.1, 0.13, 0.13); },
   // La cárcel: bronce viejo que chirría, el rayo que calza en su lugar, tela que se corta y fierros que se cierran
   espejos() { metal(98, 1.6, 0.16); soplido(1.4, 300, 1500, 0.25); },
@@ -361,7 +377,7 @@ const SONIDOS = {
   raspa() { for (let i = 0; i < 3; i++) soplido(0.22, alAzar(1400, 2000), 2600, 0.1, { paso: 'bandpass', q: 9, espera: i * 0.3 }); },
   pasos() { for (let i = 0; i < 4; i++) golpe(alAzar(50, 62), 0.16 + i * 0.03, i * 0.42); },
   quejido() { nota(alAzar(300, 360), alAzar(180, 230), 1.6, { onda: 'sine', fuerza: 0.05 }); nota(alAzar(310, 372), alAzar(186, 238), 1.6, { onda: 'sine', fuerza: 0.05 }); },
-  alarma() { metal(82, 1.8, 0.3); metal(82, 1.8, 0.26, 0.55); },
+  alarma() { if (grabacion('alarma')) { grabacion('alarma', 0.8, 0.8); return; } metal(82, 1.8, 0.3); metal(82, 1.8, 0.26, 0.55); },
 };
 /** El quejido del bicho al que le pegaron. */
 function chillido(espera = 0) {
@@ -389,7 +405,8 @@ function aullidoDragon(espera = 0) {
   soplido(2.6, 1200, 90, 0.3, { espera: espera + 1.2 });
 }
 
-// Las botas sobre cada suelo.
+// Las botas sobre cada suelo: los que tienen grabación, y cómo se fabrica cada uno.
+const BOTAS = { pradera: 'pasto', bosque: 'pasto', montania: 'piedra', abismo: 'piedra', cueva: 'piedra' };
 const PISADAS = {
   pradera() { golpe(alAzar(62, 78), 0.15); soplido(0.07, alAzar(2200, 3200), 900, 0.1); },
   bosque() { golpe(alAzar(58, 72), 0.14); for (let i = 0; i < 3; i++) soplido(0.03, alAzar(3500, 6000), 1800, 0.1, { espera: i * 0.03 + alAzar(0, 0.02) }); },
@@ -496,7 +513,7 @@ const EN_LO_OSCURO = ['rama', 'rama', 'susurro', 'aullido', 'raspa', 'pasos', 'q
 const TIROS = {
   flechas() { soplido(0.06, 3500, 900, 0.1); },
   bala() { soplido(0.04, 2200, 400, 0.16); },
-  canon() { soplido(0.2, 600, 70, 0.38); golpe(70, 0.35); },
+  canon() { if (grabacion('canon', 0.6)) return; soplido(0.2, 600, 70, 0.38); golpe(70, 0.35); },
   rebote() { golpe(75, 0.4); golpe(64, 0.28, 0.25); golpe(56, 0.2, 0.5); },
   cohetes() { for (let i = 0; i < 3; i++) soplido(0.35, 700, 3200, 0.14, { paso: 'bandpass', q: 2, espera: i * 0.08 }); },
   hielo() { nota(1500, 2100, 0.09, { onda: 'sine', fuerza: 0.04 }); soplido(0.12, 6000, 3000, 0.05); },
@@ -526,7 +543,7 @@ const TIROS = {
 };
 
 // Las que tiran muy seguido no suenan en cada tiro: repetido parejo, cualquier ruido se vuelve un motor.
-const PAUSA_TIRO = { haz: 0.45, fuego: 0.4, bala: 0.22, flechas: 0.2, dardo: 0.25, tajo: 0.5 };
+const PAUSA_TIRO = { canon: 0.3, haz: 0.45, fuego: 0.4, bala: 0.22, flechas: 0.2, dardo: 0.25, tajo: 0.5 };
 
 /** Toca uno si pasó al menos `pausa` desde la última vez. */
 function uno(nombre, que, pausa) {
@@ -717,8 +734,10 @@ Object.assign(SONIDOS, {
   guardianLibre() { aire(1.5, 1600, 200, 0.4, 0, 2); garganta(150, 96, 1.4, { boca: 700, ronca: 16, fuerza: 0.3, espera: 0.5 }); soplido(1.6, 180, 1900, 0.35, { espera: 1.3 }); acorde([98, 147, 196, 247], 2.2, 0.13, 0.14); },
 });
 
-const PAUSA = { obraLista: 0.25, golpe: 0.16, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, comboHielo: 0.12, comboArde: 0.15, espada: 0.08, tajoGuerrero: 0.3, golpeGuerrero: 0.35, guerreroCae: 0.4, recluta: 0.5, pareja: 0.6, destruida: 0.12, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
+const PAUSA = { obraLista: 0.25, golpe: 0.16, golpeMuro: 0.22, cuerpo: 0.4, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, comboHielo: 0.12, comboArde: 0.15, espada: 0.08, tajoGuerrero: 0.3, golpeGuerrero: 0.35, guerreroCae: 0.4, recluta: 0.5, pareja: 0.6, destruida: 0.25, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
 const LEJOS_SE_OYE = new Set(['impactoMeteoro', 'mania-eclipse', 'eclipseCae', 'parteFaro', 'armador', 'duenoPierde', 'duenoCae', 'guardianLibre', 'nucleoFuerte', 'provocada', 'puerta', 'llavera', 'mano', 'manoSeVa', 'espejoRoto', 'rayoLlega', 'eternaRinde', 'eternaSeSuelta', 'eternaEncerrada', 'eternaEspera', 'eternaDespierta', 'despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'hordaNucleo', 'tandaPiedra', 'mareaAviso', 'mareaSale', 'hordaAviso', 'hordaSale', 'hordaVencida', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'heroeVuelve', 'heroeLibre', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
+
+const PESADOS = new Set(['muerteJefe', 'muerteSemi', 'muerteBlindado', 'muerteGargola', 'muerteGuiverno', 'muerteDragon']);
 
 function nombrar(e, estado) {
   if (e.tipo === 'fin') return e.fase;
@@ -727,7 +746,7 @@ function nombrar(e, estado) {
   if (e.tipo === 'muerte' && ENEMIGOS[e.que]?.guardian) return 'muerteJefe';
   if (e.tipo === 'muerte' && ENEMIGOS[e.que]?.semi) return 'muerteSemi';
   if (e.tipo === 'muerte') return `muerte${e.que[0].toUpperCase()}${e.que.slice(1)}`;
-  if (e.tipo === 'golpe') return e.x === estado.nucleo.x && e.y === estado.nucleo.y ? 'golpeNucleo' : e.escudo ? 'golpeEscudo' : 'golpe';
+  if (e.tipo === 'golpe') return e.x === estado.nucleo.x && e.y === estado.nucleo.y ? 'golpeNucleo' : e.escudo ? 'golpeEscudo' : CONSTRUCCIONES[e.que]?.familia === 'muro' ? 'golpeMuro' : 'golpe';
   if (e.tipo === 'espada') return `${e.tira === 'flecha' ? 'flecha' : e.tira === 'magia' ? 'chispa' : e.con === 'mazo' || e.con === 'espadon' ? 'mazazo' : 'espada'}${e.pega ? 'Da' : ''}`;
   if (e.tipo === 'golpeHeroe' && e.parado) return 'parado';
   if (e.tipo === 'golpeHeroe' && e.cubierto) return 'escudo';
@@ -757,6 +776,7 @@ export function sonarEventos(eventos, estado, oido) {
     if (nivel < 0.05 || (lento && voces > VOCES_LENTO && !LEJOS_SE_OYE.has(nombre) && !nombre.startsWith('poder-'))) continue; // el poder que tiró quien juega se oye siempre
     if (nombre.startsWith('tiro-')) uno(nombre, TIROS[nombre.slice(5)], PAUSA_TIRO[nombre.slice(5)] ?? 0.14);
     else uno(nombre, SONIDOS[nombre], PAUSA[nombre] ?? (nombre.startsWith('muerte') ? 0.14 : 0.05));
+    if (nombre.startsWith('muerte')) uno('cuerpo', () => grabacion('muere', PESADOS.has(nombre) ? 1.1 : 0.5), PAUSA.cuerpo); // debajo de su voz, el cuerpo que cae
   }
   [nivel, lado] = [1, 0];
 }

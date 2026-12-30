@@ -53,7 +53,7 @@ export function daniarConstruccion(estado, c, cantidad, eventos, { atacante, exp
   if (explosion && a.antibombas) cantidad *= 1 - a.antibombas;
   const danio = Math.max(1, (cantidad - a.defensa) * (1 - bono(estado, 'bastion')));
   c.ultimoGolpe = estado.tiempo;
-  eventos.push({ tipo: 'golpe', x: c.x, y: c.y, escudo: c.escudo > 0 });
+  eventos.push({ tipo: 'golpe', que: c.tipo, x: c.x, y: c.y, escudo: c.escudo > 0 });
   const recibido = Math.min(danio, c.escudo + c.vida);
   const absorbido = Math.min(c.escudo, danio);
   c.escudo -= absorbido;
