@@ -353,8 +353,8 @@ export class Comienzo {
     addEventListener('resize', () => this.abierto && this.pintar());
   }
 
-  /** `acto`: su número, o la clave de una vuelta de la historia. `alSeguir()`: lo que se cuenta recién cuando se va. */
-  mostrar(acto, alSeguir) {
+  /** `acto`: su número, o la clave de una vuelta de la historia. `alSeguir()`: lo que se cuenta recién cuando se va. `tapada`: entra debajo del festejo, así que ya viene opaca. */
+  mostrar(acto, alSeguir, tapada = false) {
     const lamina = laminaDe(acto);
     Object.assign(this, { acto, lamina, alSeguir, abierto: true, desde: performance.now(), imagen: null, fuego: null, entra: 0, sale: 0 });
     const { arte, luces, mision, simbolo, dice: [numero, nombre, dice] } = lamina;
@@ -362,6 +362,7 @@ export class Comienzo {
     if (!CALMA.matches) this.quema = new Quema(luces);
     humos ??= [[1, [16, 14, 20]], [2, [150, 140, 150]], [3, [22, 18, 24]], [4, [205, 150, 110]]].map(([n, color]) => bocanada(n, color));
     this.caja.classList.remove('sale');
+    this.caja.classList.toggle('tapada', tapada);
     for (const [que, texto] of [['i', mision?.join('.') ?? ''], ['small', numero], ['h2', nombre], ['p', dice], ['em', empieza ? `Ahora: ${empieza.nombre}` : '']]) this.caja.querySelector(que).textContent = texto;
     this.caja.dataset.acto = simbolo ? 'placa' : acto;
     this.caja.hidden = false;

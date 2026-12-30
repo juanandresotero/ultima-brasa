@@ -205,6 +205,7 @@ body.en-menu > :not(#menu-inicio, #juego, #version) { visibility: hidden; }
 
 /* --- Mis partidas --- */
 [data-seccion=partidas] h2 { margin: 0; font: 700 58px/1 'Grenze Gotisch', serif; color: var(--brasa); } #partidas-aviso { color: #c9c3b2; }
+#texto-copiado { width: min(900px, 92%); height: 150px; margin: 0 auto 14px; padding: 12px 14px; font: 13px/1.45 Consolas, monospace; color: #e6dcc8; background: #0a0d13; border: 1px solid #ffb6584d; border-radius: 8px; resize: vertical; user-select: text; } #texto-copiado:not([hidden]) { display: block; }
 #partidas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; max-width: 1040px; margin: 18px 0 22px; } #partidas h3 { margin: 0 0 10px; font: 600 30px/1 'Grenze Gotisch', serif; color: #ffe9bd; }
 .puesto { position: relative; display: block; width: 100%; min-height: 96px; margin-bottom: 8px; background: #0d1319e6; box-shadow: inset 3px 0 var(--brasa); } .puesto > button:first-child { display: block; width: 100%; min-height: 96px; padding: 9px 16px 28px; text-align: left; background: none; border: 0; }
 .puesto b { display: block; font: 600 23px/1.1 'Grenze Gotisch', serif; color: #efe9d8; } .puesto small { display: block; margin-top: 3px; font-size: 14px; color: #c9c3b2; } .puesto i { position: absolute; left: 16px; bottom: 10px; font-style: normal; font-size: 12px; color: var(--suave); } .puesto > button:first-child:hover b { color: var(--brasa); }

@@ -79,11 +79,11 @@ export class Hito {
     if (!this.abierto || this.caja.classList.contains('sale')) return;
     clearTimeout(this.reloj);
     this.caja.classList.add('sale');
+    this.alSeguir(); // la lámina se pone ya, tapada por el festejo: si esperara a que se vaya, en el medio se vería el juego
     setTimeout(() => {
       this.abierto = false;
       this.caja.hidden = true;
       this.caja.innerHTML = '';
-      this.alSeguir();
     }, 380);
   }
 }

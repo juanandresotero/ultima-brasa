@@ -270,8 +270,8 @@ class Partida extends Phaser.Scene {
   detenerse(clave, alSeguir) {
     const conMouse = this.enPrimera && this.mando.jugando;
     this.mando.soltar();
-    const lamina = () => this.comienzo.mostrar(clave, () => { alSeguir(); if (conMouse) this.mando.agarrar(); });
     const logro = logroDe(clave); // primero se festeja lo que se logró; después, la lámina de lo que viene
+    const lamina = () => this.comienzo.mostrar(clave, () => { alSeguir(); if (conMouse) this.mando.agarrar(); }, !!logro);
     if (logro) this.hito.mostrar(logro, this.mundo, lamina);
     else lamina();
   }

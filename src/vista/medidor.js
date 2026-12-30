@@ -9,6 +9,7 @@ const PEORES = 60; // cuántos tirones se guardan
 const MINUTOS = 40;
 const CADA_CUANTO_ESCRIBE = 15000;
 
+const anterior = leer(); // lo de la vez pasada: se recarga para ver una versión nueva, y si no se perdería
 let tirones = [];
 let minutos = [];
 let tramos = {}; // parte del juego -> milisegundos en este cuadro
@@ -19,6 +20,8 @@ let minuto = nuevoMinuto();
 let sonido = null; // { reloj, en }: para saber si el sonido se atrasa
 let contexto = () => null;
 let placa = '';
+
+function leer() { try { return localStorage.getItem(CLAVE) ?? ''; } catch { return ''; } }
 
 function nuevoMinuto() { return { cuadros: 0, suma: 0, tirones: 0, peor: 0, cortes: 0, desde: performance.now() }; }
 
@@ -52,7 +55,8 @@ function cerrarCuadro(ahora) {
   }
   if (ahora - escrito > CADA_CUANTO_ESCRIBE) {
     escrito = ahora;
-    try { localStorage.setItem(CLAVE, texto()); } catch { /* sin lugar: queda en memoria */ }
+    const nuevo = texto();
+    try { if (nuevo) localStorage.setItem(CLAVE, nuevo); } catch { /* sin lugar: queda en memoria */ }
   }
 }
 
@@ -79,9 +83,9 @@ export function texto() {
   ].join('\n');
 }
 
-/** Lo último que se midió, aunque se haya recargado la página. */
+/** Lo que se midió desde que se abrió el juego y, abajo, lo de la vez anterior. */
 export function textoDiagnostico() {
-  try { return texto() || localStorage.getItem(CLAVE) || ''; } catch { return texto(); }
+  return [texto(), anterior].filter(Boolean).join('\n\n===== LA VEZ ANTERIOR =====\n');
 }
 
 /** `que()`: cómo está la partida ahora, o null si no se está jugando. */

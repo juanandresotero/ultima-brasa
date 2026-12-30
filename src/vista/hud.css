@@ -683,6 +683,7 @@ body.en-cueva #aviva, body.en-cueva #poderio, .tactil body.con-ojos #aviva, .tac
 #acto { position: fixed; inset: 0; z-index: 15; overflow: hidden; background: #020307; cursor: default; animation: aparecer .7s; }
 /* Al empezar un acto tapa todo desde el primer cuadro, y lo que aparece es la pintura: si no, por atrás se ve el mundo. */
 #acto:is([data-acto="1"], [data-acto="2"], [data-acto="3"], [data-acto="4"]) { animation: none; }
+#acto.tapada { animation: none; }
 #acto[hidden] { display: none; }
 #acto canvas { position: absolute; inset: 0; width: 100%; height: 100%; } #acto.lista canvas { animation: acto-acerca 24s ease-out both, acto-tiembla .9s .5s both; }
 #acto::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 42%, transparent 45%, #020307c4 100%), linear-gradient(transparent 58%, #020307e6 88%); }

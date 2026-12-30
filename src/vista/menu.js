@@ -196,6 +196,7 @@ export class Menu {
   }
 
   listarPartidas(aviso = 'Hasta seis por modo. Cada una se guarda sola en su lugar y nunca pisa a otra.') {
+    $('texto-copiado').hidden = true;
     // Con más de un jugador, primero se elige de quién: las del que juega se abren; las de otro se miran, y para jugarlas hay que cambiar de jugador.
     const todos = personajes();
     const de = todos.find((p) => p.id === this.viendoA) ?? personajeActual();
@@ -283,12 +284,16 @@ export class Menu {
 
   async copiar(texto, listo) {
     if (!texto) return this.listarPartidas('Todavía no hay nada anotado: jugá un rato y volvé.');
-    try {
-      await navigator.clipboard.writeText(texto);
-      this.listarPartidas(`${listo}. Pegalo donde lo quieras mandar.`);
-    } catch {
-      this.listarPartidas('El navegador no dejó copiar. Probá de nuevo.');
-    }
+    const caja = $('texto-copiado'); // el texto queda a la vista y elegido: si el navegador no deja copiar, alcanza con Ctrl + C
+    caja.value = texto;
+    caja.hidden = false;
+    caja.select();
+    let copiado = document.execCommand('copy');
+    if (!copiado) copiado = await Promise.race([navigator.clipboard?.writeText(texto).then(() => true, () => false), new Promise((r) => setTimeout(r, 900, false))]); // a veces ni contesta
+    this.listarPartidas(copiado ? `${listo}. Pegalo donde lo quieras mandar.` : 'El navegador no dejó copiarlo solo. El texto está acá abajo, ya elegido: apretá Ctrl + C.');
+    caja.hidden = false;
+    caja.select();
+    caja.scrollIntoView({ block: 'center' });
   }
 
   puesto(modo, i) {
