@@ -39,7 +39,7 @@ export const MANIAS = {
   apagon: { aviso: 2.4, radio: 1.6, danio: 45, parte: 0.4, alcance: 10 }, // parte: cuánto de su vida pierde lo que toca
   salto: { aviso: 1.3, radio: 2.1, danio: 70, obra: 32, alcance: 8 },
   piedras: { aviso: 1.5, radio: 1.1, cuantos: 4, danio: 40, obra: 15, alcance: 9 },
-  eclipse: { aviso: 4.5, radio: 4.5, danio: 150, obra: 14, alcance: Infinity, afuera: true }, // afuera: pega en todos lados menos adentro del círculo
+  eclipse: { aviso: 4.5, radio: 4.5, danio: 150, obra: 14, alcance: 16, afuera: 24 }, // afuera: pega en todo lo que esté a esa distancia de él, menos adentro del círculo
   ...GOLPES_SEMI,
 };
 

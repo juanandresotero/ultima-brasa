@@ -29,12 +29,13 @@ import { crearMonstruo, MONSTRUOS_3D, posar, zorro3D } from './monstruos3d.js';
 import { unionDe } from './modelos.js';
 import { ELLA_3D, HALLADO_3D, RECETAS_3D, registrar } from './modelos3d.js';
 import { ARMAS_3D, BRAZO_3D, ESCUDO_3D, FLECHA_3D, GRIMORIO_3D, LARGO_FLECHA, MANO_3D, MUNECA, PUNTA_BASTON, PUNTAS_ARCO } from './manos3d.js';
-import { conEscudo, enLaOtra } from '../reglas/vocacion.js';
+import { conEscudo } from '../reglas/vocacion.js';
 import { C } from './plano.js';
 import { brotaManantial, caeMeteorito, caeSol, fogonazo, PODER_3D } from './poderes3d.js';
 import { PODER_3D_RAMAS } from './poderes3d-ramas.js';
 import { Portal3D } from './portal3d.js';
 import { Faro3D } from './faro3d.js';
+import { EFECTOS_ESENCIA_3D, Esencias3D } from './esencias.js';
 import { Pantanos3D } from './pantanos3d.js';
 import { Terreno3D } from './terreno3d.js';
 import { bombita3D, tiro3D } from './tiros3d.js';
@@ -51,6 +52,7 @@ const DELANTE = 1.6; // a qué distancia de los ojos se dibujan los símbolos de
 const ZORRO = 0.5; // tamaño de Ascua al lado de los monstruos
 const ZORRO_LEJOS = 2.7; // lo más cerca de los ojos que se dibuja
 const LEJOS = 40; // donde la niebla ya tapa todo
+const NIEBLA = 5; // desde dónde empieza, sin sol: este lado del mundo es el de ellos, y es más oscuro que visto desde arriba
 const LUCES = 26; // cuántas se prenden a la vez: las más cercanas
 const LUZ_LEJOS = 30;
 const MONSTRUOS = 70; // cuántos se dibujan a la vez: los más cercanos
@@ -122,7 +124,7 @@ export class Ojos extends Phaser.Scene {
     this.estado = estado;
     const { width, height } = this.scale;
     const w = this.mundo = this.add.world3D(width / 2, height / 2, width, height);
-    w.setAmbientColor(0x343f5e).setDirectionalLight(-0.5, -1, -0.35, 0x93a6da, 0.6).setBackgroundColor(0x0a0e18).setFog(0x0b101c, 8, LEJOS);
+    w.setBackgroundColor(0x05070d); // el resto del aire lo pone ponerCielo
     w.setCulling(TROZO_CULL); // no dibuja lo que queda fuera de la cámara
     this.detalle ??= DETALLE.max;
     w.camera.setPerspective(74, 0.03, 120);
@@ -152,6 +154,7 @@ export class Ojos extends Phaser.Scene {
     this.bombas = Array.from({ length: 4 }, () => ({ malla: w.addSphere(0, 0, 0, 0.13, null, null, 8).setTint(0xfff0b0).setLighting(false).setGlow(1).setVisible(false), luz: w.addLight(0, 0, 0, 5, 0xffe2a0, 0) }));
     this.destellos = Array.from({ length: 3 }, () => ({ malla: w.addSphere(0, 0, 0, 0.3, null, null, 8).setTint(0xfff6d8).setLighting(false).setGlow(1).setVisible(false), luz: w.addLight(0, 0, 0, HEROE.bomba.radio * 1.6, 0xfff0c8, 0) }));
     this.heredado = new Heredado3D(w);
+    this.esencias = new Esencias3D(w, this.textures);
     this.zorro = null;
     this.pantanos = new Pantanos3D(w, this.terreno);
     this.marcas = Array.from({ length: 14 }, () => w.addDecal(0, 0.03, 0, 0, 1, 0, 1, 'luz').setLighting(false).setVisible(false));
@@ -187,7 +190,7 @@ export class Ojos extends Phaser.Scene {
     w.setSky(cielo);
     this.aire = null;
     if (deDia) w.setAmbientColor(0x7a7d84).setDirectionalLight(-0.5, -0.8, -0.35, 0xffd9a8, 0.72).setBackgroundColor(0xb4b0a6).setFog(0xb4b0a6, 12, LEJOS);
-    else w.setAmbientColor(estado.episodio === 2 ? 0x4c3558 : 0x343f5e).setDirectionalLight(-0.5, -1, -0.35, estado.episodio === 2 ? 0xc58fb4 : 0x93a6da, 0.6).setBackgroundColor(0x0a0e18).setFog(estado.episodio === 2 ? 0x170b1a : 0x0b101c, 8, LEJOS);
+    else w.setAmbientColor(estado.episodio === 2 ? 0x2a1c33 : 0x1a2136).setDirectionalLight(-0.5, -1, -0.35, estado.episodio === 2 ? 0xc58fb4 : 0x8094d0, 0.34).setBackgroundColor(0x05070d).setFog(estado.episodio === 2 ? 0x0c050f : 0x05080f, NIEBLA, LEJOS);
   }
 
   /** El aire toma el color de la zona. Dentro de la tiniebla se cierra: se ve menos lejos y más negro. De día o en la cueva no cambia.
@@ -208,7 +211,7 @@ export class Ojos extends Phaser.Scene {
     const juntar = (c) => c.reduce((t, v) => (t << 8) | Math.round(v), 0);
     const hacia = (c, cuanto) => (v, i) => v + (c[i] - v) * cuanto;
     const tinte = rayo ? partes(rayo.color) : [0, 0, 0];
-    this.mundo.setFog(juntar(tono.slice(0, 3).map(hacia([5, 3, 10], sombra)).map(hacia(tinte, luz * 0.22))), 8 - sombra * 3, LEJOS - sombra * 5);
+    this.mundo.setFog(juntar(tono.slice(0, 3).map(hacia([5, 3, 10], sombra)).map(hacia(tinte, luz * 0.22))), NIEBLA - sombra * 2, LEJOS - sombra * 5);
     this.mundo.setAmbientColor(juntar(tono.slice(3).map(hacia(tinte, luz * 0.7))));
   }
 
@@ -315,7 +318,7 @@ export class Ojos extends Phaser.Scene {
     const clase = h.piezas.arma?.clase ?? 'espada';
     const ropa = TRAJES[h.traje]?.ropa ?? 'marron';
     const tapado = conEscudo(h); // lleva escudo; si no, arco a dos manos o el grimorio abierto
-    const libro = !tapado && enLaOtra(h.piezas) === 'grimorio' && ARMAS[clase].familia === 'baston';
+    const libro = ARMAS[clase].familia === 'baston'; // quien va de bastón lleva siempre el libro en la otra mano, tenga lo que tenga puesto: un escudo ahí no pega con quien hace magia
     const puesto = `${clase}-${arma}-${escudo}-${guantes}-${ropa}-${tapado}-${libro}`;
     if (puesto === this.puesto) return;
     this.puesto = puesto;
@@ -435,6 +438,7 @@ export class Ojos extends Phaser.Scene {
     this.marcar([eterna(estado)?.carga, estado.mano?.carga, ...estado.enemigos.map((e) => (ENEMIGOS[e.tipo].guardian || ENEMIGOS[e.tipo].semi) && e.carga)].filter(Boolean), estado.tiempo);
     this.moverPortales(estado, reloj);
     this.pantanos.mover(estado, h, reloj);
+    this.esencias.mover(estado, { x, z }, (px, py) => this.terreno.piso(px, py), reloj);
     this.verRayo(estado, reloj);
     this.tiniebla.avanzar(x, z, reloj, this.detalle ** 1.5, mira.giro);
     this.cerrarAire(h, segundos);
@@ -442,7 +446,7 @@ export class Ojos extends Phaser.Scene {
     if (obra) this.fantasma.setPosition(obra.x, 0.51 + this.terreno.piso(obra.x, obra.y), obra.y).setTint(obra.valida ? 0x7ccb6b : 0xff6b57);
     const meta = objetivo(estado);
     const lejos = meta && Math.hypot(meta.x - x, meta.y - z);
-    this.guia.setVisible(Boolean(meta) && lejos > 6 && !(estado.mision === 10 && lejos < 20));
+    this.guia.setVisible(Boolean(meta) && lejos > 6 && !((estado.mision === 10 || meta.tipo === 'dueno') && lejos < 20));
     if (meta) this.guia.setPosition(meta.x, 20, meta.y).setTint(colorDe(simboloDe(estado)));
     this.colgar(this.cartel, this.guia.visible ? meta : null, x, z, 1.5, simboloDe(estado));
     const apagadas = estado.hogueras?.filter((o) => !o.encendida && o !== meta) ?? [];
@@ -740,7 +744,7 @@ export class Ojos extends Phaser.Scene {
       if (i >= lugares.length) return;
       const { p, carga } = lugares[i];
       const listo = Math.min(1, (tiempo - carga.desde) / (carga.hasta - carga.desde));
-      m.setPosition(p.x, this.terreno.piso(p.x, p.y) + 0.06, p.y).setScale(carga.radio * 2.6, carga.radio * 2.6, 1).setTint(carga.que === 'apagon' ? 0xb48cff : 0xff5a2a).setAlpha(0.35 + listo * 0.6);
+      m.setPosition(p.x, this.terreno.piso(p.x, p.y) + 0.06, p.y).setScale(carga.radio * 2.6, carga.radio * 2.6, 1).setTint(carga.que === 'eclipse' ? 0xffd27a : carga.que === 'apagon' ? 0xb48cff : 0xff5a2a).setAlpha(0.35 + listo * 0.6);
     });
   }
 
@@ -848,6 +852,7 @@ const PASO_LARGO = Math.PI / 1.3; // un paso cada 1,3 casillas, igual que el son
 const PASOS_POR_CASILLA = { eterna: 1, mano: 1.5, llavera: 8, soldado: 7, comun: 7, rapido: 4.2, blindado: 9, explosivo: 8, jefe: 4.5, corredor: 3.6, escupidor: 7, espinoso: 9, chispero: 7 }; // radianes de paso por casilla que avanzan
 const DARDOS = { avispon: { tinte: 0xd8ff5a, tam: 0.45 }, guiverno: { tinte: 0xff8a3a, tam: 1.1 }, escupidor: { tinte: 0xa8ff4a, tam: 0.6, bajo: true }, espinoso: { tinte: 0xf0e2c0, tam: 0.3, bajo: true }, chispero: { tinte: 0x9fd8ff, tam: 0.5, bajo: true } }; // lo que tiran los del cielo y, bajo, los de a pie
 const EFECTOS = {
+  ...EFECTOS_ESENCIA_3D,
   disparo(o, e, p) { tiro3D(o, e, p); },
   explosion(o, e, p) { if (e.desde) return bombita3D(o, e, p); p.fuego.explode(40, e.x, 0.5, e.y); o.onda(e.x, e.y, e.radio, 0xff9d3c); o.sacude = Math.max(o.sacude, 0.8); },
   semijefe(o, e, p) { p.sombra.explode(40, e.x, 0.8, e.y); o.onda(e.x, e.y, 3, 0xff5a4a, 0.9); },
@@ -869,6 +874,10 @@ const EFECTOS = {
   eternaRinde(o, e, p) { p.sombra.explode(140, e.x, 2, e.y); o.onda(e.x, e.y, 11, 0xffe2a1, 1.6); o.sacude = 1.5; },
   eternaSeSuelta(o, e, p) { p.sombra.explode(140, e.x, 2, e.y); o.onda(e.x, e.y, 14, 0xff4a34, 1.6); o.sacude = 1.4; },
   eternaEncerrada(o, e, p) { p.claro.explode(200, e.x, 2, e.y); p.fuego.explode(160, e.x, 2, e.y); o.onda(e.x, e.y, 22, 0xffc46b, 3); o.sacude = 2; },
+  duenoSale(o, e, p) { p.sombra.explode(160, e.x, 1.6, e.y); o.onda(e.x, e.y, 18, 0x8fb4ff, 2); o.sacude = 1.6; },
+  duenoPierde(o, e, p) { p.sombra.explode(90, e.x, 1.6, e.y); o.onda(e.x, e.y, 12, 0x8fb4ff, 1.4); o.sacude = 1.2; },
+  duenoCae(o, e, p) { p.claro.explode(200, e.x, 2, e.y); p.hielo.explode(120, e.x, 2, e.y); o.onda(e.x, e.y, 24, 0xdfe9ff, 3); o.sacude = 1.4; },
+  eclipseCae(o, e, p) { p.sombra.explode(120, e.x, 2.4, e.y); o.onda(e.x, e.y, e.radio, 0xffd27a, 1.4); o.sacude = Math.max(o.sacude, 1.2); },
   eternaDespierta(o, e) { o.onda(e.x, e.y, 16, 0xff4a34, 1.6); o.sacude = 1.6; },
   muerte(o, e, p) { if (e.que === 'ella') { p.claro.explode(200, e.x, 2, e.y); p.fuego.explode(200, e.x, 2, e.y); o.onda(e.x, e.y, 25, 0xffe2a1, 3); o.sacude = 2; } else p.sombra.explode(14, e.x, ENEMIGOS[e.que]?.vuela ? o.enElAire() : 0.6, e.y); },
   destruida(o, e, p) { p.claro.explode(16, e.x, 0.6, e.y); },
@@ -921,7 +930,7 @@ function pintarCielo(texturas) {
   const lienzo = texturas.createCanvas('cielo-3d', 2048, 1024);
   const c = lienzo.getContext();
   const g = c.createLinearGradient(0, 0, 0, 1024);
-  for (const [t, k] of [[0, '#05070f'], [0.34, '#0d1428'], [0.47, '#2a2138'], [0.505, '#3d2a35'], [0.52, '#0b101c'], [1, '#0b101c']]) g.addColorStop(t, k);
+  for (const [t, k] of [[0, '#020308'], [0.34, '#070b18'], [0.47, '#170f22'], [0.505, '#2a1520'], [0.52, '#05080f'], [1, '#05080f']]) g.addColorStop(t, k);
   c.fillStyle = g;
   c.fillRect(0, 0, 2048, 1024);
   for (let i = 0; i < 900; i++) {

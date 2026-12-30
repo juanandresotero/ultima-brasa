@@ -13,6 +13,7 @@ import { pasoEmboscada } from './emboscada.js';
 import { pasoExpansion } from './expansion.js';
 import { ganarExperiencia } from './experiencia.js';
 import { pasoFinal } from './final.js';
+import { pasoEsencias } from './esencias.js';
 import { pasoBombas } from './bombas.js';
 import { aprenderPoder, dejarBotin, pasoHeroe } from './heroe.js';
 import { pasoGuardianes } from './guardianes.js';
@@ -31,8 +32,9 @@ import { pasoEspejos } from './espejos.js';
 import { pasoEterna } from './eterna.js';
 import { pasoLlavera } from './llavera.js';
 import { pasoMano } from './mano.js';
-import { aparecer, prepararOleada, sortearBordes, sumarOleada } from './oleadas.js';
-import { nochesDe, pasoDueno } from './actos.js';
+import { aparecer, prepararOleada, sortearBordes } from './oleadas.js';
+import { nochesDe } from './actos.js';
+import { pasoDueno } from './dueno.js';
 import { pasoDioses } from './nucleo.js';
 import { pasoSemijefes } from './semijefes.js';
 import { pasoSoldados } from './soldados.js';
@@ -91,12 +93,14 @@ function paso(estado, dt, eventos) {
     pasoSemijefes(estado, eventos);
     pasoHordas(estado, eventos);
     pasoPozos(estado, eventos);
+    pasoDueno(estado, eventos);
     pasoMadrigueras(estado, eventos);
     pasoPantanos(estado, eventos);
     pasoGuardianes(estado, eventos);
     pasoEmboscada(estado, dt, eventos);
     pasoCielo(estado, dt, eventos);
     pasoFinal(estado, dt, eventos);
+    pasoEsencias(estado, eventos);
     pasoSalida(estado, eventos);
     pasoLlavera(estado, dt, eventos);
     pasoEspejos(estado, dt, eventos);
@@ -105,7 +109,6 @@ function paso(estado, dt, eventos) {
   } else {
     aparecer(estado);
     pasoGuardianes(estado, eventos);
-    pasoDueno(estado, eventos, (cuantos) => sumarOleada(estado, cuantos));
   }
   pasoEnemigos(estado, dt, eventos);
   if (estado.fase === 'derrota') {

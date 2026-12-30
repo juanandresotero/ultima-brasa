@@ -1,4 +1,4 @@
-// El mapa del acto tres: cinco islas en fila, en zigzag, separadas por vacío. Usa lo mismo que el camino del acto dos (camino.js):
+// El mapa del acto tres: tres islas en fila, en zigzag, separadas por vacío. Usa lo mismo que el camino del acto dos (camino.js):
 // `recorrido` dice en qué isla está cada casilla, y los puentes son sus "puertas", cerradas hasta que se sella el pozo de la isla anterior.
 import { ISLAS as I, EXPANSION as X, BIOMAS } from '../datos.js';
 import { azar, entero } from './azar.js';

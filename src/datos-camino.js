@@ -1,13 +1,12 @@
 // "Tu camino": los pasos de cada acto y por cuál va una partida. Lo que falta no se nombra: se sabe que hay más, no qué es.
 // Lo muestran el tutorial del menú y el libro de la historia.
-import { ACTOS } from './datos-actos.js';
 import { CRONICA } from './datos-cronica.js';
 import { MISIONES, MISIONES2, MISIONES3 } from './datos.js';
 
 // El símbolo de cada misión (vista/simbolos.js) y su nombre corto, para que entre debajo del círculo.
 const CORTOS = {
   1: [['heroe', 'Alguien con vida'], ['mascota', 'Su guardiana'], ['hoguera', 'La primera hoguera'], ['piedra', 'La piedra oscura'], ['hoguera', 'Las hogueras'], ['dragon', 'El dragón'], ['hoguera', 'La última hoguera'], ['portal', 'El portal'], ['lagrima', 'Tres lágrimas'], ['ella', 'Ella']],
-  3: [['pozo', 'El primer pozo'], ['pozo', 'La segunda isla'], ['pozo', 'La tercera isla'], ['pozo', 'La cuarta isla'], ['pozo', 'El corazón']],
+  3: [['pozo', 'El primer pozo'], ['pozo', 'La segunda isla'], ['pozo', 'El corazón'], ['noche', 'Su dueño']],
   2: [['porton', 'El primer portón'], ['capullo', 'Los atrapados'], ['porton', 'El segundo portón'], ['espejo', 'Los espejos'], ['porton', 'El tercer portón'], ['coloso', 'El carcelero'], ['porton', 'El último portón'], ['celda', 'La celda']],
 };
 // Lo que se sabe al llegar a cada paso: de dónde viene y por qué importa. Lo cuenta el libro, arriba de lo que hay que hacer; nunca adelanta lo que sigue.
@@ -37,15 +36,8 @@ const RELATOS = {
   3: [
     'Las tres piezas no eran de un aparato cualquiera: eran una reliquia, el recipiente que alguna vez contuvo a la Oscuridad Eterna. Alguien la rompió, y por eso hubo que levantar una cárcel. Al armarla, lo poco que le quedaba pasó al héroe. Afuera de la cárcel le brotó una luz, y la luz lo trajo sola hasta acá: un lugar sin cielo, de donde sale toda la oscuridad.',
     'El primer pozo quedó sellado, y donde salía oscuridad ahora hay luz. La reliquia sabía hacer esto: guardar. De la luz salió un puente hasta la isla que sigue.',
-    'Cada isla está más adentro de la noche que la anterior. El héroe dice que cada pozo que cierra le deja algo, y que no es solo poder: es frío.',
-    'La reliquia estaba hecha para guardar una sola cosa. El héroe la está llenando con lo que sale de estos pozos, y nadie sabe cuánto más le entra.',
-    'Queda el último, el más hondo. De ahí sale toda la oscuridad que hubo alguna vez. Desde la cuarta isla se lo oye respirar.',
-  ],
-  4: [
-    'Sellar el último pozo despertó al dueño de la primera noche. Todavía no viene él: manda a los suyos por dos lados, para ver qué tan firme es lo que levantaste.',
-    'Ya vio dónde sos fuerte. Ahora prueba por tres lados, y entre los suyos manda lo que quedó de los Mellizos, los que cerraban la puerta. A ellos ya los soltaste: esto es su sombra.',
-    'Dejó de probar. Esta noche cierra el cerco por los cuatro lados a la vez. Dice que lo que encerraste en la cárcel era apenas su sombra.',
-    'Viene él. Dice que la brasa era suya, que se la robaron mientras dormía, y que hace mucho que tiene frío. Cuando el cielo se cierre, la única luz que aguanta es la del Núcleo.',
+    'La segunda isla quedó sellada. La reliquia estaba hecha para guardar una sola cosa, y el héroe la está llenando con lo que sale de estos pozos: dice que no es solo poder, que es frío. Queda el último, el más hondo. De ahí sale toda la oscuridad que hubo alguna vez, y desde el puente se lo oye respirar.',
+    'Sellar el último pozo despertó al dueño de la primera noche. La brasa era suya, y se la llevaron mientras dormía. Fue él quien rompió la reliquia, y lo que encerraste en la cárcel era apenas su sombra. Hace mucho que tiene frío, y viene a buscar lo suyo.',
   ],
 };
 // Cómo se hace cada paso, en concreto: lo que el libro explica en "Tu camino". La misión en sí (datos.js) queda corta porque también se lee en el juego.
@@ -76,13 +68,11 @@ const COMO = {
 COMO[3] = [
   'El pozo está cerca del Núcleo, hacia donde marca el símbolo. Antes de acercarte, armá la base: minas, torres y muros. Cuando el héroe se le para encima con tu luz tocándolo, el pozo despierta y manda tres oleadas desde la orilla de la isla. Arriba se ve por cuál va y cuánto falta para la que sigue. Vencida la última, el pozo se sella solo.',
   'Cruzá el puente de luz y llevá faroles hasta el pozo del medio de la isla. Este manda a los suyos por dos lados a la vez: repartí las torres.',
-  'Son cuatro oleadas y cada una trae más que la anterior. Lo que construyas en esta isla es lo que la defiende: las torres de atrás no llegan.',
-  'Por tres lados. Conviene dejar muros en los puentes: lo que sale de una isla puede cruzar a las de atrás.',
-  'Cinco oleadas, de los cuatro lados. Es el último pozo: gastá todo lo que tengas.',
+  'Cuatro oleadas, cada una más grande que la anterior y de los cuatro lados. Lo que construyas en esta isla es lo que la defiende: las torres de atrás no llegan. Construí para quedarte, porque lo que viene después también empieza acá.',
+  'Tenés un rato antes de que se levante: arriba se ve cuánto. Sale de la orilla de la última isla, donde marca el símbolo, y camina hacia el Núcleo rompiendo lo que le corta el paso. Sus golpes se marcan en el piso. Cuando se cierra el cielo a su alrededor, lo único a salvo es el círculo dorado, en la luz que tengas más cerca: un pozo sellado o el Núcleo. Dos veces va a llamar a los suyos, de los cuatro lados.',
 ];
 const deMisiones = (acto, misiones) => misiones.map(({ nombre, texto }, i) => ({ que: CORTOS[acto][i][0], corto: CORTOS[acto][i][1], nombre, texto, explica: COMO[acto]?.[i], relato: RELATOS[acto][i] }));
-const deNoches = (acto) => ACTOS[acto].noches.map(({ nombre, dice }, i) => ({ que: 'noche', corto: nombre, nombre: `Noche ${i + 1}: ${nombre}`, texto: dice, relato: RELATOS[acto][i] }));
-const PASOS = { 1: deMisiones(1, MISIONES), 2: deMisiones(2, MISIONES2), 3: deMisiones(3, MISIONES3), 4: deNoches(4) };
+const PASOS = { 1: deMisiones(1, MISIONES), 2: deMisiones(2, MISIONES2), 3: deMisiones(3, MISIONES3) };
 
 /** Un paso por su acto y su número, desde 1: { que, corto, nombre, texto, relato }. */
 export const pasoDe = (acto, n) => PASOS[acto]?.[n - 1];
@@ -92,7 +82,7 @@ const actoDe = (estado) => estado.episodio ?? 1;
 function hechos(estado) {
   const total = PASOS[actoDe(estado)].length;
   if (estado.todo || estado.amanecio || estado.fase === 'victoria') return total;
-  return Math.min(total, (estado.modo !== 'expansion' && ACTOS[actoDe(estado)] ? estado.noche : estado.mision) - 1); // el acto tres de ahora va por misiones; el de antes, por noches
+  return Math.min(total, estado.mision - 1);
 }
 
 /** El camino de un acto: { acto, titulo, van, pasos: [{ que, corto, nombre, texto, relato, como }] }. `como`: 'hecho', 'ahora' o 'falta', y lo que falta viene sin nada que lo delate. */
@@ -106,6 +96,6 @@ export const caminosDe = (estado) => Array.from({ length: actoDe(estado) }, (_, 
 
 /** De varias partidas guardadas, la que llegó más lejos en el cuento; si no hay ninguna, una que recién empieza. */
 export function laQueLlegoMasLejos(estados) {
-  const delCuento = estados.filter((e) => e.modo === 'expansion' || ACTOS[e.episodio]);
+  const delCuento = estados.filter((e) => e.modo === 'expansion');
   return delCuento.reduce((a, b) => (actoDe(b) - actoDe(a) || hechos(b) - hechos(a)) > 0 ? b : a, { episodio: 1, mision: 1 });
 }

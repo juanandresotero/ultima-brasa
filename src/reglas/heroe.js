@@ -10,6 +10,7 @@ import { frenarConCampo, gastarCarga, pasiva, pasoHeredado } from './heredado.js
 import { iluminar } from './luz.js';
 import { golpearPiedra } from './misiones.js';
 import { multitud } from './oleadas.js';
+import { conPrestado, dePrestado, pasoPrestado, volverDelGolpe } from './prestado.js';
 import { armaEnMano, conEscudo, deClase, enLaOtra, equipoInicial, pesoRasgo, rige, sirveAhora, sortearArma, sortearMano, sortearPeso, sortearRopa, vaCon, vestir } from './vocacion.js';
 import { cambiarAliento, pasoVuelo, velocidadAlas } from './vuelo.js';
 
@@ -166,7 +167,7 @@ export function atributosHeroe(h, medida) {
   const deEquipo = con('rodilleras') * con('botas') * (1 + rasgo('velocidad'));
   const ligereza = h.primera ? 1 + (deEquipo - 1) * H.primera.equipo : deEquipo;
   const don = (k) => h.bonos?.general[k] ?? 0;
-  const dePoder = (k) => (h.dones ?? []).reduce((t, d) => t + (d[k] ?? 0), 0); // lo que le suma un poder mientras dura
+  const dePoder = (k) => (h.dones ?? []).reduce((t, d) => t + (d[k] ?? 0), dePrestado(h, k)); // lo que le suma un poder o una esencia mientras dura
   // La oscuridad le quita una parte de cada cosa; el árbol le devuelve algo de lo que pierde.
   const enSombra = (k) => (h.enSombra ? 1 + (H.sombra[k] - 1) * (1 - don('heroeSombra')) : 1);
   const kiMax = H.ki * (1 + H.porNivel.ki * n) * con('amuleto') * (1 + rasgo('ki')) * (1 + don('heroeKiMax'));
@@ -178,7 +179,7 @@ export function atributosHeroe(h, medida) {
     fuerza: (1 + H.porNivel.danio * n) * con('arma') * con('guantes') * (1 + rasgo('danio')) * (1 + don('heroeDanio')) * (1 + (H.fuerzaPorKi * h.ki) / kiMax) * (1 + h.animo) * (1 + dePoder('fuerza')) * enSombra('fuerza'),
     golpe: H.espada.danio * arma.danio * (1 + rasgo('filo')), // solo para el arma: `fuerza` también vale para los poderes
     poder: (1 + (arma.poder ?? 0)) * (1 + rasgo('poder')), // y esto, solo para los poderes
-    cadencia: H.espada.cadencia * arma.cadencia * (1 + rasgo('cadencia')),
+    cadencia: H.espada.cadencia * arma.cadencia * (1 + rasgo('cadencia') + dePoder('cadencia')),
     alcance: H.espada.alcance + arma.alcance + rasgo('largo'),
     blancos: arma.blancos + rasgo('blancos'),
     velocidad: H.velocidad * ligereza * (h.volando ? velocidadAlas(h) : 1) * (1 + dePoder('velocidad')) * enSombra('velocidad'),
@@ -208,8 +209,9 @@ export function pasoHeroe(estado, dt, eventos) {
     return;
   }
   pasoHeredado(h, dt, eventos);
+  pasoPrestado(estado, h, dt, { alrededor: (radio) => alrededor(estado, h, radio), pegar: (e, danio) => pegar(estado, h, e, danio * atributosHeroe(h).fuerza, eventos) }, eventos);
   const luzPropia = estado.episodio === 3 && estado.modo === 'expansion'; // con lo que le dejó la reliquia lleva su propia luz: lo oscuro ya no lo gasta
-  h.enSombra = !luzPropia && !h.volando && !enLuzDeBase(estado, h) && estado.tiempo >= h.pasoHasta;
+  h.enSombra = !luzPropia && !h.volando && !enLuzDeBase(estado, h) && estado.tiempo >= h.pasoHasta && !conPrestado(h, 'enLuz');
   if (h.dones?.length) h.dones = h.dones.filter((d) => d.hasta > estado.tiempo);
   const a = atributosHeroe(h);
   if (a.regenera) h.vida = Math.min(a.vidaMax, h.vida + a.vidaMax * a.regenera * dt);
@@ -223,7 +225,7 @@ export function pasoHeroe(estado, dt, eventos) {
   if (enCasa) {
     h.ki = Math.min(a.kiMax, h.ki + a.kiEnLuz * dt);
     if (estado.tiempo - h.ultimoGolpe >= TREGUA) h.vida = Math.min(a.vidaMax, h.vida + a.curaEnLuz * dt);
-  } else if (!luzPropia && !h.volando && estado.tiempo >= h.pasoHasta) { // arriba solo gasta lo que cuesta volar
+  } else if (!luzPropia && !h.volando && estado.tiempo >= h.pasoHasta && !conPrestado(h, 'enLuz')) { // arriba solo gasta lo que cuesta volar
     h.ki = Math.max(0, h.ki - a.kiEnSombra * dt);
     if (!h.ki) herir(estado, h, H.vidaSinKi * dt, eventos); // sin ki, la oscuridad lo consume
   }
@@ -603,7 +605,7 @@ export function herir(estado, h, cantidad, eventos) {
   h.ultimoGolpe = estado.tiempo;
   if (h.vida > 0) return;
   h.arde = h.cepo = null;
-  if (renacer(estado, h, eventos)) return;
+  if (volverDelGolpe(h, atributosHeroe(h).vidaMax, eventos) || renacer(estado, h, eventos)) return;
   // Cae: deja su equipo donde está y conserva el nivel.
   const lugar = { x: Math.round(h.x), y: Math.round(h.y) };
   const cosas = [...RANURAS.map((r) => h.piezas[r]).filter(Boolean), ...h.mochila];

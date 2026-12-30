@@ -16,7 +16,7 @@ import { ESCENAS } from './tutorial-escenas.js';
 import { Fotos, pintarEscena } from './tutorial.js';
 
 const $ = (id) => document.getElementById(id);
-const NUMEROS = ['', 'Acto uno', 'Acto dos', 'Acto tres', 'Acto cuatro'];
+const NUMEROS = ['', 'Acto uno', 'Acto dos', 'Acto tres'];
 const CARTAS = [['En las ruinas del mundo', RELATOS], ['En las paredes de la cárcel', RELATOS_CARCEL]];
 
 /** Lo último que se supo: para recordarlo al volver a una partida. */
@@ -147,7 +147,7 @@ export class Cronica {
       return '<h3>Todavía a nadie</h3><p>Acá van a ir quedando los que conozcas. Dicen que hay alguien con vida allá afuera, en lo oscuro.</p>';
     }
     const sabe = RECUERDOS.find((r) => r.de === p.quien);
-    const conto = sabe && (!p.texto || (perfil.recuerdos.includes(p.quien) && (p.quien !== 'ella' || this.estado.amanecio || this.estado.episodio > 1) && (p.quien !== 'dueno' || this.estado.fase === 'victoria')));
+    const conto = sabe && (!p.texto || (perfil.recuerdos.includes(p.quien) && (p.quien !== 'ella' || this.estado.amanecio || this.estado.episodio > 1) && (p.quien !== 'dueno' || (this.estado.amanecio || this.estado.fase === 'victoria'))));
     this.escena = retrato(p.quien, p.quien === 'heroe' && this.estado.heroe ? comoSeVe(this.estado.heroe) : null);
     return `<small>${p.es}</small><h3>${p.nombre}</h3><p>${conto ? sabe.relato : p.texto}</p>${p.mas ? `<p>${p.mas}</p>` : ''}${p.juego ? `<p class="hacer juego"><b>En el juego</b>${p.juego}</p>` : ''}${conto ? `<p class="duda">${sabe.queda}</p>` : ''}`;
   }

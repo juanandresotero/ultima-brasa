@@ -56,19 +56,18 @@ export function pasoPozos(estado, eventos) {
   const apurada = o.tanda > 0 && !quedan && estado.tiempo >= o.salio + P.respiro;
   if (estado.tiempo < o.proxima && !apurada) return;
   const cuantos = Math.round(P.cuantos[k] * (1 + P.crece * o.tanda) * multitud(estado));
-  const salieron = salir(estado, k, cuantos);
+  const salieron = salirDeLaOrilla(estado, k, P.lados[k], cuantos);
   Object.assign(o, { tanda: o.tanda + 1, proxima: estado.tiempo + P.cada, salio: estado.tiempo, vinieron: (o.vinieron ?? 0) + salieron.cuantos });
   eventos.push({ tipo: 'pozoOleada', x: salieron.x, y: salieron.y, numero: k + 1, tanda: o.tanda, de: P.tandas[k], cantidad: salieron.cuantos });
 }
 
-/** Una oleada: sale de la orilla de la isla del pozo, repartida en tantos lados como diga ese pozo, lo más lejos posible de tu luz. */
-function salir(estado, k, cuantos) {
+/** Una oleada: sale de la orilla de esa isla, repartida en tantos lados, lo más lejos posible de tu luz. */
+export function salirDeLaOrilla(estado, k, lados, cuantos) {
   const isla = estado.islas[k];
-  const lados = P.lados[k];
   const giro = azar(estado) * Math.PI * 2;
   let [total, primero] = [0, null];
   for (let l = 0; l < lados; l++) {
-    const desde = orilla(estado, isla, k, giro + (l / lados) * Math.PI * 2);
+    const desde = orillaDe(estado, isla, k, giro + (l / lados) * Math.PI * 2);
     if (!desde) continue;
     primero ??= desde;
     const parte = Math.ceil(cuantos / lados);
@@ -87,7 +86,7 @@ function salir(estado, k, cuantos) {
 }
 
 /** La casilla libre de esa isla más cerca de su orilla hacia ese lado. */
-function orilla(estado, isla, k, angulo) {
+export function orillaDe(estado, isla, k, angulo) {
   const { lado, terreno, recorrido, largoTramo } = estado;
   for (let d = isla.radio + 2; d > 3; d--) {
     const [x, y] = [Math.round(isla.x + Math.cos(angulo) * d), Math.round(isla.y + Math.sin(angulo) * d)];

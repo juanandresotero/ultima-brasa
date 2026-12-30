@@ -106,7 +106,7 @@ export const EFECTOS_HEREDADO = {
   },
 };
 
-const NUBES = 26;
+const NUBES = 60; // alcanza para la estela más larga: 24 segundos de caminata, un pedazo cada casilla y media
 /** Lo mismo con sus ojos: el campo es un aro de luz a la cintura y el borde de la vista celeste (#campo), y las nubes de las bombas flotan a la altura del pecho. */
 export class Heredado3D {
   constructor(mundo) {

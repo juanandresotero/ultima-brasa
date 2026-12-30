@@ -1,10 +1,8 @@
-// El Faro: la torre que guarda al Núcleo en los actos 3 y 4, el lugar donde se arma al final del 2, y las piezas que se encuentran antes.
-import { actoDe } from '../reglas/actos.js';
+// El Faro: la torre del cuento, el lugar donde se arma la reliquia al final del acto dos, y las piezas que se encuentran antes.
 import { COLOR, hacia, medio, poligono, T } from './base.js';
 import { barra, borde, C, cap, cil, disco, luz, orbe, piso, pol } from './plano.js';
 
 const TAM = 1.45;
-const LAMPARA = 71 * TAM; // a qué altura queda la luz, en puntos del mapa
 const DORADO = 0xffd27a;
 
 const arco = (c, x, y, r, desde, hasta, T, ancho) => { for (const [w, color] of [[ancho + 3, T[3]], [ancho, T[1]], [ancho * 0.3, T[0]]]) { c.beginPath(); c.arc(x, y, r, desde, hasta); borde(c, color, w); } };
@@ -41,19 +39,8 @@ function pintarBasamento(c) {
   for (const [x, y] of [[-21, 9], [20, 11], [25, 5]]) pol(c, C.crema, [[x - 4, y + 3], [x - 4, y - 3], [x + 4, y - 4], [x + 5, y + 2]], { grosor: 1.3 });
 }
 
-/** En los actos 3 y 4, la torre sobre el Núcleo con su luz que gira. Al final del 2, el basamento y el aparato que late. */
-export function dibujarFaro({ criaturas, frente, destellos }, estado, { reloj, oscuridad }) {
-  if (actoDe(estado) && estado.episodio === 3) { // solo en las partidas guardadas del acto tres de antes: en el cuatro se defiende el Núcleo, que es la brasa
-    const [x, y] = [medio(estado.nucleo.x), medio(estado.nucleo.y)];
-    criaturas.criatura('faro', pintarFaro, x, y, 1, TAM);
-    const foco = y - LAMPARA - 12;
-    for (const lado of [0, Math.PI]) for (const [abre, largo, alfa] of [[0.19, 900, 0.05], [0.1, 1000, 0.07], [0.035, 1100, 0.1]]) {
-      const a = reloj * 0.35 + lado;
-      const punta = (k) => [x + Math.cos(a + k) * largo, foco + Math.sin(a + k) * largo * 0.6 + 60];
-      destellos.fillStyle(DORADO, alfa * (0.7 + oscuridad * 0.9)).fillTriangle(x, foco, ...punta(-abre), ...punta(abre));
-    }
-    destellos.fillStyle(DORADO, 0.16).fillCircle(x, foco, 34 + Math.sin(reloj * 3) * 3).fillStyle(0xfff3d0, 0.35).fillCircle(x, foco, 13);
-  }
+/** Al final del acto dos, el basamento y el aparato que late. */
+export function dibujarFaro({ criaturas, frente, destellos }, estado, { reloj }) {
   if (estado.episodio !== 2 || !estado.salida) return;
   const [x, y] = [medio(estado.salida.x), medio(estado.salida.y)];
   criaturas.criatura('basamento', pintarBasamento, x, y, 1, TAM);

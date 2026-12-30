@@ -39,6 +39,7 @@
   <link rel="stylesheet" href="src/vista/hito.css">
   <link rel="stylesheet" href="src/vista/cruce.css">
   <link rel="stylesheet" href="src/vista/revelacion.css">
+  <link rel="stylesheet" href="src/vista/esencias.css">
   <link rel="stylesheet" href="src/vista/vocacion.css">
 </head>
 <body class="en-menu en-apertura">
@@ -158,7 +159,7 @@
       <div class="medidor" data-tip="Vida del héroe"><i id="h-vida"></i></div>
       <div class="medidor" data-tip="Ki|Es su maná, su fuerza y su luz. Se recarga en la luz de tu base."><i id="h-ki" class="ki"></i></div>
       <div class="medidor fino" data-tip="Experiencia"><i id="h-exp" class="puntos"></i></div>
-      <div id="h-bombas" data-tip="Bombas de luz|Las hace la pieza rara, con la esencia de lo oscuro. Dos toques seguidos de {arriba} y clic. Se rehacen solas, y cada esencia le da una." hidden></div>
+      <div id="h-bombas" data-tip="Bombas de luz|Las hace la pieza rara, con lo que quedó de lo oscuro. Dos toques seguidos de {arriba} y clic. Se rehacen solas, y cada monstruo que al morir te devuelve vida te da una." hidden></div>
     </div>
     <div id="heroe-fila">
       <div id="heroe-poderes"></div>
@@ -167,6 +168,7 @@
       <span id="heroe-mascota" class="icono"></span>
     </div>
     <div id="heroe-portal" hidden><button id="cambiar-camara" data-tecla="camara" data-tip="Cambiar de cámara ({camara})|Ver con los ojos del héroe. Ahí los poderes, los golpes y el escudo los manejás vos.">Ver con sus ojos</button><button id="abrir-viaje" data-tecla="viajar" data-tip="Viajar ({viajar})|Aparece al lado de cualquiera de tus luces.">Viajar</button></div>
+    <div id="heroe-esencias" hidden><button id="ver-esencias" data-tecla="esencias" data-tip="Esencias ({esencias})|Lo que dejaron las almas que se fueron por miedo. Se juntan mirando con los ojos del héroe, hasta 20, y cada una se usa una sola vez."></button><div id="obran"></div></div>
     <small id="heroe-estado"></small>
   </aside>
   </div>
@@ -178,6 +180,7 @@
   <div id="carta" role="dialog" aria-label="Una carta" hidden><article><canvas id="carta-papel" aria-hidden="true"></canvas><div id="carta-texto"></div><footer><span id="carta-cual"></span></footer><button id="carta-guardar">Guardarla en el libro</button></article></div>
   <div id="cuantos" hidden><span id="cuantos-oscuro" data-tip="En las tinieblas|Monstruos que andan ahora por lo oscuro."></span><span id="cuantos-luz" data-tip="En tu luz|Monstruos que ya entraron en lo iluminado."></span></div>
 
+  <div id="esencias" class="placa" role="dialog" aria-label="Esencias" hidden></div>
   <div id="poderes" class="placa" role="dialog" aria-label="Poderes del héroe" hidden>
     <button class="cerrar" aria-label="Cerrar">×</button>
     <header><h2>Poderes</h2><p id="pod-estado"></p></header>
@@ -242,7 +245,7 @@
       <canvas class="practica"></canvas>
       <div class="teclas"><kbd></kbd><kbd></kbd><span>y</span><kbd>Clic</kbd></div>
       <p class="pide" role="status"></p>
-      <ul><li><b>Lleva tres</b>Se rehacen solas, y cada esencia que junta le da una.</li><li><b>Alumbra un rato</b>Donde explota queda una nube de luz.</li><li><b>No lastima: encandila</b>Ahí los monstruos andan más lento y reciben más daño.</li></ul>
+      <ul><li><b>Lleva tres</b>Se rehacen solas, y cada monstruo que al morir le devuelve vida le da una.</li><li><b>Alumbra un rato</b>Donde explota queda una nube de luz.</li><li><b>No lastima: encandila</b>Ahí los monstruos andan más lento y reciben más daño.</li></ul>
       <button></button>
     </div>
   </div>

@@ -15,5 +15,5 @@ export function amanecer(estado) {
 
 /** El portal al episodio 2. Se puede volver a llamar: a las partidas ganadas antes de que existiera se lo agrega. */
 export function loDeDespues(estado) {
-  if (estado.amanecio) abrirSalida(estado);
+  if (estado.amanecio && estado.episodio !== 3) abrirSalida(estado); // después del último acto no hay adónde ir
 }

@@ -1,12 +1,12 @@
 // Las partidas de prueba: un mundo armado hasta cierto punto de la historia, para ir a ver algo sin jugar todo lo anterior.
 // No se inventa nada: cumple las misiones una por una, con las reglas de siempre, y deja al héroe donde hace falta.
 import { equipoInicial } from './vocacion.js';
-import { ACTOS } from '../datos-actos.js';
 import { ENEMIGOS, HEROE, RASGOS } from '../datos.js';
-import { crearActo, desempacar, equipaje } from './actos.js';
+import { desempacar, equipaje } from './actos.js';
 import { abrirPuerta } from './camino.js';
 import { activo } from './cueva.js';
 import { empezarAlFinal } from './episodio2.js';
+import { cruzarALaNoche, esperarAlDueno, sellarPozo } from './episodio3.js';
 import { agregarConstruccion, crearEstado } from './estado.js';
 import { alLado, ella } from './final.js';
 import { actualizarPoderes, atributosHeroe } from './heroe.js';
@@ -33,19 +33,17 @@ export const PARADAS = [
   { id: 'coloso', acto: 2, nombre: 'El Coloso', texto: 'Adentro, en el último fogón.', mision: 6, fondo: true },
   { id: 'mano', acto: 2, nombre: 'La mano', texto: 'Saliendo del foso, camino a la cuarta hoguera.', mision: 7, en: 'foso' },
   { id: 'eterna', acto: 2, nombre: 'La Oscuridad Eterna', texto: 'Con todos los portones abiertos y la celda al fondo.', mision: 8 },
-  { id: 'faro', acto: 3, nombre: 'El Faro, noche 1', texto: 'El comienzo del acto.', noche: 1 },
-  { id: 'cuidaban', acto: 3, nombre: 'El Faro, última noche', texto: 'Vuelven los guardianes. Con tiempo para armarte.', noche: 6 },
-  { id: 'aviso', acto: 4, nombre: 'Primer aviso', texto: 'El comienzo del acto.', noche: 1 },
-  { id: 'dueno', acto: 4, nombre: 'El Dueño de la Noche', texto: 'La última. Con tiempo para armarte.', noche: 4 },
+  { id: 'islas', acto: 3, nombre: 'La primera isla', texto: 'Recién llegado, con la base en cero.', mision: 1 },
+  { id: 'corazon', acto: 3, nombre: 'El corazón de la noche', texto: 'En la última isla, con dos pozos sellados.', mision: 3 },
+  { id: 'dueno', acto: 3, nombre: 'El Dueño de la Noche', texto: 'Con los tres pozos sellados y tiempo para armarte.', mision: 4 },
 ];
 const RESERVA = { madera: 6000, piedra: 6000, hierro: 2500, cristal: 2500 };
-const PREPARARSE = 300; // segundos de día antes de una noche avanzada
 
 /** `bagaje`: el equipaje de un héroe de verdad (actos.js); si falta, va uno como el que llega ahí jugando. */
 export function saltarA(id, { semilla, dificultad, tamanio, laberintos, experiencia, equipo, bagaje }) {
   const P = PARADAS.find((p) => p.id === id);
   const opciones = { dificultad, tamanio, laberintos, experiencia, equipo };
-  if (ACTOS[P.acto]) return enActo(P, semilla, opciones, bagaje);
+  if (P.acto === 3) return enLasIslas(P, semilla, opciones, bagaje);
   const estado = P.acto === 2 ? empezarAlFinal(semilla, opciones) : crearEstado(semilla, 'expansion', opciones);
   estado.prueba = true;
   if (P.mision === undefined) return estado;
@@ -67,10 +65,14 @@ export function saltarA(id, { semilla, dificultad, tamanio, laberintos, experien
   return estado;
 }
 
-function enActo(P, semilla, opciones, bagaje = equipaje(empezarAlFinal(semilla, opciones))) {
-  const estado = crearActo(P.acto, bagaje, semilla, opciones);
+function enLasIslas({ mision }, semilla, opciones, bagaje = equipaje(empezarAlFinal(semilla, opciones))) {
+  const estado = (mision === 4 ? esperarAlDueno : cruzarALaNoche)(bagaje, semilla, opciones);
   estado.prueba = true;
-  if (P.noche > 1) Object.assign(estado, { noche: P.noche, recursos: { ...RESERVA }, restante: PREPARARSE });
+  if (mision === 1) return estado;
+  estado.recursos = { ...RESERVA };
+  if (mision < 4) cumplirHasta(estado, mision);
+  acercar(estado);
+  curar(estado.heroe);
   return estado;
 }
 
@@ -110,6 +112,7 @@ const CUMPLIR = {
     4: (e) => { for (const m of e.espejos) { Object.assign(m, { giro: m.meta, puesto: true }); agregarConstruccion(e, 'espejoLuz', m.x, m.y); } },
     6: (e) => { e.cueva.vencida = true; },
   },
+  3: Object.fromEntries([0, 1].map((k) => [k + 1, (e) => sellarPozo(e, k)])),
 };
 
 function cumplirHasta(estado, mision) {

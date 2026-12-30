@@ -32,7 +32,7 @@ export function alLado(estado, { x, y }, desde = 1) {
 }
 
 /** Reparte `cuantos` lugares a los que se llega caminando, lejos del Núcleo y entre sí. Si no entran, se van juntando. */
-function repartir(estado, cuantos, lejos, separados, evitar = []) {
+export function repartir(estado, cuantos, lejos, separados, evitar = []) {
   const camino = rutas(estado);
   const lugares = [];
   for (let intento = 0; lugares.length < cuantos && intento < 20000; intento++) {

@@ -7,7 +7,7 @@ const asoma = (t, borde = 0.15) => min(1, t / borde, (1 - t) / borde);
 
 /** Color de la niebla y de la luz general en cada zona, de noche. */
 export const TONO_AIRE = {
-  pradera: [0x0b141c, 0x36465e], bosque: [0x100e10, 0x453f48], montania: [0x18212f, 0x46557c], pantano: [0x0b1b1a, 0x2f5250], desierto: [0x241712, 0x5e4a48], abismo: [0x170b1a, 0x4c3558],
+  pradera: [0x060a0e, 0x1e2634], bosque: [0x080708, 0x262328], montania: [0x0c1018, 0x262f44], pantano: [0x060e0d, 0x1a2d2c], desierto: [0x120c09, 0x342928], abismo: [0x0c060d, 0x2a1d30],
 };
 
 // Lo que flota alrededor del héroe. `alto`: a qué altura nace.

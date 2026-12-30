@@ -1,5 +1,5 @@
 // Los controles de la primera persona y lo que se ve encima: mira, brújula y la vida de Ella.
-import { CONSTRUCCIONES, ENEMIGOS } from '../datos.js';
+import { CONSTRUCCIONES, ENEMIGOS, ESENCIAS } from '../datos.js';
 import { atributosHeroe, llega } from '../reglas/heroe.js';
 import { ella } from '../reglas/final.js';
 import { fuentesDeLuz, radioLuz } from '../reglas/luz.js';
@@ -16,6 +16,7 @@ const TOPE_ALTO = 1.25;
 const VUELTA = Math.PI * 2;
 const CAMPO = 1.9; // ángulo que abarca la brújula
 const ALCANCE_FUERA = 18; // fuera del cuerpo se construye desde el aire: hace falta llegar más lejos
+const SE_SIENTEN = 34; // casillas a las que la brújula marca una esencia
 const AYUDA = 12000; // milisegundos que se ven las teclas al entrar; después quedan en el cartel de pausa
 const RECUERDA = 90000; // milisegundos entre un aviso escrito de que atacan la base y otro
 const RUMBOS = [['E', 0], ['S', Math.PI / 2], ['O', Math.PI], ['N', -Math.PI / 2]];
@@ -177,6 +178,7 @@ export class Mando {
       + (lejosBase > 3 ? marca(ataque ? 'base ataque' : 'base', `${ataque ? (ataque.que === 'nucleo' ? '¡Atacan el Núcleo!' : '¡Atacan tu base!') : 'Tu base'} ${lejosBase}`, Math.atan2(base.y - h.y, base.x - h.x)) : '')
       + (meta ? marca('meta', `${simboloSVG(simboloDe(estado))}${Math.round(Math.hypot(meta.x - h.x, meta.y - h.y))}`, Math.atan2(meta.y - h.y, meta.x - h.x)) : '')
       + (horda ? marca('horda', horda.faltan === undefined ? `Horda ${horda.cantidad}` : `Horda en ${Math.ceil(horda.faltan)}`, Math.atan2(horda.y - h.y, horda.x - h.x)) : '')
+      + this.almas(estado, giro)
       + (casa ? marca('casa', `Luz ${casa.lejos}`, Math.atan2(casa.y - h.y, casa.x - h.x)) : ''));
     this.avisarAtaque(ataque);
     const e = ella(estado);
@@ -190,6 +192,13 @@ export class Mando {
     interfaz.html('ojos-teclas', fuera && !obra && !vendiendo ? (fuera.fase === 'espera' ? '<b>En pausa</b> Todo está quieto.' : '<b>Fuera del cuerpo</b> Todo está quieto: volá, construí y tirá un poder con clic derecho. <kbd>{pausa}</kbd> para volver.') : vendiendo ? '<b>Vendiendo</b> Clic para vender lo que apuntás. {vender} para terminar.'
       : obra ? `<b>${CONSTRUCCIONES[obra].nombre}</b> Clic para ponerlo, clic derecho para volver a tu arma.`
         : performance.now() > this.ayudaHasta ? '' : `<kbd>Clic</kbd> pegar <kbd>Clic der.</kbd> poder <kbd>{viajar}</kbd> viajar${falta > 0 ? ` (${falta} s)` : ''} <kbd>Tab</kbd> usar el mouse <kbd>{camara}</kbd> ver desde arriba`);
+  }
+
+  /** Las tres esencias más cercanas, si están a la mano: un punto de su color. */
+  almas({ esencias, heroe: h }, giro) {
+    return (esencias ?? []).map((e) => ({ e, d: Math.hypot(e.x - h.x, e.y - h.y), a: alFrente(Math.atan2(e.y - h.y, e.x - h.x) - giro) }))
+      .filter(({ d, a }) => d < SE_SIENTEN && Math.abs(a) < CAMPO / 2).sort((p, q) => p.d - q.d).slice(0, 3)
+      .map(({ e, a }) => `<i class="alma" style="--c:${ESENCIAS.tipos[e.que].color};left:${(50 + (a / CAMPO) * 88).toFixed(1)}%"></i>`).join('');
   }
 
   /** Mirando con sus ojos es fácil creer que la base quedó en pausa: la primera vez que la atacan, y cada tanto, se lo dice con todas las letras. */

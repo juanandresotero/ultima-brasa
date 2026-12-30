@@ -108,7 +108,7 @@ export const LEGADO = {
   sello: { nombre: 'Ki heredado', texto: 'Lo que sabían de la magia, guardado en una piedra. El héroe tiene más ki y repite antes sus poderes.', cada: '+8 % de ki y poderes 6 % más seguidos', general: { heroeKiMax: 0.08, heroeEspera: 0.06 }, grados: ['Piedra tibia', 'Piedra grabada', 'Sello de runas', 'Sello de brasa', 'Sello del primer sol'],
     muta: { nombre: 'Campo de fuerza', piedras: 8, golpes: [2, 2, 3, 3, 4], vuelve: [6, 5, 5, 4, 3.5], tope: 0.35, dice: (m) => `Lo envuelve un campo que frena ${m.golpes} golpes y recupera uno cada ${String(m.vuelve).replace('.', ',')} segundos` } },
   bomba: { nombre: 'Bomba de luz', texto: 'La luz que el héroe aprendió a hacer con lo oscuro. La nube que deja es más grande y tarda más en apagarse.', cada: 'La nube llega media casilla más lejos y dura 2 segundos más', general: { radioBomba: 0.5, duraBomba: 2 }, grados: ['Chispa guardada', 'Luz apretada', 'Nube de runas', 'Nube de brasa', 'Nube del primer sol'],
-    muta: { nombre: 'Estela de luz', piedras: 6, dura: [9, 12, 16, 19, 23], casillas: 1.2, radio: 1.8, queda: 5, dice: (m) => `Si el héroe atraviesa la nube, sale dejando un rastro de esa luz por donde camina, durante ${m.dura} segundos` } },
+    muta: { nombre: 'Estela de luz', piedras: 6, dura: [14, 17, 20, 23, 26], casillas: 1.5, radio: 1.8, queda: [10, 13, 16, 20, 24], dice: (m) => `Si el héroe atraviesa la nube, durante ${m.dura} segundos deja un rastro de esa luz por donde camina, y cada pedazo tarda ${m.queda} en apagarse` } },
 };
 // Con qué se arranca una partida nueva.
 export const COMIENZOS = {
@@ -570,6 +570,28 @@ export const DIOSES = {
   meteoro: { nombre: 'Meteoro', texto: 'Cae un meteorito enorme donde marques: destroza, deja quietos a los que sobreviven y el suelo sigue ardiendo 7 segundos.', espera: 120, radio: 5, danio: 1600, aturde: 3, demora: 1.5, dura: 7, quema: 110, contraPropios: 0.55 },
   sol: { nombre: 'Luz del sol', texto: 'Por 10 segundos cae una luz tan fuerte que quema a todo monstruo que pise la zona.', espera: 150, radio: 4.5, dura: 10, quema: 90 },
   manantial: { nombre: 'Manantial', texto: 'Por 12 segundos, todo lo tuyo que esté en la zona se cura: torres, muros, guerreros y el héroe.', espera: 150, radio: 5, dura: 12, cura: 0.06 },
+};
+
+// Las esencias: lo que dejaron las almas que se fueron por miedo. Solo se ven y se juntan con los ojos del héroe (reglas/esencias.js), y cada una se usa una vez.
+// tope: cuántas lleva encima, en total. enMapa: cuántas hay a la vez; vuelve: segundos hasta que aparece otra. lejos y separadas: del Núcleo y entre ellas, como parte del mapa. alSalir: a qué distancia del portal van las dos primeras.
+// dura: segundos que obra. don: lo que le suma (como el de los poderes). enLuz: la oscuridad no le gasta ki ni lo debilita. golpea: las que pegan solas.
+// Fuertes y largas, pero menos que un poder de dios: valen para una pelea entera, no para borrarla del mapa.
+export const ESENCIAS = {
+  tope: 20, enMapa: 16, vuelve: 40, lejos: 0.08, separadas: 0.07, alSalir: [4, 8],
+  peso: { comun: 6, rara: 3, unica: 1 }, rarezas: { comun: 'Común', rara: 'Rara', unica: 'Muy rara' },
+  golpea: { hoguera: { cada: 0.5, radio: 3.5, danio: 12 }, tormenta: { cada: 1.4, radio: 9, danio: 110, aturde: 0.6 }, regreso: { acomoda: 2.5 } },
+  tipos: {
+    coraje: { nombre: 'Coraje del herrero', texto: 'Pegás 80 % más fuerte, con el arma y con los poderes.', dura: 75, rareza: 'comun', color: '#ff7a3c', don: { fuerza: 0.8 } },
+    prisa: { nombre: 'Piernas de la mensajera', texto: 'Corrés 50 % más rápido.', dura: 90, rareza: 'comun', color: '#ffe14d', don: { velocidad: 0.5 } },
+    espalda: { nombre: 'Espalda del minero', texto: 'Cada golpe te duele la mitad.', dura: 75, rareza: 'comun', color: '#6fb0ff', don: { aguante: 0.5 } },
+    canto: { nombre: 'Canto de la partera', texto: 'Te curás solo, sin parar: toda tu vida en medio minuto.', dura: 60, rareza: 'comun', color: '#6df08a', don: { regenera: 0.035 } },
+    lampara: { nombre: 'Lámpara del sereno', texto: 'Alumbrás 4 casillas más, y la oscuridad no te gasta ki ni te debilita.', dura: 120, rareza: 'rara', color: '#fff3c0', don: { luz: 4 }, enLuz: true },
+    hambre: { nombre: 'Hambre de la cazadora', texto: 'Pegás 50 % más seguido, y te curás un tercio del daño que hacés.', dura: 60, rareza: 'rara', color: '#ff4a6a', don: { cadencia: 0.5, robo: 0.33 } },
+    bronca: { nombre: 'Bronca del preso', texto: 'Cada golpe que te dan vuelve triple a quien te pegó.', dura: 75, rareza: 'rara', color: '#c06bff', don: { espinas: 3 } },
+    hoguera: { nombre: 'Último fuego de la posada', texto: 'Te rodea un aro de fuego: quema a todo lo que se te arrima.', dura: 60, rareza: 'rara', color: '#ffa726' },
+    tormenta: { nombre: 'Trueno del pastor', texto: 'Cada segundo y medio cae un rayo sobre el monstruo más cercano, y lo deja quieto.', dura: 60, rareza: 'unica', color: '#5ff0ff' },
+    regreso: { nombre: 'Promesa del que iba a volver', texto: 'Si caés en los próximos 10 minutos, te levantás ahí mismo con toda la vida. Una sola vez.', dura: 600, rareza: 'unica', color: '#ffffff' },
+  },
 };
 
 // Brasas: lo que ganás jugando y gastás en la tienda. Quedan entre partidas.

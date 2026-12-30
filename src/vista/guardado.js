@@ -1,10 +1,11 @@
 // Guarda las partidas en el navegador (IndexedDB copia el estado tal cual): seis lugares por modo, para cada personaje (personajes.js).
+import { alUltimoActo } from '../reglas/episodio3.js';
 import { claveDe } from './personajes.js';
 
 const VERSION = 3; // subir cuando cambie la forma del estado: las partidas viejas se descartan
 export const LUGARES = 6;
 export const MODOS_GUARDADOS = ['expansion', 'oleadas', 'asedio'];
-/** En qué lista va: los actos finales se juegan como Oleadas y Asedio, pero son de la aventura. */
+/** En qué lista va. Hasta la 226 los actos finales se jugaban como Oleadas y Asedio, pero eran de la aventura. */
 export const modoGuardado = ({ modo, episodio }) => (episodio ? 'expansion' : modo);
 export const clave = (estado) => `${modoGuardado(estado)}-${estado.lugar}`;
 /** Con qué nombre queda en la base: el del lugar y, salvo para el primer personaje, de quién es. */
@@ -64,7 +65,7 @@ function conEscala(guardada) {
 export async function cargarTodas(personaje) {
   await mudarViejas();
   const pedidos = await usar('readonly', (a) => todas(personaje).map((k) => a.get(k)));
-  return pedidos.map((p) => p.result).filter((g) => g?.version === VERSION).map(conEscala).sort((a, b) => b.fecha - a.fecha);
+  return pedidos.map((p) => p.result).filter((g) => g?.version === VERSION).map(conEscala).map((g) => ({ ...g, estado: alUltimoActo(g.estado) })).sort((a, b) => b.fecha - a.fecha);
 }
 
 /** Antes había una sola partida por modo: pasa al primer lugar libre. La vieja se borra recién cuando la copia quedó hecha. */

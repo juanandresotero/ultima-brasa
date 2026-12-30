@@ -228,6 +228,22 @@ MONSTRUOS_3D.mano = { sombra: 5, alza: -1.15, ojos: [0, -9, 0, 0.01, 0x101010], 
     [[0.1, 1.45, 0.8], (m) => { m.rollo([0, 0, 0], [0.6, -0.05, 0.55], 0.23, 0.18, PALMA); m.rollo([0.6, -0.05, 0.55], [1.25, -0.4, 0.5], 0.18, 0.09, PALMA); m.viga([1.2, -0.38, 0.5], [1.45, -0.55, 0.48], 0.12, UNIAS, 0.01); }, vaiven(0.18, 1)],
   ] };
 
+// El Dueño de la Noche: una capa hecha de cielo, con estrellas; la luna partida de corona y, en el pecho, el hueco donde tenía la brasa.
+const NOCHE = '#141c44';
+MONSTRUOS_3D.dueno = { sombra: 4.2, alto: 5, barra: 2.4, alza: 1.1, ojos: [0.5, 3.6, 0.14, 0.06, 0xe6f0ff], anda: (f) => [0.05 + sin(f) * 0.05, sin(f * 0.5) * 0.03, -0.05],
+  cuerpo(m) {
+    m.tronco(0, 0.1, 0, 1.25, 0.55, 2.7, NOCHE, 18); for (let i = 0; i < 18; i++) { const a = i * 0.349; m.viga([cos(a) * 1.12, 0.5, sin(a) * 1.12], [cos(a) * 1.35, 0.02 + (i % 3) * 0.08, sin(a) * 1.35], 0.34, tono(NOCHE, i % 2 ? 0.7 : 0.95), 0.02); }
+    m.bola(0, 2.8, 0, 0.72, NOCHE, 14, 0.6); for (const l of [-1, 1]) m.viga([0, 3, l * 0.55], [-0.1, 3.3, l * 1.15], 0.3, T.perla, 0.02);
+    m.bola(0.1, 3.55, 0, 0.44, NOCHE, 14, 1.1); m.bola(0.24, 3.55, 0, 0.34, '#03050e', 12, 1.05); m.bola(0.52, 2.2, 0, 0.36, '#020309', 12, 1.15);
+    const luna = Array.from({ length: 10 }, (_, i) => { const a = PI + (i / 9) * PI; return [0, 4.55 + sin(a) * 0.62, cos(a) * 0.62]; }); for (let i = 1; i < luna.length; i++) m.rollo(luna[i - 1], luna[i], 0.02 + 0.13 * sin(((i - 1) / 9) * PI), 0.02 + 0.13 * sin((i / 9) * PI), T.perla, T.perla, 8);
+  },
+  brillo(m) {
+    for (let i = 0; i < 46; i++) { const [y, a] = [0.35 + ((i * 37) % 46) / 46 * 2.3, i * 2.4]; const r = 1.27 - (y - 0.1) * 0.26; m.bola(cos(a) * r, y, sin(a) * r, i % 5 ? 0.022 : 0.04, i % 4 ? '#dfe9ff' : '#ffe2a1', 5); }
+    m.aro(0.8, 2.2, 0, 0.36, 0.03, '#8fb4ff', 18, 'x');
+  },
+  // Las manos van juntas, delante del hueco: como quien todavía quiere calentárselas.
+  piezas: [-1, 1].map((l) => [[0.1, 2.75, l * 0.72], (m) => { m.rollo([0, 0, 0], [0.55, -0.55, l * 0.12], 0.23, 0.18, NOCHE); m.rollo([0.55, -0.55, l * 0.12], [1.1, -0.42, l * -0.45], 0.18, 0.13, tono(NOCHE, 1.2)); m.bola(1.16, -0.4, l * -0.5, 0.17, T.perla, 9); }, vaiven(0.06, l > 0 ? 0 : PI)]) };
+
 /** El zorro de fuego, con su pelaje. */
 export const zorro3D = (pelaje) => {
   const { pelo, llama } = PELAJES[pelaje] ?? { pelo: 'naranja', llama: 'fuego' };

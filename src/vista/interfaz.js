@@ -1,6 +1,6 @@
 import { salvadosDe } from '../reglas/atrapados.js';
 import { callarMurmullo, murmurar } from './sonido.js';
-import { AVIVAR, BICHOS, BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, EXPANSION, EXPERIENCIA, habilidadesTipo, HEROE, ISLAS, MACIZOS, MASCOTA, NOCHE_DICE, MEJORAS, nombreTorre, PIEDRA, PODERES, REGLAS, RITMO, TECLAS_PODER } from '../datos.js';
+import { AVIVAR, BICHOS, BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, ESENCIAS, EXPANSION, EXPERIENCIA, habilidadesTipo, HEROE, ISLAS, MACIZOS, MASCOTA, NOCHE_DICE, MEJORAS, nombreTorre, PIEDRA, PODERES, REGLAS, RITMO, TECLAS_PODER } from '../datos.js';
 import { atributos, habilidadesDe } from '../reglas/atributos.js';
 import { furia } from '../reglas/enemigos.js';
 import { alcanzaCaido, atributosHeroe, comoSeGana, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, siempreAMano } from '../reglas/heroe.js';
@@ -19,15 +19,17 @@ import { hordaQueViene } from '../reglas/hordas.js';
 import { selladoDe } from '../reglas/pozos.js';
 import { Asedio } from './asedio.js';
 import { faltaParaLaHorda } from '../reglas/nucleo.js';
-import { actoDe, aprendenJuntas, nocheDe, nochesDe } from '../reglas/actos.js';
+import { aprendenJuntas, nochesDe } from '../reglas/actos.js';
+import { faltaElDueno } from '../reglas/dueno.js';
 import { ARREPENTIRSE } from '../reglas/reglas.js';
 import { seVengan } from '../reglas/rutas.js';
-import { contarActo, contarArmador, contarParte, finDeActo, PREGUNTA_FARO } from './actos.js';
+import { contarArmador, contarDueno, contarParte, finDeLaAventura, PREGUNTA_FARO } from './actos.js';
 import { Avivar } from './avivar.js';
 import { cartaSinLeer, queEs } from '../datos-cronica.js';
 import { hayNovedad } from './cronica.js';
 import { Poderes } from './poderes.js';
 import { cruzoPortal } from '../reglas/final.js';
+import { VentanaEsencias } from './esencias.js';
 import { conTeclas, nombreTecla, teclaDe } from './controles.js';
 import { glifo, tinte } from './poderes-dibujos.js';
 import { TACTIL } from './tactil.js';
@@ -77,7 +79,7 @@ function htmlCosto(estado, costo) {
     `<span class="${estado.recursos[r] < n ? 'falta' : ''}"><i class="punto ${r}"></i>${n}</span>`).join('')}</span>`;
 }
 
-const VENTANAS = ['arbol', 'personaje', 'poderes', 'ventana-avivar', 'viaje']; // las grandes: se ve una sola por vez
+const VENTANAS = ['arbol', 'personaje', 'poderes', 'ventana-avivar', 'viaje', 'esencias']; // las grandes: se ve una sola por vez
 /** Cómo termina la gente de los calabozos. */
 const quedan = (n) => (n ? `${n === 1 ? 'La persona que salvaste se ofrece' : `Las ${n} personas que salvaste se ofrecen`} a hacer la primera guardia.` : 'Por ahora, no hay nadie más que vos para hacer la guardia.');
 
@@ -98,6 +100,7 @@ export class Interfaz {
     this.premios = new Premios(partida);
     this.avivar = new Avivar(partida, (id, contenido) => this.html(id, contenido));
     this.poderes = new Poderes(partida, (id, contenido) => this.html(id, contenido));
+    this.esencias = new VentanaEsencias(partida, (id, contenido) => this.html(id, contenido));
     this.asedio = new Asedio(this);
     this.nuevas = {}; // torre recién desbloqueada -> hasta cuándo brilla su botón
     $('tiempo').onclick = (e) => {
@@ -335,7 +338,7 @@ export class Interfaz {
 
   contar(eventos, estado) {
     if (eventos.some((e) => e.tipo === 'renace')) this.noticia('Segunda brasa', 'El Núcleo cayó y volvió a encenderse. No va a pasar otra vez.', { mal: true });
-    if (actoDe(estado)) contarActo(this, eventos, estado);
+    if (estado.episodio === 3) contarDueno(this, eventos);
     const hoguera = eventos.find((e) => e.tipo === 'hoguera' && e.nueva);
     const premia = hoguera && !this.partida.enPrimera && estado.fase === 'expansion';
     if (premia) this.premiarHoguera(estado, hoguera, eventos.some((e) => e.tipo === 'poderNuevo'));
@@ -413,6 +416,12 @@ export class Interfaz {
       }
       else if (e.tipo === 'guardia') this.noticia('La lágrima tiene guardia', 'Salieron de la oscuridad. ¡Cubrite!', { mal: true });
       else if (e.tipo === 'lagrima') this.noticia('Lágrima de sol', e.faltan ? `Está tibia. Faltan ${e.faltan}.` : 'Ya tenés las tres. Algo se despertó muy lejos.');
+      else if (e.tipo === 'esencia') {
+        const { nombre, texto } = ESENCIAS.tipos[e.que];
+        if (e.primera) this.hablar('El héroe', `Acá había alguien. Se fue, muerto de miedo, y dejó lo mejor que tenía: ${nombre.toLowerCase()}. ${texto} Son esencias, y solo las veo mirando así. Puedo llevar hasta ${ESENCIAS.tope}. Con la {esencias} elegís cuál usar, pero cada una sirve una sola vez.`);
+        else this.noticia(nombre, `${texto} {esencias} para usarla.`);
+      } else if (e.tipo === 'esenciasLlenas') this.noticia('No te entra otra esencia', `Ya llevás ${ESENCIAS.tope}. Usá una con {esencias} y volvé: esta se queda acá.`, { mal: true });
+      else if (e.tipo === 'esenciaTermina') this.noticia('Se apagó una esencia', `${ESENCIAS.tipos[e.que].nombre} ya hizo lo suyo.`);
       else if (e.tipo === 'cofre') this.noticia('Abriste un cofre', `${e.texto}.`);
       else if (e.tipo === 'ellaEspera') this.hablar('El héroe', `Ella ya sabe que vamos. ${estado.hogueras.some((h) => h.vencida && h.guardianes.includes('primero')) ? 'Le voy a decir que vine a relevarla, pero ya no creo que me escuche. ' : ''}Los disparos se frenan con el escudo o con un muro. Pero cuando su ojo se ponga rojo, el escudo no alcanza: hay que estar detrás de algo. Y llevemos faroles, que su lugar es pura oscuridad.`);
       else if (e.tipo === 'ellaDespierta') this.noticia('Ella abrió los ojos', 'Si te alejás mucho, se cura.', { mal: true });
@@ -627,10 +636,11 @@ export class Interfaz {
   fin(estado) {
     const gano = estado.fase === 'victoria';
     const sigue = gano && estado.modo === 'expansion';
-    const acto = actoDe(estado) && finDeActo(estado, gano);
-    if (gano && estado.episodio === 3 && estado.modo === 'expansion') return this.cartel('El último pozo está sellado', `<p>${this.resumen(estado, gano)}</p><p>Enemigos vencidos: ${estado.bajas}. Brasas ganadas en esta sesión: ${this.partida.ganadas}.</p><p>El último acto ya está guardado en "Mis partidas".</p><p><b>Se abrió un modo nuevo: Oleadas.</b> Está en "Partida nueva".</p>`, 'Seguir al último acto', () => this.partida.seguirActos());
     const mejor = Math.max(...estado.construcciones.map((c) => c.progreso.nivel), 1);
-    if (acto) return this.cartel(acto.titulo, `${acto.texto}<p>Enemigos vencidos: ${estado.bajas}. Brasas ganadas en esta sesión: ${this.partida.ganadas}.</p>`, acto.boton, ...(acto.sigue ? [() => this.partida.seguirActos()] : [() => this.partida.irAlMenu(), ['Quedarse mirando', () => {}]]));
+    if (estado.episodio === 3) {
+      const { titulo, texto, boton } = finDeLaAventura(gano);
+      return this.cartel(titulo, `${texto}<p>${this.resumen(estado, gano)} Enemigos vencidos: ${estado.bajas}. Brasas ganadas en esta sesión: ${this.partida.ganadas}.</p>`, boton, ...(gano ? [() => this.partida.irAlMenu(), ['Quedarse en este mundo', () => this.partida.seguirConSol()]] : [() => this.partida.otraVez()]));
+    }
     this.cartel(gano ? (estado.modo === 'expansion' ? (estado.episodio === 2 ? 'La celda está cerrada' : 'Volvió el sol') : 'La brasa sigue viva') : 'La brasa se apagó', `
       <p>${this.resumen(estado, gano)}</p>
       <p>Enemigos vencidos: ${estado.bajas}. Nivel más alto: ${mejor}.</p>
@@ -643,7 +653,7 @@ export class Interfaz {
     const minutos = Math.round(estado.tiempo / 60);
     if (estado.modo === 'asedio') return `Aguantaste ${estado.noche - 1} noches. Tu récord: ${perfil.record}.`;
     if (estado.modo === 'oleadas') return gano ? `Aguantaste las ${RITMO.noches} noches.` : `El Núcleo cayó en la noche ${estado.noche}.`;
-    if (gano && estado.episodio === 3) return `Sellaste los cinco pozos en ${minutos} minutos. De la primera noche ya no sale nada. Pero la reliquia estaba hecha para guardar una sola cosa, y el héroe la llenó cinco veces: lo que juntó ahí adentro despertó a quien dormía más abajo.`;
+    if (estado.episodio === 3) return gano ? `Fueron ${minutos} minutos en la Noche Primera.` : `Sellaste ${estado.hogueras.filter((h) => h.encendidaEn !== undefined).length} de ${estado.hogueras.length} pozos en ${minutos} minutos.`;
     if (gano && estado.episodio === 2) return `La Oscuridad Eterna volvió a su celda, a los ${minutos} minutos. No se la puede matar: hay que cuidar que siga cerrada, y esta vez también va a ser por turnos. El sol ya no parpadea. ${estado.llavera ? 'La última vuelta de llave la dio la Llavera. ' : ''}${quedan(salvadosDe(estado))}`;
     if (gano) return `Después de ${minutos} minutos, Ella por fin puede descansar. El sol se vuelve a prender, despacio, como una brasa que alguien sopla. Esta vez lo van a cuidar por turnos, y el primero es tuyo.`;
     return `Encendiste ${estado.hogueras.filter((h) => h.encendida).length} de ${estado.hogueras.length} hogueras en ${minutos} minutos.`;
@@ -671,6 +681,7 @@ export class Interfaz {
     this.personaje.actualizar(estado);
     this.avivar.actualizar(estado);
     this.poderes.actualizar(estado);
+    this.esencias.actualizar(estado);
     this.mision(estado);
     this.html('consejo', this.cartelAbierto ? '' : this.consejo(estado));
     this.ajustarConsola();
@@ -726,18 +737,16 @@ export class Interfaz {
       const arden = hogueras.filter((h) => h.encendida).length;
       const v = venganza(estado);
       document.body.classList.toggle('venganza', Boolean(v && (v.tanda || v.faltan <= 30))); // mientras hay tiempo no hace falta alarmar
-      this.html('fase', estado.puertas ? `${estado.islas ? 'Isla' : 'Tramo'} ${Math.min(tramoAbierto(estado), EPISODIO2.tramos)} de ${EPISODIO2.tramos}` : !v ? `Hogueras ${arden} de ${hogueras.length}` : v.tanda ? `Tanda ${v.tanda} de ${v.de}` : 'Preparate');
+      this.html('fase', estado.puertas ? `${estado.islas ? 'Isla' : 'Tramo'} ${Math.min(tramoAbierto(estado), (estado.islas ? ISLAS : EPISODIO2).tramos)} de ${(estado.islas ? ISLAS : EPISODIO2).tramos}` : !v ? `Hogueras ${arden} de ${hogueras.length}` : v.tanda ? `Tanda ${v.tanda} de ${v.de}` : 'Preparate');
       this.html('llamas', hogueras.map((_, i) => `<i class="${i < arden ? 'arde' : ''}"></i>`).join(''));
       const calma = faltaDeCalma(estado);
       this.html('detalle', v && !v.tanda ? 'Prepará la base: atacan por todos lados' : enemigos.length ? `${enemigos.length} ${enemigos.length === 1 ? 'enemigo' : 'enemigos'} afuera` : estado.calma ? (calma === undefined ? 'Nadie te vio todavía' : `Te encuentran en ${Math.floor(calma / 60)}:${String(calma % 60).padStart(2, '0')}`) + medirRuido(estado) : estado.acechan ? `Acechan ${estado.acechan} cerca de tu luz` : estado.amanecio ? 'Volvió el sol' : 'La oscuridad espera');
     } else {
-      const acto = actoDe(estado);
-      this.html('llamas', acto ? acto.noches.map((_, n) => `<i class="${n < estado.noche - 1 ? 'arde' : ''}"></i>`).join('') : '');
+      this.html('llamas', '');
       const quedan = estado.enemigos.length + estado.porAparecer.length;
       const total = nochesDe(estado) < Infinity ? ` de ${nochesDe(estado)}` : '';
-      const orden = acto ? `${estado.episodio}.${estado.noche} · ` : ''; // en los actos de noches, cada una es un paso: 3.1, 3.2…
-      this.html('fase', dia ? `${orden}Día ${estado.noche}: ${redondo(estado.restante)} s` : `${orden}Noche ${estado.noche}${total}`);
-      this.html('detalle', dia ? nocheDe(estado)?.aCiegas ? 'La niebla no deja ver de dónde vienen' : `Atacan desde: ${estado.bordes.map((b) => BORDES[b]).join(', ')}` : `${quedan === 1 ? 'Queda 1 enemigo' : `Quedan ${quedan} enemigos`}${furia(estado) > 1 ? ' y están furiosos' : ''}`);
+      this.html('fase', dia ? `Día ${estado.noche}: ${redondo(estado.restante)} s` : `Noche ${estado.noche}${total}`);
+      this.html('detalle', dia ? `Atacan desde: ${estado.bordes.map((b) => BORDES[b]).join(', ')}` : `${quedan === 1 ? 'Queda 1 enemigo' : `Quedan ${quedan} enemigos`}${furia(estado) > 1 ? ' y están furiosos' : ''}`);
     }
     const { nucleo } = estado;
     const sano = nucleo.vida / atributos(nucleo).vidaMax;
@@ -769,7 +778,7 @@ export class Interfaz {
     const hay = disponibles(estado);
     $('ver-arbol').classList.toggle('gratis', hay.pendientes.length > 0);
     $('ver-arbol').classList.toggle('hay', hay.total > 0);
-    this.html('ver-arbol', `<i></i><span><b>Mejoras</b><small>${hay.pendientes.length ? 'Elegí un camino' : hay.total ? `${hay.total} para subir` : 'Nada por ahora'}<em class="paga"><u class="punto cristal"></u>con cristal</em></small></span><kbd>{mejoras}</kbd>`);
+    this.html('ver-arbol', `<i></i><span><b>Mejoras</b><small><span>${hay.pendientes.length ? 'Elegí un camino' : hay.total ? `${hay.total} para subir` : 'Nada por ahora'}</span><em class="paga"><u class="punto cristal"></u>con cristal</em></small></span><kbd>{mejoras}</kbd>`);
     this.avisarCaminos(estado, hay.pendientes);
   }
 
@@ -805,6 +814,17 @@ export class Interfaz {
       this.html('cuenta-num', sella.tanda >= sella.de ? `${sella.quedan}` : `${Math.ceil(sella.faltan)}`);
       this.html('cuenta-dice', sella.tanda >= sella.de ? 'Es la última: quedan esos.' : sella.tanda ? `Quedan ${sella.quedan}. Segundos para la que sigue.` : 'Segundos para la primera oleada.');
       $('cuenta-va').style.width = `${sella.tanda >= sella.de ? 0 : (sella.faltan / ISLAS.pozo.cada) * 100}%`;
+      return;
+    }
+    const falta = estado.huella ? null : faltaElDueno(estado);
+    if (falta !== null) { // el Dueño de la Noche, levantándose
+      const { desde, sale } = estado.viene;
+      $('cuenta').hidden = false;
+      $('cuenta').className = falta <= 15 ? 'ya' : '';
+      this.html('cuenta-que', 'Alguien se levanta');
+      this.html('cuenta-num', falta >= 60 ? `${Math.floor(falta / 60)}:${String(Math.floor(falta % 60)).padStart(2, '0')}` : `${Math.ceil(falta)}`);
+      this.html('cuenta-dice', 'Repará y prepará los cuatro lados.');
+      $('cuenta-va').style.width = `${(falta / (sale - desde)) * 100}%`;
       return;
     }
     const viene = estado.huella ? null : hordaQueViene(estado);
@@ -946,7 +966,7 @@ export class Interfaz {
     $('mision').hidden = !m;
     // Mientras dure el rato para arrepentirse, queda a mano el botón de las reglas del acto, con lo que falta.
     const quedan = ARREPENTIRSE - estado.tiempo;
-    const elige = quedan > 0 && !estado.huella && (estado.modo === 'expansion' || Boolean(actoDe(estado))) && Object.keys(REGLAS).some(reglaAbierta);
+    const elige = quedan > 0 && !estado.huella && estado.modo === 'expansion' && Object.keys(REGLAS).some(reglaAbierta);
     $('ver-reglas').hidden = !elige;
     if (elige) this.html('ver-reglas', `<i class="aro" style="--queda: ${(quedan / ARREPENTIRSE).toFixed(3)}"></i><span><b>${Math.floor(quedan / 60)}:${String(Math.floor(quedan % 60)).padStart(2, '0')}</b><small>Reglas del acto</small></span>`);
     // Completa cuando es nueva; después queda en un renglón para no tapar el juego.

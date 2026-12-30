@@ -8,7 +8,7 @@ import { equipoOrdenado, guardarPerfil, perfil } from './perfil.js';
 const $ = (id) => document.getElementById(id);
 const TOQUES = 5;
 const JUNTOS = 3000; // milisegundos para dar los cinco
-const ACTOS = { 1: 'El mundo apagado', 2: 'El final de la oscuridad', 3: 'El Faro', 4: 'El Dueño de la Noche' };
+const ACTOS = { 1: 'El mundo apagado', 2: 'El final de la oscuridad', 3: 'La Noche Primera' };
 
 export class MapaDePruebas {
   mio = false; // con el héroe de la última partida en vez del que corresponde a cada parada

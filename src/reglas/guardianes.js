@@ -114,15 +114,18 @@ const APUNTAR = {
     const b = blanco(estado, e, alcance);
     return b ? { puntos: lluviaSobre(estado, b, cuantos) } : null;
   },
-  // Se cierra el cielo: el único lugar a salvo es la luz del Faro.
-  eclipse: ({ nucleo: { x, y } }) => ({ puntos: [{ x, y }] }),
+  // Se cierra el cielo alrededor suyo: a salvo, solo la luz más cercana de las que él no puede apagar, el Núcleo o un pozo sellado. Si no hay ninguna cerca, no lo hace: no habría adónde correr.
+  eclipse(estado, e, { alcance }) {
+    const luz = cercano([estado.nucleo, ...(estado.hogueras ?? []).filter((h) => h.encendida)], e, alcance);
+    return luz ? { puntos: [{ x: luz.x, y: luz.y }] } : null;
+  },
 };
 
 function caer(estado, e, eventos) {
   const { que, puntos, radio, x, y } = e.carga;
   const M = MANIAS[que];
   e.carga = null;
-  const toca = (o) => puntos.some((p) => distancia(p, o) <= radio) !== Boolean(M.afuera);
+  const toca = (o) => (M.afuera ? distancia(e, o) <= M.afuera && !puntos.some((p) => distancia(p, o) <= radio) : puntos.some((p) => distancia(p, o) <= radio));
   if (M.afuera) eventos.push({ tipo: 'eclipseCae', x: puntos[0].x, y: puntos[0].y, radio });
   else eventos.push({ tipo: 'lluviaCae', x: puntos[0].x, y: puntos[0].y, puntos, radio, apagon: que === 'apagon' || que === 'campana', que });
   if (que === 'salto' && libre(estado, { x: Math.round(x), y: Math.round(y) })) // pudieron construir ahí mientras saltaba

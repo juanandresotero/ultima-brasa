@@ -178,8 +178,8 @@ export function recordar(quien) {
   return true;
 }
 
-/** Los modos sueltos se abren con la aventura: cada uno, al ganar el acto que se juega con sus reglas. `recuerdo`: lo que queda anotado ese día. */
-const LLAVES = { oleadas: { acto: 3, recuerdo: 'magia' }, asedio: { acto: 4, recuerdo: 'dueno' } };
+/** Los modos sueltos se abren con la aventura: Oleadas al terminar el acto dos y armar la reliquia, Asedio al terminarla. `recuerdo`: lo que queda anotado ese día. */
+const LLAVES = { oleadas: { acto: 2, recuerdo: 'faro' }, asedio: { acto: 3, recuerdo: 'dueno' } };
 /** El acto que hay que ganar para jugar ese modo, o null si ya está abierto. */
 export const actoQueAbre = (modo) => (LLAVES[modo] && !perfil.recuerdos.includes(LLAVES[modo].recuerdo) ? LLAVES[modo].acto : null);
 

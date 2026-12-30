@@ -12,7 +12,7 @@ const PESOS = [
 
 /** Lo que vale el héroe con esa pieza puesta. El tipo de arma no cuenta: daga o mazo es cuestión de gusto, así que todas se miden como espadas; lo que sí cuenta es si es la familia que le rinde a su clase. */
 function valeCon(h, ranura, pieza) {
-  const a = atributosHeroe({ ...h, piezas: { ...h.piezas, [ranura]: pieza }, ki: 0, animo: 0, enSombra: false, volando: false, dones: [] }, ranura === 'arma' ? ARMAS.espada : undefined);
+  const a = atributosHeroe({ ...h, piezas: { ...h.piezas, [ranura]: pieza }, ki: 0, animo: 0, enSombra: false, volando: false, dones: [], prestados: null }, ranura === 'arma' ? ARMAS.espada : undefined);
   return PESOS.reduce((t, [medir, peso]) => t + medir(a) * peso, 0);
 }
 

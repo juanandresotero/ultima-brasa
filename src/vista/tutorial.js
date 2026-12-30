@@ -10,7 +10,7 @@ const tactil = () => document.documentElement.classList.contains('tactil');
 const VELOCIDAD = 105; // de la práctica, en puntos por segundo
 const NITIDEZ_MAX = 1.5;
 
-const ACTO = ['', 'Acto uno', 'Acto dos', 'Acto tres', 'Acto cuatro'];
+const ACTO = ['', 'Acto uno', 'Acto dos', 'Acto tres'];
 /** Lo que dice la página del camino: cambia con la partida que llegó más lejos. */
 function porDondeVa({ acto, titulo, van, pasos }) {
   const ahora = pasos[van];

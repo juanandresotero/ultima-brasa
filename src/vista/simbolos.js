@@ -39,7 +39,7 @@ const POR_MISION = { 1: 'heroe', 2: 'mascota', 4: 'piedra', 6: 'dragon', 8: 'por
 const POR_MISION2 = { 2: 'capullo', 4: 'espejo', 6: 'coloso', 8: 'celda' };
 const LLAVE = (estado) => estado.episodio === 2 && estado.mision === 1 && leFalta(estado, estado.hogueras[0]) && 'llave';
 const POR_CUEVA = { raices: 'capullo', foso: 'coloso' };
-export const simboloDe = (estado) => (estado.huella ? (estado.chispas ? 'chispas' : POR_CUEVA[estado.cual] ?? 'dragon') : alasPorBuscar(estado) ? 'alas' : LLAVE(estado) || (estado.episodio === 3 ? 'pozo' : (estado.episodio === 2 ? POR_MISION2 : POR_MISION)[estado.mision] ?? (estado.episodio === 2 ? 'porton' : 'hoguera')));
+export const simboloDe = (estado) => (estado.huella ? (estado.chispas ? 'chispas' : POR_CUEVA[estado.cual] ?? 'dragon') : alasPorBuscar(estado) ? 'alas' : LLAVE(estado) || (estado.episodio === 3 ? (estado.viene ? 'noche' : 'pozo') : (estado.episodio === 2 ? POR_MISION2 : POR_MISION)[estado.mision] ?? (estado.episodio === 2 ? 'porton' : 'hoguera')));
 export const colorDe = (que) => SIMBOLOS[que].color;
 
 /** Para la interfaz y la vista con sus ojos. */
@@ -102,7 +102,7 @@ export function dibujarSimbolos(g, estado, { ver, vista: w, reloj }) {
     if (trabada) sello(g, x, y, s, reloj, estado.episodio === 2 ? (h.pide === 'llave' ? 'llave' : POR_MISION2[2 * estado.hogueras.indexOf(h)] ?? 'dragon') : 'dragon');
     else dibujarSimbolo(g, 'hoguera', x, y - 44 * s, 1.15 * s, 0.85);
   }
-  if (!meta || (meta.vida && meta.dormida === false && ver(meta.x, meta.y))) return; // a un jefe despierto no hay que taparlo
+  if (!meta || (meta.vida && (meta.dormida === false || meta.tipo === 'dueno') && ver(meta.x, meta.y))) return; // a un jefe despierto no hay que taparlo
   const que = simboloDe(estado);
   const color = colorDe(que);
   const [x, y] = [medio(meta.x), medio(meta.y)];

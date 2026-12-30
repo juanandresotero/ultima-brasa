@@ -152,7 +152,7 @@ const LAMINAS = {
   1: { mision: [1, 1], arte: 'nucleo', dice: ['Acto uno', 'La última brasa', 'El sol se apagó. Quedó una sola luz.'], luces: [[4, -30, 340, FUEGO]], gira: [4, -30, 176, 0.22] },
   2: { mision: [2, 1], arte: 'otrolado', dice: ['Acto dos', 'El final de la oscuridad', 'Un solo camino. Y todos los portones, cerrados.'], luces: [[-30, 110, 260, FUEGO]] },
   3: { mision: [3, 1], arte: 'islas', dice: ['Acto tres', 'La Noche Primera', 'La luz de la reliquia lo llevó sola. De acá sale toda la oscuridad.'], sube: 110, luces: [[-141, 50, 300, FUEGO]], llamas: [[-141, 72, 64]] },
-  4: { mision: [4, 1], dice: ['Acto cuatro', 'El Dueño de la Noche', 'Del otro lado del mundo, algo se levantó.'], luces: [[BRASA.x, BRASA.y - SUBE, 320, FUEGO], [0, -390, 200, CELESTE]] },
+  4: { dice: ['Esa brasa era suya', 'El Dueño de la Noche', 'No es un monstruo más. Viene a buscar lo que le sacaron.'], luces: [[BRASA.x, BRASA.y - SUBE, 320, FUEGO], [0, -390, 200, CELESTE]] },
   // Las vueltas del acto uno, una por misión. Las que todavía no tienen pintura propia no se muestran (ver `hayLamina`).
   atado: { mision: [1, 2], arte: 'atado', dice: ['Lo encontraste', 'Alguien seguía vivo', 'Leyó la carta, salió esa noche, y lo ataron lejos de toda luz.'], luces: [[-420, 160, 300, FUEGO]] },
   ascua: { mision: [1, 3], arte: 'ascua', dice: ['Su guardiana', 'Ascua', 'Lo esperó todo este tiempo, encendida en medio de lo negro.'], luces: [[-380, 120, 320, FUEGO]] },
@@ -169,11 +169,11 @@ const LAMINAS = {
   ella: { arte: 'ella', dice: ['El relevo', 'La que cuidaba el sol', 'Nadie había ido a reemplazarla. Hasta hoy.'], luces: [[-520, 210, 260, FUEGO], [250, 60, 170, '255,200,110'], [560, 130, 280, FUEGO]] },
   // Haber ganado un acto. El uno tiene la pintura de Ella; los demás, su placa hasta que llegue la suya.
   'gano:2': { arte: 'celda', dice: ['Acto dos', 'Volvió a su celda', 'Entró sola, detrás de tu brasa. Y la celda se cerró.'], luces: [[-103, 12, 240, FUEGO], [-633, -125, 220, FUEGO], [637, -125, 220, FUEGO], [-108, 347, 150, '255,200,110']], llamas: [[-103, 8, 30], [-633, -128, 44], [-350, -18, 30], [637, -130, 44]] },
-  'gano:3': { arte: 'sellado', dice: ['Acto tres', 'El último pozo', 'Se cerró el corazón de la noche. Y más abajo, algo abrió los ojos.'], sube: 90, luces: [[0, -127, 300, '255,214,140'], [0, -127, 170, '255,236,190']] },
-  'gano:4': { arte: 'final', dice: ['El final', 'La noche tiene estrellas', 'No quería el mundo. Tenía frío.'], luces: [[60, -50, 240, FUEGO]], llamas: [[60, -52, 26]] },
+  sellado: { mision: [3, 4], arte: 'sellado', dice: ['El último pozo', 'Alguien se levantó', 'Se cerró el corazón de la noche. Y más abajo, algo abrió los ojos.'], sube: 90, luces: [[0, -127, 300, '255,214,140'], [0, -127, 170, '255,236,190']] },
+  'gano:3': { arte: 'final', dice: ['El final', 'La noche tiene estrellas', 'No quería el mundo. Tenía frío.'], luces: [[60, -50, 240, FUEGO]], llamas: [[60, -52, 26]] },
   eterna: { mision: [2, 8], arte: 'eterna', dice: ['La celda del medio', 'La Oscuridad Eterna', 'La encerraron porque no la pudieron matar.'], luces: [[-560, -80, 320, FUEGO], [620, -190, 380, SOMBRA]], rayo: 7, ojos: [[-720, 370], [-500, 400], [560, 390], [720, 340]] },
 };
-const ACTO = ['', 'Acto uno', 'Acto dos', 'Acto tres', 'Acto cuatro'];
+const ACTO = ['', 'Acto uno', 'Acto dos', 'Acto tres'];
 const LUZ_FRIA = '215,235,255';
 // Las misiones que ya tienen pintura (acto dos, hechas con Gemini el 29/12/2026). Llegaron con todos los fuegos apagados: se prenden acá.
 // Las medidas son las de la pintura sin correr; `sube` la levanta para que el título no tape lo que arde abajo. `rayos`: [x1, y1, x2, y2] de cada tramo de luz.

@@ -1,0 +1,22 @@
+/* Las esencias: el botón en la placa del héroe, lo que está obrando y la ventana para elegir cuál usar. */
+.glifo-e { display: block; width: 100%; height: 100%; fill: currentColor; }
+#heroe-esencias { grid-column: 1 / 3; display: flex; align-items: center; gap: 6px; } #heroe-esencias[hidden] { display: none; }
+#ver-esencias { flex: 1; min-width: 104px; padding: 6px; font-size: 13px; font-weight: 600; color: var(--hueso); white-space: nowrap; background: linear-gradient(#2c5a66, #143039 60%, #0c1e24); border-radius: 7px; box-shadow: inset 0 1px 0 #ffffff40, 0 2px 4px #000c, 0 0 0 1px #000; }
+#ver-esencias:hover { background: linear-gradient(#3d7886, #1d434f 60%, #122b33); } #ver-esencias b { margin-left: 3px; color: #8ff3ff; } #ver-esencias.vacio b { color: var(--apagado); }
+#ver-esencias kbd { margin-left: 5px; padding: 0 5px; font-size: 11px; color: #fff; background: #070a0f; border-radius: 3px; } .tactil #ver-esencias kbd { display: none; } #obran { display: flex; gap: 4px; margin-bottom: 9px; } #obran:empty { display: none; }
+#obran i { position: relative; width: 28px; height: 28px; padding: 6px; color: var(--c); font-style: normal; border-radius: 50%; background: radial-gradient(#0b0f16 56%, transparent 58%), conic-gradient(var(--c) calc(var(--queda) * 360deg), #29313c 0); }
+#obran small { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); font-size: 11px; line-height: 1; white-space: nowrap; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+#esencias { position: fixed; z-index: 30; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(980px, 95vw); max-height: 92vh; overflow: auto; padding: 18px 20px 20px; }
+#esencias[hidden] { display: none; }
+#esencias header { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; margin: 0 40px 12px 0; } #esencias h2 { margin: 0; font: 600 34px/1 var(--gotica); color: var(--brasa); } #esencias p { grid-row: 2; margin: 0; font-size: 14px; color: #c9c3b2; } #esencias header b { grid-row: 1 / 3; grid-column: 2; align-self: center; font-size: 20px; color: #8ff3ff; }
+#esencias > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#esencias [data-esencia] { position: relative; display: grid; grid-template-columns: 22px 46px 1fr auto; gap: 11px; align-items: center; min-height: 80px; padding: 8px 14px 8px 10px; text-align: left; color: var(--hueso); background: linear-gradient(100deg, color-mix(in srgb, var(--c) 26%, #0d131a), #0d131a 55%); border-radius: 8px; box-shadow: inset 3px 0 0 var(--c), inset 0 1px 0 #ffffff1f, 0 0 0 1px #000; }
+#esencias [data-esencia]:not(.nada):hover { background: linear-gradient(100deg, color-mix(in srgb, var(--c) 48%, #0d131a), #16202a 70%); }
+#esencias .nada { cursor: default; opacity: .5; filter: saturate(.35); }
+#esencias kbd { font: 700 15px/22px Bahnschrift, sans-serif; text-align: center; color: #fff; background: #070a0f; border-radius: 4px; box-shadow: 0 0 0 1px #ffffff40; }
+#esencias i { width: 46px; height: 46px; padding: 9px; color: var(--c); background: radial-gradient(#0a0d12 55%, color-mix(in srgb, var(--c) 45%, #0a0d12)); border-radius: 50%; }
+#esencias span b { display: block; font: 600 20px/1.1 var(--gotica); color: #fff8e6; } #esencias span small { display: block; margin: 2px 0 3px; font-size: 13.5px; line-height: 1.25; color: #d6d0c0; } #esencias em { font-size: 12px; font-style: normal; color: var(--c); } #esencias u { text-decoration: none; color: #fff; }
+#esencias strong { min-width: 26px; font: 700 28px/1 Bahnschrift, sans-serif; text-align: right; color: #fff; }
+/* En la brújula, hacia dónde hay una. */
+#brujula .alma { bottom: 5px; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(#fff 15%, var(--c) 50%); box-shadow: 0 0 10px 2px var(--c); }
+.tactil #heroe-esencias { flex-wrap: wrap; } .tactil #ver-esencias { padding: 9px 6px; } .tactil #esencias { padding: 10px 12px; } .tactil #esencias kbd { display: none; } .tactil #esencias [data-esencia] { grid-template-columns: 36px 1fr auto; min-height: 0; gap: 8px; } .tactil #esencias i { width: 36px; height: 36px; padding: 7px; } .tactil #esencias span b { font-size: 16px; } .tactil #esencias span small { font-size: 12px; }

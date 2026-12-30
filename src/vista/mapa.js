@@ -20,13 +20,14 @@ import { dibujarBoca, dibujarCueva, dibujarSalida, efectoAliento, enElAire, marc
 import { madriguerasDespiertas } from '../reglas/madrigueras.js';
 import { cartaTirada, descubrimiento, respirar } from './hallazgos.js';
 import { EFECTOS_HEREDADO } from './heredado.js';
+import { EFECTOS_ESENCIA } from './esencias.js';
 import { dibujarPantanos } from './pantanos.js';
 import { animarConstruccion, animarYacimiento, succionar } from './dibujos.js';
 import { dibujarLlavera, dibujarMano } from './encuentros.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { dibujarAlas, dibujarBolsa, dibujarHeroe, dibujarMascota, lugar } from './heroe.js';
 import { PODER_MAPA } from './poderes-mapa.js';
-import { dueno, nocheDe } from '../reglas/actos.js';
+import { dueno } from '../reglas/dueno.js';
 import { caeEclipse, dibujarFaro, dibujarPartes, marcarEclipse } from './faro.js';
 import { lucesPrendidas } from './resplandores.js';
 import { dibujarOjos } from './oscuridad.js';
@@ -156,7 +157,7 @@ export function dibujar(capas, estado, v) {
   capas.avisos.terminar();
   for (const e of v.efectos.lista) if (e.edad >= 0) e.clase === 'poder' ? dibujarPoder(capas, estado, e, v) : e.clase === 'impacto' ? capas.meteoros.impacto(e.datos, e.edad, destellos) : EFECTOS[e.clase](e.clase === 'quemadura' ? bajo : frente, e.datos, e.edad / e.dura, destellos);
   capas.meteoros.terminar();
-  if (estado.fase === 'dia' && !nocheDe(estado)?.aCiegas) dibujarAmenaza(frente, estado, reloj);
+  if (estado.fase === 'dia') dibujarAmenaza(frente, estado, reloj);
   if (estado.heroe) dibujarSimbolos(frente, estado, v);
   if (v.elegida) dibujarSeleccion(frente, estado, v.elegida);
   if (v.venta && CONSTRUCCIONES[v.venta.tipo].costo) {
@@ -773,6 +774,7 @@ const EFECTOS = {
     for (let i = 0; i < 7; i++) { const a = -2.6 + i * 0.35; const [x, y] = [medio(d.x) - 8, medio(d.y) - 2]; g.lineStyle(3 * (1 - t) + 0.5, i % 2 ? 0xffe27a : 0xffffff, 1 - t).lineBetween(...hacia(x, y, a, 8 + t * 14), ...hacia(x, y, a, 14 + t * 26)); }
   },
   ...EFECTOS_HEREDADO,
+  ...EFECTOS_ESENCIA,
   heroeCae: caeRayo(0xff4a52, 0xffd2c8, 5),
   heroeLibre: caeRayo(0xffb658, 0xfff8e6, 6),
   heroeVuelve: caeRayo(0xffd27a, 0xfff8e6, 5),
@@ -840,6 +842,7 @@ const EFECTOS = {
   },
   parteFaro: anillo(COLOR.oro, 4),
   armador: anillo(COLOR.oro, 7),
+  duenoSale: anillo(0x8fb4ff, 20),
   duenoPierde: anillo(0x8fb4ff, 12),
   eclipseCae: caeEclipse,
   // Se deshace en estrellas que suben.

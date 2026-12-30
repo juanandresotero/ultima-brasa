@@ -13,6 +13,7 @@ import { tandas } from './mejoras.js';
 import { reunir } from './soldados.js';
 import { cambiarCamara, cruzarPortal, viajar } from './final.js';
 import { tirarBomba } from './bombas.js';
+import { usarEsencia } from './prestado.js';
 import { agarrar, desarmar, desarmarPeores, elegirVocacion, equipar, fijar, cambiarPoder, elegirPoder, pedirPoder, pedirSiguientePoder, saltar } from './heroe.js';
 import { daLuz, iluminada } from './luz.js';
 import { empezarObra } from './obra.js';
@@ -248,6 +249,8 @@ const ORDENES = {
 
   bomba: (estado, { dx, dy }) => tirarBomba(estado, dx, dy),
   poder: (estado, { id }) => pedirPoder(estado, id),
+  /** Deja ir una esencia de las que juntó: hace lo suyo un rato y se pierde. */
+  esencia: (estado, { id }) => usarEsencia(estado, id),
   /** El botón derecho con sus ojos: el primero de sus poderes que esté listo. */
   siguientePoder: (estado) => pedirSiguientePoder(estado),
   /** Aviva el Núcleo y da el regalo elegido. */
@@ -290,9 +293,9 @@ const ORDENES = {
   },
 };
 
-const SIN_CONSTRUCCION = ['vocacion', 'bomba', 'mejorarTanda', 'forjar', 'fusionar', 'cambiarPoder', 'avivar', 'invocar', 'construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'cruzarPortal', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'volar', 'mejorarAlas', 'agarrar'];
+const SIN_CONSTRUCCION = ['vocacion', 'esencia', 'bomba', 'mejorarTanda', 'forjar', 'fusionar', 'cambiarPoder', 'avivar', 'invocar', 'construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'cruzarPortal', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'volar', 'mejorarAlas', 'agarrar'];
 
-const DEL_HEROE = ['vocacion', 'bomba', 'mover', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'volar', 'mejorarAlas', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'agarrar']; // lo único que vale en la cueva
+const DEL_HEROE = ['vocacion', 'esencia', 'bomba', 'mover', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'volar', 'mejorarAlas', 'equipar', 'desarmar', 'desarmarPeores', 'fijar', 'agarrar']; // lo único que vale en la cueva
 
 export function ejecutar(estado, orden) {
   if (estado.fase === 'victoria' || estado.fase === 'derrota') return mal('La partida terminó');

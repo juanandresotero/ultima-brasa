@@ -2,7 +2,6 @@ import { DIFICULTADES, MUNDOS, REGLAS, RITMO } from '../datos.js';
 import { bajarCopia, leerCopia, ponerCopia } from './copia.js';
 import { ganoExpansion, textoDiario } from './diario.js';
 import { textoDiagnostico } from './medidor.js';
-import { actoDe } from '../reglas/actos.js';
 import { borrarLasDe, cargarTodas, clave, LUGARES, modoGuardado, MODOS_GUARDADOS, reponer } from './guardado.js';
 import { borrarPersonaje, crearPersonaje, MAXIMO, personajeActual, personajes, renombrarPersonaje, resumenDe, usarPersonaje } from './personajes.js';
 import { Apertura } from './apertura.js';
@@ -133,11 +132,9 @@ export class Menu {
 
   resumen(e) {
     const dificultad = DIFICULTADES[e.dificultad].nombre.toLowerCase();
-    const acto = actoDe(e);
-    if (acto) return `Acto ${e.episodio}: ${acto.nombre}. Noche ${e.episodio}.${e.noche} de ${e.episodio}.${acto.noches.length}, ${dificultad}.`;
     if (e.modo !== 'expansion') return `Noche ${e.noche}${e.modo === 'oleadas' ? ` de ${RITMO.noches}` : ''}, ${dificultad}.`;
     const minutos = Math.max(1, Math.round(e.tiempo / 60));
-    return `${e.amanecio || e.fase === 'victoria' ? `${e.episodio === 2 ? 'Acto dos. ' : ''}Ganada, con sol. ` : `Misión ${e.episodio ?? 1}.${e.mision}. `}${minutos} min, ${e.hogueras.filter((h) => h.encendida).length} de ${e.hogueras.length} hogueras, mundo ${MUNDOS[e.tamanio].nombre.toLowerCase()}, ${dificultad}, semilla ${e.semilla}.`;
+    return `${e.amanecio || e.fase === 'victoria' ? `${['', '', 'Acto dos. ', 'Acto tres. '][e.episodio] ?? ''}Ganada${e.episodio === 3 ? '' : ', con sol'}. ` : `Misión ${e.episodio ?? 1}.${e.mision}. `}${minutos} min, ${e.hogueras.filter((h) => h.encendida).length} de ${e.hogueras.length} hogueras, mundo ${MUNDOS[e.tamanio].nombre.toLowerCase()}, ${dificultad}, semilla ${e.semilla}.`;
   }
 
   /** Arriba de todo en la entrada: con qué personaje se está jugando. Nunca se juega sin uno. */

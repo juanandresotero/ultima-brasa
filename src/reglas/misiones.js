@@ -1,4 +1,5 @@
 import { CUEVA, MISIONES, MISIONES2, MISIONES3, PIEDRA as P } from '../datos.js';
+import { dueno, llamarAlDueno } from './dueno.js';
 import { entero } from './azar.js';
 import { abrirPortal, ella, esconderLagrimas, llamarElla, miroDelOtroLado } from './final.js';
 import { bloqueada, construccionEn, distancia, indice, meteoritoEn, yacimientoEn } from './estado.js';
@@ -34,8 +35,8 @@ const cuevaVencida = (cual) => (e) => e.cueva?.cual === cual && e.cueva.vencida;
 const CUMPLIDA2 = [
   hogueras(1), cuevaVencida('raices'), hogueras(2), (e) => Boolean(e.rayoLlego), hogueras(3), cuevaVencida('foso'), hogueras(4),
 ];
-// Las del acto tres: un pozo sellado por isla. Con el último se gana.
-const CUMPLIDA3 = [hogueras(1), hogueras(2), hogueras(3), hogueras(4)];
+// Las del acto tres: un pozo sellado por isla. Con el último se levanta el Dueño de la Noche, y al caer él se gana (dueno.js).
+const CUMPLIDA3 = [hogueras(1), hogueras(2), hogueras(3)];
 const AL_EMPEZAR2 = {
   2: (e, v) => abrirCueva(e, e.lugares.raices, v, 'raices'),
   4: ponerEspejos,
@@ -80,10 +81,9 @@ export function pasoMisiones(estado, eventos) {
 }
 
 function pasoIslas(estado, eventos) {
-  while (CUMPLIDA3[estado.mision - 1]?.(estado)) eventos.push({ tipo: 'mision', numero: ++estado.mision });
-  if (estado.fase !== 'victoria' && hogueras(MISIONES3.length)(estado)) {
-    estado.fase = 'victoria';
-    eventos.push({ tipo: 'fin', fase: 'victoria' });
+  while (CUMPLIDA3[estado.mision - 1]?.(estado)) {
+    eventos.push({ tipo: 'mision', numero: ++estado.mision });
+    if (estado.mision === MISIONES3.length) llamarAlDueno(estado);
   }
 }
 
@@ -95,7 +95,7 @@ export function objetivo(estado) {
   const { mision, heroe, mascota, piedra, hogueras, portal, lagrimas } = estado;
   if (!heroe) return null;
   if (estado.huella) return metaDeCueva(estado);
-  if (estado.episodio === 3) return hogueras.find((h) => h.encendidaEn === undefined) ?? null;
+  if (estado.episodio === 3) return hogueras.find((h) => h.encendidaEn === undefined) ?? dueno(estado) ?? (estado.amanecio ? null : estado.viene ?? null);
   if (estado.episodio === 2) {
     if (mision === 1 && leFalta(estado, hogueras[0])) return estado.llavera;
     if (mision === 2 || mision === 6) return estado.cueva;
