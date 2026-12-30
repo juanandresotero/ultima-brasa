@@ -19,6 +19,7 @@ import { cruzarAlFinal, empezarAlFinal } from '../reglas/episodio2.js';
 import { cruzarALaNoche } from '../reglas/episodio3.js';
 import { cambiarRegla, ORIGINAL, SE_ABRE } from '../reglas/reglas.js';
 import { recibirActo } from './actos.js';
+import { Calentar } from './calentar.js';
 import { Carta } from './carta.js';
 import { Comienzo, hayLamina } from './comienzo.js';
 import { Cronica, hayNovedad, loUltimo } from './cronica.js';
@@ -138,6 +139,7 @@ class Partida extends Phaser.Scene {
     this.capas = {
       modelos: new Modelos(this),
       criaturas: new Modelos(this, 4.1),
+      avisos: new Modelos(this, 7.02), // las flechitas de «tiene algo para elegir»: con cientos de torres, como dibujos sueltos eran lo más caro del cuadro
       bajo: this.add.graphics().setDepth(2.9),
       obras: this.add.graphics().setDepth(3.4),
       bichos: this.add.graphics().setDepth(4),
@@ -150,6 +152,7 @@ class Partida extends Phaser.Scene {
     };
     this.capas.ambiente = new Ambiente(this);
     this.suelo = new Suelo(this);
+    this.calentar = new Calentar(this, this.capas.modelos);
     this.rotulos = new Rotulos(this);
     this.oscuridad = 0;
     this.iconos = new Iconos(this.capas.modelos);
@@ -1100,15 +1103,16 @@ class Partida extends Phaser.Scene {
     const callado = this.menu.abierto || document.hidden;
     this.paisaje.avanzar(delta / 1000, callado ? null : this.estado, callado ? null : this.oido());
     marcar('fondo sonoro');
-    this.sys.setVisible(!this.menu.tapa); // la portada tapa todo: el motor tampoco tiene que dibujar el mapa detrás
-    if (this.menu.abierto || this.cronica.abierta || this.carta.abierta) return;
+    const calentando = this.menu.abierto && this.calentar.falta;
+    this.sys.setVisible(!this.menu.tapa || calentando); // la portada tapa todo: el motor tampoco tiene que dibujar el mapa detrás
+    if ((this.menu.abierto && !(calentando && this.calentar.paso())) || this.cronica.abierta || this.carta.abierta) return;
     // Con una lámina puesta el juego no avanza, pero el mapa se sigue dibujando: cuando la lámina se quema, lo que asoma atrás es lo de ahora
     // y no el último cuadro de antes (un mapa a medio armar, sin el Núcleo ni el héroe).
     this.revelarBombas();
     const enLamina = this.comienzo.abierto || this.hito.abierto || this.revelacion.abierta;
     if (enLamina && this.enPrimera) return;
-    const segundos = Math.min(delta / 1000, 0.1);
-    if (!enLamina) this.guia.avanzar(this.mundo, this.interfaz.charlando ? 0 : segundos * (this.enPrimera ? 1 : this.velocidad));
+    const segundos = calentando ? 0 : Math.min(delta / 1000, 0.1);
+    if (!enLamina && !calentando) this.guia.avanzar(this.mundo, this.interfaz.charlando ? 0 : segundos * (this.enPrimera ? 1 : this.velocidad));
     if (this.enPrimera) { this.quien.ver(null); return this.verConSusOjos(segundos, tiempo / 1000); }
     this.moverCamara(segundos);
     // La cámara se mueve con el héroe: lo que está bajo el mouse cambia aunque el mouse esté quieto.
@@ -1154,6 +1158,7 @@ class Partida extends Phaser.Scene {
       efectos: this.efectos,
     });
     marcar('dibujar el mapa');
+    if (calentando) return; // no hay partida que contar
     this.cuidarInterfaz(segundos);
     marcar('botones y carteles');
   }

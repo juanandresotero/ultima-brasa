@@ -48,6 +48,7 @@ function humo(g, x, y, reloj, tam = 1) {
 }
 
 function destello(g, x, y, r, alfa, color = 0xffffff) {
+  if (alfa < 0.02) return; // la mitad del tiempo está apagado: no se manda a la placa lo que no se ve
   g.fillStyle(color, alfa).fillTriangle(x - r, y, x, y - r * 0.22, x, y + r * 0.22).fillTriangle(x + r, y, x, y - r * 0.22, x, y + r * 0.22);
   g.fillTriangle(x, y - r, x - r * 0.22, y, x + r * 0.22, y).fillTriangle(x, y + r, x - r * 0.22, y, x + r * 0.22, y);
 }

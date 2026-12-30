@@ -149,7 +149,9 @@ export function dibujar(capas, estado, v) {
   dibujarMano(capas, estado, v);
   criaturas.terminar();
   for (const b of estado.bolsas) if (ver(b.x, b.y)) dibujarBolsa(frente, b, reloj);
-  for (const c of visibles) { dibujarMedidores(frente, c); if (c.progreso.pendientes.length) (c.progreso.propio ? dibujarSube : dibujarEspera)(frente, c, reloj, v.lejos); }
+  capas.avisos.empezar();
+  for (const c of visibles) { dibujarMedidores(frente, c); if (c.progreso.pendientes.length) (c.progreso.propio ? dibujarSube : dibujarEspera)(capas.avisos, c, reloj, v.lejos); }
+  capas.avisos.terminar();
   for (const e of v.efectos.lista) if (e.edad >= 0) e.clase === 'poder' ? dibujarPoder(capas, estado, e, v) : e.clase === 'impacto' ? capas.meteoros.impacto(e.datos, e.edad, destellos) : EFECTOS[e.clase](e.clase === 'quemadura' ? bajo : frente, e.datos, e.edad / e.dura, destellos);
   capas.meteoros.terminar();
   if (estado.fase === 'dia' && !nocheDe(estado)?.aCiegas) dibujarAmenaza(frente, estado, reloj);
@@ -415,21 +417,28 @@ function dibujarSuelo(g, s, estado, reloj) {
 }
 
 /** Una flecha que salta sobre las que tienen una habilidad para elegir. */
-function dibujarEspera(g, c, reloj) {
-  const [x, y] = [medio(c.x) + 14, medio(c.y) - 25 + Math.sin(reloj * 5 + c.x) * 2.5];
-  g.fillStyle(0x22150a, 0.95).fillCircle(x, y, 8).fillStyle(COLOR.brasa).fillCircle(x, y, 6.5);
-  figura(g, 0x22150a, [x, y - 4.5], [x + 4, y], [x + 1.4, y], [x + 1.4, y + 4], [x - 1.4, y + 4], [x - 1.4, y], [x - 4, y]);
+function dibujarEspera(avisos, c, reloj) {
+  avisos.poner(avisos.textura('aviso-espera', pintarEspera), medio(c.x) + 14, medio(c.y) - 25 + Math.sin(reloj * 5 + c.x) * 2.5, c.y);
+}
+const trazo = (c, color, ...puntos) => { c.fillStyle = color; c.beginPath(); for (const [x, y] of puntos) c.lineTo(x, y); c.fill(); };
+const redondel = (c, color, r) => { c.fillStyle = color; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); };
+function pintarEspera(c) {
+  redondel(c, 'rgba(34,21,10,0.95)', 8);
+  redondel(c, '#ff9d3c', 6.5);
+  trazo(c, '#22150a', [0, -4.5], [4, 0], [1.4, 0], [1.4, 4], [-1.4, 4], [-1.4, 0], [-4, 0]);
 }
 
 /** La flecha verde de la torre que aprendió sola y espera que le elijan un camino. De lejos va más grande, para que se siga viendo. */
-function dibujarSube(g, c, reloj, lejos) {
+function dibujarSube(avisos, c, reloj, lejos) {
   const k = lejos ? 1.9 : 1.15;
-  const [x, y] = [medio(c.x), medio(c.y) - 30 - k * 7 + Math.sin(reloj * 4 + c.x) * 3];
-  const flecha = (color, m) => figura(g, color, [x, y - 11 * k - m], [x + 10 * k + m, y + m * 0.4], [x + 4 * k + m, y + m * 0.4], [x + 4 * k + m, y + 9 * k + m], [x - 4 * k - m, y + 9 * k + m], [x - 4 * k - m, y + m * 0.4], [x - 10 * k - m, y + m * 0.4]);
-  g.fillStyle(0x4dff7a, 0.14 + Math.sin(reloj * 4) * 0.06).fillCircle(x, y, 17 * k);
-  flecha(0x06210e, 2.4 * k);
-  flecha(0x3ddc62, 0);
-  figura(g, 0xc4ffd0, [x, y - 8 * k], [x, y + 7 * k], [x - 2.4 * k, y + 7 * k], [x - 2.4 * k, y - 1.5 * k], [x - 6 * k, y - 1.5 * k]);
+  avisos.poner(avisos.textura('aviso-sube', pintarSube), medio(c.x), medio(c.y) - 30 - k * 7 + Math.sin(reloj * 4 + c.x) * 3, c.y, null, k);
+}
+function pintarSube(c) {
+  const flecha = (color, m) => trazo(c, color, [0, -11 - m], [10 + m, m * 0.4], [4 + m, m * 0.4], [4 + m, 9 + m], [-4 - m, 9 + m], [-4 - m, m * 0.4], [-10 - m, m * 0.4]);
+  redondel(c, 'rgba(77,255,122,0.14)', 17);
+  flecha('#06210e', 2.4);
+  flecha('#3ddc62', 0);
+  trazo(c, '#c4ffd0', [0, -8], [0, 7], [-2.4, 7], [-2.4, -1.5], [-6, -1.5]);
 }
 
 function dibujarMedidores(g, c) {

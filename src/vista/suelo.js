@@ -48,6 +48,7 @@ export class Suelo {
     if (!escena.textures.exists('pasto')) crearTexturas(escena);
     this.pasto = escena.add.tileSprite(0, 0, 10, 10, 'pasto').setOrigin(0).setDepth(0);
     this.trozos = new Map();
+    this.capa = escena.add.layer().setDepth(2); // solo lo que está a la vista: con todo el mapa adentro, el motor revisaba miles de adornos escondidos en cada cuadro
     this.sueltas = []; // la plaza y el suelo de cada hoguera: pocas y grandes, siempre a la vista
     this.fogones = [];
     this.reflejos = escena.add.graphics().setDepth(1.2);
@@ -85,6 +86,7 @@ export class Suelo {
     this.pasto.setTexture(carcel ? 'losas' : 'pasto').setSize(lado * T, lado * T).setTint(carcel ? 0xc4bcd2 : 0xffffff);
     this.tinte?.destroy();
     this.tinte = null;
+    this.capa.list = [];
     for (const grupo of this.trozos.values()) for (const i of grupo.imagenes) i.destroy();
     for (const i of this.sueltas) i.destroy();
     this.trozos.clear();
@@ -171,8 +173,8 @@ export class Suelo {
   poner(x, y, textura, escala, capa, en = null) {
     const clave = `${Math.floor(x / TROZO)},${Math.floor(y / TROZO)}`;
     if (!this.trozos.has(clave)) this.trozos.set(clave, { x: Math.floor(x / TROZO), y: Math.floor(y / TROZO), visible: false, imagenes: [], mecen: [] });
-    const imagen = this.escena.add.image(en?.px ?? (x + 0.5 + (fijo(x, y, 5) - 0.5) * 0.3) * T, en?.py ?? (y + 0.5) * T, textura, en?.cuadro);
-    imagen.setScale(escala * (!en?.cuadro && fijo(x, y, 6) < 0.5 ? -1 : 1), escala).setDepth(capa + y / 1000).setVisible(false);
+    const imagen = this.escena.make.image({ x: en?.px ?? (x + 0.5 + (fijo(x, y, 5) - 0.5) * 0.3) * T, y: en?.py ?? (y + 0.5) * T, key: textura, frame: en?.cuadro, add: false });
+    imagen.setScale(escala * (!en?.cuadro && fijo(x, y, 6) < 0.5 ? -1 : 1), escala).setDepth(capa + y / 1000);
     const trozo = this.trozos.get(clave);
     trozo.imagenes.push(imagen);
     if (SE_MECE.has(textura)) {
@@ -185,12 +187,14 @@ export class Suelo {
   }
 
   mostrar({ x0, y0, x1, y1 }) {
+    let cambio = false;
     for (const t of this.trozos.values()) {
       const visible = t.x * TROZO <= x1 && (t.x + 1) * TROZO >= x0 && t.y * TROZO <= y1 && (t.y + 1) * TROZO >= y0;
       if (visible === t.visible) continue;
       t.visible = visible;
-      for (const i of t.imagenes) i.setVisible(visible);
+      cambio = true;
     }
+    if (cambio) this.capa.list = [...this.trozos.values()].flatMap((t) => (t.visible ? t.imagenes : [])).sort((a, b) => a.depth - b.depth);
   }
 
   pintarTinte(estado, expansion, caminos) {

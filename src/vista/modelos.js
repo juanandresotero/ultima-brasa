@@ -277,13 +277,22 @@ export class Modelos {
     const { textures } = this.escena;
     if (textures.exists(clave)) return clave;
     const { ancho, alto, x, y } = HOJA;
-    const lienzo = textures.createCanvas(clave, ancho * NITIDEZ, alto * NITIDEZ);
-    const c = lienzo.getContext();
+    const lienzo = Object.assign(document.createElement('canvas'), { width: ancho * NITIDEZ, height: alto * NITIDEZ });
+    const c = lienzo.getContext('2d', { willReadFrequently: true }); // se pinta en la memoria común: pintado en la placa, subirlo la obligaba a terminar todo lo que tenía pendiente
     c.scale(NITIDEZ, NITIDEZ);
     c.translate(x, centrado ? alto / 2 : y);
     pintar(c);
-    lienzo.refresh();
+    textures.addImage(clave, lienzo); // recién cuando está pintado, así sube una sola vez; y como imagen, porque a un lienzo el motor lo relee punto por punto
     return clave;
+  }
+
+  /** Los dibujos de bosques y rocas, que en cualquier mapa van a hacer falta: una función por cada uno (calentar.js). */
+  porFabricar() {
+    return ['madera', 'piedra', 'hierro', 'cristal'].flatMap((que) => Array.from({ length: GRUPOS }, (_, g) => () => this.yacimiento(que, g)));
+  }
+
+  yacimiento(que, g) {
+    return this.textura(`y-${que}-${g}`, (c) => grupo(c, que, g));
   }
 
   /** `gesto`: { sx, sy, alfa, blanco, tinte, vuelco } para lo que se aplasta, se enciende o se desvanece un momento. */
@@ -355,7 +364,7 @@ export class Modelos {
       this.macizos.set(k, piezas = [0, 1].map((s) => {
         const g = Math.floor(fijo(x * 2 + s, y, 31) * GRUPOS);
         const dy = (s ? 0.25 : -0.25) * T + (fijo(x, y + s * 17, 42) - 0.5) * 14;
-        return { clave: this.textura(`y-${que}-${g}`, (c) => grupo(c, que, g)), x: medio(x) + (fijo(x + s * 17, y, 41) - 0.5) * 30, y: medio(y) + dy, capa: y + dy / T, tam: TAMANIOS[Math.min(4, Math.floor(fijo(x, y * 2 + s, 43) * 3) + (centro ? 2 : 0))], lado: fijo(x + s, y, 44) < 0.5 ? -1 : 1, mece: s ? 1 : -0.7 };
+        return { clave: this.yacimiento(que, g), x: medio(x) + (fijo(x + s * 17, y, 41) - 0.5) * 30, y: medio(y) + dy, capa: y + dy / T, tam: TAMANIOS[Math.min(4, Math.floor(fijo(x, y * 2 + s, 43) * 3) + (centro ? 2 : 0))], lado: fijo(x + s, y, 44) < 0.5 ? -1 : 1, mece: s ? 1 : -0.7 };
       }));
     }
     for (const p of piezas) this.poner(p.clave, p.x, p.y, p.capa, null, p.tam * achica, p.lado, vaiven ? { vuelco: vaiven * p.mece } : null);
