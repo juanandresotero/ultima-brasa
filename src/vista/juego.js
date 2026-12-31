@@ -405,7 +405,7 @@ class Partida extends Phaser.Scene {
     const h = this.estado.heroe;
     if (!h?.bombas) return false; // todavía no la aprendió: el clic es un clic
     const { giro } = this.mando.mira;
-    if (this.ordenar({ tipo: 'bomba', dx: hacia ? hacia.x - h.x : Math.cos(giro), dy: hacia ? hacia.y - h.y : Math.sin(giro) })) sonar('flecha');
+    if (this.ordenar({ tipo: 'bomba', dx: hacia ? hacia.x - h.x : Math.cos(giro), dy: hacia ? hacia.y - h.y : Math.sin(giro) })) sonar('bombaTira');
     return true;
   }
 
@@ -1002,7 +1002,6 @@ class Partida extends Phaser.Scene {
     this.guia.recibir(eventos);
     marcar('efectos');
     sonarEventos(eventos, estado, this.oido());
-    if (eventos.some((e) => e.tipo === 'bombaExplota')) sonar('farol');
     if (eventos.some((e) => e.tipo === 'bombaAprendida')) {
       // Se aprende en la cueva del acto uno. El que llega a otro acto sin ella la recibe callado, si ya la conoció en otra partida.
       if (this.estado.episodio > 1 && perfil.conBomba) this.estado.heroe.bombas.contada = true;

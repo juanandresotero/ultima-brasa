@@ -763,14 +763,37 @@ Object.assign(SONIDOS, {
   guardianLibre() { aire(1.5, 1600, 200, 0.4, 0, 2); garganta(150, 96, 1.4, { boca: 700, ronca: 16, fuerza: 0.3, espera: 0.5 }); soplido(1.6, 180, 1900, 0.35, { espera: 1.3 }); acorde([98, 147, 196, 247], 2.2, 0.13, 0.14); },
 });
 
+// Los que faltaban: las bombas de luz, los pozos, y avisos que antes solo se leían.
+Object.assign(SONIDOS, {
+  // La bolita: sale con un soplo, pica como una piedra tibia, y al abrirse es un golpe de aire que deja la nube flotando.
+  bombaTira() { aire(0.24, 500, 2200, 0.32, 0, 1.4); golpe(96, 0.22); },
+  bombaRebota() { golpe(alAzar(105, 135), 0.36); soplido(0.06, 1700, 350, 0.26); chispas(2, 0.02, 0.04, 0.1); },
+  bombaExplota() { golpe(54, 0.75); soplido(0.45, 5200, 260, 0.55); soplido(1.9, 420, 2100, 0.2, { espera: 0.15 }); chispas(7, 0.08, 0.08, 0.13); },
+  // Se abre una cueva en la pared: cascotes, y algo que respira adentro.
+  madriguera() { for (let i = 0; i < 6; i++) { const e = i * 0.11 + alAzar(0, 0.05); golpe(alAzar(75, 140), 0.4 - i * 0.04, e); soplido(0.08, alAzar(900, 1900), 220, 0.28, { espera: e }); } garganta(74, 46, 1.4, { boca: 320, ronca: 11, fuerza: 0.45, espera: 0.7 }); },
+  // Se queda sin aire: una bocanada, el cuerpo que cae y dos latidos lejos.
+  mareado() { aire(0.5, 1500, 350, 0.45, 0, 1.6); golpe(58, 0.8, 0.45); soplido(0.3, 700, 90, 0.4, { espera: 0.45 }); golpe(44, 0.4, 1.1); golpe(41, 0.3, 1.32); },
+  // Empieza la cuenta: un parche hondo, tres veces, cada vez más lejos.
+  cuentaCalma() { [0, 0.75, 1.5].forEach((e, i) => { golpe(50, 0.65 - i * 0.16, e); soplido(0.3, 380, 70, 0.3 - i * 0.07, { espera: e }); }); aire(2.2, 260, 700, 0.14, 0.2, 2); },
+  ellaEspera() { aire(1.9, 1700, 260, 0.32, 0, 3); garganta(205, 132, 1.7, { boca: 900, ronca: 13, fuerza: 0.24, espera: 0.35 }); golpe(44, 0.55, 1.5); },
+  salida() { soplido(1.7, 140, 1500, 0.36); golpe(48, 0.6); garganta(58, 44, 1.6, { boca: 260, ronca: 8, fuerza: 0.3, espera: 0.25 }); },
+  // Después del rugido del que muere: el polvo que se asienta y un acorde ancho.
+  dragonVencido() { golpe(40, 0.9, 1.7); soplido(2.2, 260, 2300, 0.32, { espera: 1.8 }); [131, 196, 262, 330].forEach((f, i) => nota(f, f * 0.99, 2.2, { fuerza: 0.14, espera: 2 + i * 0.16 })); },
+  // Los pozos: el agua negra que se mueve, lo que sube, y el fondo que queda seco.
+  pozoDespierta() { golpe(34, 1); soplido(2.4, 90, 620, 0.55); garganta(50, 32, 2.4, { boca: 210, ronca: 7, fuerza: 0.7, espera: 0.4 }); for (let i = 0; i < 7; i++) aire(0.1, alAzar(260, 420), alAzar(600, 900), 0.22, 0.3 + i * 0.22, 6); },
+  pozoOleada() { golpe(40, 0.85); soplido(1.1, 110, 950, 0.45); [0.35, 0.6, 0.8].forEach((e) => garganta(alAzar(62, 96), 44, 0.8, { boca: 380, ronca: 17, fuerza: 0.38, espera: e })); },
+  pozoVencido() { soplido(1.7, 1300, 60, 0.5); for (let i = 0; i < 5; i++) aire(0.12, alAzar(700, 1000), 260, 0.2, i * 0.2, 6); golpe(46, 0.7, 1.4); },
+  esenciasLlenas() { golpe(84, 0.32); aire(0.35, 900, 300, 0.24, 0.04, 2); },
+});
+
 for (const arma of ['baston', 'vara', 'cetro']) SONIDOS[`chispa-${arma}Da`] = () => { if (!grabacion('arma-pega', 0.5, 0.08)) return SONIDOS.chispaDa(); SONIDOS[`chispa-${arma}`](); };
 
 // Los que se eligieron de oído entre varios: ya vienen mezclados (grabados.js). Los de arriba quedan para cuando no se pudieron bajar.
 const ELEGIDOS = { 'poder-destello': 0.9, 'poder-onda': 1, 'poder-amanecer': 1, 'poder-lanza': 0.9, 'poder-abanico': 0.8, 'poder-desafio': 0.9, 'poder-firme': 1, 'poder-paso': 0.9, 'poder-velo': 0.8, 'poder-aliento': 0.8, 'poder-respiro': 0.8, 'poder-serena': 0.7, 'poder-bendicion': 0.8, 'poder-sol': 1, 'dios-sol': 1.1, 'dios-manantial': 1, 'dios-meteoro': 1 };
 for (const [nombre, fuerza] of Object.entries(ELEGIDOS)) { const fabricado = SONIDOS[nombre]; SONIDOS[nombre] = () => grabacion(nombre, fuerza) || fabricado(); }
 
-const PAUSA = { obraLista: 0.25, golpe: 0.16, golpeMuro: 0.22, cuerpo: 0.4, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, comboHielo: 0.12, comboArde: 0.15, espada: 0.08, tajoGuerrero: 0.3, golpeGuerrero: 0.35, guerreroCae: 0.4, recluta: 0.5, pareja: 0.6, destruida: 0.25, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
-const LEJOS_SE_OYE = new Set(['impactoMeteoro', 'mania-eclipse', 'eclipseCae', 'parteFaro', 'armador', 'duenoSale', 'duenoPierde', 'duenoCae', 'guardianLibre', 'nucleoFuerte', 'provocada', 'puerta', 'llavera', 'mano', 'manoSeVa', 'espejoRoto', 'rayoLlega', 'eternaRinde', 'eternaSeSuelta', 'eternaEncerrada', 'eternaEspera', 'eternaDespierta', 'despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'hordaNucleo', 'tandaPiedra', 'mareaAviso', 'mareaSale', 'hordaAviso', 'hordaSale', 'hordaVencida', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'heroeVuelve', 'heroeLibre', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
+const PAUSA = { esenciasLlenas: 1.5, madriguera: 0.6, obraLista: 0.25, golpe: 0.16, golpeMuro: 0.22, cuerpo: 0.4, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, comboHielo: 0.12, comboArde: 0.15, espada: 0.08, tajoGuerrero: 0.3, golpeGuerrero: 0.35, guerreroCae: 0.4, recluta: 0.5, pareja: 0.6, destruida: 0.25, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
+const LEJOS_SE_OYE = new Set(['dragonVencido', 'pozoDespierta', 'pozoOleada', 'pozoVencido', 'impactoMeteoro', 'mania-eclipse', 'eclipseCae', 'parteFaro', 'armador', 'duenoSale', 'duenoPierde', 'duenoCae', 'guardianLibre', 'nucleoFuerte', 'provocada', 'puerta', 'llavera', 'mano', 'manoSeVa', 'espejoRoto', 'rayoLlega', 'eternaRinde', 'eternaSeSuelta', 'eternaEncerrada', 'eternaEspera', 'eternaDespierta', 'despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'hordaNucleo', 'tandaPiedra', 'mareaAviso', 'mareaSale', 'hordaAviso', 'hordaSale', 'hordaVencida', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'heroeVuelve', 'heroeLibre', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
 
 const PESADOS = new Set(['muerteJefe', 'muerteSemi', 'muerteBlindado', 'muerteGargola', 'muerteGuiverno', 'muerteDragon']);
 
