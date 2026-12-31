@@ -348,7 +348,7 @@ const PROPIAS = {
 };
 // Las que ya contaba el tutorial. `cerca`: cuánto se acerca la cámara; cada una fue pensada para un ancho distinto.
 const delTutorial = (cual, dura, cerca) => ({ dura, cerca, pintar: TUTORIAL[cual].pintar });
-const TARJETAS = { ...PROPIAS, atado: delTutorial('atado', 10, 1.5), torres: delTutorial('pelea', 12, 1.05), niveles: delTutorial('niveles', 10, 1.3), arbol: delTutorial('arbol', 9, 1.3), brasas: delTutorial('brasas', 9, 1.3) };
+const TARJETAS = { ...PROPIAS, atado: delTutorial('atado', TUTORIAL.atado.dura, 1), torres: delTutorial('pelea', 12, 1.05), niveles: delTutorial('niveles', 10, 1.3), arbol: delTutorial('arbol', 9, 1.3), brasas: delTutorial('brasas', 9, 1.3) };
 
 /** Pinta un cuadro de la escena de una tarjeta. `t`: segundos desde que se abrió, o null para mostrarla quieta, en su mejor momento. */
 export function pintarTarjeta(lienzo, clave, t, fotos) {

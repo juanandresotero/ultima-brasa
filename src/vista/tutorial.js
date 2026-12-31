@@ -2,6 +2,7 @@
 // Desde el menú se ve entero: la historia, cómo moverse, qué sube de nivel y la misión.
 import { caminoDe, laQueLlegoMasLejos } from '../datos-camino.js';
 import { conTeclas } from './controles.js';
+import { prepararVivo } from './escena-vivo.js';
 import { sonar } from './sonido.js';
 import { ESCENAS, LUZ_BASE, META } from './tutorial-escenas.js';
 
@@ -112,6 +113,7 @@ export class Tutorial {
 
   /** `alSeguir`: la partida que está esperando; sin ella, se abrió desde el menú. Con ella va solo la historia: lo demás se aprende jugando. `guardadas`: las partidas, para saber por dónde va el camino. */
   abrir(alSeguir = null, guardadas = []) {
+    prepararVivo();
     this.camino = caminoDe(laQueLlegoMasLejos(guardadas));
     this.alSeguir = alSeguir;
     this.conGuia = Boolean(alSeguir);

@@ -7,6 +7,7 @@ import { CRIATURAS, CUADROS, pintarHeroe, pintarZorro } from './criaturas.js';
 import { pintarAltar, pintarCristal, RUINAS_2D } from './hallazgos.js';
 import { arbol, azar, cristal, fuego, hogar, humo, luz, mata, roca, temblor } from './escena-piezas.js';
 import { casa, casaGrande, mezclar, sol, suelo, valle, vivaz } from './escena-fondos.js';
+import { pintarVivo } from './escena-vivo.js';
 import { orbe } from './plano.js';
 
 const TAU = Math.PI * 2;
@@ -99,6 +100,21 @@ function papel(c, x, y, tam, abre) {
   }, { tam });
 }
 
+/** El héroe atado, dibujado como las demás: para cuando `escena-vivo.js` no se puede ver. */
+const ATADO = vivaz({ pintar(c, t, s) {
+  const llega = tramo(t, 4.5, 5.6);
+  const libre = t > 6.2;
+  suelo(c, s);
+  arbol(c, -110, -40); arbol(c, 128, -30, 1.1); roca(c, 90, 58);
+  if (llega) construccion(c, s, 'farol', -74, 24, { tam: 1.35 * salto(t, 4.5) });
+  if (libre) heroe(c, 0, 12, t, { tam: 2.3, camina: false }); else heroe(c, 0, 12, t, { tam: 2.3, pose: 'atado' });
+  const late = 0.5 + Math.sin(t * 2) * 0.5;
+  oscuridad(c, s, [[0, 0, 62 + late * 12], [-74, 16, 175 * llega]]);
+  luz(c, 0, -6, 40 + late * 14, '255,182,88', 0.25);
+  ronda(c, s, t);
+  if (libre) chispear(c, 0, -10, t, 90);
+} }, 'bosque');
+
 export const ESCENAS = {
   /** El valle, de día. El sol se queda sin fuego, como una brasa, y se apaga todo. */
   sol: vivaz({ sonidos: [[0.3, 'dia'], [3, 'agotada'], [5.6, 'susurro'], [7.4, 'agotada'], [9, 'aullido']], pintar(c, t, s) {
@@ -167,20 +183,8 @@ export const ESCENAS = {
     ronda(c, s, t);
   } }, 'bosque'),
 
-  /** El héroe atado, y una luz que se le acerca. */
-  atado: vivaz({ sonidos: [[0.4, 'quejido'], [2.5, 'susurro'], [4.6, 'farol'], [6.2, 'heroeLibre']], pintar(c, t, s) {
-    const llega = tramo(t, 4.5, 5.6);
-    const libre = t > 6.2;
-    suelo(c, s);
-    arbol(c, -110, -40); arbol(c, 128, -30, 1.1); roca(c, 90, 58);
-    if (llega) construccion(c, s, 'farol', -74, 24, { tam: 1.35 * salto(t, 4.5) });
-    if (libre) heroe(c, 0, 12, t, { tam: 2.3, camina: false }); else heroe(c, 0, 12, t, { tam: 2.3, pose: 'atado' });
-    const late = 0.5 + Math.sin(t * 2) * 0.5;
-    oscuridad(c, s, [[0, 0, 62 + late * 12], [-74, 16, 175 * llega]]);
-    luz(c, 0, -6, 40 + late * 14, '255,182,88', 0.25);
-    ronda(c, s, t);
-    if (libre) chispear(c, 0, -10, t, 90);
-  } }, 'bosque'),
+  /** El héroe atado, y una luz que se le acerca. `dura`: lo que tarda en contarse entera. */
+  atado: { dura: 21, sonidos: [[1.3, 'quejido'], [3.9, 'quejido'], [6, 'susurro'], [7.6, 'farol'], [11.8, 'rama'], [13.3, 'susurro'], [14.7, 'heroeLibre']], pintar(c, t, s) { if (!pintarVivo(c, t, s)) ATADO.pintar(c, t, s); } },
 
   /** Un farol se prende y despierta lo que dormía. */
   oscuridad: vivaz({ sonidos: [[1.6, 'gruniido'], [3, 'farol'], [4, 'despertar'], [5.4, 'emboscada']], pintar(c, t, s) {

@@ -118,7 +118,8 @@ export class Guia {
     const ahora = performance.now();
     if (ahora - (this.dibujado ?? 0) < ENTRE_CUADROS) return;
     this.dibujado = ahora;
-    pintarEscena($('tutor-escena'), ESCENAS[PASOS[this.n].dibujo], ((ahora - this.desde) / 1000) % VUELTA, { fotos: this.fotos }, { cerca: 1.5 });
+    const escena = ESCENAS[PASOS[this.n].dibujo];
+    pintarEscena($('tutor-escena'), escena, ((ahora - this.desde) / 1000) % (escena.dura ?? VUELTA), { fotos: this.fotos }, { cerca: 1.5 });
   }
 
   seguir() {
