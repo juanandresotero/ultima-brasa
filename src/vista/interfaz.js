@@ -38,7 +38,7 @@ import { faltaObra, tiempoObra } from '../reglas/obra.js';
 import { simboloDe, simboloSVG } from './simbolos.js';
 import { limpio } from './vocacion.js';
 import { aguante, alasSueltas, aliento, descansado } from '../reglas/vuelo.js';
-import { disponibles, esperan } from '../reglas/mejoras.js';
+import { amontona, disponibles, esperan } from '../reglas/mejoras.js';
 import { paraSubir } from '../reglas/experiencia.js';
 import { alcanza, mejorasDe, rangoMejora, costoConstruir, costoMejora, costoEn, costoReparar, dondeVa, reemplaza } from '../reglas/ordenes.js';
 import { llaveDe } from './llaves.js';
@@ -783,6 +783,7 @@ export class Interfaz {
     $('ver-arbol').classList.toggle('hay', hay.total > 0); $('ver-arbol').dataset.n = hay.total || ''; // el celular muestra solo el número
     this.html('ver-arbol', `<i></i><span><b>Mejoras</b><small><span>${hay.pendientes.length ? 'Elegí un camino' : hay.total ? `${hay.total} para subir` : 'Nada por ahora'}</span><em class="paga"><u class="punto cristal"></u>con cristal</em></small></span><kbd>{mejoras}</kbd>`);
     this.avisarCaminos(estado, hay.pendientes);
+    this.avisarCristal(estado, hay);
   }
 
   botonObra(estado, t, i) {
@@ -878,6 +879,15 @@ export class Interfaz {
       this.caminosVistos.add(cual);
       this.noticia(`${nombreDe(estado, c.tipo)} llegó al nivel ${nivel}`, 'Tiene dos caminos y elegís uno solo, para siempre. Está en Mejoras ({mejoras}).');
     }
+  }
+
+  /** Con mucho cristal sin gastar, el botón de Mejoras late; el cartel sale una sola vez. Va después de `avisarCaminos`, que empieza de cero en cada partida. */
+  avisarCristal(estado, hay) {
+    const llama = amontona(estado, hay);
+    $('ver-arbol').classList.toggle('llama', llama);
+    if (!llama || this.caminosVistos.has('cristal')) return;
+    this.caminosVistos.add('cristal');
+    this.noticia('Mucho cristal sin usar', `Te alcanza para ${hay.total} mejoras. Hacen más fuerte a toda la base.`, { toca: 'Abrir Mejoras', hacer: () => this.alternarArbol(true) });
   }
 
   /** Si la consola no entra entre el mapa y el mando, se achica entera: así nada se pisa, tenga los botones que tenga. */

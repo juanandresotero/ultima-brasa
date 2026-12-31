@@ -107,3 +107,6 @@
 /* --- La entrada: el jugador, abajo a la derecha, es solo su nombre, para no tapar el dibujo del fondo --- */
 .tactil #quien-juega { right: 12px; bottom: 10px; } .tactil #quien-juega .quien { min-height: 0; padding: 5px 11px 6px 10px; background: #0b0f1680; box-shadow: none; border-radius: 6px; }
 .tactil #quien-juega .quien b { font-size: 17px; line-height: 1.1; } .tactil #quien-juega .quien small, .tactil #quien-juega .quien::before { display: none; }
+/* Un cartel con botón: el botón va a la derecha, en su propia columna, y el texto nunca queda debajo. */
+.tactil .noticia.toca:not(.carta) { display: grid; grid-template-columns: 1fr auto; column-gap: 10px; align-items: center; padding: 7px 10px 8px 34px; } .tactil .noticia.toca:not(.carta) > :is(b, span, i) { grid-column: 1; } .tactil .noticia.toca:not(.carta) > button { position: static; grid-column: 2; grid-row: 1 / span 3; margin: 0; }
+.tactil .noticia.toca:not(.carta) b { font-size: 19px; } .tactil .noticia.toca:not(.carta) span { font-size: 13px; line-height: 1.2; }

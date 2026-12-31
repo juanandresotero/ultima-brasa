@@ -573,6 +573,8 @@ body.en-cueva #aviva, body.en-cueva #poderio, .tactil body.con-ojos #aviva, .tac
 #ver-arbol.gratis { color: #22150a; background: linear-gradient(#ffd592, var(--brasa) 45%, #b3661c); box-shadow: inset 0 1px 0 #fff, inset 0 -3px 5px #0005, 0 0 18px #ff9d3c99; animation: avisar 1.8s infinite; } #ver-arbol.gratis :is(b, small) { color: #22150a; text-shadow: none; } #ver-arbol.gratis i { background: #3a200c; } #ver-arbol.gratis i::before { background: #ffe2a1; }
 /* El botón dice con qué se paga: lleva el cristal dibujado, no solo su color. */
 #ver-arbol i::before, #ver-arbol.gratis i::before { background: var(--i-cristal) center / 30px no-repeat; -webkit-mask: none; mask: none; filter: drop-shadow(0 1px 2px #000b); }
+#ver-arbol.llama { animation: late 1.6s ease-in-out infinite; } @keyframes late { 0%, 55%, 100% { transform: none; box-shadow: 0 0 0 1px var(--cristal); } 25% { transform: scale(1.05); box-shadow: 0 0 0 2px #e6fffb, 0 0 26px var(--cristal); } }
+@media (prefers-reduced-motion: reduce) { #ver-arbol.llama { animation: none; box-shadow: 0 0 0 2px #e6fffb, 0 0 18px var(--cristal); } }
 #ver-arbol > span { min-width: 0; } #ver-arbol small, #ver-arbol small span { overflow: hidden; text-overflow: ellipsis; } #ver-arbol small span { display: block; } #ver-arbol .paga { display: block; margin-top: 1px; font-style: normal; font-weight: 400; color: #8fe0d5; } #ver-arbol.gratis .paga { color: #4a2a0c; } #ver-arbol .paga .punto { width: 12px; height: 12px; margin-right: 3px; vertical-align: -2px; }
 #dioses { display: flex; align-items: center; gap: 7px; padding: 0 9px; background: linear-gradient(#07090d, #10151c); border-radius: 11px; box-shadow: inset 0 3px 7px #000e, inset 0 0 0 1px #000, 0 1px 0 #ffffff24; }
 #aviva { display: grid; }

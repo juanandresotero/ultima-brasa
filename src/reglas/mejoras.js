@@ -94,6 +94,12 @@ export function disponibles(estado) {
   return { pendientes, compras, nodos, total: pendientes.length + cuantasEntran(estado, [...compras.map((c) => c.costo), ...Object.values(nodos).flat().map((id) => costoNodo(estado, id))]) };
 }
 
+/** Junta cristal sin gastarlo: le alcanza para muchísimas mejoras, o para varias y todavía no compró ninguna. */
+export function amontona(estado, { total } = disponibles(estado)) {
+  const estrena = !Object.keys(estado.arbol).length && !tiposConstruidos(estado).some((c) => mejorasDe(c).some((a) => rangoMejora(c, a)));
+  return total >= (estrena ? 10 : 30);
+}
+
 /** Lo que conviene hacer primero: una habilidad gratis, un final del árbol o, si no, lo más barato. Null si no hay nada. */
 export function sugerida(estado, { pendientes, compras, nodos } = disponibles(estado)) {
   if (pendientes.length) return { en: 'caminos', costo: 0, ...pendientes[0] };

@@ -6,13 +6,20 @@ import { medio, T } from './base.js';
 
 const [BORDE, FONDO, LOMO, BRILLO, PIEL, CONTORNO] = [0x6a3bb0, 0x030106, 0x1a0c2c, 0x9a6ee0, 0x8f7cb6, 0x05020a];
 const [SE_VEN, SE_PIERDEN] = [6, 10]; // a cuántas casillas del héroe se ven enteros y a cuántas dejan de verse
+const [APENAS, DE_CERCA] = [0.36, 0.8]; // cuánto se notan en la niebla, y cuando el héroe está por pisarlos
+
+/** De lejos se adivinan; se marcan recién a un par de pasos de la orilla. `d`: casillas del héroe al centro. */
+function cuantoSeNota(m, d) {
+  const entre = (v) => Math.max(0, Math.min(1, v));
+  return entre((SE_PIERDEN + m.r - d) / (SE_PIERDEN - SE_VEN)) * (APENAS + (DE_CERCA - APENAS) * entre((3.5 + m.r - d) / 2.5));
+}
 
 /** `bajo`: el piso, que se ve donde llega la luz del héroe. `frente`: lo que va por encima de la tiniebla. */
 export function dibujarPantanos(bajo, frente, estado, { ver, reloj }) {
   const h = estado.heroe;
   if (!h || h.cautivo) return; // en lo oscuro solo anda él
   const vivos = (estado.pantanos ?? []).filter((m) => distancia(m, h) < SE_PIERDEN + m.r && ver(Math.round(m.x), Math.round(m.y)) && !seco(estado, m))
-    .map((m) => ({ m, alfa: Math.min(1, (SE_PIERDEN + m.r - distancia(m, h)) / (SE_PIERDEN - SE_VEN)), orilla: orilla(m, reloj) }));
+    .map((m) => ({ m, alfa: cuantoSeNota(m, distancia(m, h)), orilla: orilla(m, reloj) }));
   // El charco va en el piso, debajo del héroe; por encima de lo oscuro, solo su orilla y sus manos. Primero todos los charcos: así los pegados se funden en uno.
   for (const { m, orilla: o } of vivos) fondo(bajo, m, o);
   for (const { m, alfa, orilla: o } of vivos) borde(frente, m, o, reloj, alfa);
