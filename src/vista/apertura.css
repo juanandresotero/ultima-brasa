@@ -3,9 +3,23 @@
 body.en-apertura :is(#presentacion, #portada) { display: none; }
 /* Mientras dura, el fondo de la página es el mismo negro: si al cambiar de tamaño queda un borde sin tapar, no se ve el verde de la página. */
 html:has(body.en-apertura), body.en-apertura, body.en-apertura #menu-inicio { background: #020307; }
-#apertura { --u: min(100vw / 1600, 100vh / 900); position: fixed; inset: 0; z-index: 20; overflow: hidden; background: #020307; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#apertura { --u: min(100vw / 1600, 100vh / 900); position: fixed; inset: 0; z-index: 20; overflow: hidden; background: #020307; cursor: default; -webkit-tap-highlight-color: transparent; }
 #apertura canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transform-origin: 50% calc(50% + 188 * var(--u)); transition: opacity 1s, transform .56s cubic-bezier(.5, 0, .9, .6); }
-#apertura.lista canvas { opacity: 1; }
+#apertura.sube canvas { opacity: 1; }
+#apertura-titulo { opacity: 0; transition: opacity 1.5s ease-in; } #apertura.sube #apertura-titulo { opacity: 1; }
+/* --- La carga: una brasa apagada que se prende del corazón hacia afuera. Solo cambian opacidad y tamaño, para que siga fluida aunque el juego esté trabajando --- */
+#apertura-brasa { position: absolute; z-index: 1; left: 50%; top: calc(50% + 188 * var(--u)); width: 0; height: 0; pointer-events: none; transition: opacity .7s; } #apertura:is(.sube, .encendida) #apertura-brasa { opacity: 0; }
+#apertura-brasa > * { --r: calc(24 * .62 * var(--u)); position: absolute; left: calc(-1 * var(--r)); top: calc(-1 * var(--r)); width: calc(2 * var(--r)); height: calc(2 * var(--r)); }
+#apertura-brasa > :is(b, i) { clip-path: polygon(100% 50%, 75% 93.3%, 25% 93.3%, 0 50%, 25% 6.7%, 75% 6.7%); animation: ap-girar 25s linear infinite; }
+#apertura-brasa > b { background: radial-gradient(#1d0f0a, #2b1710 70%, #3a1d12); }
+#apertura-brasa > i { opacity: clamp(0, calc(var(--carga, 0) * 4 - var(--orden)), 1); transition: opacity .6s linear; will-change: opacity; }
+#apertura-brasa > i:nth-of-type(1) { --orden: 3; background: #8a2f14; }
+#apertura-brasa > i:nth-of-type(2) { --orden: 2; --r: calc(19.5 * .62 * var(--u)); background: #e0691f; animation-duration: 18s; animation-direction: reverse; }
+#apertura-brasa > i:nth-of-type(3) { --orden: 1; --r: calc(14 * .62 * var(--u)); background: #ff9d3c; animation-duration: 12.6s; }
+#apertura-brasa > i:nth-of-type(4) { --orden: 0; --r: calc(8 * .62 * var(--u)); background: #ffe9bd; animation-duration: 7.9s; animation-direction: reverse; }
+#apertura-brasa > u { --r: calc(210 * var(--u)); border-radius: 50%; background: radial-gradient(closest-side, #ffb060b3, #ff943f66 18%, #ff8a3433 40%, #ff7a1a14 68%, transparent); opacity: calc(.03 + var(--carga, 0) * var(--carga, 0) * .97); transform: scale(calc(.2 + var(--carga, 0) * .8)); transition: opacity .6s linear, transform .6s linear; will-change: opacity, transform; }
+@keyframes ap-girar { to { transform: rotate(1turn); } }
+#apertura:is(.sobre, .encendida) { cursor: pointer; }
 /* Se entra por la brasa: se acercan solo las pinturas. Agrandar también los textos obligaba a repintarlos y frenaba la imagen. */
 /* Al irse no se mueve nada: se apaga y listo (apertura.js). */
 #apertura.encendida.saliendo :is(#apertura-titulo, #apertura-entrar) { animation: none; opacity: 0; transition: opacity .25s; }
@@ -52,7 +66,7 @@ html:has(body.en-apertura), body.en-apertura, body.en-apertura #menu-inicio { ba
 #apertura > p { position: absolute; z-index: 4; left: 0; right: 0; top: calc(50% + 388 * var(--u)); margin: 0; text-align: center; font-size: max(12px, calc(15 * var(--u))); letter-spacing: .36em; text-indent: .36em; text-transform: uppercase; color: #efe8d6; text-shadow: 0 0 10px #000, 0 0 28px #ff7a1a80; pointer-events: none; opacity: 0; }
 #apertura > p::before, #apertura > p::after { content: ''; display: inline-block; vertical-align: middle; width: calc(54 * var(--u)); height: 1px; margin: 0 1.3em; background: linear-gradient(90deg, transparent, #ff9d3c); }
 #apertura > p::after { transform: scaleX(-1); }
-#apertura.lista:not(.encendida) #apertura-encender { animation: ap-aparecer 1.6s 3.6s both, ap-latir 2.8s 5.2s infinite; }
+#apertura.lista:not(.encendida) #apertura-encender { animation: ap-aparecer 1.6s 2.8s both, ap-latir 2.8s 4.4s infinite; }
 #apertura.encendida #apertura-entrar { animation: ap-aparecer 1s 3.5s both, ap-latir 2.8s 4.5s infinite; }
 @keyframes ap-aparecer { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ap-latir { 0%, 100% { opacity: 1; } 50% { opacity: .42; } }

@@ -274,6 +274,16 @@
 
   <main id="menu-inicio">
     <div id="apertura">
+      <div id="apertura-brasa" aria-hidden="true"><u></u><b></b><i></i><i></i><i></i><i></i></div>
+      <script>
+        // La carga: la brasa se prende con lo que ya se bajó. Va acá, y sin módulos, para que se vea desde el primer instante. El resto lo suma apertura.js.
+        window.carga = { va: 0, poner(v) { if (v > this.va) document.getElementById('apertura').style.setProperty('--carga', this.va = v); } };
+        {
+          const ARCHIVOS = 175; // más o menos los que se bajan antes de arrancar: si cambian, solo cambia el ritmo con que se prende
+          let bajados = 0;
+          new PerformanceObserver((lista) => { bajados += lista.getEntries().length; carga.poner(0.45 * Math.min(1, bajados / ARCHIVOS)); }).observe({ type: 'resource', buffered: true });
+        }
+      </script>
       <canvas aria-hidden="true"></canvas>
       <div id="apertura-titulo">
         <h1 aria-label="Última Brasa"><span><b style="--n: 0; --come: 0">Ú</b><b style="--n: 1; --come: 1">l</b><b style="--n: 2; --come: 2">t</b><b style="--n: 3; --come: 2">i</b><b style="--n: 4; --come: 1">m</b><b style="--n: 5; --come: 0">a</b></span><span><b style="--n: 6; --come: 1.5">B</b><b style="--n: 7; --come: 2.6">r</b><b style="--n: 8; --come: 3.4">a</b><b style="--n: 9; --come: 2.4">s</b><b style="--n: 10; --come: 1.8">a</b></span></h1>
@@ -281,7 +291,7 @@
         <p>El sol no se puso. Se apagó.<br>Queda una sola luz, y la cuidás vos.</p>
       </div>
       <canvas id="apertura-frente" aria-hidden="true"></canvas>
-      <p id="apertura-encender">Tocá para encender</p>
+      <p id="apertura-encender">Tocá la brasa</p>
       <p id="apertura-entrar">Tocá para entrar</p>
     </div>
     <canvas id="portada" aria-hidden="true"></canvas>

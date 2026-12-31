@@ -183,6 +183,7 @@ class Partida extends Phaser.Scene {
       alNombrar: async (g) => { await renombrar(g); if (this.esLaAbierta(g.estado)) this.mundo.nombre = g.estado.nombre; },
       alVaciar: () => this.usar(crearEstado(1)),
     }, this.iconos);
+    this.menu.apertura.motor = this.calentar;
     this.scale.on('resize', () => { const cam = this.cameras.main; if (cam.zoom < this.zoomMinimo) cam.setZoom(this.zoomMinimo); }); // agrandó la ventana dentro de la cueva
     this.usar(crearEstado(1));
     this.irAlMenu();

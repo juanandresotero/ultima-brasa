@@ -112,7 +112,8 @@ function arrancar() {
   sonando = true;
   equipo.perilla.gain.setTargetAtTime(volumenDeseado(), ctx.currentTime, 1.5);
 }
-for (const evento of ['pointerdown', 'keydown']) addEventListener(evento, arrancar);
+// En la apertura no: ahí entra al tocar la brasa, y no antes.
+for (const evento of ['pointerdown', 'keydown']) addEventListener(evento, () => { if (!document.body.classList.contains('en-apertura')) arrancar(); });
 /** Para quien sabe que ya se puede sonar sin esperar un toque (la apertura). */
 export const despertarMusica = arrancar;
 

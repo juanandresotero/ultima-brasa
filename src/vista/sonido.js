@@ -37,7 +37,7 @@ export function audio() {
     salida = ctx.createGain();
     salida.gain.value = 0.75; // los ruidos van por delante de la música
     salida.connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
-    prepararGrabados(ctx);
+    prepararGrabados();
   }
   if (ctx.state === 'suspended' && !document.hidden) ctx.resume();
   return ctx;

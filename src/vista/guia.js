@@ -42,25 +42,25 @@ const PASOS = [
   },
   {
     dibujo: 'nucleo', titulo: 'Aguantá lo que viene',
-    texto: 'Lo que despertaste va a venir por tu luz: es la última que queda. Dejá trabajar a las torres. Si te supera, <kbd>{pausa}</kbd> pone pausa, y en pausa también se construye.',
+    texto: `Lo que despertaste va a venir por tu luz: es la última que queda. Dejá trabajar a las torres. Si te supera, ${TACTIL ? 'poné pausa arriba a la derecha' : '<kbd>{pausa}</kbd> pone pausa'}, y en pausa también se construye.`,
     listo: (e, g) => g.caidos > 0 || g.enPaso > ESPERA_PELEA,
-    bien: 'Así se gana terreno: torres, farol y aguantar. Lo que cae les da experiencia a tus construcciones, que <b>suben de nivel</b> con el uso. <kbd>{reparar}</kbd> repara todo lo dañado.',
+    bien: `Así se gana terreno: torres, farol y aguantar. Lo que cae les da experiencia a tus construcciones, que <b>suben de nivel</b> con el uso. ${TACTIL ? 'El botón <b>Reparar</b>' : '<kbd>{reparar}</kbd>'} repara todo lo dañado.`,
   },
   {
     dibujo: 'arbol', marca: 'mejoras', titulo: 'Abrí Mejoras',
-    texto: 'Tocá el botón de <b>Mejoras</b>, abajo a la derecha, o la tecla <kbd>{mejoras}</kbd>.',
+    texto: `Tocá el botón de <b>Mejoras</b>, ${TACTIL ? 'a la derecha' : 'abajo a la derecha, o la tecla <kbd>{mejoras}</kbd>'}.`,
     listo: () => !$('arbol').hidden,
     bien: 'Acá está todo lo que sube: tus construcciones y las tres ramas del árbol. Se paga con <b>cristal</b> y vale para toda la base. El número del botón avisa cuando hay algo para subir.',
   },
   {
     dibujo: 'atado', titulo: 'Ahora, tu misión',
-    texto: 'Arriba está tu misión, con su símbolo de luz: lo vas a ver también en el mapa y en la oscuridad. La primera es llevar tu luz hasta <b>quien leyó la carta</b>: está atado, lejos. En el camino vas a encontrar ruinas con cartas y altares. Lo que se sepa queda en <b>Historia</b> (<kbd>{historia}</kbd>).',
+    texto: `Arriba está tu misión, con su símbolo de luz: lo vas a ver también en el mapa y en la oscuridad. La primera es llevar tu luz hasta <b>quien leyó la carta</b>: está atado, lejos. En el camino vas a encontrar ruinas con cartas y altares. Lo que se sepa queda en <b>Historia</b>${TACTIL ? ', el botón del libro' : ' (<kbd>{historia}</kbd>)'}.`,
   },
 ];
 
 // Lo que se explica más adelante, la primera vez que pasa.
 const CUANDO_PASE = {
-  heroeLibre: ['El héroe es tuyo', 'Movelo con {arriba}, {izquierda}, {abajo} y {derecha}. La barra celeste es su ki: su fuerza y su luz. En lo oscuro se gasta y camina lento; en la luz de tu base se recarga. Los que lo ven lo persiguen: traelos a tus torres.'],
+  heroeLibre: ['El héroe es tuyo', `Movelo con ${TACTIL ? 'la palanca de la izquierda' : '{arriba}, {izquierda}, {abajo} y {derecha}'}. La barra celeste es su ki: su fuerza y su luz. En lo oscuro se gasta y camina lento; en la luz de tu base se recarga. Los que lo ven lo persiguen: traelos a tus torres.`],
   nivel: ['Una construcción subió de nivel', 'Llegan hasta el nivel 10. En el 3, muchas torres eligen uno de dos caminos, y es para siempre: miralos en Mejoras antes de decidir.'],
   hoguera: ['Encendiste una hoguera', 'Cada una le enseña un poder al héroe y te da más lugar para guardar. Además ganás brasas, que quedan aunque pierdas: en Mi equipo comprás torres, reliquias y ropa para todas las partidas.'],
 };

@@ -10,6 +10,7 @@ const POZO = 105; // hasta dónde alumbra la brasa antes de encenderla
 const HALO = 620; // al abrir alumbra hasta el título; después la oscuridad se cierra hasta el pozo
 const CIERRA = [1.1, 4.4]; // segundos entre los que se cierra (las letras acompañan: ap-comer, en apertura.css)
 export const COMIDO = 3.6; // desde acá el título ya no se lee
+export const SUBE = 1.5; // segundos que tarda la brasa, ya cargado todo, en alumbrar hasta el título. Van antes del cero: `t` empieza en -SUBE
 const LLENO = 1500; // y después de encenderla
 const TECHO = 22; // altura a la que se apagan las chispas
 const TARDA_ARO = [0.5, 2.2]; // segundos, desde que se enciende, entre los que el fuego da la vuelta al sol
@@ -39,6 +40,7 @@ function pintarOjos(color) {
 export class EscenaApertura {
   mira = 0; // hacia dónde está corrida la vista: -1 a 1
   mouse = null;
+  aviva = 0; // 0 a 1: cuánto más prendida está la brasa, a oscuras (al terminar de cargar, y con el mouse encima)
 
   constructor(fondo, frente) {
     this.lienzos = [fondo, frente];
@@ -137,9 +139,10 @@ export class EscenaApertura {
       poner(this.lejos, CORRE.lejos);
       en(CORRE.niebla); this.bruma(150, 200, t * 9, 0.6);
     }
-    en(CORRE.fuerte); this.resplandor(luz, pulso);
+    const brasa = Math.max(luz, 0.5 * this.aviva);
+    en(CORRE.fuerte); this.resplandor(luz, brasa, pulso);
     poner(this.fuerte, CORRE.fuerte);
-    en(CORRE.fuerte); this.luces(t, e); this.fuego(t, dt, e, luz, pulso);
+    en(CORRE.fuerte); this.luces(t, e); this.fuego(t, dt, e, brasa, pulso);
     if (e >= 0) {
       en(CORRE.bruma); this.bruma(292, 170, 400 - t * 16, 0.42);
       poner(this.bosque, CORRE.bosque);
@@ -226,10 +229,10 @@ export class EscenaApertura {
   }
 
   /** La luz de la brasa sobre la niebla: el fuerte se recorta contra ella. Encendida, además sube una hebra de luz hasta el sol. */
-  resplandor(luz, pulso) {
+  resplandor(luz, brasa, pulso) {
     const { c } = this;
     const { x, y } = BRASA;
-    const r = 400 * mezcla(0.16, 1, luz) * pulso;
+    const r = 400 * mezcla(0.16, 1, brasa) * pulso;
     c.globalCompositeOperation = 'lighter';
     const g = c.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, 'rgba(255,150,62,0.5)');
@@ -309,6 +312,7 @@ export class EscenaApertura {
 
   /** Hasta dónde llega la luz: al abrir, el título; enseguida se cierra a un pozo chico alrededor de la brasa; encendida, casi todo. */
   alcance(t, e) {
+    if (t < 0) { const s = entre(1 + t / SUBE); return mezcla(mezcla(40, HALO, s * s * (3 - 2 * s)), LLENO, frena(e / 1.5)); }
     const v = entre((t - CIERRA[0]) / (CIERRA[1] - CIERRA[0]));
     return mezcla(mezcla(HALO, POZO, v * v * (3 - 2 * v)) * (1 + Math.sin(t * 2.3) * 0.05), LLENO, frena(e / 1.5));
   }
@@ -408,6 +412,17 @@ export class EscenaApertura {
       this.brillo(f, q.x, q.y, q.r, q.alfa * luz);
     }
     f.globalCompositeOperation = 'source-over';
+  }
+
+  /** ¿Ese punto de la pantalla es la brasa? Con lugar de sobra para el dedo. */
+  esBrasa(x, y) {
+    const { W, H, u } = this;
+    return Math.hypot(x - W / 2 - (BRASA.x - this.mira * CORRE.fuerte) * u, y - H / 2 - BRASA.y * u) < Math.max(56, 95 * u);
+  }
+
+  /** Dibuja el mundo encendido sin que pase el tiempo (se llama tapado de negro): así la placa ya tiene todo cuando se prende de verdad. */
+  ensayar(t) {
+    for (const e of [0.3, 1, 3]) this.dibujar(t, 0, e);
   }
 
   /** Devuelve la memoria de los dibujos: ya no hacen falta. */

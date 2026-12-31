@@ -16,12 +16,18 @@ export class Calentar {
     this.falta = this.renderer.type === Phaser.WEBGL;
   }
 
+  /** Qué parte ya está: de 0 a 1. */
+  get avance() {
+    return this.falta ? 0.9 * (1 - (this.dibujos?.length ?? 1) / (this.total || 1)) : 1;
+  }
+
   /** Un paso por cuadro. Devuelve si en este hay que dibujar el mapa una vez, para que se armen también los programas de las luces y las sombras. */
   paso() {
     const n = this.cuadros++;
     if (n === 0) {
       this.programas = pedirProgramas(this.renderer);
       this.dibujos = this.modelos.porFabricar();
+      this.total = this.dibujos.length;
       return false;
     }
     if (n === 1) { // la tiniebla solo está en Expansión, y detrás del menú no hay: se pone un pedacito

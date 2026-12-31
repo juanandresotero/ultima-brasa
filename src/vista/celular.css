@@ -24,6 +24,10 @@
 .tactil #aviva .nucleo:not(.pide) small { display: none; } .tactil #aviva .pide small { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; }
 .tactil #aviva .nucleo::after { left: 52px; right: 9px; bottom: 9px; } .tactil #aviva .nucleo u { left: 52px; bottom: 9px; width: calc((100% - 61px) * var(--a, 0)); }
 
+/* --- La guía de las primeras partidas: a la izquierda, debajo de los recursos. A la derecha quedaba abajo de Mejoras --- */
+.tactil #tutor { left: max(14px, env(safe-area-inset-left)); right: auto; top: 112px; width: 290px; padding: 9px 14px 11px; } .tactil #tutor-titulo { font-size: 25px; margin-bottom: 4px; } .tactil #tutor-texto { font-size: 14px; line-height: 1.32; margin-bottom: 6px; }
+.tactil body:has(#tutor:not([hidden])) #noticias { left: 316px; } .tactil #tutor div { min-height: 40px; } .tactil :is(#tutor-seguir, #tutor-saltar) { min-height: 38px; }
+
 /* --- La misión, debajo del Núcleo y no encima --- */
 .tactil body:not(.con-ojos) #guia { top: 116px; } .tactil body.con-ojos #guia { top: 74px; } .tactil #mision { min-height: 34px; }
 

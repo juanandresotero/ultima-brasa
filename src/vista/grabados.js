@@ -1,6 +1,6 @@
 // Los sonidos grabados: golpes, pasos y hierros de verdad, elegidos de oído. Son de Kenney (kenney.nl), de uso libre (CC0): "Impact Sounds" y "RPG Audio".
 // El trueno, la manada, la lechuza y la bestia (un bisonte) los grabó el Servicio de Parques Nacionales de Estados Unidos, y son de dominio público.
-// Cada uno se arma una sola vez, apenas prende el sonido: capas superpuestas, sin agudos donde hace falta y con el eco ya puesto. Después, tocarlo es
+// Cada uno se arma una sola vez, de fondo, desde que el juego empieza a cargar (al primer toque trababa el encendido más de un segundo): capas superpuestas, sin agudos donde hace falta y con el eco ya puesto. Después, tocarlo es
 // soltar una grabación terminada, que casi no pesa. Mientras no estén listos (o si no se pudieron bajar), sonido.js fabrica los suyos.
 
 // Cada capa: [grabación, velocidad, volumen, demora, tope de agudos en Hz]. `eco`: cuánta sala. `tomas`: cuántas versiones distintas se arman.
@@ -32,9 +32,15 @@ const listos = {}; // nombre -> sus tomas
 /** Una toma cualquiera de ese sonido, o undefined si todavía no está. */
 export const grabado = (nombre) => listos[nombre]?.[Math.floor(Math.random() * listos[nombre].length)];
 
-/** Baja las grabaciones y arma los sonidos de a uno, con todas sus tomas juntas, sin frenar el juego. */
-export async function prepararGrabados(ctx) {
-  prepararPoderes(ctx);
+let preparando;
+/** Baja las grabaciones y arma los sonidos de a uno, con todas sus tomas juntas. Una sola vez, la pida quien la pida. */
+export function prepararGrabados() {
+  // Para abrirlas y mezclarlas no hace falta el equipo que suena (ese el navegador lo deja prender recién con un toque).
+  return preparando ??= armarTodos(new OfflineAudioContext(1, 1, 48000));
+}
+
+async function armarTodos(ctx) {
+  const poderes = prepararPoderes(ctx);
   try {
     const r = await fetch('src/sonidos/golpes.json');
     if (!r.ok) return;
@@ -43,11 +49,12 @@ export async function prepararGrabados(ctx) {
       crudos[grupo] = await Promise.all(archivos.map((a) => ctx.decodeAudioData(Uint8Array.from(atob(a), (l) => l.charCodeAt(0)).buffer)));
     }));
     const sala = armarSala(ctx.sampleRate);
-    for (const [nombre, receta] of Object.entries(RECETAS)) {
-      const tomas = await Promise.all(Array.from({ length: receta.tomas }, (_, i) => mezclar(ctx, receta, crudos, sala, i)));
+    for (const [nombre, receta] of Object.entries(RECETAS)) { // de a uno: todos juntos ocupan el procesador entero, justo cuando el juego lo necesita
+      const tomas = await mezclar(ctx, receta, crudos, sala);
       emparejar(tomas);
       listos[nombre] = tomas;
     }
+    await poderes;
   } catch { /* sin internet, o el navegador no sabe leerlas: quedan los fabricados */ }
 }
 
@@ -64,10 +71,7 @@ const MUDO_AL_GRABAR = 0.24; // segundos: con esa espera se grabaron. Más no se
 /** Le saca el silencio de los dos lados. */
 function desdeQueSuena(buffer) {
   const inicio = Math.min(buffer.getChannelData(0).findIndex((v) => Math.abs(v) > SILENCIO), Math.round(MUDO_AL_GRABAR * buffer.sampleRate));
-  if (inicio <= 0) return recortar(buffer);
-  const corto = new AudioBuffer({ length: buffer.length - inicio, sampleRate: buffer.sampleRate });
-  corto.copyToChannel(buffer.getChannelData(0).subarray(inicio), 0);
-  return recortar(corto);
+  return recortar(buffer.getChannelData(0).subarray(Math.max(0, inicio)), buffer.sampleRate);
 }
 
 /** El eco: ruido que se apaga y se va poniendo sordo. */
@@ -83,21 +87,24 @@ function armarSala(ritmo) {
   return sala;
 }
 
-async function mezclar(ctx, { eco, capas }, crudos, sala, toma) {
-  const elegidas = capas.map(([grupo, ...resto]) => [crudos[grupo][toma % crudos[grupo].length], ...resto]);
-  const dura = Math.max(...elegidas.map(([b, velocidad, , demora]) => demora + b.duration / velocidad)) + COLA;
-  const mesa = new OfflineAudioContext(1, Math.ceil(dura * ctx.sampleRate), ctx.sampleRate);
+/** Todas las tomas de un sonido, grabadas una atrás de otra en la misma mesa y después cortadas: poner el eco es lo caro, y así se pone una sola vez. */
+async function mezclar(ctx, { eco, tomas, capas }, crudos, sala) {
+  const versiones = Array.from({ length: tomas }, (_, toma) => capas.map(([grupo, ...resto]) => [crudos[grupo][toma % crudos[grupo].length], ...resto]));
+  const cortes = [0]; // en muestras: dónde empieza cada toma
+  for (const elegidas of versiones) cortes.push(cortes.at(-1) + Math.ceil((Math.max(...elegidas.map(([b, velocidad, , demora]) => demora + b.duration / velocidad)) + COLA) * ctx.sampleRate));
+  const mesa = new OfflineAudioContext(1, cortes.at(-1), ctx.sampleRate);
   const reverbera = new ConvolverNode(mesa, { buffer: sala });
   reverbera.connect(new GainNode(mesa, { gain: eco * 0.9 })).connect(mesa.destination);
-  for (const [buffer, playbackRate, gain, demora, tope] of elegidas) {
+  versiones.forEach((elegidas, toma) => elegidas.forEach(([buffer, playbackRate, gain, demora, tope]) => {
     const fuente = new AudioBufferSourceNode(mesa, { buffer, playbackRate });
     const volumen = new GainNode(mesa, { gain });
     (tope ? fuente.connect(new BiquadFilterNode(mesa, { frequency: tope })) : fuente).connect(volumen);
     volumen.connect(mesa.destination);
     volumen.connect(reverbera);
-    fuente.start(demora);
-  }
-  return recortar(await mesa.startRendering());
+    fuente.start(cortes[toma] / ctx.sampleRate + demora);
+  }));
+  const cinta = (await mesa.startRendering()).getChannelData(0);
+  return versiones.map((_, i) => recortar(cinta.subarray(cortes[i], cortes[i + 1]), ctx.sampleRate));
 }
 
 /** Algunas grabaciones vienen mucho más bajas que sus hermanas: se las sube hasta la más fuerte del grupo. */
@@ -108,11 +115,10 @@ function emparejar(tomas) {
 }
 
 /** Le saca el silencio del final. */
-function recortar(buffer) {
-  const d = buffer.getChannelData(0);
+function recortar(d, sampleRate) {
   let fin = d.length;
   while (fin > 1 && Math.abs(d[fin - 1]) < SILENCIO) fin--;
-  const corto = new AudioBuffer({ length: fin, sampleRate: buffer.sampleRate });
+  const corto = new AudioBuffer({ length: fin, sampleRate });
   corto.copyToChannel(d.subarray(0, fin), 0);
   return corto;
 }
