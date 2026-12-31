@@ -723,7 +723,9 @@ export class Interfaz {
       const detalle = lleno ? `lleno: entran ${lugar}` : cantidad ? `+${Math.round(ritmo * 60)}/min, ${cantidad} ${cantidad === 1 ? 'mina' : 'minas'}` : 'sin minas';
       return `<span class="recurso${lleno ? ' lleno' : cantidad ? '' : ' parado'}" data-tip="${nombre}|${lugar < Infinity ? `Los yacimientos comunes no se agotan nunca; los ricos rinden 4 veces más, pero se acaban. Podés tener guardado hasta ${lugar}; cada hoguera que encendés suma ${EXPANSION.almacen.porHoguera}. Al llenarse, las minas esperan: no se pierde nada.${r !== 'cristal' && estado.heroe && !estado.heroe.cautivo ? ' Lo que sobra se puede llevar a la Forja, en la ventana del héroe ({equipo}).' : ''}` : 'Sale de las minas.'}"><i class="punto ${r}"></i><b>${Math.floor(estado.recursos[r])}</b><span>${nombre}</span><small>${detalle}</small></span>`;
     }).join('');
-    this.html('recursos', recursos);
+    // Las piedras de meteoro no son de la partida: quedan entre una y otra, y caen solo en Expansión.
+    const meteoro = estado.modo !== 'expansion' ? '' : `<span class="recurso meteoro" data-tip="Piedras de meteoro|Las dejan los meteoritos que caen. Sirven para mutar torres en la Tienda y para avivar el Núcleo. Son tuyas: te quedan para las próximas partidas."><i class="punto"></i><b>${perfil.meteoros}</b><span>Meteoro</span><small>para mutar y avivar</small></span>`;
+    this.html('recursos', recursos + meteoro);
     const dia = estado.fase === 'dia';
     this.contarAtras(estado);
     this.asedio.mostrar(estado);
