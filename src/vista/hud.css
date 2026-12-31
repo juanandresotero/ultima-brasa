@@ -237,7 +237,7 @@ body:has(#dialogo:not([hidden])) :is(#barra, #menu, #guia, #ver-reglas, #heroe, 
 #panel header .dibujo { flex: none; width: 64px; height: 64px; background-color: #ff9d3c12; box-shadow: inset 0 0 0 1px var(--filo); clip-path: var(--corte); }
 #panel h2 { display: inline; margin: 0 8px 0 0; font: 700 25px/.95 var(--gotica); color: var(--hueso); } #panel em { font-style: normal; font-size: 14px; color: var(--brasa); white-space: nowrap; }
 #panel h3 { margin: 8px 0 6px; font: 600 19px/1.1 var(--gotica); color: var(--brasa); }
-#panel p { margin: 4px 0 0; font-size: 13px; line-height: 1.25; color: #c9c3b2; } #panel section p { margin: 0 0 7px; }
+#panel header p.rara { margin-top: 6px; color: #dccbff; } #panel .rara b { display: block; color: #b98cff; } #panel p { margin: 4px 0 0; font-size: 13px; line-height: 1.25; color: #c9c3b2; } #panel section p { margin: 0 0 7px; }
 #panel nav { display: flex; gap: 3px; margin: 9px 0 0; } #panel nav button { flex: 1; padding: 6px 4px; font-size: 14px; } #panel nav .nuevo:not(.activo) { color: var(--brasa); animation: avisar-texto 1.6s infinite; }
 @keyframes avisar-texto { 50% { color: #fff; } }
 #panel section { min-height: 118px; padding: 10px 0 4px; }

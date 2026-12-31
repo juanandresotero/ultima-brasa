@@ -8,7 +8,8 @@ export * from './datos-vocaciones.js';
 import { conNombres, TORRES } from './datos-torres.js';
 
 export { CAMINOS, COMBINACIONES, parejasDe } from './datos-caminos.js';
-export { MUTACIONES, nombreTorre, PRECIO_MUTACION, PRECIO_MUTACION_MURO, textoMutacion, TORRES } from './datos-torres.js';
+export { RAREZAS } from './datos-rarezas.js';
+export { MUTACIONES, nombreTorre, PIEDRAS_DE_ANTES, PRECIO_GRADO, PRECIO_GRADO_MURO, textoMutacion, TORRES } from './datos-torres.js';
 
 export const PASO = 1 / 30;
 
@@ -619,7 +620,7 @@ export const HEROE = {
   espada: { danio: 16, cadencia: 1.6, alcance: 1.7, blancos: 3 },
   escudo: 0.35, frenoMax: 0.75, paraMax: 0.5, // parte de cada golpe que frena el escudo; hasta dónde llega eso, y la suerte de parar uno entero
   fuerzaPorKi: 1.5, // lo que pega con el ki lleno. Baja con la raíz de lo que le queda: con la mitad, 71 %; con un cuarto, 50 %; sin ki no pega
-  kiConLuzPropia: 0.5, // en el acto tres lo oscuro no le gasta ki; lejos de la base lo recupera a la mitad de velocidad, así nunca queda sin poder pelear
+  gastoConLuzPropia: 0.5, // en el acto tres lo oscuro no lo debilita y le gasta la mitad de ki. Lejos de la luz no lo recupera nunca, en ningún acto
   porNivel: { vida: 0.1, danio: 0.1, ki: 0.06 },
   // Con sus ojos: camina apenas más rápido, choca con lo construido (pasa por las puertas) y pega solo adelante.
   // equipo: qué parte de la velocidad que suma lo que lleva puesto vale acá. De cerca, entera, parece que patina.

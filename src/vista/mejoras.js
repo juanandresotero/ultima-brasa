@@ -2,7 +2,7 @@
 import { CONSTRUCCIONES, MEJORAS, nombreTorre } from '../datos.js';
 import { alcanza, costoMejora, mejorasDe, rangoMejora } from '../reglas/ordenes.js';
 import { porGrupos, sinLlevar, tandas, tiposConstruidos } from '../reglas/mejoras.js';
-import { faltaParaMutar, precioMutacion } from './perfil.js';
+import { faltaParaMutar } from './perfil.js';
 
 // Nombre, lo que suma cada nivel, símbolo y cómo se dice el total que lleva sumado.
 const casillas = (n) => `+${n} ${n === '1' ? 'casilla' : 'casillas'}`;
@@ -79,7 +79,7 @@ function htmlTandas(estado) {
 
 /** Lo que se mejora afuera de la partida, para que tampoco quede olvidado. */
 export function textoTienda(estado) {
-  const torres = estado.equipo.filter((t) => CONSTRUCCIONES[t].torre && precioMutacion(t) !== null && !faltaParaMutar(t));
+  const torres = estado.equipo.filter((t) => CONSTRUCCIONES[t].torre && !faltaParaMutar(t));
   const fuera = tiposConstruidos(estado).some((c) => sinLlevar(estado, c.tipo)) ? ' Lo que está fuera de tu equipo sigue funcionando; para construir más, sumalo en Mi equipo.' : '';
   const vale = `Cada mejora vale para todas las de su tipo.${fuera}`;
   return torres.length ? `${vale} Además, ya te alcanza para mutar en Mi equipo: ${torres.map((t) => CONSTRUCCIONES[t].nombre).join(', ')}.` : vale;

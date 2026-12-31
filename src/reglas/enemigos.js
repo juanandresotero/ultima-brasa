@@ -8,6 +8,7 @@ import { daniarConstruccion } from './combate.js';
 import { despejado } from './crias.js';
 import { bloqueada, construccionEn as loQueHay, distancia, indice } from './estado.js';
 import { daniarHeroe, vivo } from './heroe.js';
+import { flojera } from './rarezas.js';
 import { iluminada } from './luz.js';
 import { sortearEnemigo } from './mundo.js';
 import { crearEnemigo } from './oleadas.js';
@@ -80,7 +81,7 @@ export function pasoEnemigos(estado, dt, eventos) {
     }
     else if (estado.tiempo >= e.golpeEn && (tipo.jefe || tipo.semi || hayLugar(estado, blanco))) { // los jefes no hacen fila: si no, tres comunes que llegaron antes no los dejaban pegar nunca
       e.golpeEn = estado.tiempo + SEGUNDOS_POR_GOLPE;
-      const golpe = tipo.danio * (esMuro(blanco) ? 1 : e.fuerza) * furia(estado) * contra(estado, e, blanco);
+      const golpe = tipo.danio * (esMuro(blanco) ? 1 : e.fuerza) * furia(estado) * flojera(estado, e) * contra(estado, e, blanco);
       daniarConstruccion(estado, blanco, golpe, eventos, { atacante: e });
       if (tipo.chispa) chispear(estado, e, blanco, fuerzaDe(estado, e), eventos);
     }
@@ -96,13 +97,13 @@ function trabado(estado, e, tipo, eventos) {
   if (tipo.explota) explotar(estado, e, tipo, eventos);
   else if (estado.tiempo >= e.golpeEn) {
     e.golpeEn = estado.tiempo + SEGUNDOS_POR_GOLPE;
-    daniarSoldado(estado, s, tipo.danio * e.fuerza * furia(estado), eventos);
+    daniarSoldado(estado, s, tipo.danio * e.fuerza * furia(estado) * flojera(estado, e), eventos);
   }
   return true;
 }
 
 /** Cuánto pega ese monstruo contra una construcción, o contra el héroe si no se le pasa nada. Para los que lastiman de lejos (bichos.js). */
-const fuerzaDe = (estado, e) => (c) => e.fuerza * furia(estado) * (c ? contra(estado, e, c) : 1);
+const fuerzaDe = (estado, e) => (c) => e.fuerza * furia(estado) * flojera(estado, e) * (c ? contra(estado, e, c) : 1);
 
 /**
  * La dureza de los muros (versión 200): al golpe de garra o de maza no le suma la fuerza del enemigo (la de la dificultad y también la que gana por el nivel
@@ -141,7 +142,7 @@ function perseguir(estado, e, tipo, avance, eventos) {
   } else if (tipo.explota) explotar(estado, e, tipo, eventos);
   else if (estado.tiempo >= e.golpeEn) {
     e.golpeEn = estado.tiempo + SEGUNDOS_POR_GOLPE;
-    daniarHeroe(estado, tipo.danio * e.fuerza, eventos, e);
+    daniarHeroe(estado, tipo.danio * e.fuerza * flojera(estado, e), eventos, e);
   }
   return true;
 }
@@ -167,7 +168,7 @@ function explotar(estado, e, tipo, eventos) {
   e.vida = 0;
   e.delHeroe = 0; // llegó a explotar: no deja nada
   eventos.push({ tipo: 'explosion', x: e.x, y: e.y, radio: tipo.radio });
-  const danio = tipo.danio * e.fuerza * furia(estado);
+  const danio = tipo.danio * e.fuerza * furia(estado) * flojera(estado, e);
   for (const c of [...estado.construcciones]) {
     if (distancia(c, e) <= tipo.radio) daniarConstruccion(estado, c, danio * contra(estado, e, c), eventos, { explosion: true });
   }

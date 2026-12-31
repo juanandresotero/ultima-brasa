@@ -8,6 +8,7 @@ import { bloqueada, construccionEn, dentro, distancia, porId, quitarConstruccion
 import { rendir } from './eterna.js';
 import { ganarExperiencia } from './experiencia.js';
 import { iluminada } from './luz.js';
+import { alCargar, alMorir, alPegar, alRecibir, alTirar, noCae, recordar } from './rarezas.js';
 import { guardarRencor } from './rutas.js';
 import { puedeHaber, zonasOcupadas } from './zonas.js';
 
@@ -60,7 +61,8 @@ export function daniarConstruccion(estado, c, cantidad, eventos, { atacante, exp
   c.vida -= danio - absorbido;
   if (CONSTRUCCIONES[c.tipo].familia === 'muro') ganarExperiencia(estado, c, recibido, eventos);
   if (atacante && a.espinas) daniarEnemigo(estado, atacante, a.espinas, eventos);
-  if (c.vida <= 0) {
+  if (atacante?.vida > 0) alRecibir(estado, c, a, atacante, eventos);
+  if (c.vida <= 0 && !noCae(estado, c, a, eventos)) {
     if (c === estado.nucleo && bono(estado, 'renacer') && !estado.renacio) return renacer(estado, c, a, eventos);
     c.vida = 0;
     eventos.push({ tipo: 'destruida', id: c.id, que: c.tipo, recurso: c.recurso, x: c.x, y: c.y });
@@ -117,6 +119,7 @@ export function daniarEnemigo(estado, e, cantidad, eventos, { fuente, ignoraBlin
     estado.recursos.piedra += botin;
     eventos.push({ tipo: 'muerte', que: e.tipo, x: e.x, y: e.y });
     if (ENEMIGOS[e.tipo].espinas) soltarEspinas(estado, e, eventos);
+    alMorir(estado, e, fuente, danio - real, eventos);
   }
 }
 
@@ -172,6 +175,7 @@ export function pasoTorres(estado, dt, eventos) {
       continue;
     }
     if (a.acelera || a.enfoque) seguirRacha(estado, c, a, blancos[0]);
+    alCargar(estado, c, a);
     c.recarga += 1 / a.cadencia;
     if (c.guardados >= 1) { // y cuando llega alguien suelta lo guardado, uno detrás del otro
       c.guardados -= 1;
@@ -180,9 +184,11 @@ export function pasoTorres(estado, dt, eventos) {
     c.tiros = (c.tiros ?? 0) + 1; // para saber si se la puede vender como nueva
     const modo = tipo.disparo ?? c.tipo;
     for (const e of blancos) {
-      const evento = { tipo: 'disparo', que: modo, id: c.id, x: c.x, y: c.y, ax: e.x, ay: e.y, radio: a.radio, vuela: ENEMIGOS[e.tipo].vuela };
+      const evento = { tipo: 'disparo', que: modo, id: c.id, x: c.x, y: c.y, ax: e.x, ay: e.y, radio: a.radio, fuego: Boolean(a.quema), vuela: ENEMIGOS[e.tipo].vuela };
       eventos.push(evento);
+      const donde = punto(e);
       Object.assign(evento, DISPAROS[modo](estado, c, a, e, eventos));
+      if (e === blancos[0]) alTirar(estado, c, a, donde, eventos, evento.puntos);
     }
   }
 }
@@ -221,7 +227,7 @@ function elegirBlancos(estado, c, a, tipo) {
 }
 
 /** Una herida más, hasta el tope, y todas vuelven a durar lo mismo. */
-function sangrar(estado, e, a, c) {
+export function sangrar(estado, e, a, c) {
   const sigue = e.sangre?.hasta > estado.tiempo;
   e.sangre = { n: Math.min(TOPE_HERIDAS + (a.heridas ?? 0), (sigue ? e.sangre.n : 0) + 1), danio: Math.max(a.sangra, sigue ? e.sangre.danio : 0), hasta: estado.tiempo + DURA_SANGRE, fuente: c };
 }
@@ -249,7 +255,7 @@ function romperHielo(estado, c, a, x, eventos) {
 }
 
 /** Cuánto más fuerte que recién hecha pega una torre: lo que suma por nivel y mejoras. */
-const fuerzaDe = (c) => atributos(c).danio / CONSTRUCCIONES[c.tipo].danio;
+export const fuerzaDe = (c) => atributos(c).danio / CONSTRUCCIONES[c.tipo].danio;
 
 /** Un golpe de torre con todo lo que trae: frío, marca, veneno, aturdir, empujar, chupar vida, y lo que gana si su pareja lo preparó. */
 export function alcanzar(estado, c, a, x, danio, eventos) {
@@ -275,6 +281,7 @@ export function alcanzar(estado, c, a, x, danio, eventos) {
   const opciones = { fuente: c, ignoraBlindaje: a.rompe || listo?.rompe, remata: a.remata + (listo?.remata ?? 0), botin: a.botin, gemas: a.gemas, contraJefes: a.contraJefes };
   if (c.tipo === 'flechas' && x.aturdidoHasta > estado.tiempo) danio *= 1 + COMBINACIONES.blancoFacil.suma;
   if (listo) danio *= 1 + (listo.suma ?? 0);
+  recordar(estado, c, a, x);
   const critico = a.critico && azar(estado) < a.critico;
   const antes = x.vida;
   daniarEnemigo(estado, x, danio * (critico ? 3 : 1), eventos, opciones);
@@ -291,6 +298,7 @@ export function alcanzar(estado, c, a, x, danio, eventos) {
   if (c.tipo === 'alambique') x.acidoHasta = estado.tiempo + COMBINACIONES.arde.moja;
   if (c.tipo === 'brasero' && x.acidoHasta > estado.tiempo) prender(estado, c, x, eventos);
   if (a.marca) marcar(estado, x, a.marca, a.marcaDura || 2);
+  alPegar(estado, c, a, x);
   if (a.empuje) desplazar(estado, x, c, a.empuje);
   if (a.atrae) desplazar(estado, x, c, -Math.min(a.atrae, distancia(x, c) - 1));
 }
@@ -305,14 +313,14 @@ function rematar(estado, c, x, pareja, eventos) {
 }
 
 /** Marcado: todos le hacen más daño. Queda la marca más fuerte y la que más dura. */
-function marcar(estado, e, cuanto, dura) {
+export function marcar(estado, e, cuanto, dura) {
   const vigente = e.marcaHasta > estado.tiempo;
   e.marca = Math.max(vigente ? e.marca : 0, cuanto);
   e.marcaHasta = Math.max(vigente ? e.marcaHasta : 0, estado.tiempo + dura);
 }
 
 /** Corre a un enemigo en línea recta desde `c` (negativo: lo acerca) hasta donde haya lugar. Los jefes no se mueven. */
-function desplazar(estado, e, c, cuanto) {
+export function desplazar(estado, e, c, cuanto) {
   if (ENEMIGOS[e.tipo].jefe || e.vida <= 0 || e.firmeHasta > estado.tiempo) return;
   e.firmeHasta = estado.tiempo + FIRME;
   const largo = distancia(e, c) || 1;
@@ -426,7 +434,11 @@ const DISPAROS = {
     const centro = punto(e);
     const cercanos = estado.enemigos.filter((x) => cerca(x, centro, REPARTO_COHETES)).map(punto);
     const puntos = Array.from({ length: a.cohetes }, (_, i) => cercanos[i % cercanos.length]);
-    for (const p of puntos) estallar(estado, c, a, p, a.danio, eventos);
+    puntos.forEach((p, i) => {
+      const gordo = a.gordo && i === puntos.length - 1; // el de la mutación
+      estallar(estado, c, gordo ? { ...a, radio: a.radio * 1.8 } : a, p, a.danio * (gordo ? a.gordo : 1), eventos);
+      if (gordo) eventos.push({ tipo: 'explosion', x: p.x, y: p.y, radio: a.radio * 1.8 });
+    });
     return { puntos };
   },
 
@@ -471,24 +483,24 @@ function sembrar(estado, c, a, eventos) {
   eventos.push({ tipo: 'disparo', que: 'siembra', id: c.id, x: c.x, y: c.y, ax: x, ay: y });
 }
 
-/** Charcos que queman y minas que esperan una pisada. */
+/** Charcos que frenan o queman y minas que esperan una pisada. */
 export function pasoSuelo(estado, dt, eventos) {
   if (!estado.suelo.length) return;
   for (const s of estado.suelo) {
     const c = porId(estado, s.de);
     if (!c) s.hasta = 0; // sin su torre, no queda nada
-    else if (s.que === 'brea') {
+    else if (s.que !== 'mina') { // un charco: brea, o lo que dejan algunas mutaciones (rarezas.js)
       for (const e of estado.enemigos) {
         if (ENEMIGOS[e.tipo].vuela || !cerca(e, s, s.radio)) continue;
         e.frenado = Math.min(FRENO_MAX, Math.max(e.frenadoHasta > estado.tiempo ? e.frenado : 0, s.freno));
         e.frenadoHasta = Math.max(e.frenadoHasta, estado.tiempo + 0.3);
         if (s.marca) marcar(estado, e, s.marca, 0.3);
-        preparar(estado, e, c.tipo);
-        daniarEnemigo(estado, e, s.danio * dt, eventos, { fuente: c });
+        if (s.que === 'brea') preparar(estado, e, c.tipo);
+        if (s.danio) daniarEnemigo(estado, e, s.danio * dt, eventos, { fuente: c });
       }
     } else if (estado.enemigos.some((e) => e.vida > 0 && !ENEMIGOS[e.tipo].vuela && cerca(e, s, PISA_MINA))) {
       const a = atributos(c);
-      s.hasta = 0;
+      if (!(a.gemela && azar(estado) < a.gemela)) s.hasta = 0;
       eventos.push({ tipo: 'explosion', x: s.x, y: s.y, radio: a.radio });
       estallar(estado, c, a, s, a.danio, eventos);
     }
@@ -497,7 +509,7 @@ export function pasoSuelo(estado, dt, eventos) {
 }
 
 /** Devuelve si le hizo efecto. */
-function aturdir(estado, e, segundos) {
+export function aturdir(estado, e, segundos) {
   if (ENEMIGOS[e.tipo].jefe) return false;
   if (e.marea) { // si no, unos pocos cañones la dejan clavada para siempre
     if (estado.tiempo < (e.despiertaHasta ?? 0)) return false;

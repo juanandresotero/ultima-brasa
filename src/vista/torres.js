@@ -1,13 +1,13 @@
 // Torres y minas. Reglas: un color dueño por torre, tres a seis masas grandes y una silueta que se reconozca
-// a 40 pixeles. Cuatro formas: niveles 1, 3, 6 y 9. Al 7 la banda pasa a oro. Las mutaciones de la
-// tienda conservan el dibujo y cambian la base: una gema por mutación, y con la quinta, alas de oro.
+// a 40 pixeles. Cuatro formas: niveles 1, 3, 6 y 9. Al 7 la banda pasa a oro. Los grados de la
+// tienda conservan el dibujo y cambian la base: una gema por grado, y con el quinto, alas de oro.
 import { DE_TIENDA } from './torres-tienda.js';
 import { barra, borde, C, cap, cil, cris, disco, luz, orbe, piso, pol, punta } from './plano.js';
 
 export const forma = (nivel) => (nivel >= 9 ? 3 : nivel >= 6 ? 2 : nivel >= 3 ? 1 : 0);
 export const banda = (n) => (n >= 7 ? C.oro : C.carbon);
 
-/** Lo que va detrás y delante de una torre mutada. `n`: de 1 a 5. */
+/** Lo que va detrás y delante de una torre templada. `n`: de 1 a 5. */
 function detras(c, T, n) {
   if (n >= 3) for (const l of [-1, 1]) punta(c, n >= 5 ? C.oro : T, l * 15, 14, l * 13, n >= 4 ? -27 : -17, 5, -l * 0.35);
   if (n >= 5) { luz(c, 0, -10, 50, '255,205,90', 0.5); for (const l of [-1, 1]) for (const [dx, dy] of [[17, -34], [20, -20]]) punta(c, C.oro, l * 12, 6, l * dx, dy, 4.5, -l * 0.25); }

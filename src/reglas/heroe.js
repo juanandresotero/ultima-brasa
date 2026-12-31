@@ -212,7 +212,7 @@ export function pasoHeroe(estado, dt, eventos) {
   }
   pasoHeredado(h, dt, eventos);
   pasoPrestado(estado, h, dt, { alrededor: (radio) => alrededor(estado, h, radio), pegar: (e, danio) => pegar(estado, h, e, danio * atributosHeroe(h).fuerza, eventos) }, eventos);
-  const luzPropia = estado.episodio === 3 && estado.modo === 'expansion'; // con lo que le dejó la reliquia lleva su propia luz: lo oscuro ya no lo gasta
+  const luzPropia = estado.episodio === 3 && estado.modo === 'expansion'; // con lo que le dejó la reliquia lleva su propia luz: lo oscuro no lo debilita y lo gasta menos
   h.enSombra = !luzPropia && !h.volando && !enLuzDeBase(estado, h) && estado.tiempo >= h.pasoHasta && !conPrestado(h, 'enLuz');
   if (h.dones?.length) h.dones = h.dones.filter((d) => d.hasta > estado.tiempo);
   const a = atributosHeroe(h);
@@ -227,12 +227,12 @@ export function pasoHeroe(estado, dt, eventos) {
   if (enCasa) {
     h.ki = Math.min(a.kiMax, h.ki + a.kiEnLuz * dt);
     if (estado.tiempo - h.ultimoGolpe >= TREGUA) h.vida = Math.min(a.vidaMax, h.vida + a.curaEnLuz * dt);
-  } else if (!luzPropia && !h.volando && estado.tiempo >= h.pasoHasta && !conPrestado(h, 'enLuz')) { // arriba solo gasta lo que cuesta volar
+  } else if (!h.volando && estado.tiempo >= h.pasoHasta && !conPrestado(h, 'enLuz')) { // arriba solo gasta lo que cuesta volar
     const habia = h.ki > 0;
-    h.ki = Math.max(0, h.ki - a.kiEnSombra * dt);
+    h.ki = Math.max(0, h.ki - a.kiEnSombra * (luzPropia ? H.gastoConLuzPropia : 1) * dt);
     if (!h.ki && habia) eventos.push({ tipo: 'sinKi', x: h.x, y: h.y });
     if (!h.ki) herir(estado, h, H.vidaSinKi * dt, eventos); // sin ki, la oscuridad lo consume
-  } else if (luzPropia && !h.volando) h.ki = Math.min(a.kiMax, h.ki + a.kiEnLuz * H.kiConLuzPropia * dt);
+  }
   if (h.muertoHasta) return;
   pasoVuelo(estado, h, dt, (radio, danio) => { for (const e of alrededor(estado, h, radio)) pegar(estado, h, e, danio * a.fuerza, eventos); }, eventos);
   const encendidas = estado.hogueras.filter((o) => o.encendida).length;

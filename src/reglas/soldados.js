@@ -39,7 +39,8 @@ export function pasoSoldados(estado, dt, eventos) {
     const suyos = porCuartel.get(c.id);
     reclutar(estado, c, a, suyos, vidaMax, eventos);
     const centro = c.reunion ?? c; // donde esperan: ahí está el medio de la zona que cuidan
-    const zona = a.alcance * G.zona * (iluminada(estado, c.x, c.y) ? 1 : EXPANSION.oscuridad.alcance);
+    const zona = a.alcance * G.zona * (a.ligero || iluminada(estado, c.x, c.y) ? 1 : EXPANSION.oscuridad.alcance);
+    const paso = G.velocidad * (1 + (a.ligero ?? 0)) * dt;
     const radio = Math.ceil(zona) + G.margen;
     // Al cambiar un muro todos los cuarteles rehacían su mapa en el mismo paso, y con muchos se sentía el tirón: de a pocos por paso, y mientras tanto sirve el que tenían.
     const viejo = c.rutas?.version !== estado.versionMapa;
@@ -56,14 +57,14 @@ export function pasoSoldados(estado, dt, eventos) {
         // Cada vez que vuelve de pelear, o lo mandan a otro lado, se para en un lugar cualquiera de por ahí: no forman.
         if (!s.lugar || s.peleaba || s.lugar.cx !== centro.x || s.lugar.cy !== centro.y) s.lugar = dondePararse(estado, centro, suyos);
         s.peleaba = false;
-        andar(estado, s, s.lugar, G.velocidad * G.vuelve * dt);
+        andar(estado, s, s.lugar, G.vuelve * paso);
         s.vida = Math.min(s.vidaMax, s.vida + s.vidaMax * G.descansa * dt);
         continue;
       }
       encima.set(blanco, (encima.get(blanco) ?? 0) + 1);
       s.peleaba = true;
       s.lado = Math.sign(blanco.x - s.x) || s.lado; // para dibujarlo de cara al que enfrenta
-      if (distancia(s, blanco) > G.toque) andar(estado, s, blanco, G.velocidad * dt, G.toque * 0.8);
+      if (distancia(s, blanco) > G.toque) andar(estado, s, blanco, paso, G.toque * 0.8);
       else if (estado.tiempo >= s.golpeEn) pegar(estado, c, a, s, blanco, eventos);
     }
   }

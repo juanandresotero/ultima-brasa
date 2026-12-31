@@ -44,7 +44,7 @@ export function otraVez(estado, semilla) {
   if (estado.episodio === 2) return conLoSuyo(estado, cruzarAlFinal(estado, semilla, estado.equipaje ?? equipaje(estado))); // las de antes no anotaban con qué llegaron: vale lo que tiene ahora
   return estado.episodio === 3 && estado.equipaje ? conLoSuyo(estado, cruzarALaNoche(estado.equipaje, semilla, estado)) : null;
 }
-const conLoSuyo = (viejo, nuevo) => Object.assign(nuevo, { lugar: viejo.lugar, nombre: viejo.nombre, prueba: viejo.prueba, mutaciones: { ...viejo.mutaciones } });
+const conLoSuyo = (viejo, nuevo) => Object.assign(nuevo, { lugar: viejo.lugar, nombre: viejo.nombre, prueba: viejo.prueba, mutaciones: { ...viejo.mutaciones }, raras: viejo.raras });
 
 /** Las partidas guardadas de cuando el final eran dos actos: las noches del Faro, las cuatro noches del Dueño y las cinco islas. Devuelve la que se juega ahora. */
 export function alUltimoActo(estado) {

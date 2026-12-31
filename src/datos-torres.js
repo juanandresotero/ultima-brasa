@@ -44,12 +44,14 @@ export const TORRES = {
 };
 for (const t of Object.values(TORRES)) Object.assign(t, { familia: 'torre', torre: true });
 
-// Mutaciones: se compran en la tienda, una por una, y quedan para siempre. [nombre, mult, suma], como en ARBOL.
-// Se acumulan. Con la quinta, la torre pasa a llamarse como ella.
-// Cada una cuesta piedras de meteoro (caen en Expansión: una por meteorito recogido) y unas pocas brasas.
-export const PRECIO_MUTACION = [{ piedras: 1, brasas: 50 }, { piedras: 2, brasas: 90 }, { piedras: 3, brasas: 140 }, { piedras: 4, brasas: 200 }, { piedras: 6, brasas: 300 }];
-/** Las de los muros y las puertas: más caras, y la última, mucho más. */
-export const PRECIO_MUTACION_MURO = [{ piedras: 2, brasas: 100 }, { piedras: 3, brasas: 180 }, { piedras: 5, brasas: 280 }, { piedras: 7, brasas: 400 }, { piedras: 14, brasas: 800 }];
+// Los grados: se compran en la tienda, uno por uno, y quedan para siempre. [nombre, mult, suma], como en ARBOL.
+// Se acumulan. Con el quinto, la torre pasa a llamarse como él.
+// Hasta la 245 eran "las mutaciones" (de ahí el nombre de la lista) y además pedían piedras de meteoro. Ahora se pagan solo con brasas, y con las piedras se despierta la mutación de verdad, una por torre (datos-rarezas.js).
+export const PRECIO_GRADO = [80, 150, 230, 320, 480];
+/** Los de los muros y las puertas: más caros, y el último, mucho más. */
+export const PRECIO_GRADO_MURO = [160, 270, 430, 610, 1220];
+/** Las piedras que pedía cada uno hasta la 245: se le devuelven a quien los tenía (perfil.js). */
+export const PIEDRAS_DE_ANTES = { torre: [1, 2, 3, 4, 6], muro: [2, 3, 5, 7, 14] };
 export const MUTACIONES = {
   flechas: [['Cuerda trenzada', { cadencia: 0.1 }], ['Astil largo', {}, { alcance: 0.5 }], ['Punta de acero', { danio: 0.15 }], ['Ojo de cazador', {}, { critico: 0.1 }], ['Nido del halcón', { danio: 0.15 }, { perfora: 1 }]],
   cuartel: [['Cuero curtido', { aguante: 0.15 }], ['Cuerno de llamada', { leva: 0.25 }], ['Acero templado', { danio: 0.15 }], ['Escudos de torre', {}, { bloqueo: 2 }], ['Guardia de la brasa', { aguante: 0.2 }, { guardia: 1 }]],
@@ -75,7 +77,7 @@ export const MUTACIONES = {
   ojo: [['Mirada fija', { marcaDura: 0.25 }], ['Pupila ancha', {}, { alcance: 0.6 }], ['Parpadeo', { cadencia: 0.3 }], ['Mal de ojo', {}, { marca: 0.08 }], ['El que todo lo ve', {}, { marca: 0.05, blancos: 1 }]],
   prisma: [['Cara limpia', { danio: 0.1 }], ['Vidrio frío', { cadencia: 0.1 }], ['Haz largo', {}, { alcance: 0.8 }], ['Luz que quema', {}, { veneno: 6 }], ['Arcoíris roto', { danio: 0.2, cadencia: 0.15 }]],
   alambique: [['Cobre nuevo', { danio: 0.1 }], ['Doble filtro', {}, { botin: 1 }], ['Vidrio grueso', { cadencia: 0.15 }], ['Ácido', {}, { rompe: 1, veneno: 3 }], ['Piedra filosofal', { danio: 0.15 }, { botin: 2 }]],
-  // Los muros y las puertas: aguantan más, resisten por golpe, devuelven daño o se reparan solos. Cuestan más que las de las torres (PRECIO_MUTACION_MURO).
+  // Los muros y las puertas: aguantan más, resisten por golpe, devuelven daño o se reparan solos. Cuestan más que los de las torres (PRECIO_GRADO_MURO).
   muro: [['Piedra asentada', { vida: 0.15 }], ['Argamasa', { vida: 0.15 }], ['Cantos trabados', {}, { defensa: 1 }], ['Contrafuertes', { vida: 0.25 }], ['Muralla viva', { vida: 0.3 }, { regenera: 1 }]],
   puerta: [['Goznes firmes', { vida: 0.15 }], ['Tranca', { vida: 0.15 }], ['Herrajes', {}, { defensa: 1 }], ['Rastrillo', { vida: 0.25 }], ['Puerta de la brasa', { vida: 0.3 }, { regenera: 1 }]],
   muroPuas: [['Púas largas', {}, { espinas: 2 }], ['Madera dura', { vida: 0.15 }], ['Púas de hierro', {}, { espinas: 3 }], ['Doble hilera', { vida: 0.2 }, { espinas: 2 }], ['Zarzal de acero', { vida: 0.25 }, { espinas: 5 }]],
@@ -106,13 +108,13 @@ const SUMADO = {
   cargador: (n) => `guarda ${n} virotes más`, comparte: (n) => `los encadenados comparten ${cien(n)} % más del daño`,
   reserva: (n) => `${n} ${n === 1 ? 'mina' : 'minas'} más`, botin: (n) => `+${n} de madera y piedra por enemigo`, cohetes: (n) => `${n} cohetes más`,
 };
-/** Qué hace una mutación, en palabras. */
+/** Qué hace un grado, en palabras. */
 export function textoMutacion([, mult = {}, suma = {}]) {
   const partes = [...Object.entries(mult).map(([k, n]) => `+${cien(n)} % de ${EN_PORCENTAJE[k]}`), ...Object.entries(suma).map(([k, n]) => SUMADO[k](n))];
   const texto = partes.join(' y ');
   return `${texto[0].toUpperCase()}${texto.slice(1)}.`;
 }
-/** Cómo se llama una torre según cuántas mutaciones tiene. */
+/** Cómo se llama una torre según en qué grado va. */
 const OTROS_NOMBRES = {}; // los de lo que muta sin ser torre (muros y puertas): los pone datos.js
 export const conNombres = (nombres) => Object.assign(OTROS_NOMBRES, nombres);
-export const nombreTorre = (tipo, nivel = 0) => (nivel >= PRECIO_MUTACION.length ? MUTACIONES[tipo][nivel - 1][0] : TORRES[tipo]?.nombre ?? OTROS_NOMBRES[tipo]);
+export const nombreTorre = (tipo, nivel = 0) => (nivel >= PRECIO_GRADO.length ? MUTACIONES[tipo][nivel - 1][0] : TORRES[tipo]?.nombre ?? OTROS_NOMBRES[tipo]);

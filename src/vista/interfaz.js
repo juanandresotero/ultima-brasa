@@ -1,6 +1,6 @@
 import { salvadosDe } from '../reglas/atrapados.js';
 import { callarMurmullo, murmurar } from './sonido.js';
-import { AVIVAR, BICHOS, BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, ESENCIAS, EXPANSION, EXPERIENCIA, habilidadesTipo, HEROE, ISLAS, MACIZOS, MASCOTA, NOCHE_DICE, MEJORAS, nombreTorre, PIEDRA, PODERES, REGLAS, RITMO, TECLAS_PODER } from '../datos.js';
+import { AVIVAR, BICHOS, BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, ESENCIAS, EXPANSION, EXPERIENCIA, habilidadesTipo, HEROE, ISLAS, MACIZOS, MASCOTA, NOCHE_DICE, MEJORAS, nombreTorre, PIEDRA, PODERES, RAREZAS, REGLAS, RITMO, TECLAS_PODER } from '../datos.js';
 import { atributos, habilidadesDe } from '../reglas/atributos.js';
 import { furia } from '../reglas/enemigos.js';
 import { alcanzaCaido, atributosHeroe, comoSeGana, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, siempreAMano } from '../reglas/heroe.js';
@@ -1093,7 +1093,7 @@ export class Interfaz {
     };
     const activa = solapas[this.solapa] ? this.solapa : Object.keys(solapas)[0];
     return `<button class="cerrar" data-orden="cerrar" aria-label="Cerrar">×</button>
-      <header><i class="dibujo ${this.partida.iconos.construccion(c.tipo, { recurso: c.recurso, nivel: p.nivel, mut })}"></i><div><h2>${mut ? nombreTorre(c.tipo, mut) : nombre}</h2>${lista ? `<em>Nivel ${p.nivel}${mut ? ` · Mutación ${mut} de 5` : ''}</em>` : ''}<p>${texto}</p></div></header>
+      <header><i class="dibujo ${this.partida.iconos.construccion(c.tipo, { recurso: c.recurso, nivel: p.nivel, mut })}"></i><div><h2>${mut ? nombreTorre(c.tipo, mut) : nombre}</h2>${lista ? `<em>Nivel ${p.nivel}${mut ? ` · Grado ${mut} de 5` : ''}</em>` : ''}<p>${texto}</p>${estado.raras?.includes(c.tipo) ? `<p class="rara"><b>${RAREZAS[c.tipo].nombre}</b> ${RAREZAS[c.tipo].texto}</p>` : ''}</div></header>
       ${fila('p-vida', 'Vida')}
       <nav>${Object.entries(solapas).map(([id, [rotulo]]) => `<button data-orden="solapa" data-solapa="${id}" class="${id === activa ? 'activo' : ''}${id === 'elegir' ? ' nuevo' : ''}">${rotulo}</button>`).join('')}</nav>
       <section>${solapas[activa][1]}</section>

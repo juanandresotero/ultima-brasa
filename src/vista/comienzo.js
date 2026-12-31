@@ -103,7 +103,7 @@ function recortarFuego(img, [x, y, r]) {
   const k = img.naturalWidth / 1600;
   const d = Math.round(r * 2 * k);
   const lienzo = Object.assign(document.createElement('canvas'), { width: d, height: d });
-  const c = lienzo.getContext('2d');
+  const c = lienzo.getContext('2d', { willReadFrequently: true }); // sin placa: leerle los puntos a la placa frenaba el arranque dos segundos
   c.drawImage(img, (x - r + 800) * k, (y - r + 450) * k, d, d, 0, 0, d, d);
   const datos = c.getImageData(0, 0, d, d);
   const p = datos.data;

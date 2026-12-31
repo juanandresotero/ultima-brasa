@@ -1,4 +1,4 @@
-import { ARBOL, CONSTRUCCIONES, EXPANSION, LEGADO, MUTACIONES, PRECIO_ARBOL, RAMAS, RANGOS_PARA_FINAL, RELIQUIAS } from '../datos.js';
+import { ARBOL, CONSTRUCCIONES, EXPANSION, LEGADO, MUTACIONES, PRECIO_ARBOL, RAMAS, RANGOS_PARA_FINAL, RAREZAS, RELIQUIAS } from '../datos.js';
 import { atributos, cambiarVarias } from './atributos.js';
 import { cuandoSeAbre, trabada } from './desbloqueo.js';
 import { iluminar } from './luz.js';
@@ -86,6 +86,7 @@ export function recalcular(estado) {
   for (const [en, nivel] of Object.entries(estado.mutaciones ?? {})) {
     for (const [, mult, suma] of MUTACIONES[en].slice(0, nivel)) fuentes.push([{ en, mult, suma }, 1]);
   }
+  for (const en of estado.raras ?? []) fuentes.push([{ en, suma: RAREZAS[en].suma }, 1]); // rarezas.js
   for (const [{ en, mult, suma, general: g = {} }, rango] of fuentes) {
     if (mult || suma) lista.push({ en, mult, suma, rango });
     for (const [k, v] of Object.entries(g)) general[k] = (general[k] ?? 0) + v * rango;

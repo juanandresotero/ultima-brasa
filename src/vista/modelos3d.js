@@ -198,6 +198,9 @@ export const HALLADO_3D = {
   piedraOscura: { cuerpo(m) { m.cristal(0, 0, 0, 0.42, 2.3, '#17121d'); m.cristal(0.3, 0, 0.2, 0.2, 1.1, '#221a2a', 0.2, 0.1); m.cristal(-0.3, 0, -0.1, 0.2, 1.3, '#221a2a', -0.2, 0); }, brillo(m) { for (const [y, a] of [[0.5, 0], [0.95, 2], [1.4, 4]]) m.viga([Math.cos(a) * 0.4, y, Math.sin(a) * 0.4], [Math.cos(a + 0.6) * 0.42, y + 0.4, Math.sin(a + 0.6) * 0.42], 0.05, '#ff6b57'); } },
   alas: { cuerpo(m) { m.tronco(0, 0, 0, 0.36, 0.3, 0.14, GRIS, 6); }, brillo(m) { for (const l of [-1, 1]) for (let i = 0; i < 4; i++) m.viga([0, 0.7, l * 0.06], [0, 1.5 - i * 0.32, l * (0.75 - i * 0.12)], 0.12, i % 2 ? '#ffd98f' : '#ff8a2c', 0.01); } },
   minaPuesta: { cuerpo: (m) => { m.tronco(0, 0, 0, 0.24, 0.16, 0.1, CARBON); }, brillo: (m) => m.bola(0, 0.12, 0, 0.05, '#ff4a3a', 5) },
+  calor: { cuerpo: (m) => { m.tronco(0, 0.01, 0, 1.3, 1.2, 0.02, '#7a2a10', 12); m.tronco(0, 0.03, 0, 0.8, 0.7, 0.02, '#e0561c', 10); } },
+  lava: { cuerpo: (m) => { m.tronco(0, 0.01, 0, 0.9, 0.85, 0.02, '#2a0d08', 12); m.tronco(0, 0.03, 0, 0.66, 0.6, 0.02, '#e8440f', 10); m.tronco(0, 0.05, 0, 0.32, 0.28, 0.02, '#ffc23d', 8); } },
+  escarcha: { cuerpo: (m) => { m.tronco(0, 0.01, 0, 1.3, 1.25, 0.02, '#bfe8ff', 12); enRonda(5, 0.75, (x, z) => m.cristal(x, 0.02, z, 0.07, 0.2, tintes('celeste'))); } },
   charco: { cuerpo: (m) => { m.tronco(0, 0.01, 0, 1.3, 1.25, 0.02, '#17100b', 12); enRonda(5, 0.7, (x, z) => m.bola(x, 0.03, z, 0.1, '#e58a1f', 6, 0.4)); } },
   // Clavado de costado en su cráter: tierra levantada alrededor, cascotes quemados y las grietas todavía al rojo.
   meteorito: {
@@ -244,7 +247,7 @@ export const ELLA_3D = {
   brillo(m) { m.aro(-0.25, 3.1, 0, 0.85, 0.07, '#ff9d3c', 20, 'x'); enRonda(12, 1, (a, b, i) => m.viga([-0.25, 3.1 + a * 0.9, b * 0.9], [-0.25, 3.1 + a * (i % 2 ? 1.15 : 1.4), b * (i % 2 ? 1.15 : 1.4)], 0.05, '#ffcf6b', 0.005)); },
 };
 
-// La base de las torres mutadas, igual que desde arriba: una gema por mutación y, con la quinta, alas de oro.
+// La base de las torres templadas, igual que desde arriba: una gema por grado y, con el quinto, alas de oro.
 for (const [tipo, { color }] of Object.entries(TORRES)) {
   const { cuerpo } = RECETAS_3D[tipo];
   RECETAS_3D[tipo].cuerpo = (m, d) => {

@@ -1,5 +1,5 @@
 // Lo que queda entre partidas: brasas, piedras de meteoro, lo comprado en la tienda, lo que se lleva puesto y las opciones.
-import { BRASAS, COMIENZOS, CONSTRUCCIONES, CUPOS, DIFICULTADES, ENEMIGOS, EQUIPO_BASE, LEGADO, MUTACIONES, PELAJES, PRECIO_LEGADO, PRECIO_MUTACION, PRECIO_MUTACION_MURO, RELIQUIAS, TRAJES } from '../datos.js';
+import { BRASAS, COMIENZOS, CONSTRUCCIONES, CUPOS, DIFICULTADES, ENEMIGOS, EQUIPO_BASE, LEGADO, MUTACIONES, PELAJES, PIEDRAS_DE_ANTES, PRECIO_GRADO, PRECIO_GRADO_MURO, PRECIO_LEGADO, RAREZAS, RELIQUIAS, TRAJES } from '../datos.js';
 
 import { claveDe } from './personajes.js';
 
@@ -8,7 +8,7 @@ const CLAVE = claveDe('perfil'); // cada personaje tiene el suyo (personajes.js)
 const HACE_FALTA = { mina: ['mina', 'la única mina', 'una mina'], farol: ['farol', 'la única luz', 'una luz'] }; // por familia: la de entrada, y cómo se la nombra
 /** Lo que no se construye, por clase. Sus cupos están en CUPOS, igual que los de las familias. */
 export const EXTRAS = { reliquia: RELIQUIAS, comienzo: COMIENZOS, traje: TRAJES, pelaje: PELAJES, legado: LEGADO };
-const nuevo = () => ({ brasas: BRASAS.inicial, meteoros: 0, conCuartel: true, comprados: [], equipo: [...EQUIPO_BASE], puesto: [], mutaciones: {}, legado: {}, pasivas: [], conBomba: false, escala: 2, dificultad: 'facil', tamanio: 'chico', laberintos: 'rompen', experiencia: 'grupo', reglas: [], heroe: { vocacion: 'caballero', sexo: 'el', nombre: '' }, record: 0, gano: false, recuerdos: [], cartas: [0, 0], conHistoria: false, apagoPoderes: 0 }) /* apagoPoderes: cuántas veces se le explicó qué cambia al apagar los automáticos */;
+const nuevo = () => ({ brasas: BRASAS.inicial, meteoros: 0, conCuartel: true, conGrados: true, comprados: [], equipo: [...EQUIPO_BASE], puesto: [], mutaciones: {}, legado: {}, pasivas: [], conBomba: false, escala: 2, dificultad: 'facil', tamanio: 'chico', laberintos: 'rompen', experiencia: 'grupo', reglas: [], heroe: { vocacion: 'caballero', sexo: 'el', nombre: '' }, record: 0, gano: false, recuerdos: [], cartas: [0, 0], conHistoria: false, apagoPoderes: 0 }) /* apagoPoderes: cuántas veces se le explicó qué cambia al apagar los automáticos */;
 
 const claseDe = (id) => CONSTRUCCIONES[id]?.familia ?? Object.keys(EXTRAS).find((k) => EXTRAS[k][id]);
 export const articulo = (id) => { const clase = claseDe(id); return { id, clase, ...(CONSTRUCCIONES[id] ?? EXTRAS[clase]?.[id]) }; };
@@ -22,6 +22,7 @@ function leer() {
     if (guardado && !guardado.escala) p.dificultad = 'facil'; // antes de la 98 la más alta era lo que hoy es Tranquilo
     if (p.laberintos === 'si') p.laberintos = 'no'; // desde la 107 la regla es una sola: respetan los muros y van también por la torre que les dispara
     if (guardado && !guardado.conCuartel) recibirCuartel(p);
+    if (guardado && !guardado.conGrados) devolverPiedras(p);
     p.equipo = p.equipo.filter((t) => CONSTRUCCIONES[t] && !CONSTRUCCIONES[t].retirado); // por si cambió el catálogo
     p.puesto = p.puesto.filter((id) => claseDe(id));
     const van = {}; // si ahora entran menos de una clase, quedan las primeras; las otras siguen compradas
@@ -40,6 +41,14 @@ function recibirCuartel(p) {
   else if (!p.equipo.includes('cuartel')) p.equipo.push('cuartel'); // si no entra, el recorte de cupos lo saca
   p.equipo = [...new Set(p.equipo)];
   p.conCuartel = true;
+}
+
+/** Hasta la 245 los grados de las torres también costaban piedras. Los grados quedan; las piedras vuelven, para las mutaciones. `devueltas` es para contárselo (juego.js). */
+function devolverPiedras(p) {
+  const pago = (tipo, grado) => PIEDRAS_DE_ANTES[CONSTRUCCIONES[tipo]?.familia === 'muro' ? 'muro' : 'torre'].slice(0, grado).reduce((t, n) => t + n, 0);
+  p.devueltas = Object.entries(p.mutaciones).reduce((t, [tipo, grado]) => t + pago(tipo, grado), 0);
+  p.meteoros += p.devueltas;
+  p.conGrados = true;
 }
 
 let borrado = false;
@@ -67,7 +76,7 @@ export function guardarPerfil() {
 export const tiene = (id) => !articulo(id).precio || perfil.comprados.includes(id);
 export const equipado = (id) => nivelDe(id) > 0 && Boolean(LEGADO[id]) || perfil.equipo.includes(id) || perfil.puesto.includes(id);
 export const esFijo = (id) => Boolean(LEGADO[id]); // el legado del héroe no se lleva ni se deja: se tiene
-/** Cuántas mutaciones tiene una torre, o en qué grado va algo del legado del héroe. */
+/** En qué grado va una torre, un muro o algo del legado del héroe. */
 export const nivelDe = (id) => perfil[LEGADO[id] ? 'legado' : 'mutaciones'][id] ?? 0;
 /** Lo que se lleva de una clase o familia. */
 export const llevados = (clase) => [...perfil.equipo, ...perfil.puesto].filter((id) => claseDe(id) === clase);
@@ -102,24 +111,16 @@ export function comprar(id) {
   return null;
 }
 
-/** Lo que cuesta la próxima mutación de una torre (o el próximo grado del legado, que no pide piedras), { piedras, brasas }, o null si ya tiene todas. */
-export const precioMutacion = (id) => (LEGADO[id] ? PRECIO_LEGADO.map((brasas) => ({ piedras: 0, brasas })) : CONSTRUCCIONES[id]?.familia === 'muro' ? PRECIO_MUTACION_MURO : PRECIO_MUTACION)[nivelDe(id)] ?? null; // los muros y las puertas, más caros
-/** Lo que falta para pagarla, en palabras, o '' si alcanza. */
-export function faltaParaMutar(id) {
-  const { piedras, brasas } = precioMutacion(id);
-  const faltan = [piedras > perfil.meteoros && `${piedras - perfil.meteoros} ${piedras - perfil.meteoros === 1 ? 'piedra' : 'piedras'} de meteoro`, brasas > perfil.brasas && `${brasas - perfil.brasas} brasas`].filter(Boolean);
-  return faltan.join(' y ');
-}
-
-/** Compra la próxima mutación de una torre, o el próximo grado del legado. Devuelve el motivo si no se pudo, o null. */
-export function mutar(id) {
-  const precio = precioMutacion(id);
+/** Las brasas que cuesta el próximo grado de una torre, un muro o algo del legado, o null si ya tiene todos. */
+export const precioGrado = (id) => (LEGADO[id] ? PRECIO_LEGADO : CONSTRUCCIONES[id]?.familia === 'muro' ? PRECIO_GRADO_MURO : PRECIO_GRADO)[nivelDe(id)] ?? null;
+/** Compra el próximo grado. Devuelve el motivo si no se pudo, o null. */
+export function templar(id) {
+  const precio = precioGrado(id);
   if (!(MUTACIONES[id] || LEGADO[id]) || precio === null) return 'Ya está al máximo';
   if (!tiene(id)) return 'Primero comprá la torre';
   if (sinBomba(id)) return 'Primero tiene que aprender a hacerla';
-  if (faltaParaMutar(id)) return `Te faltan ${faltaParaMutar(id)}.${precio.piedras ? ' Las piedras caen con los meteoritos, en Expansión.' : ''}`;
-  perfil.brasas -= precio.brasas;
-  perfil.meteoros -= precio.piedras;
+  if (precio > perfil.brasas) return `Te faltan ${precio - perfil.brasas} brasas.`;
+  perfil.brasas -= precio;
   perfil[LEGADO[id] ? 'legado' : 'mutaciones'][id] = nivelDe(id) + 1;
   guardarPerfil();
   return null;
@@ -132,13 +133,19 @@ export function anotarBomba() {
   perfil.conBomba = true;
   guardarPerfil();
 }
-/** Despierta la pasiva de algo del legado: se paga una sola vez, con piedras de meteoro. Devuelve el motivo si no se pudo, o null. */
-export function despertar(id) {
-  const { piedras } = LEGADO[id].muta;
-  if (perfil.pasivas.includes(id)) return 'Ya la tiene';
-  if (!nivelDe(id)) return 'Primero templala una vez';
-  if (perfil.meteoros < piedras) return `Te faltan ${piedras - perfil.meteoros} piedras de meteoro. Caen con los meteoritos, en Expansión.`;
-  perfil.meteoros -= piedras;
+/** La mutación de una torre, un muro o algo del legado: { nombre, piedras, ... }. Undefined si no tiene. */
+export const mutacionDe = (id) => LEGADO[id]?.muta ?? RAREZAS[id];
+/** Por qué todavía no puede mutar, o '' si puede. */
+export function faltaParaMutar(id) {
+  const faltan = mutacionDe(id).piedras - perfil.meteoros;
+  return perfil.pasivas.includes(id) ? 'Ya la tiene' : !tiene(id) ? 'Primero hay que comprarla' : !nivelDe(id) ? 'Primero templala una vez'
+    : faltan > 0 ? (faltan === 1 ? 'Te falta 1 piedra de meteoro' : `Te faltan ${faltan} piedras de meteoro`) : '';
+}
+/** Muta: se paga una sola vez, con piedras de meteoro. Devuelve el motivo si no se pudo, o null. */
+export function mutar(id) {
+  const falta = faltaParaMutar(id);
+  if (falta) return `${falta}.`;
+  perfil.meteoros -= mutacionDe(id).piedras;
   perfil.pasivas.push(id);
   guardarPerfil();
   return null;

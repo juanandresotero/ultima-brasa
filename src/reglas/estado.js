@@ -96,7 +96,8 @@ export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'facil
     arbol: {}, // nodo -> rango
     escala: 2, // con qué dificultades se creó: las de antes de la 98 eran otras (guardado.js)
     legado: {}, // lo que el héroe tiene para siempre: pieza -> grado (se compra en la tienda)
-    mutaciones: {}, // tipo de torre -> cuántas mutaciones tiene (se compran en la tienda)
+    mutaciones: {}, // tipo de torre -> en qué grado va (se compran en la tienda)
+    raras: [], // los tipos que despertaron su mutación (rarezas.js)
     heroe: null,
     mascota: null,
     progresos: {}, // los que comparten todas las construcciones de un tipo

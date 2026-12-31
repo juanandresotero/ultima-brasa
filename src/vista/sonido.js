@@ -184,6 +184,9 @@ const SONIDOS = {
   renace() { SONIDOS.golpeNucleo(); soplido(2, 100, 3500, 0.5); acorde([110, 165, 220, 262], 2.4, 0.18, 0.15); },
   comboHielo() { [0, 0.04, 0.09, 0.15].forEach((e) => metal(alAzar(1500, 2600), 0.22, 0.09, e)); soplido(0.18, 5200, 1400, 0.35); golpe(90, 0.4); },
   comboArde() { soplido(0.45, 300, 2600, 0.45); golpe(70, 0.3); },
+  'rara-luz'() { soplido(0.7, 400, 4200, 0.4); golpe(80, 0.3); },
+  'rara-temblor'() { golpe(48, 0.45); soplido(0.25, 400, 60, 0.3); },
+  'rara-espanto'() { soplido(0.35, 1800, 300, 0.25); },
   explosion() { soplido(0.5, 1400, 45, 0.8); golpe(62, 0.7); },
 
 
@@ -792,7 +795,7 @@ for (const arma of ['baston', 'vara', 'cetro']) SONIDOS[`chispa-${arma}Da`] = ()
 const ELEGIDOS = { 'poder-destello': 0.9, 'poder-onda': 1, 'poder-amanecer': 1, 'poder-lanza': 0.9, 'poder-abanico': 0.8, 'poder-desafio': 0.9, 'poder-firme': 1, 'poder-paso': 0.9, 'poder-velo': 0.8, 'poder-aliento': 0.8, 'poder-respiro': 0.8, 'poder-serena': 0.7, 'poder-bendicion': 0.8, 'poder-sol': 1, 'dios-sol': 1.1, 'dios-manantial': 1, 'dios-meteoro': 1 };
 for (const [nombre, fuerza] of Object.entries(ELEGIDOS)) { const fabricado = SONIDOS[nombre]; SONIDOS[nombre] = () => grabacion(nombre, fuerza) || fabricado(); }
 
-const PAUSA = { esenciasLlenas: 1.5, madriguera: 0.6, obraLista: 0.25, golpe: 0.16, golpeMuro: 0.22, cuerpo: 0.4, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, comboHielo: 0.12, comboArde: 0.15, espada: 0.08, tajoGuerrero: 0.3, golpeGuerrero: 0.35, guerreroCae: 0.4, recluta: 0.5, pareja: 0.6, destruida: 0.25, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
+const PAUSA = { esenciasLlenas: 1.5, madriguera: 0.6, obraLista: 0.25, golpe: 0.16, golpeMuro: 0.22, cuerpo: 0.4, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, comboHielo: 0.12, comboArde: 0.15, 'rara-luz': 0.4, 'rara-temblor': 0.4, 'rara-espanto': 0.5, espada: 0.08, tajoGuerrero: 0.3, golpeGuerrero: 0.35, guerreroCae: 0.4, recluta: 0.5, pareja: 0.6, destruida: 0.25, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
 const LEJOS_SE_OYE = new Set(['dragonVencido', 'pozoDespierta', 'pozoOleada', 'pozoVencido', 'impactoMeteoro', 'mania-eclipse', 'eclipseCae', 'parteFaro', 'armador', 'duenoSale', 'duenoPierde', 'duenoCae', 'guardianLibre', 'nucleoFuerte', 'provocada', 'puerta', 'llavera', 'mano', 'manoSeVa', 'espejoRoto', 'rayoLlega', 'eternaRinde', 'eternaSeSuelta', 'eternaEncerrada', 'eternaEspera', 'eternaDespierta', 'despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'hordaNucleo', 'tandaPiedra', 'mareaAviso', 'mareaSale', 'hordaAviso', 'hordaSale', 'hordaVencida', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'heroeVuelve', 'heroeLibre', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
 
 const PESADOS = new Set(['muerteJefe', 'muerteSemi', 'muerteBlindado', 'muerteGargola', 'muerteGuiverno', 'muerteDragon']);
@@ -813,6 +816,7 @@ function nombrar(e, estado) {
   if (e.tipo === 'ruido' && e.nivel === 2) return 'despertar';
   if (e.tipo === 'poder') return `poder-${e.id}`;
   if (e.tipo === 'dios') return `dios-${e.que}`;
+  if (e.tipo === 'rara') return `rara-${e.que}`;
   return e.tipo;
 }
 

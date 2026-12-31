@@ -1,5 +1,5 @@
 // Lo comprado en la tienda que no se construye: reliquias, mutaciones de las torres y un comienzo para arrancar.
-import { COMIENZOS, HEROE, LEGADO, MUTACIONES, RASGOS, RELIQUIAS } from '../datos.js';
+import { COMIENZOS, HEROE, LEGADO, MUTACIONES, RAREZAS, RASGOS, RELIQUIAS } from '../datos.js';
 import { recalcular } from './arbol.js';
 import { cambiarVarias } from './atributos.js';
 import { sembrarMeteoritos } from './expansion.js';
@@ -17,9 +17,9 @@ export function ponerReliquias(estado, ids) {
   iluminar(estado);
 }
 
-/** Cuántas mutaciones tiene cada torre: { tipo: 1 a 5 }. Valen para las que ya están y las que se construyan. */
-export function ponerMutaciones(estado, niveles) {
-  cambiarBonos(estado, () => { estado.mutaciones = Object.fromEntries(Object.entries(niveles).filter(([t]) => MUTACIONES[t])); });
+/** En qué grado va cada torre, { tipo: 1 a 5 }, y cuáles despertaron su mutación. Valen para las que ya están y las que se construyan. */
+export function ponerMutaciones(estado, niveles, raras = []) {
+  cambiarBonos(estado, () => { estado.mutaciones = Object.fromEntries(Object.entries(niveles).filter(([t]) => MUTACIONES[t])); estado.raras = raras.filter((t) => RAREZAS[t]); });
 }
 
 /** Los grados de lo que el héroe tiene para siempre: { filo, coraza, sello, bomba }, y de cuáles despertó la pasiva. Si estaba entero, sigue entero. */

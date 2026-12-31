@@ -262,7 +262,7 @@ class Partida extends Phaser.Scene {
   /** Le pone a la partida lo que se lleva de la tienda y no se construye. */
   vestir(estado) {
     ponerReliquias(estado, llevados('reliquia'));
-    ponerMutaciones(estado, perfil.mutaciones);
+    ponerMutaciones(estado, perfil.mutaciones, perfil.pasivas);
     ponerLegado(estado, perfil.legado, perfil.pasivas);
     if (estado.heroe) estado.heroe.traje = llevados('traje')[0];
     if (estado.mascota) estado.mascota.pelaje = llevados('pelaje')[0];
@@ -465,7 +465,7 @@ class Partida extends Phaser.Scene {
   recibirALaNoche() {
     this.interfaz.noticia(`Acto 3: ${ISLAS.nombre}`, 'Es el último acto. Tres islas en el vacío, y en cada una un pozo de donde sale la oscuridad. Sellalos de a uno: cada pozo sellado tiende el puente al que sigue. Trajiste lo que aprendieron tus construcciones; la base se empieza de cero.');
     this.interfaz.hablar('El héroe', NOCHE_DICE.llega);
-    this.interfaz.noticia('El héroe lleva su propia luz', 'Con lo que le dejó la reliquia ya no se gasta en lo oscuro: puede caminar las islas sin perder ki. Tus torres siguen necesitando faroles.');
+    this.interfaz.noticia('El héroe lleva su propia luz', 'Con lo que le dejó la reliquia, lo oscuro ya no lo debilita y le gasta la mitad de ki. Pero solo lo recupera en tu luz: llevale faroles cerca.');
     if (this.mundo.viene) this.interfaz.noticia('El final cambió', 'Los actos tres y cuatro ahora son uno solo, más corto. Tu héroe conserva todo: los pozos ya están sellados, y tenés cinco minutos y materiales de sobra para armar la base.');
   }
 
@@ -555,7 +555,12 @@ class Partida extends Phaser.Scene {
     document.getElementById('noticias').replaceChildren();
     if (sinTrabas && estado.equipo.some((t) => trabada(estado, t))) this.interfaz.noticia('Ahora los candados se abren avivando el Núcleo', 'Lo que tiene candado se abre de a un lugar, en orden, avivando el Núcleo. Encender hogueras ya no abre nada. Lo que ya habías construido sigue abierto.');
     if (canje) this.interfaz.noticia('Tenías recursos de más', `Ahora hay un límite de almacenamiento. Lo que no entraba se cambió por ${canje} brasas para la tienda.`);
-    if (porFragmentos) this.interfaz.noticia('Las torres ahora se mutan en la tienda', `Cada torre tiene cinco mutaciones que quedan para siempre. Tus fragmentos y lo que ya habías mutado se cambiaron por ${porFragmentos} brasas.`);
+    if (porFragmentos) this.interfaz.noticia('Las torres ahora se templan en la tienda', `Cada torre tiene cinco grados que quedan para siempre. Tus fragmentos y lo que ya habías mutado se cambiaron por ${porFragmentos} brasas.`);
+    if (perfil.devueltas) {
+      this.interfaz.noticia('Las torres mutan de verdad', `Los grados que ya tenían quedan, y ahora se pagan solo con brasas. Te devolvimos las ${perfil.devueltas} piedras de meteoro que habías puesto: con ellas cada torre puede mutar una vez y ganar algo que no tiene ninguna otra. Miralo en Mi equipo ({tienda}).`);
+      delete perfil.devueltas;
+      guardarPerfil();
+    }
     if (porMejoras) this.interfaz.noticia('Cada construcción tiene sus mejoras', `Las torres, cadencia y alcance; las minas, veta doble y precio. Te devolvimos ${porMejoras} de cristal de las que ya no van.`);
     if (piezas) this.interfaz.noticia('El héroe se guardó algo raro', `En la cueva del dragón había tres piezas de un aparato roto${estado.heroe.armador ? ', y en el foso, el aparato donde encajan' : ''}. No sabe para qué sirven, pero las guarda por las dudas: se ven en su ventana ({equipo}).`);
     if (cristal) this.interfaz.noticia('Árbol de mejoras nuevo', `Ahora tiene tres ramas y se arma a tu gusto. Te devolvimos ${cristal} de cristal de las mejoras anteriores: abrilo con la {mejoras} y volvé a elegir.`);

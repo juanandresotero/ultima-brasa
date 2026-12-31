@@ -301,7 +301,7 @@ function crearCueva(mundo) {
     ...crearMapaVacio(lado), cual, episodio: mundo.episodio,
     semilla: mundo.semilla, rng: (mundo.semilla ^ 0x5bd1e995) + Object.keys(CUEVAS).indexOf(cual) * 7919 | 0, modo: 'expansion', dificultad: mundo.dificultad, tamanio: mundo.tamanio, equipo: [],
     // Lo mismo que afuera, no una copia: lo que gane el héroe adentro es suyo.
-    heroe, mascota: mundo.mascota, salvados: (mundo.salvados ??= []), recursos: mundo.recursos, bonos: mundo.bonos, arbol: mundo.arbol, progresos: mundo.progresos, mutaciones: mundo.mutaciones,
+    heroe, mascota: mundo.mascota, salvados: (mundo.salvados ??= []), recursos: mundo.recursos, bonos: mundo.bonos, arbol: mundo.arbol, progresos: mundo.progresos, mutaciones: mundo.mutaciones, raras: mundo.raras,
     mision: mundo.mision, piedra: { rota: true, vengada: true }, apagadasAfuera: sinEncender(mundo).length,
     huella: new Float32Array(lado * lado).fill(-Infinity), // cuándo pasó el héroe por última vez cerca de cada casilla
     nivel: Q.nivel, cofres: [], fogones: [], chispas: null, magicas: [], proximaLuz: 0,

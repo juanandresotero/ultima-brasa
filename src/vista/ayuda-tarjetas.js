@@ -334,7 +334,7 @@ const PROPIAS = {
     aro(c, -50, -30, (t - 1.2) / 1, 110, CRISTAL);
     if (k < 1 && bicho[0] < 210) { tiro(c, [-110, -10], [bicho[0], 24], t, 0.7, une ? '160,240,255' : '255,230,160'); tiro(c, [10, -10], [bicho[0], 24], t + 0.3, 0.9, '140,220,255'); }
   } },
-  /** Cada torre tiene mutaciones, que quedan para siempre. */
+  /** Cada torre muta una sola vez, y queda para siempre. */
   mutaciones: { dura: 10, pintar(c, t, s) {
     suelo(c, s);
     const muta = tramo(t, 3.4, 3.8);

@@ -104,6 +104,7 @@ export function dibujar(capas, estado, v) {
     modelos.construccion(estado, c, v.efectos.apuntado.get(c.id) ?? -Math.PI / 2, v.efectos.tiros.get(c.id), c.veta === undefined ? undefined : haciaSuVeta(estado, c));
     if (c.obra) dibujarObra(frente, c, avanceObra(estado, c), reloj);
     else animarConstruccion(obras, c, v);
+    if (!v.lejos && !c.obra && estado.raras?.includes(c.tipo)) dibujarRareza(destellos, c, reloj);
   }
   modelos.terminar();
   if (!v.lejos) { dibujarVida(obras, frente, v.vida, ver); dibujarAire(obras, estado, v.vista, reloj); }
@@ -396,10 +397,45 @@ function dibujarSuelo(g, s, estado, reloj) {
   }
   const alfa = Math.min(1, (s.hasta - estado.tiempo) / 1.2);
   const r = s.radio * T;
+  if (CHARCO[s.que]) return CHARCO[s.que](g, x, y, r, alfa, reloj, s);
   g.fillStyle(0x0f0a07, 0.8 * alfa);
   for (let i = 0; i < 6; i++) { const [px, py] = hacia(x, y, i * 1.05 + s.x, r * 0.5); g.fillEllipse(px, py, r * 1.05, r * 0.8); }
   g.fillStyle(0xe58a1f, 0.75 * alfa);
   for (let i = 0; i < 5; i++) { const f = (reloj * 0.7 + i / 5) % 1; const [px, py] = hacia(x, y, i * 2.4 + s.y, r * 0.6); g.fillCircle(px, py - f * 7, 3 * (1 - f)); }
+}
+
+/** Una mancha de bordes desparejos, siempre igual en el mismo lugar. */
+function mancha(g, x, y, r, color, alfa, fase) {
+  g.fillStyle(color, alfa).fillEllipse(x, y, r * 1.5, r * 1.15);
+  for (let i = 0; i < 6; i++) { const [px, py] = hacia(x, y, i * 1.05 + fase, r * 0.55); g.fillEllipse(px, py, r * (0.7 + 0.25 * Math.sin(i * 2.3 + fase)), r * 0.6); }
+}
+/** Lo que dejan en el piso algunas mutaciones (rarezas.js). */
+const CHARCO = {
+  // El suelo hirviendo del cañón: tierra al rojo, con el aire que tiembla encima.
+  calor(g, x, y, r, alfa, reloj, s) {
+    mancha(g, x, y, r, 0x5a1c0a, 0.4 * alfa, s.x);
+    mancha(g, x, y, r * 0.7, 0xff6a1f, (0.22 + 0.08 * Math.sin(reloj * 6 + s.y)) * alfa, s.y);
+    for (let i = 0; i < 5; i++) { const f = (reloj * 0.9 + i / 5) % 1; const [px, py] = hacia(x, y, i * 2.4 + s.x, r * 0.55); g.lineStyle(2, 0xffc48a, 0.4 * alfa * (1 - f)).lineBetween(px + Math.sin(f * 9 + i) * 3, py - f * 16, px + Math.sin(f * 9 + i + 1) * 3, py - f * 16 - 6); }
+  },
+  lava(g, x, y, r, alfa, reloj, s) {
+    mancha(g, x, y, r, 0x2a0d08, 0.85 * alfa, s.x);
+    mancha(g, x, y, r * 0.78, 0xe8440f, 0.8 * alfa, s.y);
+    mancha(g, x, y, r * 0.42, 0xffc23d, (0.7 + 0.2 * Math.sin(reloj * 5 + s.x)) * alfa, s.x + 1);
+  },
+  escarcha(g, x, y, r, alfa, reloj, s) {
+    mancha(g, x, y, r, 0x9fdcff, 0.28 * alfa, s.x);
+    mancha(g, x, y, r * 0.65, 0xe8f8ff, 0.3 * alfa, s.y);
+    for (let i = 0; i < 6; i++) { const [px, py] = hacia(x, y, i * 1.05 + s.x, r * 0.75); g.lineStyle(2, 0xffffff, 0.7 * alfa).lineBetween(x + (px - x) * 0.35, y + (py - y) * 0.35, px, py); }
+  },
+};
+/** Una torre mutada: tres piedritas de meteoro encendidas le dan vueltas. */
+function dibujarRareza(luz, c, reloj) {
+  const [x, y] = [medio(c.x), medio(c.y)];
+  for (let i = 0; i < 3; i++) {
+    const a = reloj * 1.1 + c.id + i * 2.094;
+    const [px, py] = [x + Math.cos(a) * 20, y + 5 + Math.sin(a) * 9];
+    luz.fillStyle(0xb98cff, 0.28).fillCircle(px, py, 5).fillStyle(0xf0e2ff, 0.95).fillCircle(px, py, 1.9);
+  }
 }
 
 /** Una flecha que salta sobre las que tienen una habilidad para elegir. */
@@ -474,6 +510,7 @@ const desde = (d, alto = 12) => [medio(d.x), medio(d.y) - alto];
 const hasta = (d) => [medio(d.ax), medio(d.ay)];
 /** Resplandor redondo en la capa que suma luz. */
 const halo = (luz, x, y, r, color, alfa) => { luz.fillStyle(color, alfa * 0.3).fillCircle(x, y, r); luz.fillStyle(color, alfa * 0.5).fillCircle(x, y, r * 0.55); };
+const COLOR_RARA = { luz: [0xffe9a8, 0xffffff], cura: [0x7ce08a, 0xd8ffd0], temblor: [0xc9a06a, 0xf0dcb8], espanto: [0xb89cff, 0xe8dcff], contagio: [0x8fd13a, 0xd8ff9a] };
 /** Esquirlas que saltan de un golpe: `k` va de 0 a 1. */
 function esquirlas(g, x, y, k, color, n = 6, largo = 12, giro = 0) {
   for (let i = 0; i < n; i++) {
@@ -578,13 +615,14 @@ const EFECTOS = {
   pocion(g, d, t) { estela(g, d, t, 12, 0xa8df3a, 4, 4); const [x, y] = va(d, t, 12); g.fillStyle(0x263a06).fillCircle(x, y, 6).fillStyle(0xa8df3a).fillCircle(x, y, 4.4).fillStyle(0xefffa8).fillCircle(x - 1.4, y - 1.4, 1.5); },
   brea(g, d, t) { estela(g, d, t, 24, 0x2c2119, 6, 4); const [x, y] = va(d, t, 24); g.fillStyle(0x0f0a07).fillCircle(x, y, 8).fillStyle(0xe58a1f).fillCircle(x - 1, y - 1, 3.6); },
   siembra(g, d, t) { const [x, y] = va(d, t, 16); g.fillStyle(0x20262a).fillCircle(x, y, 5.500).fillStyle(0xff4a3a).fillCircle(x, y, 2); },
-  flechas(g, d, t) {
+  flechas(g, d, t, luz) {
     const viaje = Math.min(1, t / 0.55);
     const a = Math.atan2(d.ay - d.y, d.ax - d.x);
     if (viaje >= 1) return esquirlas(g, ...hasta(d), (t - 0.55) / 0.45, 0xfff1cf, 5, 9, a);
     const [x, y] = va(d, viaje, 5);
-    g.lineStyle(3.4, 0xfff1cf, 0.22).lineBetween(...va(d, Math.max(0, viaje - 0.32), 5), x, y);
+    g.lineStyle(3.4, d.fuego ? 0xff7a1a : 0xfff1cf, d.fuego ? 0.55 : 0.22).lineBetween(...va(d, Math.max(0, viaje - 0.32), 5), x, y);
     const [px, py] = hacia(x, y, a, 8);
+    if (d.fuego) halo(luz, px, py, 9, 0xff9a3c, 1);
     const [qx, qy] = hacia(x, y, a, -8);
     g.lineStyle(3, 0x2a1c10).lineBetween(qx, qy, px, py).lineStyle(1.5, 0xd9b98a).lineBetween(qx, qy, px, py);
     figura(g, 0x20262a, hacia(px, py, a, 6.5), hacia(px, py, a + 2.4, 4.6), hacia(px, py, a - 2.4, 4.6));
@@ -844,6 +882,14 @@ const EFECTOS = {
   tandaPiedra: anillo(COLOR.mal, 11),
   comboHielo(g, d, t, luz) { esquirlas(g, medio(d.x), medio(d.y), t, 0xd8f6ff, 9, 46, d.x); anillo(0x9fe8ff, 1.8)(g, d, t, luz); },
   comboArde: anillo(0xff7a1a, 1.6),
+  // Lo que hace una mutación en el momento en que pasa.
+  rara(g, d, t, luz) {
+    const [color, claro] = COLOR_RARA[d.que];
+    const [x, y] = [medio(d.x), medio(d.y)];
+    if (d.que === 'luz') halo(luz, x, y, d.radio * T * Math.sqrt(t), color, (1 - t) * 1.2);
+    else anillo(color, d.radio)(g, d, t);
+    esquirlas(g, x, y, t, claro, d.que === 'luz' ? 14 : 8, d.que === 'luz' ? 60 : 26, d.x);
+  },
   // Una pareja de torres hizo lo suyo: un destello celeste, del color con que se las muestra juntas.
   pareja(g, d, t, luz) { esquirlas(g, medio(d.x), medio(d.y), t, 0xbff6f5, 6, 30, d.x); anillo(0x6fe3e1, 1.1)(g, d, t, luz); },
   tajoGuerrero(g, d, t) {
@@ -1174,7 +1220,7 @@ function dibujarRastro(g, x, y, r, queda, reloj) {
 function dibujarDestello(g, d, reloj) {
   const dura = d.dura ?? HEROE.bomba.dura;
   const [x, y, r] = [medio(d.x), medio(d.y), radioNube(d) * T];
-  if (d.rastro) return dibujarRastro(g, x, y, r, Math.min(1, d.falta / 1.8), reloj);
+  if (d.rastro && !d.torre) return dibujarRastro(g, x, y, r, Math.min(1, d.falta / 1.8), reloj);
   const [queda, fogonazo] = [Math.min(1, d.falta / 1.5), Math.max(0, (d.falta - dura + 0.45) / 0.45)];
   for (let i = 0; i < 24; i++) {
     const fase = d.x * 7.3 + d.y * 3.1 + i * 2.4;

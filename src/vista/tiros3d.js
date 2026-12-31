@@ -108,7 +108,7 @@ const arrojar = (o, a, b, forma, tinte, alLlegar, mas) => volar(o, pieza(o, form
 
 // `e`: el disparo. `a`: de dónde sale. `b`: adónde va.
 const TIROS = {
-  flechas(o, e, a, b, p) { volar(o, pieza(o, 'saeta', 0xfff1cf), a, b, { rapidez: 34, sube: 0.25, estela: 0xfff1cf, alLlegar: (q) => p.sangre.explode(5, ...q) }); },
+  flechas(o, e, a, b, p) { volar(o, pieza(o, 'saeta', e.fuego ? 0xff8a2a : 0xfff1cf), a, b, { rapidez: 34, sube: 0.25, estela: e.fuego ? 0xff6a1f : 0xfff1cf, alLlegar: (q) => p.sangre.explode(5, ...q) }); },
   bala(o, e, a, b, p) { boca(o, a, 0xffd9a0); volar(o, pieza(o, 'bala', 0xffe2a1), a, b, { rapidez: 60, estela: 0xffe2a1, alLlegar: (q) => p.sangre.explode(5, ...q) }); },
   canon(o, e, a, b, p) { boca(o, a, 0xffb060, 2.2); p.tierra.explode(5, ...a); volar(o, pieza(o, 'bomba', 0x3a3c46), a, b, { rapidez: 15, sube: 1.1, alLlegar: (q) => reventar(o, p, q, e.radio) }); },
   rebote(o, e, a, b, p) {

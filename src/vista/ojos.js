@@ -261,7 +261,7 @@ export class Ojos extends Phaser.Scene {
       if (h.sinLeer) suelto('carta', h, [0xffb04a, 7, 1.7, 1.7]);
     }
     for (const h of estado.hogueras) if (!h.encendida) suelto('apagada', h);
-    for (const s of estado.suelo ?? []) suelto(s.que === 'mina' ? 'minaPuesta' : 'charco', s);
+    for (const s of estado.suelo ?? []) suelto({ mina: 'minaPuesta', brea: 'charco' }[s.que] ?? s.que, s);
     for (const m of estado.meteoritos) if (!(estado.tiempo < m.cae)) suelto('meteorito', m, [0xff8a50, 4.5, 1.3, 0.5]);
     // El humo sale de los tres meteoritos más cercanos.
     const caidos = estado.meteoritos.map((m) => ({ m, d: Math.hypot(m.x - hx, m.y - hy) })).filter((o) => o.d < LEJOS).sort((a, b) => a.d - b.d);
@@ -631,7 +631,7 @@ export class Ojos extends Phaser.Scene {
       b.caja.setPosition(x + cx * (ataca * 0.25 - b.dolor * 0.1), base, z + cz * (ataca * 0.25 - b.dolor * 0.1)).setRotation(0, -b.giro, 0).setScale((1 + b.dolor * 0.1) * tam, k * tam, (1 + b.dolor * 0.1) * tam);
       b.sombra.setPosition(x, suelo + 0.035, z);
       if (d < 9 || this.turno % (d < 20 ? 2 : 4) === e.id % (d < 20 ? 2 : 4)) posar(b, b.fase + (b.anda < 0.1 ? reloj * 1.5 : 0), Math.max(b.anda, ataca * 0.6), b.alza);
-      const tinte = b.dolor > 0.4 || e.embiste?.sale > estado.tiempo ? 0xff9a88 : e.frenadoHasta > estado.tiempo ? 0x9fdcff : e.veneno ? 0xc0ffb0 : ENEMIGOS[e.tipo]?.amparo && amparado(estado, e) ? 0xc9a0ff : (estado.episodio ?? 1) > 1 && ENEMIGOS[e.tipo]?.guardian && e.tipo !== 'dueno' ? 0x9d86ff : receta.tinte ?? 0xffffff; // en la cárcel los guardianes son recuerdos: violetas
+      const tinte = b.dolor > 0.4 || e.embiste?.sale > estado.tiempo ? 0xff9a88 : e.arde ? 0xffa060 : e.frenadoHasta > estado.tiempo ? 0x9fdcff : e.veneno ? 0xc0ffb0 : ENEMIGOS[e.tipo]?.amparo && amparado(estado, e) ? 0xc9a0ff : (estado.episodio ?? 1) > 1 && ENEMIGOS[e.tipo]?.guardian && e.tipo !== 'dueno' ? 0x9d86ff : receta.tinte ?? 0xffffff; // en la cárcel los guardianes son recuerdos: violetas
       if (tinte !== b.tinte) { b.tinte = tinte; for (const m of b.pieles) m.setTint(tinte); }
       const herido = e.vida < e.vidaMax && d < 16;
       if (herido) {

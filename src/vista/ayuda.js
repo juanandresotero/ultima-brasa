@@ -96,7 +96,7 @@ const TEMAS = {
     ['parejas', 'Parejas', 'Cada torre tiene su pareja: juntas hacen algo más. En Mi equipo, al tocar una torre se marca cuál es la suya.'],
     ['arbol', 'El árbol de Mejoras', 'Se paga con cristal y vale para toda la base. Tiene tres ramas: Luz, Recursos y Pelea.'],
     ['brasas', 'Brasas', 'Las ganás jugando, aunque pierdas. En Mi equipo compran torres, reliquias, comienzos, ropa y lo del héroe, que quedan para siempre.'],
-    ['mutaciones', 'Mutaciones', 'Cada torre tiene cinco, que también quedan para siempre. Se pagan con piedras de meteoro y brasas: cada una cuesta más que la anterior.'],
+    ['mutaciones', 'Mutaciones', 'Cada torre y cada muro muta una sola vez, para siempre, y gana algo que no tiene ningún otro: flechas de fuego, suelo hirviendo, muertos que explotan en luz. Se paga con muchas piedras de meteoro.'],
   ]],
   controles: ['Controles', []],
   creditos: ['Créditos', []],
