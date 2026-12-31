@@ -22,7 +22,7 @@ export const VOCACIONES = {
     nombres: { el: 'Mago', ella: 'Maga' }, familia: 'baston', arma: 'baston', mano: 'grimorio',
     lema: 'Su fuerza está en los poderes.',
     ventajas: ['Con bastón sus poderes hacen 30 % más de daño.', 'Con bastón sus chispas pegan 20 % más fuerte.', 'Encuentra más seguido bastones, grimorios y túnicas.'],
-    contra: 'Con grimorio no lleva escudo, y sin ki pierde casi toda su fuerza.',
+    contra: 'Con grimorio no lleva escudo, y cada poder le gasta el ki, que es también la fuerza de sus golpes.',
     da: [{ con: 'baston', poder: 0.3, filo: 0.2 }],
   },
 };

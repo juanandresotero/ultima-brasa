@@ -1,5 +1,5 @@
-// Cómo se marca en el mapa un yacimiento entero, y no una casilla suya: el que espera su mina lleva alrededor una línea punteada que camina y, en el medio, un rombo que flota;
-// el que ya se trabaja queda sobre un suelo teñido de lo que da, con el borde firme (y sus dibujos cambian de tono: modelos.js).
+// Cómo se marca en el mapa un yacimiento entero, y no una casilla suya: el que espera su mina late suave en el piso y lleva en el medio un rombo que flota;
+// el que ya se trabaja queda sobre un suelo teñido de lo que da, sin borde (y sus dibujos cambian de tono: modelos.js).
 import { iluminada } from '../reglas/luz.js';
 import { casillasDe } from '../reglas/yacimientos.js';
 import { COLOR, T } from './base.js';
@@ -79,14 +79,11 @@ export function marcarYacimiento(piso, arriba, estado, v, mina, reloj, lejos) {
   const borde = v.queda ? COLOR.oro : tinte;
   if (mina) {
     piso.fillStyle(0x05070a, 0.5).fillPoints(puntos, true).fillStyle(tinte, 0.2).fillPoints(puntos, true);
-    piso.lineStyle(lejos ? 6 : 4, borde, 0.8).strokePoints(puntos, true);
   } else {
     const conLuz = casillasDe(estado, v).filter((i) => iluminada(estado, i % estado.lado, Math.floor(i / estado.lado)));
     if (conLuz.length) {
       const late = 0.5 + Math.sin(reloj * 2.2 + v.x) * 0.5;
-      const paso = Math.floor(reloj * 5);
-      piso.fillStyle(borde, 0.05 + late * 0.05).fillPoints(puntos, true).lineStyle(lejos ? 5 : 3, borde, 0.55 + late * 0.35);
-      puntos.forEach((a, i) => { if ((i + 4 * puntos.length - paso % 4) % 4 < 2) { const b = puntos[(i + 1) % puntos.length]; piso.lineBetween(a.x, a.y, b.x, b.y); } });
+      piso.fillStyle(borde, 0.12 + late * 0.08).fillPoints(puntos, true);
       const m = medioDe(conLuz, estado.lado);
       rombo(arriba, m.x, m.y - 30 - late * 5, lejos ? 17 : 12, tinte);
     }

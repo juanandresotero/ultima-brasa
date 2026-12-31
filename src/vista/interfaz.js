@@ -482,6 +482,7 @@ export class Interfaz {
         this.noticia('Crías del dragón', 'Escupen fuego de lejos. Cuando se les enciende la boca, correte: el fuego va derecho. Los árboles también te tapan.', { mal: true });
       }
       else if (e.tipo === 'cansado') this.avisar('Se quedó sin aliento: en unos segundos puede volver a volar');
+      else if (e.tipo === 'sinKi') this.avisar('Sin ki no puede pegar: llevalo a la luz');
       else if (e.tipo === 'mareado') this.avisar('Se quedó sin aliento en la oscuridad: cayó mareado');
       else if (e.tipo === 'alasPerdidas') this.noticia('Las alas se apagaron', 'La tercera hoguera ardió antes de que las tomaras. Puede que vuelvan más adelante.', { mal: true });
       else if (e.tipo === 'agotada') this.noticia('Veta agotada', 'Esa veta rica ya dio todo.');

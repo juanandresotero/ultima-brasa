@@ -616,7 +616,8 @@ export const HEROE = {
   luzMin: 1, luzInicial: 1.5, luzMax: 5, kiParaLuzMax: 420,
   espada: { danio: 16, cadencia: 1.6, alcance: 1.7, blancos: 3 },
   escudo: 0.35, frenoMax: 0.75, paraMax: 0.5, // parte de cada golpe que frena el escudo; hasta dónde llega eso, y la suerte de parar uno entero
-  fuerzaPorKi: 0.5, // con el ki lleno pega 50 % más
+  fuerzaPorKi: 1.5, // lo que pega con el ki lleno. Baja con la raíz de lo que le queda: con la mitad, 71 %; con un cuarto, 50 %; sin ki no pega
+  kiConLuzPropia: 0.5, // en el acto tres lo oscuro no le gasta ki; lejos de la base lo recupera a la mitad de velocidad, así nunca queda sin poder pelear
   porNivel: { vida: 0.1, danio: 0.1, ki: 0.06 },
   // Con sus ojos: camina apenas más rápido, choca con lo construido (pasa por las puertas) y pega solo adelante.
   // equipo: qué parte de la velocidad que suma lo que lleva puesto vale acá. De cerca, entera, parece que patina.

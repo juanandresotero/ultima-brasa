@@ -82,7 +82,7 @@ const TEMAS = {
   ]],
   heroe: ['El héroe', [
     ['atado', 'Está atado', 'Empieza preso en la oscuridad, lejos. Llevá tu luz hasta él y vencé a sus guardias. Desde ahí lo manejás vos.'],
-    ['ki', 'El ki', 'Es su fuerza y su luz. En la oscuridad lo pierde y camina más lento; en la luz de tu base lo recupera.'],
+    ['ki', 'El ki', 'Es su fuerza y su luz. Cuanto menos tiene, más suave pega; sin ki solo puede moverse. En la oscuridad y con los poderes lo gasta; en la luz de tu base lo recupera.'],
     ['equipo', 'Equipo', 'Lo sueltan los enemigos que él lastima. Cada pieza tiene un nivel (de madera a celestial: cuánto suma), un color de magia (de cero a tres habilidades) y un tipo. La flecha verde marca la que le conviene.'],
     ['poderes', 'Poderes', 'Con cada hoguera se le ofrecen cinco poderes y elige uno solo. Cada uno se puede resetear por separado, pagando cristal. Llega a tener cinco, y los últimos son los más fuertes.'],
     ['ascua', 'Ascua y las alas', 'Su guardiana lo sigue sola y le da fuerza cuando va perdiendo. Con la segunda hoguera caen unas alas: con ellas puede volar.'],

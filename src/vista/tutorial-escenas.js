@@ -7,7 +7,8 @@ import { CRIATURAS, CUADROS, pintarHeroe, pintarZorro } from './criaturas.js';
 import { pintarAltar, pintarCristal, RUINAS_2D } from './hallazgos.js';
 import { arbol, azar, cristal, fuego, hogar, humo, luz, mata, roca, temblor } from './escena-piezas.js';
 import { casa, casaGrande, mezclar, sol, suelo, valle, vivaz } from './escena-fondos.js';
-import { pintarVivo } from './escena-vivo.js';
+import { VIVO } from './escena-vivo.js';
+import { PINTURA_CARTA, PINTURA_HOGUERAS, PINTURA_NUCLEO, PINTURA_SOL } from './escenas-inicio.js';
 import { orbe } from './plano.js';
 
 const TAU = Math.PI * 2;
@@ -100,7 +101,12 @@ function papel(c, x, y, tam, abre) {
   }, { tam });
 }
 
-/** El héroe atado, dibujado como las demás: para cuando `escena-vivo.js` no se puede ver. */
+/** La escena pintada, y el dibujo de antes por si no se puede ver. `dura`: lo que tarda en contarse entera. */
+const conPintura = (pintura, dibujo, dura, sonidos) => ({ dura, sonidos, pintar(c, t, s) { if (!pintura.pintar(c, t, s)) dibujo.pintar(c, t, s); } });
+/** Baja por adelantado los dibujos de la historia, así la página no espera. */
+export const prepararHistoria = () => [PINTURA_SOL, PINTURA_CARTA, PINTURA_HOGUERAS, PINTURA_NUCLEO, VIVO].forEach((p) => p.preparar());
+
+/** El héroe atado, dibujado como las demás: para cuando la escena pintada no se puede ver. */
 const ATADO = vivaz({ pintar(c, t, s) {
   const llega = tramo(t, 4.5, 5.6);
   const libre = t > 6.2;
@@ -117,7 +123,7 @@ const ATADO = vivaz({ pintar(c, t, s) {
 
 export const ESCENAS = {
   /** El valle, de día. El sol se queda sin fuego, como una brasa, y se apaga todo. */
-  sol: vivaz({ sonidos: [[0.3, 'dia'], [3, 'agotada'], [5.6, 'susurro'], [7.4, 'agotada'], [9, 'aullido']], pintar(c, t, s) {
+  sol: conPintura(PINTURA_SOL, vivaz({ pintar(c, t, s) {
     const n = tramo(t, 2.4, 6.8);
     const chispa = tramo(t, 7, 7.3) * (1 - tramo(t, 7.4, 8.4)); // quiere volver a prender, y no puede
     const vivo = (1 - n) * (1 + Math.sin(t * 2) * 0.03 + Math.sin(t * 13) * 0.05 * n) + chispa * 0.4;
@@ -135,10 +141,10 @@ export const ESCENAS = {
     for (let i = 0; i < 16; i++) { const k = (t * 0.13 + i / 16) % 1; const v = n * Math.sin(k * Math.PI); if (v > 0.02) { c.fillStyle = i % 3 ? `rgba(130,122,124,${v * 0.6})` : `rgba(255,140,60,${v})`; c.beginPath(); c.arc((azar(i) - 0.5) * 110 + Math.sin(t + i) * 9, -48 + k * 130, 1.5, 0, TAU); c.fill(); } }
     CASAS.forEach(([x, y], i) => casa(c, x, y, n, t > 4.5 && t < 8.4 + i * 0.5));
     for (let i = 0; i < 9; i++) ojos(c, (azar(i + 3) - 0.5) * s.ancho * 1.8, 40 + azar(i + 70) * 60, t + i, { abre: tramo(t, 10 + i * 0.3, 11 + i * 0.3) });
-  } }, 'valle'),
+  } }, 'valle'), 21, [[0.3, 'dia'], [3.6, 'agotada'], [6.5, 'susurro'], [10.8, 'agotada'], [16, 'agotada'], [18, 'aullido']]),
 
   /** Unos días antes: Ascua llega con la carta, y quien la lee sale esa misma noche. */
-  carta: vivaz({ sonidos: [[0.5, 'pasos'], [3.4, 'tocar'], [4.6, 'pagina'], [7.4, 'pasos']], pintar(c, t, s) {
+  carta: conPintura(PINTURA_CARTA, vivaz({ pintar(c, t, s) {
     const n = 0.28 + tramo(t, 5.6, 9) * 0.6; // cae la tarde
     const [sx, sy] = [-150, -34 + n * 62]; // se va poniendo detrás del cerro
     valle(c, s, n, () => { luz(c, sx, sy, 220, '255,140,70', 0.75 * (1 - n * 0.8)); sol(c, sx, sy, 21, [mezclar([255, 232, 170], [220, 90, 44], n), mezclar([255, 170, 84], [150, 44, 30], n)], 1 - n); });
@@ -154,10 +160,10 @@ export const ESCENAS = {
     if (t < 4.4) papel(c, zx + 13, 74, 0.3, 0);
     else { const k = tramo(t, 4.4, 5.3) * (1 - tramo(t, 7, 7.6)); if (k) papel(c, px + (zx + 13 - px) * (1 - k), 70 - 108 * k, 0.3 + k * 1.15, tramo(t, 5, 5.7)); }
     chispear(c, zx - 6, 74, t, 34);
-  } }, 'valle'),
+  } }, 'valle'), 24, [[0.8, 'pasos'], [3.4, 'tocar'], [8.6, 'pagina'], [14.2, 'pasos']]),
 
   /** Las hogueras se apagan una por una. */
-  hogueras: vivaz({ sonidos: [[0.2, 'hoguera'], ...[2, 3.3, 4.6, 5.9].map((e) => [e, 'agotada']), [6.6, 'susurro'], [7.6, 'gruniido']], pintar(c, t, s) {
+  hogueras: conPintura(PINTURA_HOGUERAS, vivaz({ pintar(c, t, s) {
     const lugares = [-2, -1, 1, 2, 0].map((k) => [k * Math.min(s.ancho * 0.36, 150), Math.abs(k) * 22 - 6]);
     const viva = lugares.map((_, i) => 1 - tramo(t, 2 + i * 1.3, 2.6 + i * 1.3) * (i < 4 ? 1 : 0.6));
     suelo(c, s);
@@ -169,10 +175,10 @@ export const ESCENAS = {
       else humo(c, x, y - 8, 0.7);
       if (viva[i] <= 0.1) for (const l of [-1, 1]) ojos(c, x + l * 34, y + l * 14, t + i, { abre: tramo(t, 3.4 + i * 1.3, 4.2 + i * 1.3) });
     });
-  } }, 'bosque'),
+  } }, 'bosque'), 18, [[0.2, 'hoguera'], ...[2.5, 4.1, 5.7, 7.5, 11.6].map((e) => [e, 'agotada']), [12.6, 'susurro'], [14, 'gruniido']]),
 
   /** El Núcleo, solo, y todo lo que lo mira. */
-  nucleo: vivaz({ sonidos: [[0.3, 'golpeNucleo'], [1.6, 'golpeNucleo'], [2.6, 'pasos'], [4.5, 'gruniido']], pintar(c, t, s) {
+  nucleo: conPintura(PINTURA_NUCLEO, vivaz({ pintar(c, t, s) {
     const r = 118 + Math.sin(t * 2.4) * 5;
     suelo(c, s);
     [[-90, -46], [84, -58], [-68, 62]].forEach(([x, y]) => arbol(c, x, y)); roca(c, 86, 50); cristal(c, 128, -6);
@@ -181,10 +187,10 @@ export const ESCENAS = {
     luz(c, 0, -8, 70, '255,170,70', 0.35 + Math.sin(t * 2.4) * 0.12);
     chispear(c, 0, -20, t, 90);
     ronda(c, s, t);
-  } }, 'bosque'),
+  } }, 'bosque'), 16, [[0.4, 'golpeNucleo'], [1.9, 'golpeNucleo'], [6.4, 'susurro'], [9.2, 'gruniido'], [11.6, 'golpeNucleo']]),
 
-  /** El héroe atado, y una luz que se le acerca. `dura`: lo que tarda en contarse entera. */
-  atado: { dura: 21, sonidos: [[1.3, 'quejido'], [3.9, 'quejido'], [6, 'susurro'], [7.6, 'farol'], [11.8, 'rama'], [13.3, 'susurro'], [14.7, 'heroeLibre']], pintar(c, t, s) { if (!pintarVivo(c, t, s)) ATADO.pintar(c, t, s); } },
+  /** El héroe atado, y una luz que se le acerca. */
+  atado: conPintura(VIVO, ATADO, 21, [[1.3, 'quejido'], [3.9, 'quejido'], [6, 'susurro'], [7.6, 'farol'], [11.8, 'rama'], [13.3, 'susurro'], [14.7, 'heroeLibre']]),
 
   /** Un farol se prende y despierta lo que dormía. */
   oscuridad: vivaz({ sonidos: [[1.6, 'gruniido'], [3, 'farol'], [4, 'despertar'], [5.4, 'emboscada']], pintar(c, t, s) {

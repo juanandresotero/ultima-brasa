@@ -103,3 +103,7 @@
 .tactil #tienda-detalle-grande { grid-area: 2 / 1 / 3 / 4; justify-self: end; width: 278px; margin: 0; padding: 0 14px 10px; touch-action: pan-y; scrollbar-width: none; } .tactil #tienda-detalle-grande .vidriera { flex: none; height: 86px; } .tactil #tienda-detalle-grande h3 { font-size: 27px; } .tactil #tienda-detalle-grande p { margin-top: 4px; line-height: 1.3; }
 .tactil #tienda .orden { grid-template-columns: 1fr 1fr; } .tactil #tienda .orden b { grid-area: 1 / 1 / 2 / 3; } .tactil #tienda .orden button, .tactil #tienda .mutacion button { min-height: 42px; }
 .tactil #tienda-detalle-grande > button:not(.pareja-de) { position: sticky; bottom: 0; z-index: 2; order: 2; flex: none; min-height: 46px; padding: 8px; box-shadow: 0 10px 0 #0b0f15, 0 -8px 12px #0b0f15, inset 0 1px 0 #ffffff47, 0 0 0 1px #000; border-radius: 8px; } .tactil #tienda-aviso { order: 1; min-height: 0; } .tactil #tienda-aviso:not(:empty) { position: sticky; bottom: 48px; z-index: 2; padding: 6px; background: #0b0f15; }
+
+/* --- La entrada: el jugador, abajo a la derecha, es solo su nombre, para no tapar el dibujo del fondo --- */
+.tactil #quien-juega { right: 12px; bottom: 10px; } .tactil #quien-juega .quien { min-height: 0; padding: 5px 11px 6px 10px; background: #0b0f1680; box-shadow: none; border-radius: 6px; }
+.tactil #quien-juega .quien b { font-size: 17px; line-height: 1.1; } .tactil #quien-juega .quien small, .tactil #quien-juega .quien::before { display: none; }

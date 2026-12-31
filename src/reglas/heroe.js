@@ -172,12 +172,13 @@ export function atributosHeroe(h, medida) {
   // La oscuridad le quita una parte de cada cosa; el árbol le devuelve algo de lo que pierde.
   const enSombra = (k) => (h.enSombra ? 1 + (H.sombra[k] - 1) * (1 - don('heroeSombra')) : 1);
   const kiMax = H.ki * (1 + H.porNivel.ki * n) * con('amuleto') * (1 + rasgo('ki')) * (1 + don('heroeKiMax'));
+  const conKi = H.fuerzaPorKi * Math.sqrt(Math.min(1, Math.max(0, h.ki / kiMax))); // el ki es la fuerza de todo lo que hace: golpes, tiros y poderes
   const crecio = Math.min(1, (kiMax - H.ki) / (H.kiParaLuzMax - H.ki));
   return {
     vidaMax: H.vida * (1 + H.porNivel.vida * n) * con('armadura') * con('casco') * (1 + rasgo('vida')) * (1 + don('heroeVida')),
     kiMax,
     luzMax: H.luzInicial + (H.luzMax - H.luzInicial) * crecio + don('heroeLuz') + rasgo('luz') + dePoder('luz'),
-    fuerza: (1 + H.porNivel.danio * n) * con('arma') * con('guantes') * (1 + rasgo('danio')) * (1 + don('heroeDanio')) * (1 + (H.fuerzaPorKi * h.ki) / kiMax) * (1 + h.animo) * (1 + dePoder('fuerza')) * enSombra('fuerza'),
+    fuerza: (1 + H.porNivel.danio * n) * con('arma') * con('guantes') * (1 + rasgo('danio')) * (1 + don('heroeDanio')) * conKi * (1 + h.animo) * (1 + dePoder('fuerza')) * enSombra('fuerza'),
     golpe: H.espada.danio * arma.danio * (1 + rasgo('filo')), // solo para el arma: `fuerza` también vale para los poderes
     poder: (1 + (arma.poder ?? 0)) * (1 + rasgo('poder')), // y esto, solo para los poderes
     cadencia: H.espada.cadencia * arma.cadencia * (1 + rasgo('cadencia') + dePoder('cadencia')),
@@ -227,9 +228,11 @@ export function pasoHeroe(estado, dt, eventos) {
     h.ki = Math.min(a.kiMax, h.ki + a.kiEnLuz * dt);
     if (estado.tiempo - h.ultimoGolpe >= TREGUA) h.vida = Math.min(a.vidaMax, h.vida + a.curaEnLuz * dt);
   } else if (!luzPropia && !h.volando && estado.tiempo >= h.pasoHasta && !conPrestado(h, 'enLuz')) { // arriba solo gasta lo que cuesta volar
+    const habia = h.ki > 0;
     h.ki = Math.max(0, h.ki - a.kiEnSombra * dt);
+    if (!h.ki && habia) eventos.push({ tipo: 'sinKi', x: h.x, y: h.y });
     if (!h.ki) herir(estado, h, H.vidaSinKi * dt, eventos); // sin ki, la oscuridad lo consume
-  }
+  } else if (luzPropia && !h.volando) h.ki = Math.min(a.kiMax, h.ki + a.kiEnLuz * H.kiConLuzPropia * dt);
   if (h.muertoHasta) return;
   pasoVuelo(estado, h, dt, (radio, danio) => { for (const e of alrededor(estado, h, radio)) pegar(estado, h, e, danio * a.fuerza, eventos); }, eventos);
   const encendidas = estado.hogueras.filter((o) => o.encendida).length;
@@ -400,7 +403,7 @@ const tiraVolando = (h) => h.primera && tiraLejos(h) && h.ki >= H.alas.flecha;
 export const llega = (h, e) => (ENEMIGOS[e.tipo].vuela ? h.volando || tiraLejos(h) : !h.volando || tiraVolando(h));
 
 function golpear(estado, h, eventos) {
-  if (estado.tiempo < h.golpeEn || (h.primera && !h.ataca)) return;
+  if (h.ki <= 0 || estado.tiempo < h.golpeEn || (h.primera && !h.ataca)) return; // sin ki solo puede moverse
   const { cadencia, fuerza, golpe, blancos, ...a } = atributosHeroe(h);
   const arma = armaDe(h.piezas.arma);
   const danio = golpe;

@@ -392,9 +392,9 @@ export class Personaje {
 
   /** Cómo quedaría el héroe con esa pieza: solo los números que cambian. */
   cambios(h, p) {
-    const antes = atributosHeroe(h);
+    const antes = atributosHeroe({ ...h, ki: Infinity }); // las dos se comparan con el ki lleno
     const con = { ...h, piezas: { ...h.piezas, [p.ranura]: p } };
-    con.ki = h.ki * (atributosHeroe(con).kiMax / antes.kiMax); // al ponérsela conserva la proporción de ki
+    con.ki = Infinity;
     const despues = atributosHeroe(con);
     return NUMEROS.map(([nombre, medir, decimales, menosEsMejor]) => {
       const [a, b] = [antes, despues].map((x) => Number(medir(x).toFixed(decimales)));

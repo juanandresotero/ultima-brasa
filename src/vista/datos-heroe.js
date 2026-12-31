@@ -24,6 +24,7 @@ const DATOS = {
 
 /** Las seis placas. La barra de la vida y del ki dice cuánto le queda; la de los demás, qué parte del número es del equipo. */
 export function placasHeroe(h) {
+  h = { ...h, ki: Infinity }; // lo que pega se muestra con el ki lleno
   const a = atributosHeroe(h);
   const pelado = atributosHeroe({ ...h, piezas: {} });
   return Object.entries(DATOS).map(([k, [nombre, texto, valor, decimales, queda]]) => {
