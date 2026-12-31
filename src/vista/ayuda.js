@@ -10,7 +10,15 @@ import { laminaHeroe } from './lamina-heroe.js';
 import { perfil, reglaAbierta } from './perfil.js';
 import { PIEZAS } from './pistas.js';
 import { TEMAS as MUSICAS } from './temas.js';
+import { TACTIL } from './tactil.js';
 import { Fotos } from './tutorial.js';
+
+// En el teléfono no hay teclas que cambiar: lo que hace cada dedo.
+const GESTOS = {
+  'El mapa': [['Recorrerlo', 'Arrastrar'], ['Acercar y alejar', 'Dos dedos'], ['Ir a otra parte', 'Tocar el mapita']],
+  'Tu base': [['Construir', 'Tocar el botón y después el lugar'], ['Ver o mejorar algo construido', 'Tocarlo'], ['Mandar a unos guerreros', 'Tocar a uno y después el lugar']],
+  'El héroe': [['Caminar', 'La palanca'], ['Tirar un poder', 'Tocar su botón'], ['Con sus ojos, mirar', 'Arrastrar'], ['Con sus ojos, pelear', 'Pegar y Poder']],
+};
 
 const $ = (id) => document.getElementById(id);
 const SIN_PIEZAS = Object.fromEntries(Object.keys(HEROE.piezas).map((r) => [r, null]));
@@ -175,6 +183,7 @@ export class Ayuda {
 
   /** La lista de teclas: tocando una se la cambia por la próxima que se apriete. */
   controles() {
+    if (TACTIL) return `<div class="grupos">${Object.entries(GESTOS).map(([titulo, filas]) => `<section><h3>${titulo}</h3>${filas.map(([que, como]) => `<div><span>${que}</span><kbd>${como}</kbd></div>`).join('')}</section>`).join('')}</div>`;
     const grupo = (g) => `<section><h3>${GRUPOS[g]}</h3>${Object.entries(ACCIONES).filter(([, [, , suyo]]) => suyo === g).map(([accion, [nombre]]) =>
       `<button data-cambiar="${accion}" class="${this.cambiando === accion ? 'esperando' : ''}${cambiada(accion) ? ' cambiada' : ''}"><span>${nombre}</span><kbd>${this.cambiando === accion ? 'Apretá una tecla…' : nombreTecla(teclaDe(accion))}</kbd></button>`).join('')}</section>`;
     const fijas = `<section><h3>Fijas</h3>${FIJAS.map(([tecla, nombre]) => `<div><span>${nombre}</span><kbd>${tecla}</kbd></div>`).join('')}

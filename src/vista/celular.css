@@ -1,0 +1,52 @@
+/* Todo lo que cambia SOLO en pantallas de tocar. Se carga último y cada regla empieza con .tactil: en la computadora este archivo no hace nada.
+   La página se arma de unos 1000 x 460 y se achica entera (index.html): lo que acá mide 44 se ve de unos 33 en el teléfono. */
+
+/* --- Lo que en un teléfono no sirve: las letras del teclado, los lugares de poder vacíos y el cartel de versión en plena partida (sigue en el menú) --- */
+.tactil :is(#menu, #mando, #controles, #heroe, #acciones) kbd, .tactil body:not(.en-menu) #version, .tactil #ocultar { display: none; }
+.tactil #heroe-poderes .falta:not(.elegir) { display: none; }
+.tactil #heroe-poderes button:has(.glifo) b { display: none; } .tactil #heroe-poderes .glifo { top: 20%; width: 62%; height: 60%; }
+
+/* --- Arriba a la derecha: velocidad, guardar y menú en un solo renglón, con botones que se aciertan con el dedo --- */
+.tactil #controles { display: flex; flex-direction: row-reverse; align-items: center; gap: 8px; }
+.tactil #tiempo button { width: 44px; height: 40px; padding: 10px; } .tactil #partida { gap: 6px; }
+.tactil #partida button { min-height: 40px; padding: 0 12px; background: #0b0f16d9; box-shadow: inset 0 0 0 1px #ffffff2e; border-radius: 6px; }
+.tactil body:not(.con-ojos) :is(#minimapa, #cuantos) { top: 60px; }
+.tactil :is(#ver-historia, #ver-tienda) { right: 150px; top: 60px; width: 48px; height: 46px; padding: 0; justify-content: center; } .tactil #ver-tienda { top: 112px; }
+.tactil :is(#ver-historia, #ver-tienda) span { display: none; } .tactil :is(#ver-historia, #ver-tienda) svg { width: 32px; height: 29px; }
+
+/* --- La columna de la derecha: Mejoras, los dioses y avivar, sin salirse ni taparse --- */
+.tactil body:not(.con-ojos) #mando { top: 180px; display: grid; gap: 6px; }
+.tactil #ver-arbol { min-height: 54px; }
+.tactil body:not(.con-ojos) #poderio:has(.sello) #ver-arbol { flex: 0 0 52px; grid-template-columns: 1fr; justify-items: center; } .tactil body:not(.con-ojos) #poderio:has(.sello) #ver-arbol > span { display: none; }
+.tactil #dioses { flex: 1; min-width: 0; justify-content: space-around; gap: 4px; padding: 0 5px; } .tactil #dioses .sello { width: 42px; height: 42px; }
+.tactil #aviva { min-width: 0; } .tactil #aviva .nucleo { grid-template-columns: 36px minmax(0, 1fr); gap: 0 9px; height: 52px; padding: 7px 8px 0 7px; }
+.tactil #aviva .nucleo b { font-size: 18px; } .tactil #aviva .ascua { left: 8px; top: 9px; width: 33px; height: 33px; } .tactil #aviva .nucleo em { top: 32px; left: 27px; }
+.tactil #aviva .nucleo:not(.pide) small { display: none; } .tactil #aviva .pide small { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; }
+.tactil #aviva .nucleo::after { left: 52px; right: 9px; bottom: 9px; } .tactil #aviva .nucleo u { left: 52px; bottom: 9px; width: calc((100% - 61px) * var(--a, 0)); }
+
+/* --- La misión, debajo del Núcleo y no encima --- */
+.tactil body:not(.con-ojos) #guia { top: 116px; } .tactil body.con-ojos #guia { top: 74px; } .tactil #mision { min-height: 34px; }
+
+/* --- Ventanas: a pantalla completa, con letra que se lea y una cruz que se acierte --- */
+.tactil :is(#arbol, #personaje, #poderes, #panel, #viaje, #ventana-avivar, #esencias) .cerrar { min-width: 44px; min-height: 44px; }
+.tactil #arbol { zoom: 1; width: 100vw; height: 100vh; gap: 7px; padding: 8px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); border-radius: 0; }
+.tactil #arbol h2 { font-size: 30px; } .tactil #arbol > header p { display: none; } .tactil #arbol #arbol-pestanias button { min-height: 44px; padding: 4px 10px; }
+.tactil #arbol-ramas { padding: 8px; touch-action: pan-y; } .tactil #arbol-detalle { height: 62px; } .tactil #arbol-detalle p { font-size: 14px; }
+.tactil #personaje { width: 125vw; height: 125vh; max-height: none; padding: 12px 24px 14px; border-radius: 0; }
+.tactil #personaje > section { touch-action: pan-y; } .tactil :is(#per-retrato, #per-puesto) { height: 214px; min-height: 0; }
+.tactil #arbol-ramas:not(:has(.doble)) { gap: 6px; } .tactil #arbol-ramas:not(:has(.doble)) .carril { zoom: .74; min-height: 108px; }
+.tactil :is(#per-retrato, #per-puesto) { height: 272px; }
+
+/* --- Con los ojos del héroe: la misión debajo de la brújula, y los botones de pelear despegados de los poderes --- */
+.tactil body.con-ojos #guia { top: 92px; } .tactil body.con-ojos #t-botones { bottom: 158px; }
+
+/* --- Menú y Mi equipo --- */
+.tactil :is(#ajustes, [data-seccion=nueva], .pie-partidas) button { min-height: 40px; } .tactil #tienda-detalle-grande dl small, .tactil #tienda-detalle-grande dt { font-size: 11px; }
+.tactil #personaje #per-mio, .tactil #personaje .fijar { min-width: 40px; min-height: 40px; }
+/* La mochila deja lugar para leer entera la pieza que se toca. */
+.tactil #per-mochila { max-height: 172px; }
+
+/* Lo que se hace con lo elegido queda siempre a la vista, pegado abajo; lo demás se desliza por detrás. */
+.tactil #panel .pie { position: sticky; bottom: -14px; z-index: 1; margin: 0 -16px -14px; padding: 8px 16px 12px; background: #0b0f15; box-shadow: 0 -10px 12px -4px #0b0f15; } .tactil #panel .pie button { min-height: 42px; }
+.tactil #per-detalle, .tactil .ficha { overflow: visible; } .tactil .ficha footer { position: sticky; bottom: 0; z-index: 2; padding: 6px 0 2px; background: #0b0e14; } .tactil #personaje .ficha footer button { min-height: 46px; }
+.tactil #tienda-temas { min-height: 0; overflow: hidden auto; scrollbar-width: none; }

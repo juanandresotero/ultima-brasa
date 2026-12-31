@@ -678,7 +678,7 @@ class Partida extends Phaser.Scene {
   /** El próximo toque dice dónde esperan los guerreros de esa torre. */
   apostar(id) {
     this.apostando = id;
-    this.interfaz.avisar('Tocá dónde tienen que esperar los guerreros, dentro del círculo de su torre. Tocando la torre, vuelven a rodearla. Con clic derecho se cancela.', true);
+    this.interfaz.avisar('Tocá dónde tienen que esperar los guerreros, dentro del círculo de su torre. Tocando la torre, vuelven a rodearla.' + (TACTIL ? '' : ' Con clic derecho se cancela.'), true);
   }
 
   agarrar({ id, x, y, pieza }) {

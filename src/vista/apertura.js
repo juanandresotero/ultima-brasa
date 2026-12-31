@@ -7,6 +7,7 @@ import { COMIDO, EscenaApertura } from './apertura-escena.js';
 import { despertarMusica } from './musica.js';
 import { tenderCama } from './paisaje.js';
 import { sonar, sonidoActivo } from './sonido.js';
+import { TACTIL } from './tactil.js';
 
 const MINIMO = 1.0; // segundos encendida antes de poder pasar al menú: un doble clic no la saltea
 const [SE_VA, LLEGA] = [420, 520]; // milisegundos que tarda la apertura en apagarse, y el menú en aparecer
@@ -100,7 +101,8 @@ export class Apertura {
       this.encender();
       this.telon.animate([{ opacity: 1 }, { opacity: 0.86, offset: 0.45 }, { opacity: 0 }], { duration: DE_NEGRO, easing: 'cubic-bezier(.55, 0, .9, .45)', fill: 'forwards' });
     };
-    if (!instalado() || document.fullscreenElement || !document.documentElement.requestFullscreen) return setTimeout(seguir, EN_NEGRO);
+    // En el teléfono no: a pantalla completa pedida así, el navegador deja de achicar la página y todo queda enorme. Instalado ya abre completo solo.
+    if (TACTIL || !instalado() || document.fullscreenElement || !document.documentElement.requestFullscreen) return setTimeout(seguir, EN_NEGRO);
     // No se espera un tiempo fijo: se enciende apenas la pantalla deja de cambiar de tamaño (a veces son 100 milisegundos, a veces 400).
     const cuandoQuieta = () => {
       const desde = performance.now();

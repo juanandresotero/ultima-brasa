@@ -15,6 +15,7 @@ import { laminaPieza } from './laminas.js';
 import { fondoNoche } from './heroe-escena.js';
 import { CANDADO as CANDADO_PODER, emblema, tinte } from './poderes-dibujos.js';
 import { limpio, Vocacion } from './vocacion.js';
+import { TACTIL } from './tactil.js';
 
 // Los dibujos chicos de los botones de la mochila: la bolsa, el yunque de la Forja y las dos piezas de la Fusión.
 const dibujo = (d) => `<svg viewBox="0 0 64 64" aria-hidden="true">${d}</svg>`;
@@ -378,7 +379,7 @@ export class Personaje {
 
   /** Sin ninguna pieza elegida: el campamento, con la zorra encendida (también antes de encontrarla: así lo quiso él), y un renglón de qué se puede hacer. */
   campamento(h) {
-    const dice = h.mochila.length ? '<b>Tocá una pieza para verla.</b> Con doble clic se la pone.' : '<b>La mochila está vacía.</b> Las piezas caen de los enemigos que él lastima, y aparecen en ruinas y hogueras.';
+    const dice = h.mochila.length ? `<b>Tocá una pieza para verla.</b> Con doble ${TACTIL ? 'toque' : 'clic'} se la pone.` : '<b>La mochila está vacía.</b> Las piezas caen de los enemigos que él lastima, y aparecen en ruinas y hogueras.';
     return `<div class="ayuda reposo" data-tip="El campamento|Lo que junta queda acá. Si el héroe cae, su equipo queda en el lugar hasta que vayas a buscarlo."><div class="campamento pintado" aria-hidden="true"><div class="escena-fogon" style="background-image: url(${FOTO_FOGON})">${FUEGO_FOGON}${FUEGO_ZORRA}</div></div><p>${dice}</p></div>`;
   }
 

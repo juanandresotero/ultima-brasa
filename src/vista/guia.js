@@ -3,6 +3,7 @@
 import { conTeclas } from './controles.js';
 import { CONSTRUCCIONES } from '../datos.js';
 import { sonar } from './sonido.js';
+import { TACTIL } from './tactil.js';
 import { Fotos, pintarEscena } from './tutorial.js';
 import { ESCENAS } from './tutorial-escenas.js';
 
@@ -17,7 +18,7 @@ const cuantos = (estado, cuales) => estado.construcciones.filter((c) => cuales(C
 const PASOS = [
   {
     dibujo: 'base', marca: 'mina', titulo: 'Poné una mina',
-    texto: 'Tocá el botón de la <b>Mina</b>, abajo, y después una casilla libre pegada a un bosque o a una cantera, dentro de tu luz. Con la rueda del mouse te acercás.',
+    texto: `Tocá el botón de la <b>Mina</b>, abajo, y después una casilla libre pegada a un bosque o a una cantera, dentro de tu luz. ${TACTIL ? 'Con dos dedos' : 'Con la rueda del mouse'} te acercás.`,
     listo: (e) => e.construcciones.some((c) => c.recurso),
     bien: 'Esa mina ya junta sola y trabaja el macizo entero: los comunes <b>no se agotan nunca</b>. Arriba ves cuánto tenés de cada cosa: con madera y piedra se construye casi todo. Poné otra cuando puedas.',
   },
