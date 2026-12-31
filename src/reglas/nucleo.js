@@ -144,12 +144,14 @@ function juntarFuerza(estado, dt, eventos) {
   eventos.push({ tipo: 'nucleoFuerte', x: estado.nucleo.x, y: estado.nucleo.y, cargas: cargas(estado) });
 }
 
+/** Cuántos trae la horda de la vez número `vez`, entre los 8 rumbos y sin contar los jefes. */
+const cuantosVienen = (vez) => Math.round((A.horda.porRumbo[vez - 1] ?? 0) * 8 * A.horda.por);
 /** Lo que cuesta avivarlo: la oscuridad lo siente y ataca por todos lados. */
 function soltarHordas(estado, eventos) {
   const a = avivaDe(estado);
   if (!a.hordas?.length || !seAviva(estado) || estado.calma) return;
   for (const { vez } of a.hordas.filter((h) => h.en <= estado.tiempo)) {
-    const nuevos = rodearBase(estado, A.horda.porRumbo[vez - 1], A.horda.jefes[vez - 1]);
+    const nuevos = rodearBase(estado, cuantosVienen(vez) / 8, A.horda.jefes[vez - 1]);
     for (const e of nuevos) e.asalto = true;
     const cantidad = nuevos.length;
     eventos.push({ tipo: 'hordaNucleo', x: estado.nucleo.x, y: estado.nucleo.y, cantidad, jefe: A.horda.jefes[vez - 1] > 0 });
@@ -159,7 +161,7 @@ function soltarHordas(estado, eventos) {
 /** Segundos que faltan para que ataque la horda que despertó, o undefined si no viene ninguna. */
 export const faltaParaLaHorda = (estado) => { const en = estado.aviva?.hordas?.[0]?.en; return en === undefined || estado.calma ? undefined : Math.max(0, Math.ceil(en - estado.tiempo)); };
 /** Cuántos atacan si se lo aviva ahora. */
-export const tamanioHorda = (estado) => { const v = avivaDe(estado).veces; return (A.horda.porRumbo[v] ?? 0) * 8 + (A.horda.jefes[v] ?? 0); };
+export const tamanioHorda = (estado) => { const v = avivaDe(estado).veces; return cuantosVienen(v + 1) + (A.horda.jefes[v] ?? 0); };
 
 /** Lo que hace una zona: un poder de dios, o un meteorito de los que caen solos. */
 const efectoDe = (z) => DIOSES[z.que] ?? EXPANSION.meteoritos.golpe;

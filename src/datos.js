@@ -562,10 +562,10 @@ export const FUSION = {
 // pide: desde qué carga hace falta haber avanzado, y en qué. Hasta entonces el reloj queda quieto; cuando se cumple, recién ahí empieza a contar la espera.
 // base: lo que tiene que haber puesto para que empiece a juntar la primera: antes se cargaba solo, sin un farol puesto. Una vez que arrancó, no se frena aunque después le rompan algo.
 // maximo: cuántas veces se lo puede avivar en toda la partida; después queda en su máximo esplendor.
-// horda: lo que cuesta avivarlo. A los `demora` segundos atacan por los 8 rumbos: cuántos por rumbo y cuántos jefes, según qué vez sea. La décima es
-// menos de la mitad de lo que trae romper la piedra oscura (PIEDRA.venganza), que tiene que seguir siendo lo más grande de la partida.
+// horda: lo que cuesta avivarlo. A los `demora` segundos atacan por los 8 rumbos: cuántos por rumbo y cuántos jefes, según qué vez sea. `por`: cuánto se multiplica
+// todo eso, sin contar los jefes. La décima es menos que lo que trae romper la piedra oscura (PIEDRA.venganza), que tiene que seguir siendo lo más grande de la partida.
 export const AVIVAR = {
-  horda: { demora: 10, porRumbo: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11], jefes: [0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
+  horda: { demora: 10, por: 1.8, porRumbo: [2, 3, 4, 5, 6, 7, 8, 9, 10, 11], jefes: [0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
   pide: { piedra: 3, segundaHoguera: 4, base: { farol: 15, mina: 10, torre: 10 } },
   esperas: [300, 600, 480], luego: 600, maximo: 10, brasas: 10, piedras: 2, brotes: 3, brote: 2, dondeBrota: [3, 9], crece: 0.3,
 };

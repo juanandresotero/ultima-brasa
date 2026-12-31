@@ -232,7 +232,7 @@ function lugarLibre(estado) {
   return ({ x, y }) => !bloqueada(estado, x, y) && !construccionEn(estado, x, y) && camino[indice(estado, x, y)] >= 0;
 }
 
-/** Crea `porRumbo` enemigos en cada uno de los 8 rumbos, en el lugar que diga `buscar(en, sirve)`. Salen de a uno. */
+/** Crea `porRumbo` enemigos en cada uno de los 8 rumbos, en el lugar que diga `buscar(en, sirve)`. Salen de a uno. Si no es un número entero, lo que sobra se reparte: unos rumbos traen uno más. */
 function porCadaRumbo(estado, centro, buscar, porRumbo) {
   const sirve = lugarLibre(estado);
   const nuevos = [];
@@ -240,7 +240,8 @@ function porCadaRumbo(estado, centro, buscar, porRumbo) {
     const a = (r / RUMBOS) * Math.PI * 2;
     const lugar = buscar(haciaRumbo(centro, a), sirve);
     if (!lugar) continue;
-    for (let i = 0; i < porRumbo; i++) {
+    const cuantos = Math.floor((r + 1) * porRumbo) - Math.floor(r * porRumbo);
+    for (let i = 0; i < cuantos; i++) {
       const e = crearEnemigo(estado, sortearEnemigo(estado, lugar.x, lugar.y), lugar.x, lugar.y, nivelEn(estado, lugar.x, lugar.y));
       e.quietoHasta = estado.tiempo + i * 1.5;
       nuevos.push(e);
