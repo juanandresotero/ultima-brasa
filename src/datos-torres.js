@@ -47,9 +47,9 @@ for (const t of Object.values(TORRES)) Object.assign(t, { familia: 'torre', torr
 // Los grados: se compran en la tienda, uno por uno, y quedan para siempre. [nombre, mult, suma], como en ARBOL.
 // Se acumulan. Con el quinto, la torre pasa a llamarse como él.
 // Hasta la 245 eran "las mutaciones" (de ahí el nombre de la lista) y además pedían piedras de meteoro. Ahora se pagan solo con brasas, y con las piedras se despierta la mutación de verdad, una por torre (datos-rarezas.js).
-export const PRECIO_GRADO = [80, 150, 230, 320, 480];
+export const PRECIO_GRADO = [100, 190, 290, 400, 600];
 /** Los de los muros y las puertas: más caros, y el último, mucho más. */
-export const PRECIO_GRADO_MURO = [160, 270, 430, 610, 1220];
+export const PRECIO_GRADO_MURO = [200, 340, 540, 760, 1520];
 /** Las piedras que pedía cada uno hasta la 245: se le devuelven a quien los tenía (perfil.js). */
 export const PIEDRAS_DE_ANTES = { torre: [1, 2, 3, 4, 6], muro: [2, 3, 5, 7, 14] };
 export const MUTACIONES = {
