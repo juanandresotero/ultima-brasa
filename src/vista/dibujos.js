@@ -47,7 +47,7 @@ function humo(g, x, y, reloj, tam = 1) {
   }
 }
 
-function destello(g, x, y, r, alfa, color = 0xffffff) {
+export function destello(g, x, y, r, alfa, color = 0xffffff) {
   if (alfa < 0.02) return; // la mitad del tiempo está apagado: no se manda a la placa lo que no se ve
   g.fillStyle(color, alfa).fillTriangle(x - r, y, x, y - r * 0.22, x, y + r * 0.22).fillTriangle(x + r, y, x, y - r * 0.22, x, y + r * 0.22);
   g.fillTriangle(x, y - r, x - r * 0.22, y, x + r * 0.22, y).fillTriangle(x, y + r, x - r * 0.22, y, x + r * 0.22, y);
@@ -219,13 +219,9 @@ const VIDA = {
   mina, minaProfunda: mina, minaFortin: mina,
 };
 
-/** Las vetas ricas laten en dorado; los cristales sueltos destellan. */
-const COLOR_RECURSO = { madera: 0xe0a468, piedra: 0xe6edf0, hierro: 0xf09a68, cristal: 0x8ff0ee };
+/** El color de lo que da cada yacimiento. */
+export const COLOR_RECURSO = { madera: 0xe0a468, piedra: 0xe6edf0, hierro: 0xf09a68, cristal: 0x8ff0ee };
 
-/**
- * Un recurso que todavía no tiene mina. `aMano`: está en tu luz, o sea que ya se le puede poner una; ahí lleva un aro en el piso
- * y un rombo que flota, del color de lo que da: es la señal de "esto es materia prima", para no confundirlo con una piedra del paisaje.
- */
 /** Lo que la mina le saca al yacimiento: de cada casilla sale una mota del color del recurso, que va hasta la mina achicándose. Así se ve que lo trabaja entero. */
 export function succionar(g, x, y, mina, tipo, reloj) {
   const k = (reloj * 0.42 + fijo(x, y, 7)) % 1;
@@ -234,19 +230,5 @@ export function succionar(g, x, y, mina, tipo, reloj) {
   g.fillStyle(COLOR_RECURSO[tipo], Math.sin(k * Math.PI) * 0.85).fillCircle(cx + (medio(mina.x) - cx) * paso, cy + (medio(mina.y) - cy) * paso - Math.sin(k * Math.PI) * 13, 1.4 + (1 - k) * 2.4);
 }
 
-export function animarYacimiento(g, { x, y, tipo, queda }, reloj, aMano = false) {
-  const [cx, cy] = [medio(x), medio(y)];
-  if (aMano) {
-    const tinte = COLOR_RECURSO[tipo];
-    const late = 0.5 + Math.sin(reloj * 2.2 + x * 1.7 + y) * 0.5;
-    g.fillStyle(tinte, 0.06 + late * 0.05).fillEllipse(cx, cy + 9, 54, 26).lineStyle(2, tinte, 0.45 + late * 0.35).strokeEllipse(cx, cy + 9, 54, 26);
-    const alto = cy - 34 - late * 4;
-    const rombo = (r) => [{ x: cx, y: alto - r * 1.2 }, { x: cx + r, y: alto }, { x: cx, y: alto + r * 1.2 }, { x: cx - r, y: alto }];
-    g.fillStyle(0x0b0d0e, 0.85).fillPoints(rombo(8), true).fillStyle(tinte, 1).fillPoints(rombo(5.5), true);
-  }
-  if (queda) {
-    g.lineStyle(2, COLOR.oro, 0.45 + Math.sin(reloj * 2 + x) * 0.3).strokeEllipse(cx, cy + 5, 56, 34);
-    for (let i = 0; i < 3; i++) destello(g, cx + Math.sin(i * 2.6 + x) * 20, cy - 4 + Math.cos(i * 4.1 + y) * 15, 5, Math.max(0, Math.sin(reloj * 2.2 + i * 2)) * 0.95, COLOR.claro);
-  }
-  if (tipo === 'cristal') destello(g, cx - 2 + fijo(x, y) * 6, cy - 14, 6, Math.max(0, Math.sin(reloj * 1.6 + x * 3)) * 0.9);
-}
+/** El destello de cada casilla de cristal. */
+export const destellarCristal = (g, x, y, reloj) => destello(g, medio(x) - 2 + fijo(x, y) * 6, medio(y) - 14, 6, Math.max(0, Math.sin(reloj * 1.6 + x * 3)) * 0.9);

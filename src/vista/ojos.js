@@ -26,6 +26,7 @@ import { salto } from './cueva.js';
 import { DESCUBRIR_3D } from './hallazgos.js';
 import { Malla, tono, ver } from './malla.js';
 import { crearMonstruo, MONSTRUOS_3D, posar, zorro3D } from './monstruos3d.js';
+import { derrumbar3D, morir3D } from './muertes3d.js';
 import { unionDe } from './modelos.js';
 import { ELLA_3D, HALLADO_3D, RECETAS_3D, registrar } from './modelos3d.js';
 import { ARMAS_3D, BRAZO_3D, ESCUDO_3D, FLECHA_3D, GRIMORIO_3D, LARGO_FLECHA, MANO_3D, MUNECA, PUNTA_BASTON, PUNTAS_ARCO } from './manos3d.js';
@@ -376,8 +377,9 @@ export class Ojos extends Phaser.Scene {
   /**
    * `mira`: { giro, alto } hacia dónde se mira. `obra`: { x, y, valida } o null: lo que se está por construir.
    * `fuera`: { x, z, alto } si se mira desde afuera del cuerpo (la pausa con sus ojos): la cámara va ahí y el héroe se queda donde estaba.
+   * `enCharla`: segundos que corren solo para los efectos mientras alguien habla: si no, el jefe que acaba de caer se quedaba duro hasta cerrar el diálogo.
    */
-  avanzar(segundos, reloj, mira, obra, apuntado, fuera = null) {
+  avanzar(segundos, reloj, mira, obra, apuntado, fuera = null, enCharla = 0) {
     const { estado, mundo: w } = this;
     if (segundos) this.cuidarRitmo(segundos);
     const h = estado.heroe;
@@ -454,7 +456,7 @@ export class Ojos extends Phaser.Scene {
     // Un efecto puede empezar otro: los nuevos se suman al final.
     const siguen = [];
     for (const e of this.efectos.splice(0)) {
-      e.edad += fuera?.segundos ?? segundos; // fuera del cuerpo el mundo está quieto, pero los poderes que se tiran desde ahí se ven
+      e.edad += fuera?.segundos ?? segundos + enCharla; // fuera del cuerpo el mundo está quieto, pero los poderes que se tiran desde ahí se ven
       const t = e.edad / e.dura;
       if (t < 1) { e.paso(t); siguen.push(e); continue; }
       e.paso(1); // el último paso se da siempre: ahí revientan los tiros, aunque el cuadro haya venido lento
@@ -601,7 +603,7 @@ export class Ojos extends Phaser.Scene {
       const [x, z] = aire ? [aire.x, aire.y] : pos(e);
       let b = this.bichos.get(e.id);
       if (!b) {
-        b = { ...crearMonstruo(w, e.tipo, receta, this.formas), vida: null, fase: e.id % 6.3, anda: 0, x, z, tenia: e.vida, dolor: 0, giro: Math.atan2(aca.z - z, aca.x - x), tinte: 0xffffff, nace: 0, alto: this.enElAire() + 1.5 };
+        b = { ...crearMonstruo(w, e.tipo, receta, this.formas), que: e.tipo, vida: null, fase: e.id % 6.3, anda: 0, x, z, tenia: e.vida, dolor: 0, giro: Math.atan2(aca.z - z, aca.x - x), tinte: 0xffffff, nace: 0, alto: this.enElAire() + 1.5 };
         this.bichos.set(e.id, b);
       }
       const avance = Math.hypot(x - b.x, z - b.z);
@@ -879,8 +881,8 @@ const EFECTOS = {
   duenoCae(o, e, p) { p.claro.explode(200, e.x, 2, e.y); p.hielo.explode(120, e.x, 2, e.y); o.onda(e.x, e.y, 24, 0xdfe9ff, 3); o.sacude = 1.4; },
   eclipseCae(o, e, p) { p.sombra.explode(120, e.x, 2.4, e.y); o.onda(e.x, e.y, e.radio, 0xffd27a, 1.4); o.sacude = Math.max(o.sacude, 1.2); },
   eternaDespierta(o, e) { o.onda(e.x, e.y, 16, 0xff4a34, 1.6); o.sacude = 1.6; },
-  muerte(o, e, p) { if (e.que === 'ella') { p.claro.explode(200, e.x, 2, e.y); p.fuego.explode(200, e.x, 2, e.y); o.onda(e.x, e.y, 25, 0xffe2a1, 3); o.sacude = 2; } else p.sombra.explode(14, e.x, ENEMIGOS[e.que]?.vuela ? o.enElAire() : 0.6, e.y); },
-  destruida(o, e, p) { p.claro.explode(16, e.x, 0.6, e.y); },
+  muerte(o, e, p) { if (e.que === 'ella') { p.claro.explode(200, e.x, 2, e.y); p.fuego.explode(200, e.x, 2, e.y); o.onda(e.x, e.y, 25, 0xffe2a1, 3); o.sacude = 2; } else morir3D(o, e, p); },
+  destruida(o, e, p) { derrumbar3D(o, e, p); },
   espada(o, e, p) { o.golpe = 0; if (e.tira) { if (e.tira === 'flecha') o.tirarFlecha(e, p); else o.tirarChispa(e, p); return; } if (e.pega) { p.sangre.explode(e.vuela ? 18 : 9, e.x + Math.cos(e.angulo) * 1.1, e.vuela ? o.enElAire() : 0.8, e.y + Math.sin(e.angulo) * 1.1); o.sacude = Math.max(o.sacude, 0.35); } },
   poder(o, e) { (PODER_3D[e.id] ?? PODER_3D_RAMAS[e.id])(o, e); },
   meteorito(o, e) { caeMeteorito(o, e); },

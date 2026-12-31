@@ -40,7 +40,7 @@ import { limpio } from './vocacion.js';
 import { aguante, alasSueltas, aliento, descansado } from '../reglas/vuelo.js';
 import { disponibles, esperan } from '../reglas/mejoras.js';
 import { paraSubir } from '../reglas/experiencia.js';
-import { alcanza, mejorasDe, rangoMejora, costoConstruir, costoMejora, costoEn, costoReparar, reemplaza } from '../reglas/ordenes.js';
+import { alcanza, mejorasDe, rangoMejora, costoConstruir, costoMejora, costoEn, costoReparar, dondeVa, reemplaza } from '../reglas/ordenes.js';
 import { llaveDe } from './llaves.js';
 import { guardarPerfil, perfil, recordar, reglaAbierta } from './perfil.js';
 import { CANDADO, Personaje } from './personaje.js';
@@ -779,7 +779,7 @@ export class Interfaz {
     this.html('habilidades', `<b>${pendientes}</b>`);
     const hay = disponibles(estado);
     $('ver-arbol').classList.toggle('gratis', hay.pendientes.length > 0);
-    $('ver-arbol').classList.toggle('hay', hay.total > 0);
+    $('ver-arbol').classList.toggle('hay', hay.total > 0); $('ver-arbol').dataset.n = hay.total || ''; // el celular muestra solo el número
     this.html('ver-arbol', `<i></i><span><b>Mejoras</b><small><span>${hay.pendientes.length ? 'Elegí un camino' : hay.total ? `${hay.total} para subir` : 'Nada por ahora'}</span><em class="paga"><u class="punto cristal"></u>con cristal</em></small></span><kbd>{mejoras}</kbd>`);
     this.avisarCaminos(estado, hay.pendientes);
   }
@@ -900,7 +900,8 @@ export class Interfaz {
     const { obra, vendiendo } = this.partida;
     if (vendiendo) return 'Vendiendo: tocá una construcción o arrastrá por encima de varias. Te devuelve la mitad del costo (todo, si casi no se usó). {vender}, Esc o clic derecho para terminar.';
     if (obra) {
-      const p = this.partida.cursor;
+      const { cursor } = this.partida;
+      const p = cursor && dondeVa(estado, obra, cursor.x, cursor.y);
       const viejo = p && reemplaza(estado, obra, p.x, p.y);
       if (viejo) {
         const partes = Object.entries(costoEn(estado, obra, p.x, p.y)).filter(([, n]) => n);
@@ -954,7 +955,7 @@ export class Interfaz {
     if (h && this.partida.capas.oscuridad.destellos.includes(h)) return 'Algo brilla ahí. Acercá la luz para descubrir qué es.';
     const v = conLuz && !construccionEn(estado, x, y) && yacimientoEn(estado, x, y);
     if (!v) return '';
-    const mina = minaDe(estado, v) ? 'Ya tiene su mina: una sola lo trabaja entero.' : v.casillas ? 'Poné una mina a su lado, pegada: una sola lo trabaja entero.' : 'Poné una mina encima.';
+    const mina = minaDe(estado, v) ? 'Ya tiene su mina: una sola lo trabaja entero.' : v.casillas ? 'Con la mina elegida, tocalo: se pone sola a su lado y lo trabaja entero.' : 'Poné una mina encima.';
     return v.queda
       ? `${MACIZOS[v.tipo][1]}: rinde ${EXPANSION.vetaRica.factor} veces más, pero se agota. Le quedan ${Math.ceil(v.queda)}. ${mina}`
       : `${MACIZOS[v.tipo][0]}. ${mina} No se agota, y no se lo atraviesa.`;

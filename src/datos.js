@@ -46,7 +46,7 @@ export const CONSTRUCCIONES = {
   espejoLuz: { nombre: 'Espejo', texto: 'Lleva la luz hasta el que sigue. Si lo rompen, hay que volver a girarlo.', costoReparar: { piedra: 40, cristal: 5 }, vida: 2600, luz: 6, sinMejoras: true },
   santuario: { nombre: 'Santuario', texto: 'Las torres a 4 casillas hacen 30 % más de daño.', costoReparar: { piedra: 60 }, vida: 600, aura: { radio: 4, danio: 0.3 } },
 
-  mina: { familia: 'mina', nombre: 'Mina', texto: 'Extrae recursos. Va pegada a un bosque, una cantera o una veta: una sola lo trabaja entero.', costo: { madera: 25 }, vida: 80, produccion: 1 },
+  mina: { familia: 'mina', nombre: 'Mina', texto: 'Extrae recursos. Tocá un bosque, una cantera o una veta y se pone a su lado: una sola lo trabaja entero.', costo: { madera: 25 }, vida: 80, produccion: 1 },
   minaProfunda: { familia: 'mina', precio: 290, nombre: 'Mina profunda', texto: 'Rinde el doble. Cara y frágil.', costo: { madera: 60, piedra: 30 }, vida: 60, produccion: 2 },
   minaFortin: { familia: 'mina', precio: 350, nombre: 'Mina fortín', texto: 'Mucha vida, escudo y una ballesta chica.', costo: { madera: 40, piedra: 40 }, vida: 220, escudo: 40, produccion: 1, danio: 5, cadencia: 1, alcance: 3.5, disparo: 'flechas' },
 

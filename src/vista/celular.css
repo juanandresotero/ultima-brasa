@@ -14,15 +14,16 @@
 .tactil :is(#ver-historia, #ver-tienda) { right: 150px; top: 60px; width: 48px; height: 46px; padding: 0; justify-content: center; } .tactil #ver-tienda { top: 112px; }
 .tactil :is(#ver-historia, #ver-tienda) span { display: none; } .tactil :is(#ver-historia, #ver-tienda) svg { width: 32px; height: 29px; }
 
-/* --- La columna de la derecha: Mejoras, los dioses y avivar, sin salirse ni taparse --- */
-.tactil body:not(.con-ojos) #mando { top: 180px; display: grid; gap: 6px; }
-.tactil #ver-arbol { min-height: 54px; }
-.tactil body:not(.con-ojos) #poderio:has(.sello) #ver-arbol { flex: 0 0 52px; grid-template-columns: 1fr; justify-items: center; } .tactil body:not(.con-ojos) #poderio:has(.sello) #ver-arbol > span { display: none; }
-.tactil #dioses { flex: 1; min-width: 0; justify-content: space-around; gap: 4px; padding: 0 5px; } .tactil #dioses .sello { width: 42px; height: 42px; }
-.tactil #aviva { min-width: 0; } .tactil #aviva .nucleo { grid-template-columns: 36px minmax(0, 1fr); gap: 0 9px; height: 52px; padding: 7px 8px 0 7px; }
-.tactil #aviva .nucleo b { font-size: 18px; } .tactil #aviva .ascua { left: 8px; top: 9px; width: 33px; height: 33px; } .tactil #aviva .nucleo em { top: 32px; left: 27px; }
-.tactil #aviva .nucleo:not(.pide) small { display: none; } .tactil #aviva .pide small { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; }
-.tactil #aviva .nucleo::after { left: 52px; right: 9px; bottom: 9px; } .tactil #aviva .nucleo u { left: 52px; bottom: 9px; width: calc((100% - 61px) * var(--a, 0)); }
+/* --- Mejoras y Avivar: dos botones chicos pegados al mapa, al lado del libro y la tienda. Los poderes de dios, en una fila debajo --- */
+.tactil body:not(.con-ojos) #mando { display: contents; } .tactil body:not(.con-ojos) #poderio { display: contents; }
+.tactil #ver-arbol { position: fixed; right: max(204px, calc(env(safe-area-inset-right) + 190px)); top: 60px; width: 48px; height: 46px; min-height: 0; padding: 0; display: grid; grid-template-columns: 1fr; justify-items: center; } .tactil #ver-arbol > span { display: none; }
+.tactil #ver-arbol i { width: 34px; height: 38px; } .tactil #ver-arbol i::before { background-size: 27px; }
+.tactil #ver-arbol:not([data-n=""])::after { content: attr(data-n); position: absolute; right: -4px; bottom: -4px; min-width: 19px; padding: 2px 4px; font: 700 12px/1.1 inherit; font-family: inherit; text-align: center; color: #04201e; background: linear-gradient(#e6fffb, var(--cristal)); border-radius: 9px; box-shadow: 0 2px 3px #000a; }
+.tactil #aviva { position: fixed; right: max(204px, calc(env(safe-area-inset-right) + 190px)); top: 112px; width: 48px; } .tactil #aviva .nucleo { display: block; height: 46px; padding: 0; } .tactil #aviva .nucleo :is(b, small, kbd) { display: none; }
+.tactil #aviva .ascua { left: 9px; top: 3px; width: 30px; height: 30px; } .tactil #aviva .nucleo em { top: auto; bottom: 8px; left: auto; right: -4px; font-size: 12px; }
+.tactil #aviva .nucleo::after { left: 5px; right: 5px; bottom: 4px; height: 6px; } .tactil #aviva .nucleo u { left: 5px; bottom: 4px; width: calc((100% - 10px) * var(--a, 0)); height: 6px; }
+.tactil body:not(.con-ojos) #dioses { position: fixed; right: max(14px, env(safe-area-inset-right)); top: 178px; gap: 6px; padding: 5px 7px; } .tactil #dioses .sello { width: 42px; height: 42px; }
+.tactil body.con-ojos #poderio { display: contents; } .tactil body.con-ojos #ver-arbol { right: max(166px, calc(env(safe-area-inset-right) + 152px)); top: 46px; }
 
 /* --- La guía de las primeras partidas: a la izquierda, debajo de los recursos. A la derecha quedaba abajo de Mejoras --- */
 .tactil #tutor { left: max(14px, env(safe-area-inset-left)); right: auto; top: 112px; width: 290px; padding: 9px 14px 11px; } .tactil #tutor-titulo { font-size: 25px; margin-bottom: 4px; } .tactil #tutor-texto { font-size: 14px; line-height: 1.32; margin-bottom: 6px; }
@@ -53,4 +54,52 @@
 /* Lo que se hace con lo elegido queda siempre a la vista, pegado abajo; lo demás se desliza por detrás. */
 .tactil #panel .pie { position: sticky; bottom: -14px; z-index: 1; margin: 0 -16px -14px; padding: 8px 16px 12px; background: #0b0f15; box-shadow: 0 -10px 12px -4px #0b0f15; } .tactil #panel .pie button { min-height: 42px; }
 .tactil #per-detalle, .tactil .ficha { overflow: visible; } .tactil .ficha footer { position: sticky; bottom: 0; z-index: 2; padding: 6px 0 2px; background: #0b0e14; } .tactil #personaje .ficha footer button { min-height: 46px; }
-.tactil #tienda-temas { min-height: 0; overflow: hidden auto; scrollbar-width: none; }
+
+
+/* --- Mejoras: las pestañas suben al lugar del título. Con eso, y sin el renglón de abajo, cada mejora se ve entera con su precio --- */
+.tactil #arbol > header { position: absolute; top: 12px; right: 72px; padding: 0; } .tactil #arbol > header > div { display: none; } .tactil #arbol .cerrar { top: 8px; right: max(14px, env(safe-area-inset-right)); }
+.tactil #arbol-pestanias { margin-right: 222px; gap: 6px; } .tactil #arbol:is([data-rama=construcciones], [data-rama=caminos]) > #arbol-final { display: none; }
+.tactil .tandas { grid-template-columns: 1fr 1fr; padding-bottom: 7px; } .tactil .tandas h3 { display: none; } .tactil #arbol .tandas button { min-height: 44px; padding: 4px 14px; }
+.tactil .mapa-caminos { grid-template-columns: 252px 1fr; gap: 12px; } .tactil .mapa-caminos :is(nav, section) { touch-action: pan-y; } .tactil .mapa-caminos nav button { min-height: 44px; }
+.tactil .mapa-caminos header { grid-template-columns: 40px auto 1fr; gap: 10px; } .tactil .mapa-caminos header .dibujo { width: 40px; height: 40px; } .tactil #arbol .mapa-caminos h3 { font-size: 24px; } .tactil .explica { margin: 3px 0 5px; }
+.tactil .mejoras-obra article { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: space-evenly; align-items: center; gap: 5px 8px; padding: 9px 8px; } .tactil .mejoras-obra article > :not(svg, h4) { grid-column: 1 / -1; justify-self: center; }
+.tactil .mejoras-obra svg { width: 26px; height: 26px; } .tactil .mejoras-obra h4 { font-size: 22px; } .tactil .mejoras-obra p { font-size: 13.5px; line-height: 1.25; } .tactil #arbol .mejoras-obra button { min-height: 42px; font-size: 16px; }
+.tactil .ruta { padding: 7px 12px; } .tactil #arbol .mapa-caminos .elegir { min-height: 40px; }
+
+/* --- Avivar y Poderes, también a pantalla completa --- */
+.tactil :is(#ventana-avivar, #poderes) { width: 100vw; height: 100vh; max-height: none; padding: 8px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); border-radius: 0; touch-action: pan-y; } .tactil :is(#ventana-avivar, #poderes) h2 { font-size: 30px; }
+.tactil #ventana-avivar > header { grid-template-columns: auto 1fr; padding-right: 58px; } .tactil #ventana-avivar > header > div:first-child { display: flex; align-items: center; gap: 14px; } .tactil #ventana-avivar .diez { gap: 9px; } .tactil #ventana-avivar .diez i { width: 10px; height: 10px; }
+.tactil #ventana-avivar .diez span { display: none; } .tactil #ventana-avivar .bolsa { display: flex; justify-content: end; gap: 8px; }
+.tactil #ventana-avivar .ahora { margin: 8px 0 6px; padding: 6px 14px; } .tactil #ventana-avivar .horda { margin: 0 0 8px; padding: 6px 14px; font-size: 13.5px; }
+.tactil .regalos { gap: 10px; } .tactil .regalos section { padding: 9px; } .tactil .regalos h3 { margin-bottom: 6px; font-size: 22px; } .tactil .regalos button { min-height: 50px; padding: 5px 8px; } .tactil .regalos small { font-size: 13px; } .tactil .regalos button:disabled { opacity: .72; }
+.tactil #poderes { grid-template: auto auto 1fr / 205px 1fr; gap: 8px 14px; } .tactil #poderes > header { padding: 0 58px 5px 0; }
+.tactil #pod-ramas button { grid-template-columns: 30px minmax(0, 1fr); gap: 2px 7px; min-height: 46px; padding: 5px 8px; } .tactil #pod-ramas :is(.numero, .glifo) { width: 30px; height: 30px; } .tactil #pod-ramas b { font-size: 19px; }
+.tactil #poderes .lema { margin: 0 0 8px; padding: 6px 12px; } .tactil #poderes .lema b { font-size: 21px; white-space: nowrap; } .tactil #poderes .lema span { font-size: 13px; }
+.tactil .camino-poder { gap: 8px; } .tactil #poderes .camino-poder li { gap: 3px; padding: 6px 8px; } .tactil #poderes .camino-poder .escena { height: 62px; margin: 0 -8px 18px; } .tactil .camino-poder h4 { min-height: 0; font-size: 20px; } .tactil .camino-poder p { font-size: 12.5px; line-height: 1.25; } .tactil #poderes .camino-poder button { min-height: 40px; }
+
+/* El nombre y el nivel de lo que se toca, sin quedar debajo de la cruz. */
+.tactil #panel header { padding-right: 46px; } .tactil #panel h2 { display: block; } .tactil #panel em { white-space: normal; }
+
+/* La ficha del héroe: lo que dice cada número, con letra que se lea. */
+.tactil .dato:not(.vital) { height: 84px; padding: 8px 1px 10px; } .tactil .dato:not(.vital) small { min-height: 2em; font-size: 13.5px; white-space: normal; } .tactil .dato.vital small { font-size: 14px; } .tactil :is(#per-retrato, #per-puesto) { height: 258px; }
+
+/* --- Mi equipo y la tienda: las secciones en una fila arriba, con Volver y lo que se tiene; abajo, lo que se elige bien ancho y su ficha al costado --- */
+.tactil #presentacion.en-tienda { width: 100%; padding: 8px max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left)); background: #070a0fe0; } .tactil .en-menu:has(#tienda:not([hidden])) #version, .tactil body.en-menu:has(#tienda:not([hidden])) #version { display: none; }
+.tactil #tienda:not([hidden]) { display: grid; grid-template: 46px minmax(0, 1fr) / auto minmax(0, 1fr) auto; gap: 8px 10px; }
+.tactil #tienda > header { display: contents; } .tactil #tienda > header :is(h2, p) { display: none; } .tactil #tienda > header .volver { grid-area: 1 / 1; align-self: stretch; min-height: 0; padding: 0 14px; }
+.tactil #tienda-piedras, .tactil #tienda-brasas { grid-area: 1 / 3; align-self: center; padding: 6px 14px 6px 11px; font-size: 19px; } .tactil #tienda-piedras { margin-right: 92px; justify-self: end; } .tactil #tienda-brasas { justify-self: end; }
+.tactil #tienda-temas { grid-area: 1 / 2; display: flex; gap: 5px; margin: 0; min-width: 0; } .tactil #tienda-temas button, .tactil #tienda-temas button.propio, .tactil #tienda-temas button.propio.activo { flex: 1 1 auto; display: grid; grid-template-columns: 1fr; align-content: center; gap: 1px; min-width: 0; margin: 0; padding: 3px 4px; text-align: center; border-radius: 9px; }
+.tactil #tienda-temas :is(svg, .muestra) { display: none; } .tactil #tienda-temas b, .tactil #tienda-temas button.propio.activo b { font-size: 17.5px; white-space: nowrap; } .tactil #tienda-temas small, .tactil #tienda-temas button.propio.activo small { font-size: 11px; white-space: nowrap; }
+.tactil #tienda-temas button.activo { background: linear-gradient(#ffd592, var(--brasa) 48%, #c46a1a); box-shadow: inset 0 1px 0 #fff9, 0 0 0 1px #000; } .tactil #tienda-temas button.activo :is(b, small), .tactil #tienda-temas button.propio.activo :is(b, small) { color: #22150a; }
+.tactil #tienda-centro { grid-area: 2 / 1 / 3 / 4; display: block; margin-right: 288px; overflow: hidden auto; touch-action: pan-y; scrollbar-width: none; } .tactil #tienda-estante, .tactil #tienda-estante.chico { overflow: visible; padding: 8px 10px 12px; } .tactil #tienda-estante::before, .tactil #tienda-estante::after { display: none; }
+.tactil #tienda-cupos { gap: 7px 18px; margin-bottom: 8px; padding: 6px 0 0 5px; } .tactil #tienda-cupos p { font-size: 13.5px; }
+.tactil #tienda-estante h3 { font-size: 21px; } .tactil #tienda-estante .rejilla { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: auto; gap: 8px; }
+.tactil #tienda .articulo { grid-template: 58px auto auto / minmax(0, 1fr); min-width: 0; padding: 7px 5px 8px; } .tactil #tienda .articulo > * { max-width: 100%; } .tactil #tienda .articulo :is(.dibujo, .objeto) { height: 58px; } .tactil .articulo b, .tactil .torres .articulo b { font-size: 17px; }
+.tactil #tienda .uso { gap: 5px; font-size: 12px; }
+.tactil #tienda-cupos.formacion { gap: 8px; padding: 0; } .tactil #tienda-cupos.formacion > div, .tactil #tienda-cupos.formacion > .torre { gap: 8px; padding: 8px 10px 10px; }
+.tactil #tienda-cupos.formacion > .torre > :is(button, i) { min-width: 0; min-height: 112px; padding: 8px 3px 6px; } .tactil #tienda-cupos.formacion > .torre > button { grid-template: 58px auto auto / minmax(0, 1fr); } .tactil #tienda-cupos.formacion > .torre .dibujo { width: 58px; height: 58px; }
+.tactil #tienda-cupos.formacion > .torre b { font-size: 13px; } .tactil #tienda-cupos.formacion > div > span:first-child { gap: 7px; font-size: 18px; } .tactil #tienda-cupos.formacion > div > span small { font-size: 12px; }
+.tactil #tienda-cupos.formacion > div:not(.torre) > :is(button, i) { width: 48px; max-width: 100%; min-width: 0; padding: 4px; } .tactil #tienda-cupos.formacion u, .tactil #tienda-cupos.formacion > .torre u { left: -4px; top: -5px; min-width: 18px; padding: 2px 4px; font-size: 12px; white-space: nowrap; } .tactil #tienda-cupos u.cerrado::after { font-size: 9px; }
+.tactil #tienda-detalle-grande { grid-area: 2 / 1 / 3 / 4; justify-self: end; width: 278px; margin: 0; padding: 0 14px 10px; touch-action: pan-y; scrollbar-width: none; } .tactil #tienda-detalle-grande .vidriera { flex: none; height: 86px; } .tactil #tienda-detalle-grande h3 { font-size: 27px; } .tactil #tienda-detalle-grande p { margin-top: 4px; line-height: 1.3; }
+.tactil #tienda .orden { grid-template-columns: 1fr 1fr; } .tactil #tienda .orden b { grid-area: 1 / 1 / 2 / 3; } .tactil #tienda .orden button, .tactil #tienda .mutacion button { min-height: 42px; }
+.tactil #tienda-detalle-grande > button:not(.pareja-de) { position: sticky; bottom: 0; z-index: 2; order: 2; flex: none; min-height: 46px; padding: 8px; box-shadow: 0 10px 0 #0b0f15, 0 -8px 12px #0b0f15, inset 0 1px 0 #ffffff47, 0 0 0 1px #000; border-radius: 8px; } .tactil #tienda-aviso { order: 1; min-height: 0; } .tactil #tienda-aviso:not(:empty) { position: sticky; bottom: 48px; z-index: 2; padding: 6px; background: #0b0f15; }

@@ -155,6 +155,8 @@ const pino = (c, x, y, h, sal) => {
 };
 // Los yacimientos son macizos de varias casillas. No se dibujan casilla por casilla: en cada casilla van DOS grupos, puestos en cualquier lado (no en la cuadrícula),
 // cada uno con dos o tres piezas de diseños distintos mezcladas (cuatro árboles, cuatro rocas, cuatro cristales), en cinco tamaños. Así se ve un bosque o una cantera, y ninguno igual a otro.
+// Lo que se le suma al color de un yacimiento que ya tiene mina, para que se distinga de lejos: el bosque se pone de otoño; la roca, de la luz de la faena.
+const TRABAJADO = { madera: 0x7a3800, piedra: 0x5e4212, hierro: 0x5c2400, cristal: 0x40306a };
 const GRUPOS = 8;
 const TAMANIOS = [0.62, 0.8, 1, 1.22, 1.45];
 const suerte = (sal, i, k) => fijo(sal * 13 + i * 7 + 3, k + 5);
@@ -298,9 +300,22 @@ export class Modelos {
     return this.textura(`y-${que}-${g}`, (c) => grupo(c, que, g));
   }
 
-  /** `gesto`: { sx, sy, alfa, blanco, tinte, vuelco } para lo que se aplasta, se enciende o se desvanece un momento. */
+  /** `gesto`: { sx, sy, alfa, blanco, tinte, suma, vuelco } para lo que se aplasta, se enciende o se desvanece un momento. */
   poner(clave, x, y, capa, giro = null, tam = 1, lado = 1, gesto = null) {
     this.lista.push({ clave, x, y, capa, giro, tam, lado, gesto });
+  }
+
+  existe(clave) {
+    return this.escena.textures.exists(clave);
+  }
+
+  /** Un pedazo de un dibujo, para lo que se rompe. `[a, b, ancho, alto]`: qué parte, en pixeles desde donde pisa. `(x, y)`: dónde pisaba entero; `dx`, `dy`, `giro`: cuánto se movió. */
+  trozo(clave, [a, b, ancho, alto], x, y, { dx = 0, dy = 0, giro = 0, alfa = 1, tinte = null, tam = 1, lado = 1 }) {
+    // La imagen gira sobre su pie, y el pedazo tiene que girar sobre su propio medio: se corre el pie lo que haga falta.
+    const [cx, cy] = [(a + ancho / 2) * tam * lado, (b + alto / 2) * tam];
+    const [c, s] = [Math.cos(giro), Math.sin(giro)];
+    const corte = [(HOJA.x + a) * NITIDEZ, (HOJA.y + b) * NITIDEZ, ancho * NITIDEZ, alto * NITIDEZ];
+    this.poner(clave, x + dx + cx - (cx * c - cy * s), y + dy + cy - (cx * s + cy * c), y, null, tam, lado, { alfa, tinte, vuelco: giro, corte });
   }
 
   empezar() {
@@ -318,9 +333,13 @@ export class Modelos {
       if (!imagen) this.grupo.add(imagen = this.imagenes[k] = this.escena.make.image({ key: clave, add: false }));
       if (imagen.texture.key !== clave) imagen.setTexture(clave);
       imagen.setOrigin(HOJA.x / HOJA.ancho, giro === null ? HOJA.y / HOJA.alto : 0.5).setPosition(x, y).setRotation(giro ?? gesto?.vuelco ?? 0).setScale((lado * tam * (gesto?.sx ?? 1)) / NITIDEZ, (tam * (gesto?.sy ?? 1)) / NITIDEZ).setVisible(true);
+      if (gesto?.corte || imagen.cortada) {
+        imagen.cortada = Boolean(gesto?.corte);
+        if (imagen.cortada) imagen.setCrop(...gesto.corte); else imagen.setCrop();
+      }
       if (gesto || imagen.conGesto) {
         imagen.conGesto = Boolean(gesto);
-        imagen.setAlpha(gesto?.alfa ?? 1).setTint(gesto?.blanco ? 0xffffff : gesto?.tinte ?? 0xffffff).setTintMode(gesto?.blanco ? Phaser.TintModes.FILL : Phaser.TintModes.MULTIPLY);
+        imagen.setAlpha(gesto?.alfa ?? 1).setTint(gesto?.blanco ? 0xffffff : gesto?.suma || (gesto?.tinte ?? 0xffffff)).setTintMode(gesto?.blanco ? Phaser.TintModes.FILL : gesto?.suma ? Phaser.TintModes.ADD : Phaser.TintModes.MULTIPLY);
       }
     });
     for (let k = this.lista.length; k < this.imagenes.length; k++) this.imagenes[k].setVisible(false);
@@ -364,9 +383,9 @@ export class Modelos {
 
   /**
    * Una casilla de un yacimiento: dos grupos, cada uno corrido a cualquier lado de la casilla, de un tamaño entre cinco y mirando para un lado u otro.
-   * `centro`: si cae en el corazón del macizo, donde van los más grandes. `achica`: para el claro donde va la mina.
+   * `centro`: si cae en el corazón del macizo, donde van los más grandes. `achica`: para el claro donde va la mina. `trabajado`: ya tiene mina, y toma el tono de lo que da.
    */
-  macizo(que, x, y, centro, vaiven = 0, achica = 1) {
+  macizo(que, x, y, centro, vaiven = 0, achica = 1, trabajado = false) {
     // Qué dibujo le toca a cada casilla, dónde y de qué tamaño no cambia nunca: se sortea una vez y se guarda. Antes se rehacía en cada cuadro, por cada casilla a la vista.
     const k = `${que} ${x} ${y} ${centro ? 1 : 0}`;
     let piezas = this.macizos.get(k);
@@ -377,7 +396,7 @@ export class Modelos {
         return { clave: this.yacimiento(que, g), x: medio(x) + (fijo(x + s * 17, y, 41) - 0.5) * 30, y: medio(y) + dy, capa: y + dy / T, tam: TAMANIOS[Math.min(4, Math.floor(fijo(x, y * 2 + s, 43) * 3) + (centro ? 2 : 0))], lado: fijo(x + s, y, 44) < 0.5 ? -1 : 1, mece: s ? 1 : -0.7 };
       }));
     }
-    for (const p of piezas) this.poner(p.clave, p.x, p.y, p.capa, null, p.tam * achica, p.lado, vaiven ? { vuelco: vaiven * p.mece } : null);
+    for (const p of piezas) this.poner(p.clave, p.x, p.y, p.capa, null, p.tam * achica, p.lado, vaiven || trabajado ? { vuelco: vaiven * p.mece, suma: trabajado ? TRABAJADO[que] : 0 } : null);
   }
 
   /** Retrato quieto para botones y paneles. */

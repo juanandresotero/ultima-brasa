@@ -63,7 +63,7 @@ export function daniarConstruccion(estado, c, cantidad, eventos, { atacante, exp
   if (c.vida <= 0) {
     if (c === estado.nucleo && bono(estado, 'renacer') && !estado.renacio) return renacer(estado, c, a, eventos);
     c.vida = 0;
-    eventos.push({ tipo: 'destruida', que: c.tipo, x: c.x, y: c.y });
+    eventos.push({ tipo: 'destruida', id: c.id, que: c.tipo, recurso: c.recurso, x: c.x, y: c.y });
     if (c === estado.nucleo) estado.fase = 'derrota';
     else quitarConstruccion(estado, c);
   }

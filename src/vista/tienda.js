@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 // `propio`: muestra solo lo que ya es del jugador. Es "Mi equipo": dónde se elige qué va a cada partida y en qué orden.
 const TEMAS = {
   mio: { nombre: 'Mi equipo', icono: 'caja', clases: ['torre', 'muro', 'apoyo', 'mina', 'farol'], propio: true, texto: 'Lo que llevás a cada partida, en el orden en que sale. El candado es del lugar, no de la cosa: en la aventura arrancan abiertos los lugares sin candado y los demás se abren de a uno, en orden, avivando el Núcleo. Lo que pongas en un lugar abierto lo tenés desde el principio.' },
-  torres: { nombre: 'Torres', icono: 'mira', clases: ['torre'], texto: 'Llevás hasta seis. Cada una tiene su pareja: juntas hacen algo más (tocá una y se marca la suya). Las mutaciones se pagan con piedras de meteoro y brasas.' },
+  torres: { nombre: 'Torres', icono: 'mira', clases: ['torre'], texto: 'Hay torres que son pareja: si llevás las dos, juntas hacen algo más. Tocá una y se marca la suya.' },
   defensa: { nombre: 'Defensa', icono: 'muro', clases: ['muro', 'apoyo'], texto: 'Los muros y las puertas también mutan, como las torres: cuestan más, sobre todo la última.' },
   luz: { nombre: 'Minas y luz', icono: 'llama', clases: ['mina', 'farol'] },
   heroe: { nombre: 'Héroe', icono: 'escudo', clases: ['legado'], texto: 'Lo que el héroe tiene para siempre: vale en todas las partidas, también adentro de las cuevas. Se templa con brasas, en cinco grados, y con piedras de meteoro cada una despierta su pasiva, que crece con los grados.' },
@@ -22,7 +22,7 @@ const TEMAS = {
 };
 const NOMBRES = { ...FAMILIAS, reliquia: 'Reliquias', comienzo: 'Comienzo', traje: 'Traje del héroe', pelaje: 'Pelaje de Ascua', legado: 'Legado del héroe' };
 const SIN_PIEZAS = { arma: null, armadura: null, amuleto: null };
-const DATOS = [['guardia', 'Guerreros'], ['danio', 'Daño'], ['cadencia', 'Tiros por s'], ['alcance', 'Alcance'], ['radio', 'Explosión'], ['veneno', 'Veneno'], ['produccion', 'Producción'], ['luz', 'Luz'], ['vida', 'Vida'], ['escudo', 'Escudo'], ['guarda', 'Lugar'], ['espinas', 'Devuelve'], ['defensa', 'Dureza']];
+const DATOS = [['guardia', 'Guerreros'], ['danio', 'Daño'], ['cadencia', 'Tiros/s'], ['alcance', 'Alcance'], ['radio', 'Explosión'], ['veneno', 'Veneno'], ['produccion', 'Producción'], ['luz', 'Luz'], ['vida', 'Vida'], ['escudo', 'Escudo'], ['guarda', 'Lugar'], ['espinas', 'Devuelve'], ['defensa', 'Dureza']];
 const todos = (clase) => Object.keys(EXTRAS[clase] ?? CONSTRUCCIONES).filter((id) => articulo(id).clase === clase);
 
 /** Los pasos en que crece algo, [nombre, qué hace] cada uno: las mutaciones de una torre o los grados del legado. */
@@ -99,7 +99,7 @@ export class Tienda {
     $('tienda-cupos').className = propio ? 'formacion' : ''; // en Mi equipo esta es la zona que manda: va grande, clase por clase
     // En Mi equipo no va el párrafo: la zona entera es la formación, y las torres arriba, grandes y con nombre, y lo demás abajo; el número y el candado de cada lugar dicen cuáles arrancan abiertos. La explicación larga queda al pasar el mouse.
     const abre = (c) => (c !== 'torre' ? '' : abiertosEn(this.partida, c) < CUPOS[c] ? '<em>Los lugares con candado se abren de a uno, avivando el Núcleo</em>' : this.partida ? '<em>En tu partida ya abriste todos</em>' : '');
-    $('tienda-cupos').innerHTML = clases.filter((c) => CUPOS[c]).map((c) => `<div class="${c}" style="--n: ${CUPOS[c]}"${propio ? ` title="${texto}"` : ''}><span>${NOMBRES[c]}${propio ? `<small>${llevados(c).length} de ${CUPOS[c]}</small>${abre(c)}` : ''}</span>${this.cupos(c)}</div>`).join('') + (texto && !propio ? `<p>${texto}</p>` : '');
+    $('tienda-cupos').innerHTML = clases.filter((c) => CUPOS[c]).map((c) => `<div class="${c}" style="--n: ${CUPOS[c]}"${propio ? ` title="${texto}"` : ''}><span>${NOMBRES[c]}${propio ? `<small>${llevados(c).length} de ${CUPOS[c]}</small>${abre(c)}` : ''}</span>${this.cupos(c)}</div>`).join('') + (texto && !propio ? `<p class="tip"><b>Tip</b>${texto}</p>` : '');
     $('tienda-estante').className = clases.includes('torre') ? 'chico torres' : clases.includes('reliquia') ? 'chico' : '';
     const grupos = propio ? clases.map((c) => [NOMBRES[c], '', todos(c).filter(tiene)]).filter(([, , ids]) => ids.length) : clases.includes('torre') ? OFICIOS.map(([nombre, para, ids]) => [nombre, para, [...ids].sort((p, q) => (articulo(p).precio ?? 0) - (articulo(q).precio ?? 0))]) : clases.map((c) => [clases.length > 1 ? NOMBRES[c] : '', '', todos(c)]);
     $('tienda-estante').innerHTML = grupos.map(([nombre, para, ids]) => `<section>${nombre ? `<h3>${nombre}<small>${propio ? `Llevás ${ids.filter(equipado).length} de ${ids.length}` : `${para ? `${para}. ` : ''}Tenés ${ids.filter(tiene).length} de ${ids.length}`}</small></h3>` : ''}<div class="rejilla">${ids.map((id) => this.tarjeta(id)).join('')}</div></section>`).join('');

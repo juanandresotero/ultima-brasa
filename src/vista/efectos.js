@@ -1,11 +1,13 @@
 import { DURA_IMPACTO } from './meteoro.js';
+import { duraCaida } from './derrumbes.js';
+import { duraMuerte, muerteDeJefe } from './muertes.js';
 import { PODER_MAPA } from './poderes-mapa.js';
 
 const DURACION = {
   flechas: 0.26, canon: 0.3, hielo: 0.42, rayo: 0.24, fuego: 0.4, esporas: 0.6,
   bala: 0.16, tajo: 0.25, viento: 0.45, campana: 0.9, rebote: 0.6, cohetes: 0.55, prisma: 0.22, haz: 0.1, arpon: 0.35, filo: 0.25, cuervo: 0.35, drena: 0.35, marca: 0.4, pocion: 0.25, brea: 0.35, siembra: 0.4,
   dardo: 0.22, virote: 0.2, bolas: 0.4, mazo: 0.35, perdigones: 0.25, cadena: 0.7,
-  bombita: 0.2, explosion: 0.5, quemadura: 5, muerte: 0.7, golpe: 0.18, nivel: 1.2, destruida: 0.6,
+  bombita: 0.2, explosion: 0.5, quemadura: 5, golpe: 0.18, nivel: 1.2,
   despertar: 1.4, hallazgo: 3.6, hoguera: 2.5, agotada: 1, regreso: 1.6, recogido: 0.9,
   tajoGuerrero: 0.16, guerreroCae: 0.55, recluta: 0.6, obraLista: 0.5, pareja: 0.45, nucleoFuerte: 3.6,
   espada: 0.16, golpeHeroe: 0.32, heroeCae: 1.3, heroeLibre: 1.8, heroeVuelve: 1.2, heroeRenace: 1.9, campoGolpe: 0.42, campoVuelve: 0.6, golpeCargado: 0.5,
@@ -17,6 +19,7 @@ const DURACION = {
   avisa: 0.5, esfuma: 0.45, fuegoChoca: 0.35, volar: 0.6, aterrizar: 0.5, alas: 2.5, alasTomadas: 1.8,
 };
 const MAXIMO = 130;
+const [ESCOMBROS, DURAN_ESCOMBROS] = [24, 8]; // lo mismo con lo que queda de cada construcción
 const QUEMADURAS = 24; // las marcas en el piso duran mucho: si hay más, la nueva reemplaza a la más vieja
 
 /** Efectos pasajeros: nacen de los eventos de las reglas y no influyen en la partida. */
@@ -66,7 +69,14 @@ export class Efectos {
         this.agregar(e.que, e);
         // La bala tarda en llegar: la explosión espera a que caiga.
         if (e.que === 'canon') this.estallar({ x: e.ax, y: e.ay, radio: e.radio }, DURACION.canon * 0.6);
-      } else if (e.tipo === 'muerte') this.agregar('muerte', { ...e, ...this.ultimoGesto(e) });
+      } else if (e.tipo === 'muerte') {
+        const muerte = [{ ...e, ...this.ultimoGesto(e) }, duraMuerte(e.que)];
+        if (muerteDeJefe(e.que)) this.lista.push({ clase: 'muerte', datos: muerte[0], edad: 0, dura: muerte[1] }); // la de un jefe entra siempre
+        else this.agregar('muerte', muerte[0], 0, muerte[1]);
+      } else if (e.tipo === 'destruida') {
+        this.agregar('destruida', e, 0, duraCaida(e.que));
+        if (e.que !== 'nucleo') this.reemplazar('escombros', ESCOMBROS, e, duraCaida(e.que) * 0.5, DURAN_ESCOMBROS);
+      }
       else if (e.tipo === 'explosion' && e.desde) { // una bomba del racimo: espera a que caiga la bala, salta y revienta cuando toca el piso
         const cae = DURACION.canon * 0.6;
         const vuelo = DURACION.bombita + e.demora;
@@ -87,9 +97,14 @@ export class Efectos {
 
   estallar(datos, espera = 0) {
     this.agregar('explosion', datos, espera);
-    const viejas = this.lista.filter((e) => e.clase === 'quemadura');
-    if (viejas.length >= QUEMADURAS) viejas[0].edad = viejas[0].dura;
-    this.agregar('quemadura', datos, espera);
+    this.reemplazar('quemadura', QUEMADURAS, datos, espera);
+  }
+
+  /** Lo que queda en el piso: si ya hay `tope`, el nuevo toma el lugar del más viejo. */
+  reemplazar(clase, tope, datos, espera, dura = DURACION[clase]) {
+    const viejas = this.lista.filter((e) => e.clase === clase);
+    if (viejas.length >= tope) viejas[0].edad = viejas[0].dura;
+    this.agregar(clase, datos, espera, dura);
   }
 
   /** Hacia dónde miraba y en qué pose estaba el que acaba de caer, para que caiga así. */

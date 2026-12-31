@@ -6,7 +6,7 @@ import { fuentesDeLuz, radioLuz } from '../reglas/luz.js';
 import { objetivo } from '../reglas/misiones.js';
 import { dondeVaLaHorda } from '../reglas/hordas.js';
 import { simboloDe, simboloSVG } from './simbolos.js';
-import { impedimento } from '../reglas/ordenes.js';
+import { dondeVa, impedimento } from '../reglas/ordenes.js';
 import { TACTIL } from './tactil.js';
 
 const $ = (id) => document.getElementById(id);
@@ -146,7 +146,8 @@ export class Mando {
   obra(estado) {
     const { obra, vendiendo } = this.partida;
     if (!obra && !vendiendo) return null;
-    const p = this.apuntada();
+    const mira = this.apuntada();
+    const p = mira && obra ? dondeVa(estado, obra, mira.x, mira.y) : mira;
     return p && { ...p, valida: Boolean(obra) && !impedimento(estado, obra, p.x, p.y) };
   }
 

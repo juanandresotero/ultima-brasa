@@ -2,7 +2,7 @@ import { CONSTRUCCIONES, ENEMIGOS, GUERREROS, HEROE, MAPA } from '../datos.js';
 import { alturaBomba } from '../reglas/bombas.js';
 import { atributos } from '../reglas/atributos.js';
 import { construccionEn, yacimientoEn } from '../reglas/estado.js';
-import { alBorde, casillasDe, esCorazon, minaDe, vetaDe } from '../reglas/yacimientos.js';
+import { casillasDe, esCorazon, minaDe, vetaDe } from '../reglas/yacimientos.js';
 import { avanceObra } from '../reglas/obra.js';
 import { iluminada, radioLuz, radioNube } from '../reglas/luz.js';
 import { cargas, enEsplendor, seAviva } from '../reglas/nucleo.js';
@@ -21,8 +21,11 @@ import { madriguerasDespiertas } from '../reglas/madrigueras.js';
 import { cartaTirada, descubrimiento, respirar } from './hallazgos.js';
 import { EFECTOS_HEREDADO } from './heredado.js';
 import { EFECTOS_ESENCIA } from './esencias.js';
+import { dibujarDerrumbes, dibujarEscombros } from './derrumbes.js';
+import { dibujarMuertes } from './muertes.js';
 import { dibujarPantanos } from './pantanos.js';
-import { animarConstruccion, animarYacimiento, succionar } from './dibujos.js';
+import { animarConstruccion, destellarCristal, succionar } from './dibujos.js';
+import { marcarYacimiento } from './recursos-mapa.js';
 import { dibujarLlavera, dibujarMano } from './encuentros.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { dibujarAlas, dibujarBolsa, dibujarHeroe, dibujarMascota, lugar } from './heroe.js';
@@ -66,22 +69,20 @@ export function dibujar(capas, estado, v) {
   const { ver, reloj } = v;
   modelos.empezar();
   capas.meteoros.empezar();
-  // Un yacimiento es un macizo: cada una de sus casillas lleva su pedazo de bosque o de roca. La marca de «a este le falta su mina» va en una sola: la primera del borde con luz.
+  // Un yacimiento es un macizo: cada una de sus casillas lleva su pedazo de bosque o de roca, y la marca (si le falta su mina o si ya se trabaja) es del macizo entero.
   for (const y of estado.yacimientos) {
-    let marca = v.lejos ? -1 : undefined; // se busca recién si alguna de sus casillas está en pantalla
-    let mina; // la que lo trabaja: también se busca recién entonces
+    let mina; // la que lo trabaja: se busca recién si alguna de sus casillas está en pantalla
     for (const i of casillasDe(estado, y)) {
       const px = i % estado.lado;
       const py = (i - px) / estado.lado;
       if (!ver(px, py) || estado.casillas[i]) continue;
       mina = mina === undefined ? minaDe(estado, y) ?? null : mina;
-      marca ??= mina ? -1 : casillasDe(estado, y).find((j) => iluminada(estado, j % estado.lado, Math.floor(j / estado.lado)) && alBorde(estado, j % estado.lado, Math.floor(j / estado.lado))) ?? -1;
       const claro = [i - 1, i + 1, i - estado.lado, i + estado.lado].some((j) => estado.casillas[j]?.recurso); // donde está la mina se abre un claro: es la salida
-      modelos.macizo(y.tipo, px, py, !claro && esCorazon(estado, y, i), y.tipo === 'madera' && !v.lejos ? Math.sin(reloj * 1.3 + px * 0.7 + py * 0.4) * 0.022 : 0, claro ? 0.62 : 1);
-      animarYacimiento(obras, { x: px, y: py, tipo: y.tipo, queda: y.queda }, reloj, i === marca);
-      // Con mina, toda su zona se ve socavada (el suelo hundido, más oscuro) y de cada casilla sale lo que la mina se lleva: así se entiende que lo agarró entero.
-      if (mina) { bajo.fillStyle(0x05070a, 0.22).fillEllipse(medio(px), medio(py) + 8, 66, 38); if (!v.lejos && iluminada(estado, mina.x, mina.y)) succionar(obras, px, py, mina, y.tipo, reloj); }
+      modelos.macizo(y.tipo, px, py, !claro && esCorazon(estado, y, i), y.tipo === 'madera' && !v.lejos ? Math.sin(reloj * 1.3 + px * 0.7 + py * 0.4) * 0.022 : 0, claro ? 0.62 : 1, Boolean(mina));
+      if (y.tipo === 'cristal') destellarCristal(obras, px, py, reloj);
+      if (mina && !v.lejos && iluminada(estado, mina.x, mina.y)) succionar(obras, px, py, mina, y.tipo, reloj); // de cada casilla sale lo que la mina se lleva
     }
+    if (mina !== undefined) marcarYacimiento(bajo, obras, estado, y, mina, reloj, v.lejos);
   }
   for (const h of estado.hallazgos ?? []) {
     if (!h.visto || !ver(h.x, h.y) || construccionEn(estado, h.x, h.y)) continue;
@@ -93,6 +94,7 @@ export function dibujar(capas, estado, v) {
   for (const h of estado.hogueras ?? []) if (!h.encendida && ver(h.x, h.y)) { if (h.pozo) dibujarPozo(bajo, frente, h, reloj); else modelos.hallado('apagada', h.x, h.y); }
   const visibles = estado.construcciones.filter((c) => ver(c.x, c.y)).sort((a, b) => a.y - b.y);
   ambiente.dibujar(estado, visibles, v);
+  dibujarEscombros(bajo, v.efectos.lista, ver);
   for (const s of estado.suelo ?? []) if (ver(s.x, s.y)) dibujarSuelo(bajo, s, estado, reloj);
   for (const z of estado.zonas ?? []) dibujarZona(capas, z, estado, reloj);
   if (v.dios) dibujarMira(frente, v.dios, reloj);
@@ -135,7 +137,8 @@ export function dibujar(capas, estado, v) {
   v.multitud = estado.enemigos.length > MULTITUD && estado.enemigos.filter((e) => ver(e.x, e.y)).length > MULTITUD;
   for (const e of estado.enemigos) if (ver(e.x, e.y)) dibujarEnemigo(criaturas, frente, estado, e, v);
   dibujarCadenas(frente, estado, ver);
-  for (const e of v.efectos.lista) if (e.clase === 'muerte' && ver(e.datos.x, e.datos.y)) dibujarCaida(criaturas, frente, e);
+  dibujarMuertes(criaturas, frente, destellos, v.efectos.lista, ver);
+  dibujarDerrumbes(criaturas, frente, destellos, v.efectos.lista, ver, modelos.puesta);
   if (estado.piedra && !estado.piedra.rota) dibujarPiedra(frente, estado.piedra, reloj);
   if (estado.portal) dibujarPortal(frente, estado.portal, reloj);
   if (estado.salida && estado.episodio !== 2) dibujarPortal(frente, estado.salida, reloj, true);
@@ -364,27 +367,6 @@ function dibujarDardo(g, d) {
   }
   if (d.de === 'avispon') { const v = Math.hypot(d.vx, d.vy); g.lineStyle(4, 0x3a4410, 1).lineBetween(x, y - VUELO, x - (d.vx / v) * 14, y - VUELO - (d.vy / v) * 14).lineStyle(2, 0xe4ff7a, 1).lineBetween(x, y - VUELO, x - (d.vx / v) * 12, y - VUELO - (d.vy / v) * 12); return; }
   g.fillStyle(0xff5a1f, 0.35).fillCircle(x, y - VUELO, 13).fillStyle(0xff9d3c).fillCircle(x, y - VUELO, 7).fillStyle(0xfff0b0).fillCircle(x, y - VUELO, 3.5);
-}
-
-/** El que cae: un fogonazo, se desploma y se deshace en humo negro con alguna brasa. */
-function dibujarCaida(criaturas, frente, { datos: d, edad, dura }) {
-  const t = edad / dura;
-  const criatura = CRIATURAS[d.que];
-  if (!criatura || ENEMIGOS[d.que].amo) return;
-  const cae = Math.min(1, t / 0.55);
-  const [x, y] = [medio(d.x), medio(d.y) - (criatura.aleteo ? VUELO * (1 - cae * cae) : 0)]; // el que volaba, cae
-  if (cae < 1) criaturas.criatura(`c-${d.que}-${d.f ?? 0}`, (c) => criatura.pintar(c, d.f ?? 0), x, y, d.lado ?? 1, criatura.tam ?? TAM_ENEMIGO, {
-    sx: 1 + cae * 0.35, sy: 1 - cae * cae * 0.8, alfa: 1 - cae * cae, blanco: t < 0.1, tinte: 0x6a5a78, vuelco: -(d.lado ?? 1) * cae * 0.5,
-  });
-  const r = criatura.r;
-  for (let i = 0; i < 6; i++) { // humo que sube y se abre
-    const [px, py] = hacia(x, y - r * 0.5, i * 1.05 + d.x * 3, r * (0.3 + t * 0.9));
-    frente.fillStyle(0x120c18, 0.5 * (1 - t)).fillCircle(px, py - t * (18 + (i % 3) * 9), r * (0.35 + t * 0.5));
-  }
-  for (let i = 0; i < 5; i++) { // brasas que saltan y caen
-    const [vx, sube] = [Math.cos(i * 1.9 + d.y * 5) * (16 + i * 5), 34 + (i % 2) * 16];
-    frente.fillStyle(i % 2 ? criatura.color : COLOR.brasa, 1 - t).fillCircle(x + vx * t, y - 8 - sube * t + sube * 1.5 * t * t, 2.6 * (1 - t * 0.6));
-  }
 }
 
 /** El jefe de una cueva. */
@@ -699,7 +681,7 @@ const EFECTOS = {
     }
     if (t < 0.35) for (let i = 0; i < 4; i++) g.fillStyle(0xff8a2a, 0.8 * (1 - t / 0.35)).fillCircle(...hacia(x, y + 3, i * 1.7 + d.x, d.radio * T * 0.35), 1.6);
   },
-  muerte() {}, // se dibuja con el cuerpo del que cae: ver dibujarCaida
+  muerte() {}, // se dibuja con el cuerpo del que cae: ver dibujarMuertes
   golpe(g, d, t) {
     const [x, y] = [medio(d.x), medio(d.y)];
     const color = d.escudo ? COLOR.escudo : COLOR.mal;
@@ -928,12 +910,8 @@ const EFECTOS = {
   hallazgo: descubrimiento,
   hoguera: anillo(COLOR.brasa, 11),
   agotada: anillo(COLOR.oro, 1),
-  destruida(g, d, t) {
-    for (let i = 0; i < 8; i++) {
-      const [x, y] = hacia(medio(d.x), medio(d.y), i * 0.8, 8 + 30 * t);
-      poligono(g, i % 2 ? COLOR.losa : 0x3b2616, x, y, 6 * (1 - t), 4, t * 5 + i, 1 - t);
-    }
-  },
+  destruida() {}, // ver dibujarDerrumbes
+  escombros() {}, // van en el piso: ver dibujarEscombros
 };
 
 // Se ve por encima de la oscuridad: una aguja negra con grietas que laten.

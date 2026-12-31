@@ -12,7 +12,7 @@ import { actualizarEquipo, actualizarPoderes, alcanzaCaido, caidoEn, entraPieza,
 import { agregarMascota } from '../reglas/mascota.js';
 import { iluminada } from '../reglas/luz.js';
 import { actualizarMisiones, agregarMisiones, venganza } from '../reglas/misiones.js';
-import { devolucion, ejecutar, impedimento, reemplaza } from '../reglas/ordenes.js';
+import { devolucion, dondeVa, ejecutar, impedimento, reemplaza } from '../reglas/ordenes.js';
 import { amanecer, gano, loDeDespues } from '../reglas/amanecer.js';
 import { equipaje, ponerPartes } from '../reglas/actos.js';
 import { cruzarAlFinal, empezarAlFinal } from '../reglas/episodio2.js';
@@ -853,7 +853,8 @@ class Partida extends Phaser.Scene {
   }
 
   // Al arrastrar se construye en fila y sin avisar por cada casilla inválida.
-  construirEn({ x, y }, avisar) {
+  construirEn(tocada, avisar) {
+    const { x, y } = dondeVa(this.estado, this.obra, tocada.x, tocada.y); // una mina tocada sobre el bosque va sola al costado
     // Arrastrando solo se reemplazan muros: así no se cambian torres sin querer.
     if (!avisar && reemplaza(this.estado, this.obra, x, y) && CONSTRUCCIONES[this.obra].familia !== 'muro') return;
     if (!avisar && impedimento(this.estado, this.obra, x, y)) return;
@@ -1264,7 +1265,7 @@ class Partida extends Phaser.Scene {
     if (!this.enPrimera) return;
     const fuera = this.espiritu && this.espiritu.fase !== 'espera' ? this.espiritu : null;
     this.efectos.avanzar(this.espiritu ? 0 : segundos);
-    this.ojos.avanzar(mando.jugando && !charlando && !this.espiritu ? segundos : 0, reloj, mando.mira, mando.obra(estado), this.efectos.apuntado, fuera);
+    this.ojos.avanzar(mando.jugando && !charlando && !this.espiritu ? segundos : 0, reloj, mando.mira, mando.obra(estado), this.efectos.apuntado, fuera, charlando ? segundos : 0);
     this.alarmas.avanzar(segundos, null);
     this.minimapa.avanzar(segundos, { x: 0, y: 0, width: 0, height: 0 }, this.alarmas.focos);
     if (!porId(estado, this.elegida)) this.elegida = null;
@@ -1287,7 +1288,8 @@ class Partida extends Phaser.Scene {
 
   vistaPrevia() {
     if (!this.obra || !this.cursor || !dentro(this.estado, this.cursor.x, this.cursor.y)) return null;
-    return { que: this.obra, ...this.cursor, valida: !impedimento(this.estado, this.obra, this.cursor.x, this.cursor.y) };
+    const p = dondeVa(this.estado, this.obra, this.cursor.x, this.cursor.y);
+    return { que: this.obra, ...p, valida: !impedimento(this.estado, this.obra, p.x, p.y) };
   }
 }
 

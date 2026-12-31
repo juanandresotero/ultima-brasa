@@ -151,7 +151,8 @@ body.en-menu > :not(#menu-inicio, #juego, #version) { visibility: hidden; }
 /* Mi equipo: los espacios de las torres van numerados, con candado los que arrancan cerrados; y la torre elegida se corre con dos botones. */
 /* En Mi equipo, la formación: ocupa todo el ancho, sin párrafo. Arriba las torres (dos tercios) y los muros; abajo las minas, las luces y el apoyo. Cada clase en su placa,
    con los lugares que se estiran hasta llenarla. Es lo que se lleva a la batalla, y tiene que pesar más que el estante de abajo. */
-#tienda-cupos b, #tienda #tienda-cupos .uso { display: none; }
+#tienda-cupos button b, #tienda #tienda-cupos .uso { display: none; }
+#tienda-cupos .tip { padding: 6px 13px 6px 7px; line-height: 1.3; background: #0d1219d9; border-radius: 9px; box-shadow: inset 0 0 0 1px #ffffff17; } #tienda-cupos .tip b { margin-right: 9px; padding: 1px 8px; font-size: 12.5px; color: #062a2c; background: #6fe3e1; border-radius: 5px; }
 #tienda .uso { display: flex; justify-content: center; gap: 8px; margin: 3px 0 0; padding: 0; font: 600 12.5px Bahnschrift, 'Segoe UI', sans-serif; color: #e6dfcc; white-space: nowrap; } #tienda .uso span { margin: 0; font: inherit; color: inherit; } #tienda .uso .punto { width: 13px; height: 13px; margin-right: 2px; vertical-align: -2px; }
 #tienda .articulo .uso { align-self: end; padding-top: 4px; border-top: 1px solid #ffffff14; width: 100%; } #tienda .articulo.cara .uso { color: #a9a393; }
 #tienda #tienda-cupos.formacion > .torre .uso { display: flex; font-size: 12px; gap: 7px; }

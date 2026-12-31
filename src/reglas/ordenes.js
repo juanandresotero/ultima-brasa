@@ -8,7 +8,7 @@ import { agregarConstruccion, bloqueada, construccionEn, dentro, distancia, mete
 import { cuandoSeAbre, trabada } from './desbloqueo.js';
 import { recogerMeteorito } from './expansion.js';
 import { avivar, invocar } from './nucleo.js';
-import { minaDe, vetaDe, yacimientoPara } from './yacimientos.js';
+import { minaDe, salidasDe, vetaDe, yacimientoPara } from './yacimientos.js';
 import { tandas } from './mejoras.js';
 import { reunir } from './soldados.js';
 import { cambiarCamara, cruzarPortal, viajar } from './final.js';
@@ -49,6 +49,7 @@ export function costoConstruir(estado, que) {
   return Object.fromEntries(Object.entries(costo).map(([r, n]) => [r, Math.round(n * factor)]));
 }
 
+const YA_TIENE = 'Ese yacimiento ya tiene su mina: una sola lo trabaja entero';
 const GRUPO = { apoyo: 'torre' }; // torres y apoyos se pueden cambiar entre sí
 const grupo = (tipo) => GRUPO[CONSTRUCCIONES[tipo].familia] ?? CONSTRUCCIONES[tipo].familia;
 
@@ -66,6 +67,19 @@ export function costoEn(estado, que, x, y) {
   return costo;
 }
 
+/**
+ * Dónde va a quedar lo que se quiere poner en (x, y). Una mina tocada encima de su yacimiento va sola al costado: a la salida más cercana donde se pueda.
+ * Si ya tiene mina y esta es otra mejor, va en el lugar de esa. Todo lo demás va donde se tocó.
+ */
+export function dondeVa(estado, que, x, y) {
+  const veta = CONSTRUCCIONES[que]?.familia === 'mina' && dentro(estado, x, y) ? yacimientoEn(estado, x, y) : null;
+  if (!veta?.casillas) return { x, y };
+  const puesta = minaDe(estado, veta);
+  if (puesta) return reemplaza(estado, que, puesta.x, puesta.y) ? { x: puesta.x, y: puesta.y } : { x, y };
+  const lados = salidasDe(estado, veta).filter((p) => yacimientoPara(estado, p.x, p.y) === veta).sort((a, b) => distancia(a, { x, y }) - distancia(b, { x, y }));
+  return lados.find((p) => !impedimento(estado, que, p.x, p.y)) ?? lados.find((p) => iluminada(estado, p.x, p.y)) ?? { x, y };
+}
+
 /** Devuelve el motivo por el que no se puede construir ahí, o null si se puede. */
 export function impedimento(estado, que, x, y) {
   const tipo = CONSTRUCCIONES[que];
@@ -78,7 +92,7 @@ export function impedimento(estado, que, x, y) {
   const yacimiento = yacimientoEn(estado, x, y);
   const esMina = tipo.familia === 'mina';
   const yaHayMina = esMina && CONSTRUCCIONES[construccionEn(estado, x, y)?.tipo]?.familia === 'mina'; // mejorar una mina que ya está
-  if (yacimiento?.casillas && esMina && !yaHayMina) return 'La mina no va encima: ponela al lado, en una casilla libre pegada al macizo';
+  if (yacimiento?.casillas && esMina && !yaHayMina) return minaDe(estado, yacimiento) ? YA_TIENE : 'La mina no va encima: ponela al lado, en una casilla libre pegada al macizo';
   if (bloqueada(estado, x, y) && !yaHayMina) return 'El terreno no deja construir ahí';
   if (estado.hogueras?.some((h) => h.x === x && h.y === y)) return 'Ahí hay una hoguera apagada';
   if (estado.espejos?.some((m) => m.x === x && m.y === y)) return 'Ahí va un espejo';
@@ -91,7 +105,7 @@ export function impedimento(estado, que, x, y) {
   const veta = esMina ? yacimientoPara(estado, x, y) : null;
   if (esMina && !veta) return 'La mina va pegada a un bosque, una cantera o una veta';
   if (!esMina && yacimiento) return 'Ahí solo puede ir una mina';
-  if (esMina && !yaHayMina && minaDe(estado, veta)) return 'Ese yacimiento ya tiene su mina: una sola lo trabaja entero';
+  if (esMina && !yaHayMina && minaDe(estado, veta)) return YA_TIENE;
   const cerca = (c) => CONSTRUCCIONES[c.tipo].familia !== 'muro' && distancia(c, { x, y }) <= MAPA.alcanceConstruir;
   if (estado.modo !== 'expansion' && !estado.construcciones.some(cerca)) return 'Está muy lejos de tu fuerte';
   if (estado.enemigos.some((e) => distancia(e, { x, y }) < DISTANCIA_ENEMIGO)) return 'Hay un enemigo muy cerca';
