@@ -67,7 +67,7 @@ const CAIDAS = {
   hielo: [1, 'quiebra', VIDRIO, PROPIO.frio], espejo: [1, 'quiebra', [0xfff3d0, 0xffe27a, 0xdff8ff], PROPIO.sol], prisma: [1.1, 'quiebra', VIDRIO, PROPIO.colores], espejoLuz: [0.9, 'quiebra', VIDRIO], ojo: [1.2, 'derrumbe', [0x553680, 0x2c0a3c, 0xc353e6], PROPIO.mira],
   tesla: [1.1, 'vuelca', METAL, PROPIO.rayos], fuelle: [1, 'derrumbe', MADERA, PROPIO.soplo], campana: [1.3, 'derrumbe', MADERA, PROPIO.campana], esporas: [1.1, 'hunde', [0xe2579f, 0x6a2a4a, 0xf7b8d8], PROPIO.esporas], zarza: [1.1, 'astilla', [0x4f6a2a, 0x7c9b53, 0xb3214a], PROPIO.puas(0x7c9b53, 13)],
   estandarte: [1.2, 'vuelca', MADERA, PROPIO.tela], taller: [1.2, 'arde', FUEGO, PROPIO.rueda(0x8b98a4, 8)], santuario: [1.4, 'quiebra', [0xe8dcff, 0xb89cff, 0xc58bff], PROPIO.venda], hoguera: [1.3, 'arde', FUEGO, PROPIO.brasas],
-  farol: [1, 'apaga', [0xffb04a]], farolVigia: [1.1, 'apaga', [0xffe2a1], PROPIO.puas(0xc98d52, 6)], farolSanador: [1.1, 'apaga', [0x7ccb6b], PROPIO.venda], farolHelado: [1.1, 'apaga', [0x9fe4ff], PROPIO.frio], farolGuerra: [1.1, 'apaga', [0xff6b57], PROPIO.tela],
+  farol: [1, 'apaga', [0xffb04a]], farolBlindado: [1.1, 'vuelca', METAL], farolVigia: [1.1, 'apaga', [0xffe2a1], PROPIO.puas(0xc98d52, 6)], farolSanador: [1.1, 'apaga', [0x7ccb6b], PROPIO.venda], farolHelado: [1.1, 'apaga', [0x9fe4ff], PROPIO.frio], farolGuerra: [1.1, 'apaga', [0xff6b57], PROPIO.tela],
 };
 const COMUN = [0.9, 'derrumbe', PIEDRA];
 

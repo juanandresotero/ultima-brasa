@@ -148,7 +148,7 @@ export const rangoMejora = (c, atributo) => c.progreso.mejoras[atributo] ?? 0;
 export function mejorasDe({ tipo, progreso }) {
   if (CONSTRUCCIONES[tipo].sinMejoras) return []; // es de la historia, no de la base
   const { familia, aura } = CONSTRUCCIONES[tipo];
-  return (aura ? MEJORAS_DE.zona : MEJORAS_DE[familia] ?? MEJORAS_DE.otra).filter((a) => a !== 'precio' || progreso.compartido);
+  return (aura ? MEJORAS_DE.zona : MEJORAS_DE[tipo] ?? MEJORAS_DE[familia] ?? MEJORAS_DE.otra).filter((a) => a !== 'precio' || progreso.compartido);
 }
 export const aceptaMejora = (c, atributo) => mejorasDe(c).includes(atributo);
 

@@ -107,7 +107,7 @@ export const RECETAS_3D = {
 
   estandarte: { cuerpo(m) { m.tronco(0, 0, 0, 0.3, 0.26, 0.16, GRIS, 6); m.viga([0, 0.1, 0], [0, 2.1, 0], 0.08, MARRON); m.viga([0, 1.95, -0.04], [0, 1.95, 0.55], 0.06, MARRON); m.caja(0, 1.05, 0.3, 0.03, 0.88, 0.44, CREMA); m.caja(0, 1.4, 0.3, 0.05, 0.2, 0.2, ORO); m.bola(0, 2.14, 0, 0.08, ORO, 6); } },
   taller: { cuerpo(m) { m.caja(0, 0, 0, 0.84, 0.7, 0.76, CREMA); m.caja(0.43, 0, -0.14, 0.04, 0.48, 0.24, MARRON); m.prisma([[-0.52, 0.7, -0.48], [0.52, 0.7, -0.48], [0.52, 0.7, 0.48], [-0.52, 0.7, 0.48]], [[-0.3, 1.15, -0.04], [0.3, 1.15, -0.04], [0.3, 1.15, 0.04], [-0.3, 1.15, 0.04]], TURQUESA); m.caja(-0.25, 0.8, 0.22, 0.16, 0.5, 0.16, CARBON); }, brillo: (m) => m.caja(0.43, 0.2, 0.2, 0.03, 0.22, 0.2, LLAMA) },
-  farol: farol('#ffb347'), farolVigia: farol('#ffe066', 0.55), farolSanador: farol('#a5ec7c'), farolHelado: farol('#a8e8ff'), farolGuerra: farol('#ff7a55'),
+  farol: farol('#ffb347'), farolBlindado: { ...farol('#ffb347'), cuerpo(m) { farol('#ffb347').cuerpo(m); m.tronco(0, 0, 0, 0.42, 0.34, 0.62, '#75838e', 6); enRonda(6, 0.39, (x, z) => m.bola(x, 0.44, z, 0.04, CARBON, 5)); enRonda(4, 0.24, (x, z) => m.viga([x, 0.6, z], [x, 1.8, z], 0.045, '#75838e')); } }, farolVigia: farol('#ffe066', 0.55), farolSanador: farol('#a5ec7c'), farolHelado: farol('#a8e8ff'), farolGuerra: farol('#ff7a55'),
 };
 
 // Toda torre va parada sobre una base de piedra: así ninguna queda más baja que un muro. Las petisas llevan una más alta.

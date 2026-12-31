@@ -58,7 +58,7 @@ export function morir3D(o, e, polvos) {
 
 const ARDEN = new Set(['canon', 'mortero', 'trabuco', 'cohetes', 'minera', 'brasero', 'brea', 'taller', 'hoguera']);
 const DE_VIDRIO = new Set(['hielo', 'espejo', 'prisma', 'alambique', 'santuario', 'farolHelado']);
-const VUELCAN = new Set(['flechas', 'arcoLargo', 'arpon', 'boleadoras', 'cuervos', 'guillotina', 'molinete', 'tesla', 'estandarte', 'muroHierro', 'farol', 'farolVigia', 'farolSanador', 'farolHelado', 'farolGuerra']);
+const VUELCAN = new Set(['flechas', 'arcoLargo', 'arpon', 'boleadoras', 'cuervos', 'guillotina', 'molinete', 'tesla', 'estandarte', 'muroHierro', 'farol', 'farolBlindado', 'farolVigia', 'farolSanador', 'farolHelado', 'farolGuerra']);
 
 /** Una construcción que cae: vuelca o se hunde en su propio cascajo, y el arma salta por su lado. */
 export function derrumbar3D(o, e, polvos) {

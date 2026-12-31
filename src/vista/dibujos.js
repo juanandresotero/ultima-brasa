@@ -112,6 +112,7 @@ const VIDA = {
     llama(g, x, base + 1, 24 + e * 5, reloj + 1);
   },
   farol: (g, x, y, { reloj }) => llama(g, x, y - 16, 9, reloj),
+  farolBlindado: (g, x, y, { reloj }) => llama(g, x, y - 16, 9, reloj),
   farolVigia: (g, x, y, { reloj }) => llama(g, x, y - 29, 9, reloj),
   farolGuerra: (g, x, y, { reloj }) => llama(g, x, y - 16, 10, reloj * 1.4),
   farolSanador(g, x, y, { reloj }) {

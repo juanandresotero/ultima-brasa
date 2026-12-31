@@ -2,6 +2,7 @@
 // el motor arma un programa por cada cantidad de texturas que se juntan en una tanda (una, dos… dieciséis), y cada uno frenaba el juego hasta 150 ms.
 import { crearHaz } from './luz-sol.js';
 import { crearManantial } from './manantial.js';
+import { prepararTalla } from './relieve.js';
 import { crearTiniebla } from './tiniebla.js';
 
 const POR_CUADRO = 4; // dibujos que se fabrican en cada cuadro
@@ -25,6 +26,7 @@ export class Calentar {
   paso() {
     const n = this.cuadros++;
     if (n === 0) {
+      prepararTalla();
       this.programas = pedirProgramas(this.renderer);
       this.dibujos = this.modelos.porFabricar();
       this.total = this.dibujos.length;

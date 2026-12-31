@@ -16,7 +16,7 @@ function hoja(destino, semilla) {
   g.cavar(gota(29, 0), 172, 140, 4, 0.4);
   // En el lacre, una llama: el sello de los que cuidaban el fuego.
   g.cavar((c) => { c.moveTo(x, y - 20); c.bezierCurveTo(x + 3, y - 8, x + 15, y - 3, x + 13, y + 8); c.bezierCurveTo(x + 11, y + 20, x - 11, y + 20, x - 13, y + 8); c.bezierCurveTo(x - 14, y + 1, x - 7, y - 2, x - 5, y - 7); c.bezierCurveTo(x - 3, y - 4, x, y - 4, x, y - 20); }, 140, 178, 1, 0.4);
-  if (!tallar(destino, g.lienzo, { papel: true, semilla: semilla + 3, foco: [ANCHO * 0.18, -150, 330], apunta: [ANCHO * 0.52, ALTO * 0.62], oscuro: 0.5 })) destino.classList.add('lisa');
+  if (!tallar(destino, g.lienzo, { semilla: semilla + 3, foco: [ANCHO * 0.18, -150, 330], apunta: [ANCHO * 0.52, ALTO * 0.62], oscuro: 0.5 })) destino.classList.add('lisa');
 }
 
 export class Carta {

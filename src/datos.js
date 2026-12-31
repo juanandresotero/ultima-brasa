@@ -67,6 +67,7 @@ export const CONSTRUCCIONES = {
   taller: { familia: 'apoyo', precio: 290, nombre: 'Taller', texto: 'Repara 3 de vida por segundo a todo lo que tiene a 3 casillas.', costo: { madera: 50, piedra: 50 }, vida: 150, aura: { radio: 3, repara: 3 } },
 
   farol: { familia: 'farol', soloEn: 'expansion', nombre: 'Farol', texto: 'Enciende una zona nueva y despierta a lo que vive ahí.', costo: { madera: 40, piedra: 25 }, vida: 220, luz: 7 },
+  farolBlindado: { familia: 'farol', soloEn: 'expansion', precio: 320, nombre: 'Farol blindado', texto: 'Alumbra igual que el común y aguanta dos veces y media más. Para avanzar en la niebla.', costo: { madera: 60, piedra: 60 }, vida: 550, luz: 7 },
   farolVigia: { familia: 'farol', soloEn: 'expansion', precio: 290, nombre: 'Farol de vigía', texto: 'Ilumina mucho más lejos, pero es frágil.', costo: { madera: 70, piedra: 20 }, vida: 110, luz: 10 },
   farolSanador: { familia: 'farol', soloEn: 'expansion', precio: 350, nombre: 'Farol sanador', texto: 'Repara 2 de vida por segundo a todo lo que tiene a 6 casillas.', costo: { madera: 60, piedra: 40 }, vida: 220, luz: 6, aura: { radio: 6, repara: 2 } },
   farolHelado: { familia: 'farol', soloEn: 'expansion', precio: 420, nombre: 'Farol helado', texto: 'Los enemigos a 6 casillas van 25 % más lento.', costo: { madera: 50, piedra: 40, cristal: 10 }, vida: 220, luz: 6, aura: { radio: 6, frena: 0.25 } },
@@ -203,6 +204,7 @@ export const MEJORAS_DE = {
   mina: ['fuerza', 'suerte', 'precio', 'vida'],
   muro: ['vida', 'defensa', 'espinas', 'regenera'],
   farol: ['vida', 'escudo', 'regenera', 'precio'],
+  farolBlindado: ['vida', 'defensa', 'espinas', 'regenera'], // va adelante, donde le pegan: se mejora como un muro
   zona: ['aura', 'vida', 'escudo', 'regenera'],
   otra: ['vida', 'escudo', 'defensa', 'regenera'], // el Núcleo y las hogueras
 };

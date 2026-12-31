@@ -125,6 +125,9 @@ const RECETAS = {
   // El disco gira, así que lo dibuja carcel.js encima: acá va solo su base de piedra.
   espejoLuz: { cuerpo(c) { apoyo(c, 1, 12, 22, 10, 0.6); tambor(c, 0, 16, 17, 4, M.piedra); tambor(c, 0, 11, 12, 4, M.roca); aro(c, 0, 8, 12, 5, M.oro); } },
   farol: { cuerpo: (c, d) => farol(c, { ...d, rgb: '255,160,60', vidrio: AMBAR }) },
+  farolBlindado: { cuerpo: (c, d) => farol(c, { ...d, rgb: '255,160,60', vidrio: AMBAR, techo: M.metal, extra: (x, y) => { // chapas remachadas alrededor del pie y dos barrotes hasta el techo
+    for (const l of [-1, 1]) { viga(x, [l * 9.500, 6], [l * 9.500, y - 15], 2.800, M.metal); cara(x, [[l * 1, -9], [l * 13, -5], [l * 14, 11], [l * 1, 16]], lineal(x, 0, 0, l * 14, 0, M.metal[0], M.metal[2]), '#0b0d0e', 1.300); for (const [a, b] of [[3.500, -4], [11, -1.500], [3.500, 11], [11.500, 8]]) esfera(x, l * a, b, 1.200, M.metal); }
+  } }) },
   farolVigia: { cuerpo: (c, d) => farol(c, { ...d, rgb: '255,215,90', vidrio: ['#fff0a0', '#ffd23c', '#a5780f'], techo: M.cobre, alto: 13, extra: (x, y) => { for (const l of [-1, 1]) viga(x, [l * 12, 14], [l * 2, y + 8], 2.800, M.madera); viga(x, [-7.500, 2], [7.500, 2], 2.200, M.madera); } }) },
   farolSanador: { cuerpo: (c, d) => farol(c, { ...d, rgb: '130,225,100', vidrio: ['#d9ffb8', '#7ccb6b', '#2f6a28'], techo: M.hoja, extra: (x, y) => { for (let i = 0; i < 5; i++) { const b = 6 + ((y - 6) * i) / 5; ovalo(x, i % 2 ? 4 : -4, b, 3.200, 1.900, M.hoja[i % 2], '#0f2a20', 0.8); } } }) },
   farolHelado: { cuerpo: (c, d) => farol(c, { ...d, rgb: '130,215,250', vidrio: ['#e8fbff', '#8fdcf6', '#2f7aa0'], techo: M.hielo, extra: (x) => { gema(x, -9, 13, 6, 12, M.hielo, -2); gema(x, 9, 13, 6, 10, M.hielo, 2); } }) },
