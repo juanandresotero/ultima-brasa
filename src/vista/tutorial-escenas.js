@@ -5,16 +5,14 @@ import { CAMINO } from './camino-pintado.js';
 import { nombreTecla, teclaDe } from './controles.js';
 import { CRIATURAS, CUADROS, pintarHeroe, pintarZorro } from './criaturas.js';
 import { pintarAltar, pintarCristal, RUINAS_2D } from './hallazgos.js';
-import { fuego } from './pincel.js';
-import { C, luz, orbe, piso, pol, punta } from './plano.js';
+import { arbol, azar, cristal, fuego, hogar, humo, luz, mata, roca, temblor } from './escena-piezas.js';
+import { casa, casaGrande, mezclar, sol, suelo, valle, vivaz } from './escena-fondos.js';
+import { orbe } from './plano.js';
 
 const TAU = Math.PI * 2;
 const entre = (v, min = 0, max = 1) => Math.min(max, Math.max(min, v));
 /** De 0 a 1 entre los segundos `a` y `b`, suave. */
 const tramo = (t, a, b) => { const k = entre((t - a) / (b - a)); return k * k * (3 - 2 * k); };
-/** Azar que da siempre lo mismo para el mismo número. */
-const azar = (n) => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
-const mezclar = (a, b, k) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`;
 const HEROE = { etapa: 0, clase: 'espada', arma: 0, armadura: 0, mano: 'escudo' };
 
 function texto(c, que, x, y, { tam = 15, color = '#efe9d8', titulo = false } = {}) {
@@ -32,35 +30,13 @@ function poner(c, x, y, pintar, { tam = 1, lado = 1, alfa = 1 } = {}) {
   pintar(c);
   c.restore();
 }
-const construccion = (c, s, tipo, x, y, { tam = 1.25, alfa = 1, ...como } = {}) => c.globalAlpha && alfa && poner(c, x, y, (k) => s.fotos.poner(k, tipo, como), { tam, alfa });
+/** Una construcción del juego. La hoguera va aparte: se dibuja acá con su fuego vivo, y `fuerza` dice cuánto arde. */
+const construccion = (c, s, tipo, x, y, { tam = 1.25, alfa = 1, fuerza = 1, ...como } = {}) => c.globalAlpha && alfa && poner(c, x, y, (k) => (tipo === 'hoguera' ? hogar(k, fuerza) : s.fotos.poner(k, tipo, como)), { tam, alfa });
 /** Aparece de golpe, con un rebote. */
 const salto = (t, desde) => (t < desde ? 0 : 1 + Math.sin(entre((t - desde) / 0.35) * Math.PI) * 0.22);
 const cuadro = (t, ritmo = 14) => Math.floor(t * ritmo) % CUADROS;
-const heroe = (c, x, y, t, { d = HEROE, pose = 'paso', camina = true, ...resto } = {}) => poner(c, x, y, (k) => pintarHeroe(k, d, camina ? cuadro(t) : 0, pose), { tam: 1.3, ...resto });
+const heroe = (c, x, y, t, { d = HEROE, pose = 'paso', camina = true, ...resto } = {}) => poner(c, x, y, (k) => { if (!camina) k.scale(1 - Math.sin(t * 2.2) * 0.008, 1 + Math.sin(t * 2.2) * 0.018); pintarHeroe(k, d, camina ? cuadro(t) : 0, pose); }, { tam: 1.3, ...resto }); // quieto, respira
 const criatura = (c, cual, x, y, t, como) => poner(c, x, y, (k) => CRIATURAS[cual].pintar(k, cuadro(t, 11)), { tam: 1.25, ...como });
-const arbol = (c, x, y, tam = 1) => poner(c, x, y, (k) => { piso(k, 14, 5, 8); for (const [a, l] of [[2, 30], [-9, 27], [-19, 21]]) pol(k, C.verde.map((v, i) => ['#4f7a55', '#2f5a41', '#1c3b2d', '#0b1a14'][i]), [[-l / 2, a], [0, a - 23], [l / 2, a]]); }, { tam });
-const roca = (c, x, y, tam = 1) => poner(c, x, y, (k) => { piso(k, 16, 6, 6); pol(k, C.gris, [[-15, 6], [-12, -8], [-2, -16], [9, -10], [15, 6]]); }, { tam });
-const cristal = (c, x, y, tam = 1) => poner(c, x, y, (k) => { piso(k, 14, 5, 6); luz(k, 0, -6, 26, '110,227,225', 0.4); for (const [a, h] of [[-7, -17], [7, -14], [0, -27]]) punta(k, C.turquesa, a, 6, a * 0.4, h, 5, 0); }, { tam });
-
-const ladrillo = document.createElement('canvas'); // el piso, que se repite
-function suelo(c, s) {
-  if (!ladrillo.width || ladrillo.dataset.listo !== 'si') {
-    ladrillo.width = ladrillo.height = 256;
-    ladrillo.dataset.listo = 'si';
-    const k = ladrillo.getContext('2d');
-    k.fillStyle = '#26382f';
-    k.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 150; i++) {
-      const [x, y] = [18 + azar(i) * 220, 14 + azar(i + 400) * 228];
-      k.fillStyle = ['#2c4136', '#21322a', '#314a3b', '#3a4a3a'][i % 4];
-      if (i % 3) k.fillRect(x, y, 2 + azar(i + 9) * 3, 1.5);
-      else { k.beginPath(); k.ellipse(x, y, 5 + azar(i + 5) * 11, 3 + azar(i + 6) * 6, 0, 0, TAU); k.globalAlpha = 0.45; k.fill(); k.globalAlpha = 1; }
-    }
-  }
-  c.fillStyle = c.createPattern(ladrillo, 'repeat');
-  c.fillRect(-s.ancho, s.arriba, s.ancho * 2, s.abajo - s.arriba);
-}
-
 const velo = document.createElement('canvas');
 /** La oscuridad, con un agujero por cada luz [x, y, radio]. */
 function oscuridad(c, s, luces, alfa = 0.95) {
@@ -74,13 +50,13 @@ function oscuridad(c, s, luces, alfa = 0.95) {
   k.globalCompositeOperation = 'destination-out';
   for (const [x, y, r] of luces) {
     if (r <= 1) continue;
-    const g = k.createRadialGradient(x + s.ancho, y - s.arriba, 0, x + s.ancho, y - s.arriba, r);
-    g.addColorStop(0, '#000'); g.addColorStop(0.72, 'rgba(0,0,0,.9)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    const g = k.createRadialGradient(x + s.ancho, y - s.arriba, 0, x + s.ancho, y - s.arriba, r * 1.12 * temblor(x));
+    for (const [d, a] of [[0, 1], [0.42, 0.95], [0.6, 0.76], [0.76, 0.42], [0.9, 0.12], [1, 0]]) g.addColorStop(d, `rgba(0,0,0,${a})`);
     k.fillStyle = g;
-    k.fillRect(0, 0, w, h);
+    k.fillRect(x + s.ancho - r * 1.3, y - s.arriba - r * 1.3, r * 2.6, r * 2.6);
   }
   c.drawImage(velo, -s.ancho, s.arriba);
-  for (const [x, y, r] of luces) if (r > 1) luz(c, x, y, r * 0.9, '255,150,60', 0.13);
+  for (const [x, y, r] of luces) if (r > 1) luz(c, x, y, r * 1.05 * temblor(x), '255,150,60', 0.3);
 }
 
 /** Un par de ojos que parpadea en lo oscuro. */
@@ -91,9 +67,16 @@ function ojos(c, x, y, t, { abre = 1, tam = 2.4, color = '255,196,92' } = {}) {
     luz(c, x + l * tam * 1.9, y, tam * 4, color, 0.3 * k);
     c.fillStyle = `rgba(${color},.95)`;
     c.beginPath(); c.ellipse(x + l * tam * 1.9, y, tam, tam * 0.8 * k, l * 0.25, 0, TAU); c.fill();
+    c.fillStyle = 'rgba(30,10,6,.9)'; c.beginPath(); c.ellipse(x + l * tam * 1.9 + Math.sin(t * 0.5) * tam * 0.3, y, tam * 0.22, tam * 0.7 * k, 0, 0, TAU); c.fill();
   }
 }
-const ronda = (c, s, t, abre = 1) => { for (let i = 0; i < 13; i++) { const a = azar(i) * TAU; const d = 0.68 + azar(i + 50) * 0.28; ojos(c, Math.cos(a) * s.ancho * d, Math.sin(a) * 150 * d, t + i, { abre: abre * tramo(t, i * 0.25, i * 0.25 + 1), color: i % 4 ? undefined : '255,84,58' }); } };
+/** Lo que hay detrás de los ojos: apenas un bulto, con orejas o con cuernos. */
+function bulto(c, x, y, i, alfa) {
+  c.save(); c.translate(x, y); c.globalAlpha *= alfa * 0.6; c.fillStyle = '#0f1523'; c.beginPath(); c.moveTo(-19, 22); c.quadraticCurveTo(-17, 2, -9, -4);
+  if (i % 2) { c.lineTo(-13, -17); c.lineTo(-4, -9); c.lineTo(4, -9); c.lineTo(13, -17); } else { c.quadraticCurveTo(-22, -8, -17, -20); c.quadraticCurveTo(-13, -10, -5, -10); c.lineTo(5, -10); c.quadraticCurveTo(13, -10, 17, -20); c.quadraticCurveTo(22, -8, 9, -4); }
+  c.lineTo(9, -4); c.quadraticCurveTo(17, 2, 19, 22); c.fill(); c.restore();
+}
+const ronda = (c, s, t, abre = 1) => { for (let i = 0; i < 13; i++) { const a = azar(i) * TAU; const d = 0.68 + azar(i + 50) * 0.28; bulto(c, Math.cos(a) * s.ancho * d, Math.sin(a) * 150 * d, i, abre * tramo(t, i * 0.25, i * 0.25 + 1)); ojos(c, Math.cos(a) * s.ancho * d, Math.sin(a) * 150 * d, t + i, { abre: abre * tramo(t, i * 0.25, i * 0.25 + 1), color: i % 4 ? undefined : '255,84,58' }); } };
 const chispear = (c, x, y, t, alto = 70) => { for (let i = 0; i < 9; i++) { const v = (t * 0.45 + i / 9) % 1; c.fillStyle = `rgba(255,200,110,${Math.sin(v * Math.PI) * 0.9})`; c.beginPath(); c.arc(x + Math.sin(i * 7 + v * 6) * 16, y - v * alto, 1.8, 0, TAU); c.fill(); } };
 /** Un disparo que va y viene entre dos puntos cada `cada` segundos. */
 const tiro = (c, a, b, t, cada, color) => { const v = (t % cada) / 0.22; if (v > 1) return; const [x, y] = [a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v]; luz(c, x, y, 13, color, 0.8); c.fillStyle = `rgb(${color})`; c.beginPath(); c.arc(x, y, 3, 0, TAU); c.fill(); };
@@ -102,45 +85,29 @@ const CASAS = [[-150, 78], [-112, 86], [-72, 76], [66, 84], [104, 76], [150, 86]
 export const META = { radio: 26, brasas: [[-175, -62], [185, -78], [150, 82]] }; // la práctica de moverse
 export const LUZ_BASE = 105;
 
-/** El cielo y los cerros. `n`: 0 es de día y 1 es noche cerrada. */
-function valle(c, s, n) {
-  const cielo = c.createLinearGradient(0, s.arriba, 0, 100);
-  cielo.addColorStop(0, mezclar([92, 150, 190], [3, 5, 11], n)); cielo.addColorStop(1, mezclar([255, 214, 150], [12, 14, 28], n));
-  c.fillStyle = cielo; c.fillRect(-s.ancho, s.arriba, s.ancho * 2, s.abajo - s.arriba);
-  for (const [y, alto, dia, noche, k] of [[34, 34, [128, 158, 128], [10, 13, 24], 0.011], [62, 24, [92, 134, 88], [8, 11, 19], 0.017], [92, 12, [62, 104, 66], [6, 9, 15], 0.026]]) {
-    c.fillStyle = mezclar(dia, noche, n);
-    c.beginPath(); c.moveTo(-s.ancho, s.abajo);
-    for (let x = -s.ancho; x <= s.ancho + 12; x += 12) c.lineTo(x, y + Math.sin(x * k + y) * alto);
-    c.lineTo(s.ancho, s.abajo); c.fill();
-  }
-}
-function casa(c, x, y, n, prendida) {
-  c.fillStyle = mezclar([222, 200, 164], [14, 15, 24], n); c.fillRect(x - 12, y - 15, 24, 20);
-  c.fillStyle = mezclar([168, 72, 48], [9, 9, 16], n); c.beginPath(); c.moveTo(x - 16, y - 14); c.lineTo(x, y - 29); c.lineTo(x + 16, y - 14); c.fill();
-  if (prendida) { luz(c, x, y - 6, 22, '255,180,80', 0.7); c.fillStyle = '#ffd98f'; c.fillRect(x - 3, y - 10, 6, 7); }
-}
 /** Una carta. `abre`: 0 es un rollito y 1 está abierta. */
 function papel(c, x, y, tam, abre) {
   luz(c, x, y, 62 * tam, '255,205,120', 0.45);
   poner(c, x, y, (k) => {
     const h = 5 + abre * 25;
-    k.fillStyle = '#f0dcae'; k.fillRect(-21, -h, 42, h * 2);
+    k.fillStyle = 'rgba(20,10,6,.35)'; k.fillRect(-19, -h + 3, 44, h * 2);
+    const g = k.createLinearGradient(-21, 0, 21, 0); for (const [d, color] of [[0, '#d8b981'], [0.14, '#f4e3ba'], [0.8, '#efdcae'], [1, '#c9a469']]) g.addColorStop(d, color); k.fillStyle = g; k.beginPath(); k.moveTo(-21, -h); k.lineTo(21, -h); for (let i = 0; i <= 8; i++) k.lineTo(21 - (i % 2) * 1.3, -h + (i / 8) * h * 2); for (let i = 8; i >= 0; i--) k.lineTo(-21 + (i % 2) * 1.3, -h + (i / 8) * h * 2); k.fill();
     k.fillStyle = '#6b4a2a'; for (let i = 0; i < 7; i++) if (6 + i * 7 < h * 2 - 3) k.fillRect(-15, -h + 6 + i * 7, 30 - azar(i + 5) * 12, 2);
-    k.fillStyle = '#b98d52'; k.fillRect(-24, -h - 3, 48, 6); k.fillRect(-24, h - 3, 48, 6);
+    for (const y of [-h, h]) { k.fillStyle = '#8f6431'; k.beginPath(); k.roundRect(-24, y - 3, 48, 6.5, 3); k.fill(); k.fillStyle = '#d2a566'; k.beginPath(); k.roundRect(-23, y - 2.6, 46, 2.8, 1.4); k.fill(); }
+    if (abre > 0.5) { k.fillStyle = '#8f2a20'; k.beginPath(); k.arc(12, h - 9, 5, 0, TAU); k.fill(); k.fillStyle = '#d4523c'; k.beginPath(); k.arc(11.4, h - 9.6, 3.3, 0, TAU); k.fill(); } // el lacre
     if (abre < 0.1) { k.fillStyle = '#b3402e'; k.fillRect(-3, -8, 6, 16); }
   }, { tam });
 }
 
 export const ESCENAS = {
   /** El valle, de día. El sol se queda sin fuego, como una brasa, y se apaga todo. */
-  sol: { sonidos: [[0.3, 'dia'], [3, 'agotada'], [5.6, 'susurro'], [7.4, 'agotada'], [9, 'aullido']], pintar(c, t, s) {
+  sol: vivaz({ sonidos: [[0.3, 'dia'], [3, 'agotada'], [5.6, 'susurro'], [7.4, 'agotada'], [9, 'aullido']], pintar(c, t, s) {
     const n = tramo(t, 2.4, 6.8);
     const chispa = tramo(t, 7, 7.3) * (1 - tramo(t, 7.4, 8.4)); // quiere volver a prender, y no puede
-    valle(c, s, n);
     const vivo = (1 - n) * (1 + Math.sin(t * 2) * 0.03 + Math.sin(t * 13) * 0.05 * n) + chispa * 0.4;
+    valle(c, s, n);
     luz(c, 0, -70, 90 + 150 * vivo, n < 0.5 ? '255,200,100' : '255,110,45', 0.12 + 0.65 * Math.min(1, vivo));
-    c.fillStyle = n < 0.45 ? mezclar([255, 240, 186], [255, 138, 46], n / 0.45) : mezclar([255, 138, 46], [44, 24, 24], (n - 0.45) / 0.55);
-    c.beginPath(); c.arc(0, -70, 44 - n * 5, 0, TAU); c.fill();
+    sol(c, 0, -70, 44 - n * 5, n < 0.45 ? [mezclar([255, 246, 206], [255, 150, 56], n / 0.45), mezclar([255, 206, 110], [214, 84, 26], n / 0.45)] : [mezclar([255, 150, 56], [50, 28, 28], (n - 0.45) / 0.55), mezclar([214, 84, 26], [24, 12, 16], (n - 0.45) / 0.55)], vivo);
     if (n > 0.25) { // se cubre de ceniza, y por las grietas todavía se ve fuego
       c.save(); c.beginPath(); c.arc(0, -70, 44 - n * 5, 0, TAU); c.clip();
       for (let i = 0; i < 26; i++) { const [a, d] = [azar(i) * TAU, azar(i + 40) * 42]; c.fillStyle = `rgba(22,17,21,${tramo(n, 0.25 + azar(i + 9) * 0.45, 0.5 + azar(i + 9) * 0.5) * 0.85})`; c.beginPath(); c.arc(Math.cos(a) * d, -70 + Math.sin(a) * d, 6 + azar(i + 20) * 9, 0, TAU); c.fill(); }
@@ -152,20 +119,16 @@ export const ESCENAS = {
     for (let i = 0; i < 16; i++) { const k = (t * 0.13 + i / 16) % 1; const v = n * Math.sin(k * Math.PI); if (v > 0.02) { c.fillStyle = i % 3 ? `rgba(130,122,124,${v * 0.6})` : `rgba(255,140,60,${v})`; c.beginPath(); c.arc((azar(i) - 0.5) * 110 + Math.sin(t + i) * 9, -48 + k * 130, 1.5, 0, TAU); c.fill(); } }
     CASAS.forEach(([x, y], i) => casa(c, x, y, n, t > 4.5 && t < 8.4 + i * 0.5));
     for (let i = 0; i < 9; i++) ojos(c, (azar(i + 3) - 0.5) * s.ancho * 1.8, 40 + azar(i + 70) * 60, t + i, { abre: tramo(t, 10 + i * 0.3, 11 + i * 0.3) });
-  } },
+  } }, 'valle'),
 
   /** Unos días antes: Ascua llega con la carta, y quien la lee sale esa misma noche. */
-  carta: { sonidos: [[0.5, 'pasos'], [3.4, 'tocar'], [4.6, 'pagina'], [7.4, 'pasos']], pintar(c, t, s) {
+  carta: vivaz({ sonidos: [[0.5, 'pasos'], [3.4, 'tocar'], [4.6, 'pagina'], [7.4, 'pasos']], pintar(c, t, s) {
     const n = 0.28 + tramo(t, 5.6, 9) * 0.6; // cae la tarde
-    valle(c, s, n);
-    luz(c, -150, -30 + n * 30, 130, '255,150,80', 0.55 * (1 - n)); c.fillStyle = mezclar([255, 226, 160], [190, 66, 34], n); c.beginPath(); c.arc(-150, -30 + n * 30, 21, 0, TAU); c.fill();
+    const [sx, sy] = [-150, -34 + n * 62]; // se va poniendo detrás del cerro
+    valle(c, s, n, () => { luz(c, sx, sy, 220, '255,140,70', 0.75 * (1 - n * 0.8)); sol(c, sx, sy, 21, [mezclar([255, 232, 170], [220, 90, 44], n), mezclar([255, 170, 84], [150, 44, 30], n)], 1 - n); });
     c.fillStyle = mezclar([62, 104, 66], [6, 9, 15], n * 0.8); c.fillRect(-s.ancho, 78, s.ancho * 2, s.abajo);
-    // La casa.
-    c.fillStyle = mezclar([206, 180, 142], [22, 21, 30], n * 0.8); c.fillRect(76, -6, 116, 92);
-    c.fillStyle = mezclar([150, 66, 46], [16, 12, 20], n * 0.8); c.beginPath(); c.moveTo(60, 0); c.lineTo(134, -66); c.lineTo(208, 0); c.fill();
-    const prendida = 1 - tramo(t, 7.2, 7.8);
-    for (const [x, y, w, h] of [[156, 18, 24, 24], [92, 26, 34, 60]]) { if (prendida) luz(c, x + w / 2, y + h / 2, 60, '255,180,90', 0.5 * prendida); c.fillStyle = mezclar([26, 20, 22], [255, 214, 140], prendida); c.fillRect(x, y, w, h); }
-    c.fillStyle = '#2a1a12'; c.fillRect(166.5, 18, 3, 24); c.fillRect(156, 28.5, 24, 3);
+    for (let i = 0; i < 26; i++) mata(c, (azar(i + 3) - 0.5) * s.ancho * 2.1, 82 + azar(i + 60) * (s.abajo - 78), 0.7 + azar(i) * 0.5, [mezclar([112, 156, 92], [16, 24, 30], n), mezclar([44, 84, 54], [6, 11, 16], n)]);
+    casaGrande(c, n * 0.8, 1 - tramo(t, 7.2, 7.8));
     const seVan = tramo(t, 7.4, 11);
     const px = 104 - tramo(t, 3.5, 4.4) * 52 - seVan * (s.ancho + 110);
     const zx = -s.ancho - 40 + tramo(t, 0.2, 3.2) * (s.ancho + 40) - seVan * (s.ancho + 60);
@@ -175,24 +138,25 @@ export const ESCENAS = {
     if (t < 4.4) papel(c, zx + 13, 74, 0.3, 0);
     else { const k = tramo(t, 4.4, 5.3) * (1 - tramo(t, 7, 7.6)); if (k) papel(c, px + (zx + 13 - px) * (1 - k), 70 - 108 * k, 0.3 + k * 1.15, tramo(t, 5, 5.7)); }
     chispear(c, zx - 6, 74, t, 34);
-  } },
+  } }, 'valle'),
 
   /** Las hogueras se apagan una por una. */
-  hogueras: { sonidos: [[0.2, 'hoguera'], ...[2, 3.3, 4.6, 5.9].map((e) => [e, 'agotada']), [6.6, 'susurro'], [7.6, 'gruniido']], pintar(c, t, s) {
+  hogueras: vivaz({ sonidos: [[0.2, 'hoguera'], ...[2, 3.3, 4.6, 5.9].map((e) => [e, 'agotada']), [6.6, 'susurro'], [7.6, 'gruniido']], pintar(c, t, s) {
     const lugares = [-2, -1, 1, 2, 0].map((k) => [k * Math.min(s.ancho * 0.36, 150), Math.abs(k) * 22 - 6]);
     const viva = lugares.map((_, i) => 1 - tramo(t, 2 + i * 1.3, 2.6 + i * 1.3) * (i < 4 ? 1 : 0.6));
     suelo(c, s);
     lugares.forEach(([x, y], i) => i % 2 ? roca(c, x + 60, y + 44) : arbol(c, x - 52, y - 30));
-    lugares.forEach(([x, y], i) => construccion(c, s, 'hoguera', x, y, { alfa: 0.3 + viva[i] * 0.7 }));
+    lugares.forEach(([x, y], i) => construccion(c, s, 'hoguera', x, y, { fuerza: viva[i] }));
     oscuridad(c, s, lugares.map(([x, y], i) => [x, y, 105 * viva[i] + 1]));
     lugares.forEach(([x, y], i) => {
-      if (viva[i] > 0.1) { fuego(c, x, y - 2, 42 * viva[i] * (1 + Math.sin(t * 9 + i) * 0.06)); chispear(c, x, y - 20, t + i, 60 * viva[i]); }
-      else for (const l of [-1, 1]) ojos(c, x + l * 34, y + l * 14, t + i, { abre: tramo(t, 3.4 + i * 1.3, 4.2 + i * 1.3) });
+      if (viva[i] > 0.1) { luz(c, x, y - 14, 60 * viva[i], '255,150,60', 0.35); chispear(c, x, y - 20, t + i, 60 * viva[i]); }
+      else humo(c, x, y - 8, 0.7);
+      if (viva[i] <= 0.1) for (const l of [-1, 1]) ojos(c, x + l * 34, y + l * 14, t + i, { abre: tramo(t, 3.4 + i * 1.3, 4.2 + i * 1.3) });
     });
-  } },
+  } }, 'bosque'),
 
   /** El Núcleo, solo, y todo lo que lo mira. */
-  nucleo: { sonidos: [[0.3, 'golpeNucleo'], [1.6, 'golpeNucleo'], [2.6, 'pasos'], [4.5, 'gruniido']], pintar(c, t, s) {
+  nucleo: vivaz({ sonidos: [[0.3, 'golpeNucleo'], [1.6, 'golpeNucleo'], [2.6, 'pasos'], [4.5, 'gruniido']], pintar(c, t, s) {
     const r = 118 + Math.sin(t * 2.4) * 5;
     suelo(c, s);
     [[-90, -46], [84, -58], [-68, 62]].forEach(([x, y]) => arbol(c, x, y)); roca(c, 86, 50); cristal(c, 128, -6);
@@ -201,10 +165,10 @@ export const ESCENAS = {
     luz(c, 0, -8, 70, '255,170,70', 0.35 + Math.sin(t * 2.4) * 0.12);
     chispear(c, 0, -20, t, 90);
     ronda(c, s, t);
-  } },
+  } }, 'bosque'),
 
   /** El héroe atado, y una luz que se le acerca. */
-  atado: { sonidos: [[0.4, 'quejido'], [2.5, 'susurro'], [4.6, 'farol'], [6.2, 'heroeLibre']], pintar(c, t, s) {
+  atado: vivaz({ sonidos: [[0.4, 'quejido'], [2.5, 'susurro'], [4.6, 'farol'], [6.2, 'heroeLibre']], pintar(c, t, s) {
     const llega = tramo(t, 4.5, 5.6);
     const libre = t > 6.2;
     suelo(c, s);
@@ -216,10 +180,10 @@ export const ESCENAS = {
     luz(c, 0, -6, 40 + late * 14, '255,182,88', 0.25);
     ronda(c, s, t);
     if (libre) chispear(c, 0, -10, t, 90);
-  } },
+  } }, 'bosque'),
 
   /** Un farol se prende y despierta lo que dormía. */
-  oscuridad: { sonidos: [[1.6, 'gruniido'], [3, 'farol'], [4, 'despertar'], [5.4, 'emboscada']], pintar(c, t, s) {
+  oscuridad: vivaz({ sonidos: [[1.6, 'gruniido'], [3, 'farol'], [4, 'despertar'], [5.4, 'emboscada']], pintar(c, t, s) {
     const prende = tramo(t, 3, 4);
     const base = -Math.min(s.ancho * 0.62, 250);
     const bichos = [['comun', 132, -58], ['rapido', 172, 6], ['blindado', 134, 66], ['explosivo', 226, -40], ['jefe', 250, 50]];
@@ -232,7 +196,7 @@ export const ESCENAS = {
     bichos.forEach((b, i) => { const [x, y] = lugar(b, i); criatura(c, b[0], x, y, t + i, { lado: -1 }); });
     oscuridad(c, s, [[base, 0, 160], [base + 92, 0, 60], [38, 0, 170 * prende]]);
     bichos.forEach((b, i) => { const [x, y] = lugar(b, i); const { mirada } = CRIATURAS[b[0]]; ojos(c, x - mirada[0] * 1.25, y + mirada[1] * 1.25, t * 0.2 + 1.2, { abre: 1 - prende * 0.7, color: i === 4 ? '255,84,58' : undefined }); });
-  } },
+  } }, 'bosque'),
 
   /** La práctica: la persona mueve al héroe de verdad. */
   moverse: { sonidos: [[0.3, 'heroeVuelve']], pintar(c, t, s) {
@@ -368,7 +332,7 @@ export const ESCENAS = {
   camino: CAMINO,
 
   /** La luz llega a una ruina y sale una carta; en el altar, lo aprendido pasa a una torre. */
-  cartas: { sonidos: [[1, 'farol'], [2, 'hallazgo'], [3.4, 'pagina'], [5.6, 'hallazgo'], [7.4, 'nivel']], pintar(c, t, s) {
+  cartas: vivaz({ sonidos: [[1, 'farol'], [2, 'hallazgo'], [3.4, 'pagina'], [5.6, 'hallazgo'], [7.4, 'nivel']], pintar(c, t, s) {
     const [r1, r2] = [tramo(t, 1, 1.8), tramo(t, 5, 5.8)];
     suelo(c, s);
     arbol(c, -246, -40); roca(c, -30, 78); arbol(c, 262, -58);
@@ -381,21 +345,19 @@ export const ESCENAS = {
     if (r2) luz(c, 72, -10, 60, '184,156,255', 0.4 + Math.sin(t * 3) * 0.1);
     for (let i = 0; i < 6; i++) { const v = tramo(t, 6 + i * 0.12, 7.2 + i * 0.12); if (v > 0 && v < 1) { const [x, y] = [72 + 124 * v, 0 + 10 * v - Math.sin(v * Math.PI) * (50 + (i % 3) * 16)]; luz(c, x, y, 20, '184,156,255', 0.8); c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 2.6, 0, TAU); c.fill(); } }
     if (t > 7.4) { luz(c, 196, 4, 80, '184,156,255', 0.5 * (1 - tramo(t, 8.4, 10))); texto(c, 'Nivel 4', 196, -58 - tramo(t, 7.4, 8.4) * 12, { tam: 17, color: '#e4d8ff' }); }
-  } },
+  } }, 'bosque'),
 
   /** Las hogueras encendidas y el sol que vuelve. */
-  vuelve: { sonidos: [[0.3, 'hoguera'], [2.2, 'hoguera'], [4, 'victoria']], pintar(c, t, s) {
+  vuelve: vivaz({ sonidos: [[0.3, 'hoguera'], [2.2, 'hoguera'], [4, 'victoria']], pintar(c, t, s) {
     const n = 1 - tramo(t, 3.4, 6.5) * 0.85;
-    const cielo = c.createLinearGradient(0, s.arriba, 0, 100);
-    cielo.addColorStop(0, mezclar([92, 130, 170], [3, 5, 11], n)); cielo.addColorStop(1, mezclar([255, 190, 120], [12, 14, 28], n));
-    c.fillStyle = cielo; c.fillRect(-s.ancho, s.arriba, s.ancho * 2, s.abajo - s.arriba);
     const y = 60 - tramo(t, 3.4, 7) * 74;
-    luz(c, 0, y, 240, '255,190,90', 0.7 * (1 - n)); c.fillStyle = '#ffecb2'; c.beginPath(); c.arc(0, y, 40, 0, TAU); c.fill();
+    valle(c, s, n, () => { luz(c, 0, y, 330, '255,180,90', 0.9 * (1 - n)); sol(c, 0, y, 40, ['#fff2c4', '#ffc56a'], 1 - n); });
     c.fillStyle = mezclar([70, 104, 74], [6, 9, 15], n); c.beginPath(); c.moveTo(-s.ancho, s.abajo); for (let x = -s.ancho; x <= s.ancho + 12; x += 12) c.lineTo(x, 62 + Math.sin(x * 0.012 + 1.2) * 12); c.lineTo(s.ancho, s.abajo); c.fill();
-    [-230, -150, 150, 230].forEach((x, i) => { const k = tramo(t, 0.4 + i * 0.7, 1 + i * 0.7); if (k) { fuego(c, x, 68 + Math.sin(x * 0.012 + 1.2) * 12, 30 * k); chispear(c, x, 50, t + i, 50); } });
+    for (let i = 0; i < 24; i++) { const x = (azar(i + 3) - 0.5) * s.ancho * 2; mata(c, x, 66 + Math.sin(x * 0.012 + 1.2) * 12 + azar(i + 60) * 50, 0.7 + azar(i) * 0.5, [mezclar([124, 166, 96], [16, 24, 30], n), mezclar([48, 88, 56], [6, 11, 16], n)]); }
+    [-230, -150, 150, 230].forEach((x, i) => { const k = tramo(t, 0.4 + i * 0.7, 1 + i * 0.7); construccion(c, s, 'hoguera', x, 74 + Math.sin(x * 0.012 + 1.2) * 12, { tam: 0.8, fuerza: k }); if (k) { luz(c, x, 66, 90 * k, '255,150,60', 0.4); chispear(c, x, 50, t + i, 50); } });
     heroe(c, -14, 52, t, { tam: 1.8, camina: false, d: { ...HEROE, etapa: 1 } });
     poner(c, 34, 60, (k) => pintarZorro(k, cuadro(t, 9), 'sentado'), { tam: 1.2 });
-  } },
+  } }, 'valle'),
 };
 // Para armar otras escenas con las mismas piezas (cronica-escenas.js).
 export { arbol, azar, chispear, construccion, criatura, cristal, cuadro, heroe, mezclar, ojos, oscuridad, papel, poner, roca, ronda, salto, suelo, texto, tiro, tramo };

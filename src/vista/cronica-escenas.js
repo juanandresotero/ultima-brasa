@@ -3,29 +3,16 @@
 import { pintarZorro } from './criaturas.js';
 import { llamaViva, resplandor } from './comienzo.js';
 import { pintarAparato, pintarFaro, PIEZAS } from './faro.js';
-import { fuego } from './pincel.js';
-import { luz, orbe } from './plano.js';
-import { azar, chispear, construccion, criatura, cuadro, ESCENAS as TUTORIAL, heroe, ojos, oscuridad, papel, poner, ronda, suelo, tramo } from './tutorial-escenas.js';
+import { bruma, carcel, cielo, noche, piso, vivaz } from './escena-fondos.js';
+import { ahora, azar, cristal, luz } from './escena-piezas.js';
+import { orbe } from './plano.js';
+import { chispear, construccion, criatura, cuadro, ESCENAS as TUTORIAL, heroe, ojos, oscuridad, poner, suelo, tramo } from './tutorial-escenas.js';
 
 const TAU = Math.PI * 2;
 const { sin, cos, PI } = Math;
 
-function noche(c, s, arriba = '#0b1022', abajo = '#04050a') {
-  const g = c.createLinearGradient(0, s.arriba, 0, s.abajo);
-  g.addColorStop(0, arriba); g.addColorStop(1, abajo);
-  c.fillStyle = g; c.fillRect(-s.ancho, s.arriba, s.ancho * 2, s.abajo - s.arriba);
-}
-const piso = (c, s, y, color) => { c.fillStyle = color; c.beginPath(); c.moveTo(-s.ancho, s.abajo); for (let x = -s.ancho; x <= s.ancho + 14; x += 14) c.lineTo(x, y + sin(x * 0.013 + y) * 7); c.lineTo(s.ancho, s.abajo); c.fill(); };
 function estrellas(c, s, t, alfa = 1) {
   for (let i = 0; i < 70; i++) { c.fillStyle = `rgba(226,234,255,${alfa * (0.25 + azar(i + 7) * 0.6) * (0.7 + sin(t * 1.4 + i) * 0.3)})`; c.beginPath(); c.arc((azar(i) - 0.5) * s.ancho * 2, s.arriba + azar(i + 90) * (20 - s.arriba), 0.7 + azar(i + 30) * 1.1, 0, TAU); c.fill(); }
-}
-/** Un cuarto de la cárcel: pared de bloques y piso de losas. */
-function carcel(c, s) {
-  noche(c, s, '#1a1826', '#0d0b14');
-  c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 2;
-  for (let y = s.arriba, f = 0; y < 62; y += 26, f++) { c.beginPath(); c.moveTo(-s.ancho, y); c.lineTo(s.ancho, y); for (let x = -s.ancho + (f % 2) * 27; x < s.ancho; x += 54) { c.moveTo(x, y); c.lineTo(x, y + 26); } c.stroke(); }
-  c.fillStyle = '#17131c'; c.fillRect(-s.ancho, 62, s.ancho * 2, s.abajo);
-  for (let i = -9; i <= 9; i++) { c.beginPath(); c.moveTo(i * 40, 62); c.lineTo(i * 92, s.abajo); c.stroke(); }
 }
 /** Un arco con su reja. `sube`: 0 cerrada y 1 levantada. `atras()` pinta lo que hay del otro lado. */
 function porton(c, x, y, w, h, sube, atras) {
@@ -41,71 +28,33 @@ function porton(c, x, y, w, h, sube, atras) {
   }
   c.restore();
 }
-/** Gente común, de lejos: una figura abrigada. */
+/** Gente común, de lejos: abrigada, con capucha y un farolito en la mano. */
 function gente(c, x, y, tam, color = '#141826', lado = 1) {
-  c.save(); c.translate(x, y); c.scale(tam * lado, tam); c.fillStyle = color;
-  c.beginPath(); c.moveTo(-8, 0); c.quadraticCurveTo(-7, -20, 0, -24); c.quadraticCurveTo(7, -20, 8, 0); c.fill();
-  c.beginPath(); c.arc(1, -27, 5.6, 0, TAU); c.fill(); c.restore();
+  const paso = sin(ahora() * 1.7 + x) * 0.03;
+  c.save(); c.translate(x, y); c.scale(tam * lado, tam); c.transform(1, 0, paso, 1, 0, 0);
+  c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(0, 1, 11, 3, 0, 0, TAU); c.fill();
+  const manto = () => { c.beginPath(); c.moveTo(-9, 0); c.quadraticCurveTo(-8, -14, -4.5, -22); c.lineTo(5, -22); c.quadraticCurveTo(8, -13, 9.5, 0); c.lineTo(5, -1.5); c.lineTo(1, 0.5); c.lineTo(-4, -1.5); c.closePath(); };
+  manto(); c.fillStyle = color; c.fill(); c.save(); c.clip(); c.fillStyle = 'rgba(0,0,0,.32)'; c.fillRect(-10, -24, 8, 26); c.fillStyle = 'rgba(255,200,130,.22)'; c.fillRect(4, -24, 6, 26); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, -20); c.lineTo(1.5, 0); c.stroke(); c.restore();
+  c.strokeStyle = '#07060b'; c.lineWidth = 1.2; c.lineJoin = 'round'; manto(); c.stroke();
+  c.fillStyle = color; c.beginPath(); c.moveTo(-6.5, -21); c.quadraticCurveTo(-8, -34, 0, -34); c.quadraticCurveTo(7, -33, 6.5, -21); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#d9a877'; c.beginPath(); c.ellipse(2.6, -26.500, 3.1, 4, 0, 0, TAU); c.fill(); c.fillStyle = '#1a1010'; c.beginPath(); c.arc(4, -27, 0.8, 0, TAU); c.fill();
+  c.strokeStyle = color; c.lineWidth = 3.4; c.lineCap = 'round'; c.beginPath(); c.moveTo(3, -17); c.lineTo(10, -14); c.stroke();
+  c.restore();
 }
 const brasa = (c, x, y, r, t) => { luz(c, x, y, r * 7 * (1 + sin(t * 3) * 0.06), '255,150,60', 0.75); orbe(c, ['#fff3c0', '#ffb347', '#e0561c', '#8a2a10'], x, y, r); luz(c, x, y, r * 2.4, '255,240,190', 0.7); };
-const gota = (c, x, y, k) => { luz(c, x, y, 58 * k, '255,216,110', 0.8); c.fillStyle = '#ffe48a'; c.strokeStyle = '#a8681c'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(x, y - 24 * k); c.quadraticCurveTo(x + 19 * k, y + 2, x + 12 * k, y + 11 * k); c.quadraticCurveTo(x, y + 23 * k, x - 12 * k, y + 11 * k); c.quadraticCurveTo(x - 19 * k, y + 2, x, y - 24 * k); c.fill(); c.stroke(); c.fillStyle = '#fffbe0'; c.beginPath(); c.ellipse(x - 4 * k, y + 5 * k, 3 * k, 6 * k, 0.3, 0, TAU); c.fill(); };
 const zorro = (c, x, y, t, pose, como) => poner(c, x, y, (k) => pintarZorro(k, cuadro(t, 12), pose), { tam: 1.7, ...como });
 
 const PROPIAS = {
-  cajon(c, t, s) {
-    noche(c, s, '#1b1420', '#07060b'); piso(c, s, 74, '#120e16');
-    criatura(c, 'primero', -150, 62, t * 0.3, { tam: 2.1 });
-    c.fillStyle = '#2f1c12'; c.fillRect(-66, 32, 156, 58); c.fillStyle = '#4a2d1b'; c.fillRect(-74, 24, 172, 12); c.fillStyle = '#1a0f0a'; c.fillRect(-52, 42, 128, 24); c.fillStyle = '#c99a4a'; c.fillRect(6, 72, 14, 4);
-    for (let i = 0; i < 7; i++) { const k = tramo(t, 0.3 + i * 0.35, 0.8 + i * 0.35); if (k) papel(c, -42 + i * 18, 52 - (1 - k) * 90, 0.5, 0); }
-    const va = tramo(t, 3.4, 6); const x = 110 + va * (s.ancho - 150);
-    luz(c, x, 70, 80, '255,140,50', 0.5); zorro(c, x, 78, t, 'paso', { tam: 1.8 }); papel(c, x + 17, 74, 0.34, 0); chispear(c, x - 14, 66, t, 40);
-    oscuridad(c, s, [[-20, 20, 190], [x, 60, 120]], 0.75);
-  },
-  portal(c, t, s) {
-    suelo(c, s);
-    for (const l of [-1, 1]) { construccion(c, s, 'hoguera', l * 196, 34, { tam: 1.4 }); fuego(c, l * 196, 30, 46); }
-    oscuridad(c, s, [[-196, 20, 100], [196, 20, 100], [0, 0, 170]]);
-    luz(c, 0, -22, 170, '140,90,255', 0.6);
-    for (let i = 9; i >= 0; i--) { const k = i / 9; c.save(); c.translate(0, -22); c.rotate(t * (0.9 - k * 0.5) + i * 0.5); c.scale(1, 1); c.strokeStyle = `rgba(${150 + k * 60},${110 + k * 60},255,${0.35 + (1 - k) * 0.5})`; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, 10 + k * 66, 0, PI * 1.35); c.stroke(); c.restore(); }
-    luz(c, 0, -22, 40, '240,230,255', 0.9);
-    heroe(c, -46, 74, t, { tam: 1.7, camina: false }); zorro(c, -92, 84, t, 'sentado', { tam: 1.3 });
-  },
-  lagrimas(c, t, s) {
-    suelo(c, s);
-    const lugares = [[-170, 4], [0, -62], [170, 4]];
-    heroe(c, 0, 62, t, { tam: 1.9, camina: false });
-    oscuridad(c, s, [[0, 50, 80], ...lugares.map(([x, y], i) => [x, y, 92 * tramo(t, 0.3 + i * 0.7, 1 + i * 0.7)])]);
-    lugares.forEach(([x, y], i) => { const k = tramo(t, 0.3 + i * 0.7, 1 + i * 0.7); if (!k) return; gota(c, x, y + sin(t * 1.8 + i * 2) * 5, 1.1 * k); chispear(c, x, y + 14, t + i, 60); c.strokeStyle = `rgba(255,216,110,${0.3 * k})`; c.setLineDash([2, 8]); c.lineWidth = 2; c.beginPath(); c.moveTo(x, y + 34); c.lineTo(0, 44); c.stroke(); c.setLineDash([]); });
-    ronda(c, s, t);
-  },
-  despierta(c, t, s) {
-    noche(c, s, '#260a12', '#050308'); piso(c, s, 82, '#0a0508');
-    const n = tramo(t, 1.2, 2.2);
-    luz(c, 60, -60, 260, '255,70,50', 0.12 + 0.3 * n + sin(t * 2) * 0.04);
-    c.strokeStyle = `rgba(255,150,110,${0.15 + n * 0.4})`; c.lineWidth = 2; for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU + t * 0.06; c.beginPath(); c.moveTo(60 + cos(a) * 92, -70 + sin(a) * 92); c.lineTo(60 + cos(a) * (108 + (i % 3) * 14), -70 + sin(a) * (108 + (i % 3) * 14)); c.stroke(); }
-    criatura(c, 'ella', 60, 56, t * 0.3, { tam: 3 });
-    heroe(c, -170, 88, t, { tam: 1.5, camina: false }); luz(c, -170, 70, 90, '255,160,70', 0.5);
-  },
-  llavera(c, t, s) {
-    carcel(c, s);
-    const va = tramo(t, 0.4, 5) * 110; const llega = tramo(t, 5, 6);
-    construccion(c, s, 'hoguera', 184, 62, { tam: 1.5 });
-    heroe(c, -170 + va, 76, t, { tam: 1.9, camina: va < 110 }); criatura(c, 'llavera', -72 + va, 72, t * 0.7, { tam: 2.3 });
-    oscuridad(c, s, [[-150 + va, 50, 150], [184, 50, 30 + 170 * llega]], 0.9);
-    luz(c, -170 + va, 56, 70, '255,160,70', 0.4);
-    if (llega) { fuego(c, 184, 58, 60 * llega); chispear(c, 184, 30, t, 90); }
-    ronda(c, s, t, 1 - llega);
-  },
   presa(c, t, s) {
     carcel(c, s);
     porton(c, 0, 82, 190, 196, 0, () => { luz(c, 0, -20, 130, '140,60,200', 0.35 + sin(t) * 0.1); criatura(c, 'eterna', 4, 78, t * 0.25, { tam: 2.7 }); });
-    for (const l of [-1, 1]) { fuego(c, l * 150, 84, 54 * (1 + sin(t * 8 + l) * 0.06)); luz(c, l * 150, 60, 120, '255,140,50', 0.45); }
+    for (const l of [-1, 1]) { construccion(c, s, 'hoguera', l * 156, 84, { tam: 1.05 }); luz(c, l * 156, 60, 150, '255,140,50', 0.4); }
     luz(c, 0, -20, 90 + sin(t * 2) * 12, '255,70,60', 0.2);
   },
   // Quien cuida una hoguera de la cárcel tiene la cara de alguien que ya quedó libre: es un recuerdo, violeta y a medio borrar.
   recuerdo(c, t, s) {
     carcel(c, s);
-    fuego(c, 0, 86, 46 * (1 + sin(t * 8) * 0.06)); luz(c, 0, 62, 110, '255,140,50', 0.4);
+    construccion(c, s, 'hoguera', -6, 88, { tam: 1.1 }); luz(c, -6, 62, 170, '255,140,50', 0.45); chispear(c, -6, 60, t, 90);
     criatura(c, 'lenador', 132, 80, t * 0.3, { tam: 2.6, lado: -1, alfa: 0.45 + sin(t * 0.9) * 0.15 });
     luz(c, 132, 30, 130, '157,134,255', 0.34 + sin(t * 1.3) * 0.06);
     heroe(c, -150, 82, t, { tam: 2, camina: false }); luz(c, -150, 56, 90, '255,160,70', 0.4);
@@ -128,7 +77,12 @@ const PROPIAS = {
   mano(c, t, s) {
     noche(c, s, '#0d1430', '#04050c'); piso(c, s, 84, '#080a14');
     const busca = sin(t * 0.7) * 34; const base = 150 + busca;
-    const dedo = (...p) => { for (const [mas, color] of [[7, 'rgba(143,180,255,.55)'], [0, '#0c1230']]) { c.strokeStyle = color; c.lineWidth = p[0] + mas; c.lineJoin = c.lineCap = 'round'; c.beginPath(); c.moveTo(base + p[1], p[2]); for (let i = 3; i < p.length; i += 2) c.lineTo(base + p[i], p[i + 1]); c.stroke(); } };
+    const dedo = (...p) => { for (const [mas, color] of [[7, 'rgba(143,180,255,.55)'], [0, '#0c1230']]) { c.strokeStyle = color; c.lineWidth = p[0] + mas; c.lineJoin = c.lineCap = 'round'; c.beginPath(); c.moveTo(base + p[1], p[2]); for (let i = 3; i < p.length; i += 2) c.lineTo(base + p[i], p[i + 1]); c.stroke(); }
+      if (p.length < 7) return; // la luz de arriba, los nudillos y la uña
+      const w = p[0]; const [ux, uy] = [base + p.at(-2), p.at(-1)];
+      for (const [corre, ancho, color] of [[0.16, 0.5, 'rgba(38,54,120,.55)'], [0.28, 0.16, 'rgba(120,156,250,.5)']]) { c.strokeStyle = color; c.lineWidth = w * ancho; c.beginPath(); c.moveTo(base + p[1], p[2] - w * corre); for (let i = 3; i < p.length; i += 2) c.lineTo(base + p[i], p[i + 1] - w * corre); c.stroke(); }
+      c.strokeStyle = 'rgba(143,180,255,.55)'; c.lineWidth = 1.6; for (const k of [-3, 2]) { c.beginPath(); c.arc(base + p[3] + k * 1.6, p[4], w * 0.34, PI * 0.75, PI * 1.35); c.stroke(); }
+      c.fillStyle = 'rgba(190,212,255,.8)'; c.beginPath(); c.ellipse(ux - w * 0.18, uy - w * 0.05, w * 0.24, w * 0.17, 0.4, 0, TAU); c.fill(); };
     luz(c, base, -20, 220, '90,130,255', 0.25);
     dedo(110, 260, -70, 120, -30, 40, 0); const m = sin(t * 1.3) * 7;
     dedo(33, 20, -38, -60, -74, -126, -24 + m); dedo(35, 10, -12, -84, -30, -150, 22 + m); dedo(34, 14, 14, -76, 14, -138, 56 - m); dedo(29, 30, 38, -46, 50, -98, 80 - m); dedo(34, 70, -48, 6, -104, -40, -92);
@@ -153,11 +107,11 @@ const PROPIAS = {
     c.save(); c.translate(170, 66); c.rotate(0.95); criatura(c, 'dueno', 0, 0, 0, { tam: 2.5 }); c.restore(); // duerme
     luz(c, 170, 20, 170, '80,110,220', 0.2);
     const x = 96 - tramo(t, 0.4, 8) * (s.ancho + 40);
-    for (const [d, y, tam] of [[34, 90, 1.5], [66, 84, 1.3], [-34, 92, 1.6]]) gente(c, x + d + 30, y + Math.abs(sin(t * 6 + d)) * -4, tam, '#1c2236', -1);
-    gente(c, x, 88 - Math.abs(sin(t * 6)) * 4, 1.8, '#3a2620', -1); brasa(c, x - 17, 60 - Math.abs(sin(t * 6)) * 4, 6, t); chispear(c, x - 10, 56, t, 40);
+    for (const [d, y, tam] of [[34, 90, 1.5], [66, 84, 1.3], [-34, 92, 1.6]]) gente(c, x + d + 30, y + Math.abs(sin(t * 6 + d)) * -4, tam, '#28304a', -1);
+    gente(c, x, 88 - Math.abs(sin(t * 6)) * 4, 1.8, '#4c3026', -1); brasa(c, x - 17, 60 - Math.abs(sin(t * 6)) * 4, 6, t); chispear(c, x - 10, 56, t, 40);
   },
   vivo(c, t, s) {
-    suelo(c, s); construccion(c, s, 'hoguera', 60, 50, { tam: 2 }); fuego(c, 60, 44, 96 * (1 + sin(t * 8) * 0.05));
+    suelo(c, s); construccion(c, s, 'hoguera', 60, 50, { tam: 2 }); 
     heroe(c, -100, 62, t, { tam: 2.3, camina: false });
     oscuridad(c, s, [[60, 20, 190], [-100, 40, 120]]);
     for (let i = 0; i < 12; i++) { // el fuego recuerda, y lo devuelve
@@ -167,13 +121,14 @@ const PROPIAS = {
     luz(c, -100, 34, 80, '120,220,255', 0.3 + sin(t * 2) * 0.1);
   },
   misma(c, t, s) {
-    noche(c, s, '#120d1a', '#06050b');
+    cielo(c, s, '#120d1a', '#06050b'); bruma(c, s, 40, '150,110,190', 0.1); estrellas(c, s, t, 0.35);
+    for (let i = 0; i < 40; i++) { const a = azar(i) * TAU + t * (0.05 + azar(i + 5) * 0.06); const d = 70 + azar(i + 9) * 190; luz(c, cos(a) * d, 20 + sin(a) * d * 0.42, 5 + azar(i) * 5, '255,170,90', 0.55); } // todo gira alrededor de la brasa
     const lados = [[-190, 26, 'cristal'], [0, -92, 'meteoro'], [190, 26, 'ki']];
     lados.forEach(([x, y, que], i) => {
       c.strokeStyle = `rgba(255,170,80,${0.4 + sin(t * 2 + i) * 0.2})`; c.lineWidth = 3; c.setLineDash([4, 9]); c.lineDashOffset = -t * 22; c.beginPath(); c.moveTo(0, 30); c.lineTo(x, y); c.stroke(); c.setLineDash([]);
-      if (que === 'cristal') { luz(c, x, y, 80, '110,227,225', 0.6); for (const [d, h] of [[-17, 34], [17, 40], [0, 60]]) { c.fillStyle = '#6fe3e1'; c.strokeStyle = '#17464c'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(x + d - 10, y + 22); c.lineTo(x + d - 8, y + 22 - h * 0.7); c.lineTo(x + d, y + 22 - h); c.lineTo(x + d + 8, y + 22 - h * 0.7); c.lineTo(x + d + 10, y + 22); c.fill(); c.stroke(); } }
-      else if (que === 'meteoro') { luz(c, x, y, 80, '200,140,255', 0.6); orbe(c, ['#8d7a9c', '#54435f', '#2b2034', '#120c18'], x, y, 24); c.strokeStyle = '#ff9a4a'; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 14, y - 6); c.lineTo(x - 2, y + 3); c.lineTo(x + 3, y - 10); c.moveTo(x - 2, y + 3); c.lineTo(x + 10, y + 13); c.stroke(); }
-      else { luz(c, x, y, 90, '90,200,255', 0.7); orbe(c, ['#ffffff', '#9fe6ff', '#4aa9e0', '#1d4f7a'], x, y, 20 + sin(t * 3) * 1.5); }
+      if (que === 'cristal') { luz(c, x, y, 120, '110,227,225', 0.6); cristal(c, x, y + 10, 1.9); }
+      else if (que === 'meteoro') { luz(c, x, y, 130, '200,140,255', 0.6); orbe(c, ['#8d7a9c', '#54435f', '#2b2034', '#120c18'], x, y, 24); c.strokeStyle = '#ff9a4a'; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 14, y - 6); c.lineTo(x - 2, y + 3); c.lineTo(x + 3, y - 10); c.moveTo(x - 2, y + 3); c.lineTo(x + 10, y + 13); c.stroke(); }
+      else { luz(c, x, y, 140, '90,200,255', 0.7); orbe(c, ['#ffffff', '#9fe6ff', '#4aa9e0', '#1d4f7a'], x, y, 20 + sin(t * 3) * 1.5); }
     });
     brasa(c, 0, 30, 22, t); chispear(c, 0, 14, t, 90);
   },
@@ -181,10 +136,10 @@ const PROPIAS = {
     noche(c, s, '#0d1428', '#05060c'); estrellas(c, s, t, 0.3); piso(c, s, 80, '#090c16');
     const [x, y] = [0, -72];
     c.save(); c.globalCompositeOperation = 'lighter';
-    for (const m of [0, PI]) { const a = t * 0.4 + m; const g = c.createRadialGradient(x, y, 6, x, y, 420); g.addColorStop(0, 'rgba(255,226,150,.5)'); g.addColorStop(1, 'rgba(255,200,110,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(x, y); c.lineTo(x + cos(a - 0.14) * 600, y + sin(a - 0.14) * 210); c.lineTo(x + cos(a + 0.14) * 600, y + sin(a + 0.14) * 210); c.fill(); }
+    for (const m of [0, PI]) for (const w of [0.17, 0.11, 0.05]) { const a = t * 0.4 + m; const g = c.createRadialGradient(x, y, 6, x, y, 330); c.globalAlpha = 0.5; g.addColorStop(0, 'rgba(255,226,150,.55)'); g.addColorStop(0.4, 'rgba(255,214,130,.2)'); g.addColorStop(1, 'rgba(255,200,110,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(x, y); c.lineTo(x + cos(a - w) * 600, y + sin(a - w) * 210); c.lineTo(x + cos(a + w) * 600, y + sin(a + w) * 210); c.fill(); }
     c.restore();
     poner(c, 0, 62, pintarFaro, { tam: 2.3 });
-    for (let i = 0; i < 8; i++) { const l = i % 2 ? 1 : -1; const gx = l * (86 + i * 27); const gy = 94 - (i % 3) * 8; gente(c, gx, gy, 1.5, '#2a2434', -l); const k = (t * 0.4 + i * 0.13) % 1; c.fillStyle = `rgba(255,210,130,${sin(k * PI)})`; c.beginPath(); c.arc(gx + (x - gx) * k, gy - 30 + (y - gy + 30) * k, 2.4, 0, TAU); c.fill(); luz(c, gx, gy - 20, 24, '255,180,90', 0.3); }
+    for (let i = 0; i < 8; i++) { const l = i % 2 ? 1 : -1; const gx = l * (86 + i * 27); const gy = 94 - (i % 3) * 8; gente(c, gx, gy, 1.5, ['#3a3150', '#4c2f2c', '#2d4038', '#44392a'][i % 4], -l); const fx = gx - l * 16; luz(c, fx, gy - 19, 40, '255,180,90', 0.6); c.fillStyle = '#2a1a10'; c.fillRect(fx - 3.5, gy - 25, 7, 10); c.fillStyle = '#ffd98f'; c.fillRect(fx - 2.2, gy - 23, 4.4, 6.5); const k = (t * 0.4 + i * 0.13) % 1; c.fillStyle = `rgba(255,210,130,${sin(k * PI)})`; c.beginPath(); c.arc(gx + (x - gx) * k, gy - 30 + (y - gy + 30) * k, 2.4, 0, TAU); c.fill(); }
   },
   sombra(c, t, s) {
     noche(c, s, '#0c1330', '#04050c'); estrellas(c, s, t, 0.35); piso(c, s, 84, '#080b17');
@@ -281,7 +236,7 @@ function lamina(clave) {
   const { cerca: [cx, cy, z] = [0, 0, 1], luces = [], llamas = [] } = clase === 'quien' ? RETRATOS[cual] : VIVA[nombre] ?? {};
   const imagen = Object.assign(new Image(), { src: new URL(`../arte/${nombre}.webp`, import.meta.url).href });
   const escena = { pintar(c, t, s) {
-    noche(c, s, '#07080e', '#030407');
+    cielo(c, s, '#07080e', '#030407');
     if (!(imagen.complete && imagen.naturalWidth)) return; // todavía está llegando
     const k = Math.max((s.ancho * 2) / 1600, (s.abajo - s.arriba) / 900) * z * (1.02 + (1 - Math.cos(t * 0.16)) * 0.035);
     const [ax, ay] = [800 - s.ancho / k, 450 - (s.abajo - s.arriba) / 2 / k]; // hasta dónde se puede correr sin que asome el borde
@@ -296,10 +251,12 @@ function lamina(clave) {
   laminas.set(clave, escena);
   return escena;
 }
+const DE_CARCEL = ['presa', 'recuerdo', 'aparato', 'sellada'];
+const VIVAS = Object.fromEntries(Object.entries(PROPIAS).map(([clave, pintar]) => [clave, vivaz({ pintar }, clave === 'vivo' ? 'bosque' : DE_CARCEL.includes(clave) ? 'carcel' : clave === 'misma' ? null : 'llano')]));
 /** La escena de una clave. */
 export function escenaDe(clave) {
   if (clave.includes(':')) return lamina(clave);
-  return PROPIAS[clave] ? { pintar: PROPIAS[clave] } : TUTORIAL[clave];
+  return VIVAS[clave] ?? TUTORIAL[clave];
 }
 
 // Lo que alguien dibujó al lado de cada carta, a tinta. Van sobre 100 x 100.

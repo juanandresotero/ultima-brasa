@@ -3,8 +3,8 @@
 // Ninguna muestra al héroe, a su equipo ni a las torres ya crecidos: eso se descubre jugando.
 import { nombreTecla, teclaDe } from './controles.js';
 import { GUERRERO, pintarZorro } from './criaturas.js';
-import { fuego } from './pincel.js';
-import { C, luz, orbe, pol } from './plano.js';
+import { luz } from './escena-piezas.js';
+import { C, orbe, pol } from './plano.js';
 import { pintarEscena } from './tutorial.js';
 import { arbol, chispear, construccion, criatura, cristal, cuadro, ESCENAS as TUTORIAL, heroe, ojos, oscuridad, poner, roca, salto, suelo, texto, tiro, tramo } from './tutorial-escenas.js';
 
@@ -112,8 +112,7 @@ const PROPIAS = {
   poderes: { dura: 12, pintar(c, t, s) {
     suelo(c, s);
     const prende = tramo(t, 0.8, 1.8);
-    construccion(c, s, 'hoguera', 24, 54, { tam: 1.5 });
-    if (prende) fuego(c, 24, 46, 46 * prende * (1 + sin(t * 9) * 0.06));
+    construccion(c, s, 'hoguera', 24, 54, { tam: 1.5, fuerza: prende });
     heroe(c, -86, 58, t, { tam: 1.8, camina: false });
     oscuridad(c, s, [[24, 30, 70 + 140 * prende]]);
     const elige = tramo(t, 6.4, 7.2); const llega = tramo(t, 7.6, 8.6);
@@ -156,7 +155,7 @@ const PROPIAS = {
   portal: { dura: 12, pintar(c, t, s) {
     suelo(c, s);
     const FOGATAS = [[-112, -42], [-128, 62], [128, 64], [122, -46]];
-    FOGATAS.forEach(([x, y], i) => { construccion(c, s, 'hoguera', x, y, { tam: 1 }); fuego(c, x, y - 6, 30 * (1 + sin(t * 9 + i) * 0.07)); });
+    FOGATAS.forEach(([x, y], i) => { construccion(c, s, 'hoguera', x, y, { tam: 1 }); });
     const abre = tramo(t, 1, 2.4); const entra = tramo(t, 6.6, 7.6);
     poner(c, 44, 8, (k) => {
       luz(k, 0, 0, 96, '255,214,140', 0.5);
@@ -292,7 +291,7 @@ const PROPIAS = {
   /** Con los materiales que sobran, la Forja hace la pieza que elijas. */
   forja: { dura: 11, pintar(c, t, s) {
     suelo(c, s);
-    fuego(c, -112, 60, 54 * (1 + sin(t * 8) * 0.06));
+    construccion(c, s, 'hoguera', -112, 58, { tam: 1.15 });
     poner(c, 10, 52, (k) => pol(k, C.carbon, [[-24, 14], [-17, -2], [-32, -9], [-32, -18], [30, -18], [22, -8], [13, -2], [20, 14]]), { tam: 1.7 });
     const [YUNQUE, lista] = [[8, 18], tramo(t, 6.6, 7.6)];
     for (let i = 0; i < 6; i++) { const k = entre((t - 0.8 - i * 0.4) / 1.1); if (k > 0 && k < 1) bolita(c, ...salta([-210 + i * 22, -86], YUNQUE, k, 26), [MADERA, PIEDRA, CRISTAL][i % 3], 5); }
