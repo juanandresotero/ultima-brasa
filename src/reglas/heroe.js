@@ -4,6 +4,7 @@ import { azar, entero } from './azar.js';
 import { daniarEnemigo } from './combate.js';
 import { alAlcance, PUERTA } from './camino.js';
 import { esMejor } from './equipo.js';
+import { porMision } from './experiencia.js';
 import { darBomba } from './bombas.js';
 import { bloqueada, cierra, construccionEn, dentro, distancia } from './estado.js';
 import { frenarConCampo, gastarCarga, pasiva, pasoHeredado } from './heredado.js';
@@ -314,7 +315,7 @@ export function pegar(estado, h, e, cantidad, eventos) {
   const { robo, vidaMax } = atributosHeroe(h);
   if (robo) h.vida = Math.min(vidaMax, h.vida + hecho * robo);
   const vale = H.experiencia[e.tipo] * (1 + H.experienciaPorNivel * (e.nivel - 1)) / (ENEMIGOS[e.tipo].jefe ? 1 : multitud(estado));
-  ganarPuntos(estado, h, (hecho / e.vidaMax) * vale, eventos);
+  ganarPuntos(estado, h, (hecho / e.vidaMax) * vale * porMision(estado), eventos);
 }
 
 /** Los que murieron en este paso y él había lastimado dejan algo, aunque los haya rematado una torre. */
@@ -363,7 +364,10 @@ export function evolucionTrabada(estado, h) {
 }
 
 /** Experiencia que pide el nivel siguiente. */
-export const paraSubirHeroe = (h) => Math.round(H.costoNivel * h.nivel ** H.curvaNivel);
+export function paraSubirHeroe(h) {
+  const { costoNivel, curvaNivel } = h.aventura ? H.aventura : H;
+  return Math.round(costoNivel * h.nivel ** curvaNivel);
+}
 
 function ganarPuntos(estado, h, puntos, eventos) {
   if (h.nivel >= H.nivelMax) return;

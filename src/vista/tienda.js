@@ -131,10 +131,10 @@ export class Tienda {
 
   tarjeta(id) {
     const { nombre, precio } = articulo(id);
-    const clase = !tiene(id) ? (perfil.brasas < precio ? 'cara' : 'venta') : equipado(id) ? 'puesta' : 'guardada';
+    const clase = sinBomba(id) ? 'cara' : !tiene(id) ? (perfil.brasas < precio ? 'cara' : 'venta') : equipado(id) ? 'puesta' : 'guardada';
     // En Mi equipo todo lo que se ve es propio: decirlo en cada tarjeta sobra. Solo se marca lo que va equipado.
     const propio = TEMAS[this.tema].propio;
-    const pie = { cara: `<em>${precio}</em>`, venta: `<em>${precio}</em>`, puesta: propio ? 'Equipado' : 'Lo llevás', guardada: propio ? '' : LEGADO[id] ? 'Sin empezar' : 'Es tuyo' }[clase];
+    const pie = { cara: sinBomba(id) ? 'Sin aprender' : `<em>${precio}</em>`, venta: `<em>${precio}</em>`, puesta: propio ? 'Equipado' : 'Lo llevás', guardada: propio ? '' : LEGADO[id] ? 'Sin empezar' : 'Es tuyo' }[clase];
     const pareja = id !== this.elegido && parejasDe(this.elegido).some((p) => p.otra === id);
     return `<button class="articulo ${clase}${id === this.elegido ? ' elegido' : ''}${pareja ? ' pareja' : ''}" data-articulo="${id}">${pareja ? '<u>Su pareja</u>' : ''}${this.dibujo(id)}<b>${nombre}</b><small>${pie}</small>${clase !== 'cara' && clase !== 'venta' && pasosDe(id) ? gemas(id) : ''}${this.uso(id)}</button>`;
   }

@@ -1,5 +1,6 @@
 import { CONSTRUCCIONES, EXPERIENCIA as X, habilidadesTipo } from '../datos.js';
 import { bono } from './arbol.js';
+import { aprendenJuntas } from './actos.js';
 import { cambiarProgreso } from './atributos.js';
 
 const RADIO2 = X.radioReparto ** 2;
@@ -7,9 +8,12 @@ const RADIO2 = X.radioReparto ** 2;
 /** Experiencia que pide el nivel siguiente. */
 export const paraSubir = (p) => Math.round(p.costoNivel * p.nivel ** (p.curva ?? 1));
 
+/** Cuánta más experiencia dan los monstruos por lo que ya se avanzó en la historia. */
+export const porMision = (estado) => (aprendenJuntas(estado) ? 1 + X.porMision * (X.misionesAntes[estado.episodio ?? 1] + (estado.mision ?? 1) - 1) : 1);
+
 export function ganarExperiencia(estado, c, puntos, eventos) {
   const { familia, torre } = CONSTRUCCIONES[c.tipo];
-  puntos *= 1 + bono(estado, 'saber');
+  puntos *= (1 + bono(estado, 'saber')) * (familia === 'mina' ? 1 : porMision(estado));
   sumar(estado, c, familia === 'muro' ? puntos * X.factorMuro : puntos, eventos);
   if (!torre || c.progreso.compartido) return;
   const vecinas = estado.construcciones.filter(

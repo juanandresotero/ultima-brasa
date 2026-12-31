@@ -177,6 +177,8 @@ export const EXPERIENCIA = {
   radioReparto: 3,
   factorMuro: 0.25,
   puntosCristal: 4,
+  // En la aventura, cuánta más dan los monstruos por cada misión que ya pasó, y cuántas pasaron al empezar cada acto.
+  porMision: 0.15, misionesAntes: { 1: 0, 2: 10, 3: 18 },
 };
 
 export const MEJORAS = {
@@ -314,14 +316,14 @@ export const EXPANSION = {
   encareceMuro: 0.02,
   // Lo que se puede guardar de cada recurso. Al llenarse, las minas esperan: no se pierde nada ni hay apuro.
   almacen: { base: 3000, porHoguera: 1000 },
-  costoArbol: 2, // el árbol cuesta esto más que en Oleadas, donde el cristal es escaso
-  // Experiencia para subir desde el nivel n = costoNivel * n^curvaNivel. Los primeros llegan rápido; los últimos,
-  // hacia el final: la base mata y extrae cada vez más, y sin la curva todo llegaba al máximo a mitad de partida.
-  costoNivel: 1000,
-  costoNivelMina: 400,
-  costoNivelPropia: 60, // si cada torre aprende sola: gana solo por lo que hace ella
-  curvaNivel: 2,
-  costoMejora: 20,
+  costoArbol: 3, // el árbol cuesta esto más que en Oleadas, donde el cristal es escaso
+  // Experiencia para subir desde el nivel n = costo * n^curva: [costo, curva]. No hay tope: cada nivel cuesta mucho más que el anterior, porque
+  // una base grande gana cien veces más que una que empieza. Medido en partidas reales para que el máximo llegue pasada la mitad del acto dos.
+  // `apoyo`: los cuarteles y las torres que frenan o debilitan (menos de `apoyo` de daño por segundo) hacen poco daño, y aprenden de eso.
+  aprende: { torre: [4000, 4], apoyo: [600, 3], mina: [1300, 3], muro: [100, 3] },
+  aprendeSola: { torre: 400, apoyo: 80, curva: 3 }, // si cada torre aprende sola: gana solo por lo que hace ella
+  apoyo: 6,
+  costoMejora: 20, curvaMejora: 2.5, // cada rango de una mejora compartida cuesta costoMejora * rango^curvaMejora
 };
 
 export const BIOMAS = {
@@ -624,6 +626,7 @@ export const HEROE = {
   nivelMax: 25, revive: 20, largoNombre: 16,
   nochesPorPoder: 2, // en Oleadas y Asedio
   costoNivel: 30, curvaNivel: 1.5, // para subir desde el nivel n hacen falta costoNivel * n^curvaNivel puntos
+  aventura: { costoNivel: 12, curvaNivel: 2.5 }, // en la aventura, que dura mucho más
   // Experiencia por vencer a cada uno, repartida según el daño que hizo él. No depende de cuánta vida
   // tengan: si no, lejos de la base subiría cada vez más rápido.
   experiencia: { comun: 10, rapido: 8, blindado: 22, explosivo: 14, cria: 18, murcielago: 8, avispon: 14, gargola: 24, espectro: 20, guiverno: 70, jefe: 250, lenador: 250, campanera: 250, farolero: 250, yunque: 150, honda: 150, primero: 400, dueno: 0, ella: 0, dragon: 400, tejedora: 700, coloso: 1100, eterna: 0, ...experienciaSemi },

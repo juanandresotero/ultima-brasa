@@ -6,7 +6,7 @@ import { atributos, reforzarMuros } from '../reglas/atributos.js';
 import { apremio, situacion } from '../reglas/peligro.js';
 import { activo } from '../reglas/cueva.js';
 import { abrirTorres, cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
-import { construccionEn, crearEstado, dentro, distancia, meteoritoEn, porId, ritmoExpansion, tope, yacimientoEn } from '../reglas/estado.js';
+import { construccionEn, crearEstado, dentro, distancia, meteoritoEn, porId, ritmoExpansion, ritmoSola, tope, yacimientoEn } from '../reglas/estado.js';
 import { vetaDe } from '../reglas/yacimientos.js';
 import { actualizarEquipo, actualizarPoderes, alcanzaCaido, caidoEn, entraPieza, lanzarDesde, magiaDe, nombrePieza, poderAMano, poderesDe, vivo } from '../reglas/heroe.js';
 import { agregarMascota } from '../reglas/mascota.js';
@@ -33,7 +33,7 @@ import { borrar, cargarTodas, clave, guardar, LUGARES, modoGuardado, renombrar }
 import { aplicarComienzo, ponerLegado, ponerMutaciones, ponerReliquias } from '../reglas/dones.js';
 import { Iconos } from './iconos.js';
 import { Interfaz } from './interfaz.js';
-import { loQueHay, Quien } from './quien.js';
+import { guerreroEn, loQueHay, Quien } from './quien.js';
 import { crearLuz, dibujar } from './mapa.js';
 import { Mando } from './mando.js';
 import { Menu } from './menu.js';
@@ -78,8 +78,10 @@ function cambiarSobrante(estado) {
 
 /** Las partidas de antes pasan al ritmo de aprendizaje actual. Nadie pierde niveles. */
 function actualizarRitmo(estado) {
-  if (estado.modo !== 'expansion' || estado.reglas >= 4) return;
+  if (estado.modo !== 'expansion' || estado.reglas >= 7) return;
   for (const [tipo, p] of Object.entries(estado.progresos)) Object.assign(p, ritmoExpansion(tipo));
+  for (const { tipo, progreso: p } of estado.construcciones) if (p.propio) Object.assign(p, ritmoSola(tipo));
+  if (estado.heroe) estado.heroe.aventura = true;
 }
 
 /** Las mutaciones pasaron de la partida a la tienda: las que había y los fragmentos se cambian por brasas. */
@@ -527,7 +529,7 @@ class Partida extends Phaser.Scene {
     const cristal = migrarArbol(estado);
     const porMejoras = actualizarMejoras(estado);
     actualizarMisiones(estado);
-    estado.reglas = 5;
+    estado.reglas = 7;
     const sinTrabas = !estado.abiertas; // guardada de antes de que las hogueras abrieran torres
     abrirTorres(estado);
     if (estado.heroe) {
@@ -666,6 +668,19 @@ class Partida extends Phaser.Scene {
     return caidoEn(this.estado, { x: p.x / CASILLA - 0.5, y: p.y / CASILLA - 0.5 }, Math.max(0.8, (TACTIL ? 34 : 22) / cam.zoom / CASILLA));
   }
 
+  /** El guerrero que está bajo el mouse o el dedo. */
+  guerreroBajoMouse(puntero) {
+    const cam = this.cameras.main;
+    const p = cam.getWorldPoint(puntero.x, puntero.y);
+    return guerreroEn(this.estado, { x: p.x / CASILLA - 0.5, y: p.y / CASILLA - 0.5 });
+  }
+
+  /** El próximo toque dice dónde esperan los guerreros de esa torre. */
+  apostar(id) {
+    this.apostando = id;
+    this.interfaz.avisar('Tocá dónde tienen que esperar los guerreros, dentro del círculo de su torre. Tocando la torre, vuelven a rodearla. Con clic derecho se cancela.', true);
+  }
+
   agarrar({ id, x, y, pieza }) {
     const r = ejecutar(this.estado, { tipo: 'agarrar', id });
     if (!r.ok) {
@@ -792,7 +807,11 @@ class Partida extends Phaser.Scene {
       if (caido && (alcanzaCaido(this.estado, caido) || !construccionEn(this.estado, x, y))) this.agarrar(caido);
       else if (meteoritoEn(this.estado, x, y)) this.recoger(x, y);
       else if (this.cartaEn(x, y)) this.leerCarta(this.cartaEn(x, y));
-      else this.elegida = construccionEn(this.estado, x, y)?.id ?? null;
+      else {
+        const guerrero = this.guerreroBajoMouse(p);
+        this.elegida = guerrero?.de ?? construccionEn(this.estado, x, y)?.id ?? null;
+        if (guerrero) this.apostar(guerrero.de);
+      }
     });
     this.input.on('wheel', (p, sobre, dx, dy) => {
       if (!this.enPrimera) this.acercar(dy > 0 ? 0.88 : 1.14);

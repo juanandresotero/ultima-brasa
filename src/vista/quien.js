@@ -43,6 +43,13 @@ export function loQueHay(estado, p) {
   return mejor;
 }
 
+/** El guerrero de una torre que está en ese punto, si no hay nada construido ahí. `p`, en casillas y con decimales. */
+export function guerreroEn(estado, p) {
+  if (construccionEn(estado, Math.round(p.x), Math.round(p.y))) return null;
+  const cerca = (estado.soldados ?? []).filter((s) => s.vida > 0).map((s) => [sobre(p, s.x, s.y, GUERRERO), s]).filter(([d]) => d !== null);
+  return cerca.sort(([a], [b]) => a - b)[0]?.[1] ?? null;
+}
+
 const miles = (n) => String(Math.ceil(n)).replace(/\B(?=(\d{3})+$)/g, '.');
 
 export class Quien {

@@ -126,7 +126,7 @@ export function costoReparar(estado, c) {
 export function costoMejora(c, atributo) {
   const rango = rangoMejora(c, atributo) + 1;
   // Las compartidas mejoran a todas a la vez: cada rango cuesta bastante más que el anterior.
-  return { cristal: (c.progreso.compartido && c.progreso.costoMejora >= EXPANSION.costoMejora ? rango ** 2 : rango) * c.progreso.costoMejora };
+  return { cristal: Math.round((c.progreso.compartido && c.progreso.costoMejora >= EXPANSION.costoMejora ? rango ** EXPANSION.curvaMejora : rango) * c.progreso.costoMejora) };
 }
 
 export const rangoMejora = (c, atributo) => c.progreso.mejoras[atributo] ?? 0;

@@ -3,6 +3,7 @@ import { habilidadesTipo, RITMO } from '../datos.js';
 import { PARTES } from '../datos-actos.js';
 import { recalcular } from './arbol.js';
 import { atributos } from './atributos.js';
+import { ritmoExpansion } from './estado.js';
 import { atributosHeroe, crearHeroe } from './heroe.js';
 
 /** Cuántas noches hay que aguantar para ganar. En Asedio, no se termina nunca. */
@@ -86,7 +87,7 @@ export function equipaje(estado) {
 /** Le da a un mundo recién hecho lo que trae el equipaje. */
 export function desempacar(estado, { heroe, pelaje, arbol, progresos }) {
   estado.arbol = { ...arbol };
-  for (const [tipo, p] of Object.entries(progresos)) estado.progresos[tipo] = { ...structuredClone(p), bonos: estado.bonos };
+  for (const [tipo, p] of Object.entries(progresos)) estado.progresos[tipo] = { ...structuredClone(p), ...ritmoExpansion(tipo), bonos: estado.bonos }; // un equipaje guardado de antes trae los costos viejos
   recalcular(estado);
   estado.nucleo.vida = atributos(estado.nucleo).vidaMax;
   Object.assign(estado.heroe, structuredClone(heroe));

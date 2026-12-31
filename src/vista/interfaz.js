@@ -262,7 +262,7 @@ export class Interfaz {
     else if (orden === 'paraTodas') this.paraTodas = !this.paraTodas;
     else if (orden === 'cerrar') this.partida.soltar();
     else if (orden === 'caminos') this.alternarArbol(true, 'caminos');
-    else if (orden === 'apostar') { this.partida.apostando = this.partida.elegida; this.avisar('Tocá dónde tienen que esperar, dentro de la zona de la torre. Tocando la torre, vuelven a rodearla.', true); }
+    else if (orden === 'apostar') this.partida.apostar(this.partida.elegida);
     else this.partida.ordenar({ tipo: orden, id: this.partida.elegida, atributo, nivel: Number(nivel), habilidad, todas });
   }
 

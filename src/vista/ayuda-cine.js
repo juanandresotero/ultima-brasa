@@ -1,8 +1,9 @@
 // El cine del cuento de "Cómo se juega": cada capítulo es una pintura (src/arte) que la cámara recorre en varias tomas,
 // con lo que tiene vivo moviéndose de verdad: las llamas bailan, suben brasas, pasa la niebla, llueve, se abren ojos.
-// Las medidas van en puntos de la pintura: 1600 x 900, con el cero en el medio y la y hacia abajo.
+// Las medidas van en puntos de la pintura: 1600 de ancho por lo que dé su forma (900 si es apaisada, 1200 si es 4:3), con el cero en el medio y la y hacia abajo.
 const { sin, PI, min, max } = Math;
 const TAU = PI * 2;
+let medio = 450; // la mitad del alto de la pintura que se está pintando
 const FUNDIDO = 1.8; // segundos que tarda una toma en tapar a la anterior
 const NOCHE = '5,7,12';
 const PENUMBRA = '11,15,23'; // lo que queda donde había un fuego: oscuro, pero no un agujero
@@ -65,7 +66,7 @@ function bailar(c, img, [x, y, w, h, f = 1], t, i) {
     const arriba = (1 - j / h) ** 1.3;
     const corre = (sin(t * 5.1 + j * 0.05 + i) * 7 + sin(t * 8.3 + j * 0.13 + i * 3) * 3.5) * f * arriba;
     const sube = (0.5 + 0.5 * sin(t * 3.3 + i * 1.7)) * 7 * f * arriba;
-    a.drawImage(img, (x - w / 2 + 800) * k, (y - h + j + 450) * k, w * k, 3 * k, corre * FINO, (j - sube) * FINO, aw, 3 * FINO + 1.5);
+    a.drawImage(img, (x - w / 2 + 800) * k, (y - h + j + medio) * k, w * k, 3 * k, corre * FINO, (j - sube) * FINO, aw, 3 * FINO + 1.5);
   }
   fundir(a, aw, ah);
   c.drawImage(aux, 0, 0, aw, ah, x - w / 2, y - h, w, h);
@@ -76,7 +77,7 @@ function girar(c, img, [x, y, r, vel], t) {
   const d = Math.ceil(r * 2 * FINO);
   const a = pedazo(d, d);
   a.translate(d / 2, d / 2); a.rotate(t * vel);
-  a.drawImage(img, (x - r + 800) * k, (y - r + 450) * k, r * 2 * k, r * 2 * k, -d / 2, -d / 2, d, d);
+  a.drawImage(img, (x - r + 800) * k, (y - r + medio) * k, r * 2 * k, r * 2 * k, -d / 2, -d / 2, d, d);
   fundir(a, d, d);
   c.drawImage(aux, 0, 0, d, d, x - r, y - r, r * 2, r * 2);
 }
@@ -86,7 +87,7 @@ function calcar(c, img, x, y, r, [dx, dy], k) {
   const q = img.naturalWidth / 1600;
   const d = Math.ceil(r * 2 * FINO);
   const a = pedazo(d, d);
-  a.drawImage(img, (x + dx - r + 800) * q, (y + dy - r + 450) * q, r * 2 * q, r * 2 * q, 0, 0, d, d);
+  a.drawImage(img, (x + dx - r + 800) * q, (y + dy - r + medio) * q, r * 2 * q, r * 2 * q, 0, 0, d, d);
   fundir(a, d, d);
   c.globalAlpha = k; c.drawImage(aux, 0, 0, d, d, x - r, y - r, r * 2, r * 2); c.globalAlpha = 1;
 }
@@ -126,7 +127,7 @@ function lluvia(c, t) {
   c.strokeStyle = 'rgba(190,205,225,.2)'; c.lineWidth = 1.6; c.beginPath();
   for (let i = 0; i < 170; i++) {
     const v = (t * (1.5 + azar(i) * 0.9) + azar(i + 70)) % 1;
-    const [x, y] = [azar(i + 9) * 1900 - 900 - v * 170, v * 1100 - 560];
+    const [x, y] = [azar(i + 9) * 1900 - 900 - v * 170, v * (medio * 2 + 200) - medio - 110];
     c.moveTo(x, y); c.lineTo(x - 9, y + 46);
   }
   c.stroke();
@@ -136,7 +137,7 @@ function motas(c, t, rgb, cuantas, cae) {
   for (let i = 0; i < cuantas; i++) {
     const v = (t * (0.02 + azar(i) * 0.03) + azar(i + 5)) % 1;
     c.fillStyle = `rgba(${rgb},${sin(v * PI) * (0.3 + 0.45 * azar(i + 8))})`;
-    c.beginPath(); c.arc(azar(i + 11) * 1600 - 800 + sin(t * 0.4 + i) * 34, cae * (v * 1000 - 500), 1.2 + azar(i + 2) * 2, 0, TAU); c.fill();
+    c.beginPath(); c.arc(azar(i + 11) * 1600 - 800 + sin(t * 0.4 + i) * 34, cae * (v * 2 - 1) * (medio + 50), 1.2 + azar(i + 2) * 2, 0, TAU); c.fill();
   }
 }
 /** Dos ojos que se abren en lo oscuro, miran un rato y se cierran. [x, y, tamaño, rojos]. `abre`: 0 los deja cerrados. */
@@ -175,7 +176,7 @@ function titilar(c, t, cuantas) {
   for (let i = 0; i < cuantas; i++) {
     const a = max(0, sin(t * (0.7 + azar(i + 3) * 1.6) + i * 7)) ** 5;
     if (a < 0.05) continue;
-    const [x, y] = [azar(i) * 1600 - 800, -450 + azar(i + 9) * 420];
+    const [x, y] = [azar(i) * 1600 - 800, -medio + azar(i + 9) * (medio - 30)];
     brillo(c, x, y, 5 + azar(i + 5) * 4, '220,232,255', 0.55 * a);
     c.fillStyle = `rgba(245,248,255,${a})`; c.beginPath(); c.arc(x, y, 1.1, 0, TAU); c.fill();
   }
@@ -190,11 +191,11 @@ function aro(c, x, y, k, hasta, rgb, fuerza = 0.8) {
   }
   c.globalCompositeOperation = 'source-over';
 }
-const todo = (c, rgba) => { c.fillStyle = rgba; c.fillRect(-800, -450, 1600, 900); };
+const todo = (c, rgba) => { c.fillStyle = rgba; c.fillRect(-800, -medio, 1600, medio * 2); };
 
 // --- Lo que tiene vivo cada pintura, en todas sus tomas ---
 // `llamas`: fuegos pintados que bailan. `gira`: un remolino. `fuegos`: [x, y, radio, color, fuerza] de cada luz que late.
-// `brasas`, `niebla` (y `nieblaEn`: entre qué alturas), `ojos`, `lluvia`, `motas` [color, cuántas, cae], `rayo` y `estrellas` (cuántas titilan).
+// `brasas`, `niebla` (y `nieblaEn`: entre qué alturas), `ojos`, `lluvia`, `motas` [color, cuántas, cae], `rayo`, `estrellas` (cuántas titilan) y `piezas` (recortes que van adelante, ver `pieza`).
 const VIDA = {
   'mundo-01': { fuegos: [[30, -280, 210, '255,90,40'], [530, -45, 100, VELA, 0.8], [640, 120, 66, VELA, 0.8], [760, 120, 50, VELA, 0.7], [200, 45, 56, VELA, 0.7], [575, 120, 44, VELA, 0.8]], niebla: 0.08, nieblaEn: [120, 400] },
   'mundo-02': { llamas: [[-290, 206, 176, 204], [110, 12, 42, 46, 0.6], [255, 86, 62, 62, 0.7], [440, -8, 42, 46, 0.6], [540, 126, 72, 72, 0.7]], fuegos: [[-290, 100, 430], [110, 0, 70], [255, 70, 110], [440, -20, 70], [540, 110, 120], [-490, -15, 50, VELA, 0.7]], brasas: [[-290, 60, 120, 300, 22]], niebla: 0.1, nieblaEn: [150, 420] },
@@ -394,7 +395,7 @@ const GUIONES = {
   dueno: [['mundo-15', 13, [90, -260, 1.7], [20, 60, 1.6]], ['mundo-15', 12, [-250, 110, 1.75], [-70, 150, 1.75]], ['mundo-15', 16, [0, 0, 1], [0, -150, 1.3], nacenEstrellas]],
 };
 /** Las pinturas que usa el cine de un capítulo, o nada si no tiene. */
-export const pinturasDe = (clave) => GUIONES[clave]?.map(([arte]) => arte);
+export const pinturasDe = (clave) => GUIONES[clave]?.flatMap(([arte]) => [arte, ...(VIDA[arte].piezas ?? []).map(([suelta]) => suelta)]);
 
 const PINTURAS = new Map();
 function pintura(nombre) {
@@ -405,10 +406,23 @@ const lista = (img) => img.complete && img.naturalWidth > 0;
 
 /** Pone la cámara: lo que se pinte después va en puntos de la pintura. Nunca muestra más allá de sus bordes. */
 function enfocar(c, w, h, [x, y, cerca]) {
-  let [ancho, alto] = [900 / cerca * w / h, 900 / cerca];
+  let [ancho, alto] = [medio * 2 / cerca * w / h, medio * 2 / cerca];
   if (ancho > 1600) [ancho, alto] = [1600, 1600 * h / w];
   const e = h / alto;
-  c.setTransform(e, 0, 0, e, w / 2 - entre(x, -800 + ancho / 2, 800 - ancho / 2) * e, h / 2 - entre(y, -450 + alto / 2, 450 - alto / 2) * e);
+  const [cx, cy] = [entre(x, -800 + ancho / 2, 800 - ancho / 2), entre(y, -medio + alto / 2, medio - alto / 2)];
+  c.setTransform(e, 0, 0, e, w / 2 - cx * e, h / 2 - cy * e);
+  return [cx, cy, 1600 / ancho];
+}
+/** Una pieza suelta delante de la pintura: cuanto más cerca está, más se corre y más crece al moverse la cámara. Eso da la profundidad.
+ * [arte, x, y de la base, ancho, cercanía (1 es pegada a la pintura), cuánto se mece]. `camara`: lo que devolvió `enfocar`. */
+function pieza(c, [arte, x, y, ancho, cercania = 1, mece = 0], [cx, cy, acerca], t, i) {
+  const img = pintura(arte);
+  const [crece, alto] = [acerca ** (cercania - 1), ancho * img.naturalHeight / img.naturalWidth];
+  c.save();
+  c.translate(cx + (x - cx * cercania) * crece, cy + (y - cy * cercania) * crece);
+  c.scale(crece, crece); c.transform(1, 0, mece * 0.01 * sin(t * 0.9 + i * 2), 1 + mece * 0.004 * sin(t * 1.7 + i), 0, 0);
+  c.drawImage(img, -ancho / 2, -alto, ancho, alto);
+  c.restore();
 }
 
 function pintarToma(c, w, h, { arte, dura, de, a, propio }, u, t) {
@@ -417,8 +431,9 @@ function pintarToma(c, w, h, { arte, dura, de, a, propio }, u, t) {
   const avance = 0.4 * k + 0.6 * suave(entre(k)); // no frena del todo: mientras se funde con la que sigue, todavía se mueve
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   c.fillStyle = '#05070c'; c.fillRect(0, 0, w, h);
-  enfocar(c, w, h, [de[0] + (a[0] - de[0]) * avance + sin(t * 0.31) * 6, de[1] + (a[1] - de[1]) * avance + sin(t * 0.23 + 1) * 4, de[2] + (a[2] - de[2]) * avance]);
-  c.drawImage(img, -800, -450, 1600, 900);
+  medio = 800 * img.naturalHeight / img.naturalWidth;
+  const camara = enfocar(c, w, h, [de[0] + (a[0] - de[0]) * avance + sin(t * 0.31) * 6, de[1] + (a[1] - de[1]) * avance + sin(t * 0.23 + 1) * 4, de[2] + (a[2] - de[2]) * avance]);
+  c.drawImage(img, -800, -medio, 1600, medio * 2);
   if (v.gira) girar(c, img, v.gira, t);
   v.llamas?.forEach((l, i) => bailar(c, img, l, t, i));
   v.fuegos?.forEach(([x, y, r, rgb = FUEGO, fuerza = 1], i) => brillo(c, x, y, r * (0.92 + 0.1 * tiembla(t, i)), rgb, fuerza * (0.09 + 0.11 * tiembla(t, i + 3))));
@@ -426,6 +441,7 @@ function pintarToma(c, w, h, { arte, dura, de, a, propio }, u, t) {
   propio?.(c, u, t, img);
   if (v.niebla) niebla(c, v.niebla, t, v.nieblaEn);
   v.ojos?.forEach((o, i) => mirada(c, o, t, i));
+  v.piezas?.forEach((p, i) => pieza(c, p, camara, t, i));
   if (v.lluvia) lluvia(c, t);
   if (v.motas) motas(c, t, ...v.motas);
   if (v.estrellas) titilar(c, t, v.estrellas);
@@ -440,7 +456,7 @@ export class Cine {
     this.total = this.tomas.reduce((suma, toma) => suma + toma.dura, 0);
     this.otra = document.createElement('canvas'); // donde se pinta la toma que se va, mientras se funde
     this.quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.tomas.forEach(({ arte }) => pintura(arte));
+    this.pinturas = pinturasDe(clave).map(pintura);
     this.pedido = requestAnimationFrame((ahora) => this.cuadro(ahora));
   }
 
@@ -456,7 +472,7 @@ export class Cine {
     if (!w || !h) return; // se cerró la ayuda: al volver a abrirla se arma otro
     this.pedido = requestAnimationFrame((otro) => this.cuadro(otro));
     if (!document.getElementById('tutorial').hidden) return; // tapado por el tutorial
-    if (!this.tomas.every(({ arte }) => lista(pintura(arte)))) return;
+    if (!this.pinturas.every(lista)) return;
     const fino = min(1.5, devicePixelRatio || 1);
     const [an, al] = [Math.round(w * fino), Math.round(h * fino)];
     if (lienzo.width !== an || lienzo.height !== al) [lienzo.width, lienzo.height, this.otra.width, this.otra.height] = [an, al, an, al];

@@ -80,7 +80,7 @@ export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'facil
   const estado = {
     ...crearMapaVacio(lado),
     semilla,
-    reglas: 5, // versión de las reglas con la que se creó
+    reglas: 7, // versión de las reglas con la que se creó
     modo,
     dificultad,
     tamanio,
@@ -109,7 +109,7 @@ export function crearEstado(semilla = 1, modo = 'oleadas', { dificultad = 'facil
   estado.nucleo = agregarConstruccion(estado, 'nucleo', inicio.x, inicio.y);
   if (expansion) {
     (episodio === 2 ? crearCamino : episodio === 3 ? crearIslas : crearMundo)(estado);
-    estado.heroe = crearHeroe(estado, heroe);
+    estado.heroe = { ...crearHeroe(estado, heroe), aventura: expansion };
     agregarMascota(estado);
     agregarMisiones(estado);
     estado.abiertas = []; // lo que ya se puede construir de lo que tiene candado
@@ -161,11 +161,17 @@ function lugarValido(estado, lugar, min, max) {
 }
 
 /** Qué tan rápido aprende un tipo en Expansión, y cuánto cuestan sus mejoras. */
-export const ritmoExpansion = (tipo) => ({
-  costoNivel: CONSTRUCCIONES[tipo].familia === 'mina' ? EXPANSION.costoNivelMina : EXPANSION.costoNivel,
-  curva: EXPANSION.curvaNivel,
-  costoMejora: EXPANSION.costoMejora,
-});
+export function ritmoExpansion(tipo) {
+  const [costoNivel, curva] = EXPANSION.aprende[aprendeComo(tipo)];
+  return { costoNivel, curva, costoMejora: EXPANSION.costoMejora };
+}
+/** Lo mismo para una torre que aprende sola. */
+export const ritmoSola = (tipo) => ({ costoNivel: EXPANSION.aprendeSola[aprendeComo(tipo)], curva: EXPANSION.aprendeSola.curva });
+function aprendeComo(tipo) {
+  const { familia, guardia, danio = 0, cadencia = 0 } = CONSTRUCCIONES[tipo];
+  if (EXPANSION.aprende[familia] && familia !== 'torre') return familia;
+  return guardia || danio * cadencia < EXPANSION.apoyo ? 'apoyo' : 'torre';
+}
 
 // En la aventura todo lo de un mismo tipo aprende junto, salvo que se haya elegido que cada torre aprenda sola (REGLAS). En Oleadas y Asedio, solo los muros.
 export function progresoPara(estado, tipo) {
@@ -174,7 +180,7 @@ export function progresoPara(estado, tipo) {
     const grupo = (progresos[tipo] ??= crearProgreso(bonos, { compartido: true, ...ritmoExpansion(tipo) }));
     if (estado.experiencia !== 'propia' || !CONSTRUCCIONES[tipo].torre) return grupo;
     // La suya sola: el nivel y el camino. Nace con lo que se trajo del acto anterior, y las mejoras de cristal siguen siendo de todo el tipo.
-    return { ...grupo, propio: true, costoNivel: EXPANSION.costoNivelPropia, puntos: 0, habilidades: [...grupo.habilidades], pendientes: [...grupo.pendientes] };
+    return { ...grupo, propio: true, ...ritmoSola(tipo), puntos: 0, habilidades: [...grupo.habilidades], pendientes: [...grupo.pendientes] };
   }
   if (CONSTRUCCIONES[tipo].familia === 'muro') return (progresos[tipo] ??= crearProgreso(bonos, { compartido: true, costoMejora: MEJORAS.costoMuro }));
   return crearProgreso(bonos);
