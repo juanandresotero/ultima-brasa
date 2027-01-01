@@ -507,7 +507,7 @@ export const ARBOL = {
 // con 2 todavía gana siempre y con 2,7 no gana nunca.
 export const DIFICULTADES = {
   facil: { nombre: 'Tranquilo', texto: 'Se puede ganar con lo que viene de entrada.', enemigos: 1.6, brasas: 1.5, cantidad: 1.8, crece: 1.5, cueva: 1.6, enCueva: 6 },
-  normal: { nombre: 'Normal', texto: 'Conviene traer algunas compras de la tienda.', enemigos: 2.1, brasas: 2, cantidad: 1.8, crece: 1.4, cueva: 1.5, enCueva: 6 },
+  normal: { nombre: 'Normal', texto: 'Conviene traer algunas compras de la tienda.', enemigos: 2.35, brasas: 2, cantidad: 1.8, crece: 1.4, cueva: 1.5, enCueva: 6 },
   dificil: { nombre: 'Difícil', texto: 'Hace falta buena parte de la tienda.', enemigos: 2.7, brasas: 2.75, cantidad: 1.8, crece: 1.3, cueva: 1.45, enCueva: 6, cuevaPega: 1.3, carcelPega: 2.5, carcelVida: 1.5, islas: 1.5 },
   brutal: { nombre: 'Brutal', texto: 'Parece imposible. Vení con todo al máximo. Solo acá se fusionan las piezas del héroe.', enemigos: 3.85, brasas: 4, cantidad: 1.8, crece: 1.25, cueva: 1.3, enCueva: 6, cuevaPega: 2.5, carcelPega: 9, carcelVida: 3, islas: 2.25 },
 };
