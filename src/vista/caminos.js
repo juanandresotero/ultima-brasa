@@ -59,8 +59,10 @@ export function htmlCaminos(estado, vista, iconos) {
     const suyo = progresoDe(estado, t);
     const elegido = caminosDe(t)?.find((c) => suyo.habilidades.includes(c.id));
     const espera = suyo.solas ? esperan(estado, t).length : 0;
-    const dice = espera ? cuantasEsperan(espera) : suyo.solas && !trabada(estado, t) ? `${suyo.solas.length} en pie` : suyo.pendientes.length ? '¡Podés elegir!' : trabada(estado, t) ? 'Con candado' : elegido ? elegido.nombre : `Nivel ${suyo.nivel}`;
-    return `<button data-ver-camino="${t}" class="${t === tipo ? 'activo' : ''}${suyo.pendientes.length ? ' espera' : ''}${trabada(estado, t) ? ' candado' : ''}">${dibujo(t)}<span><b>${nombreDe(estado, t)}</b><small>${dice}</small></span></button>`;
+    const dice = espera ? cuantasEsperan(espera) : suyo.solas && !trabada(estado, t) ? `${suyo.solas.length} en pie` : suyo.pendientes.length ? '¡Podés elegir!' : trabada(estado, t) ? 'Con candado' : elegido ? elegido.nombre : suyo.solas ? `Nivel ${suyo.nivel}` : `Sin camino: nivel ${suyo.nivel}`;
+    const hecho = elegido && !suyo.pendientes.length; // ya eligió: su nombre con la tilde, y cuáles de los tres pasos tiene
+    const pasos = hecho ? `<em class="pasos" data-tip="${elegido.nombre}|Ya es tu camino. Tenés ${Object.keys(elegido.pasos).filter((n) => suyo.nivel >= n).length} de sus 3 pasos.">${Object.keys(elegido.pasos).map((n) => `<i class="${suyo.nivel >= n ? 'listo' : ''}">${n}</i>`).join('')}</em>` : '';
+    return `<button data-ver-camino="${t}" class="${t === tipo ? 'activo' : ''}${suyo.pendientes.length ? ' espera' : ''}${trabada(estado, t) ? ' candado' : ''}${hecho ? ' hecho' : ''}">${dibujo(t)}<span><b>${nombreDe(estado, t)}</b><small>${dice}</small></span>${pasos}</button>`;
   });
   const maximo = p.nivel >= EXPERIENCIA.nivelMax;
   const avance = maximo || p.solas || !p.costoNivel ? '' : `<div class="medidor"><i style="width: ${Math.floor((p.puntos / paraSubir(p)) * 20) * 5}%"></i></div>`;

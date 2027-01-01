@@ -842,11 +842,11 @@ export function quitarPieza(estado, { ranura, x, y }) {
   return { ok: true };
 }
 
-/** Rompe de una vez lo que no mejora lo que lleva puesto. Respeta lo bloqueado, lo fusionado, lo mágico, lo raro y las armas de otro tipo del mismo nivel. Con `ranura`, mira solo esa clase de pieza. */
-export function desarmarPeores(estado, { ranura } = {}) {
+/** Rompe de una vez lo que no mejora lo que lleva puesto. Respeta lo bloqueado, lo fusionado, lo mágico, lo raro y las armas de otro tipo del mismo nivel. Con `ranura` (y `clase`, en las armas), mira solo ésas. */
+export function desarmarPeores(estado, { ranura, clase } = {}) {
   const h = estado.heroe;
   const sobra = (p) => {
-    if (ranura && p.ranura !== ranura) return false;
+    if (ranura && p.ranura !== ranura || clase && (p.clase ?? 'espada') !== clase) return false;
     const puesta = h.piezas[p.ranura];
     const otroTipo = (p.clase ?? 'espada') !== (puesta?.clase ?? 'espada') && p.grado >= (puesta?.grado ?? 0);
     return !p.fija && !p.fusion && !esMagica(p) && !esRara(p) && !otroTipo && !esMejor(h, p);
