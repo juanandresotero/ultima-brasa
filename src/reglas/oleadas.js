@@ -48,13 +48,13 @@ export function aparecer(estado) {
 
 /** Cuánto más fuerte que lo normal es un enemigo: por la dificultad y, en Expansión, por cada hoguera que ya se encendió. En la cueva no: ahí se miden con el nivel del héroe. */
 export function dureza(estado, tipo) {
-  const { enemigos, crece, cueva } = DIFICULTADES[estado.dificultad];
+  const { enemigos, crece, cueva, islas = 1 } = DIFICULTADES[estado.dificultad];
   if (estado.huella) return enemigos * cueva;
   if (estado.frente) return enemigos * OLEADAS.deFrente;
   const tramos = estado.episodio === 3 ? ISLAS : estado.episodio === 2 ? EPISODIO2 : null; // los mundos de después del primero ya llegan crecidos
   const [desde, hasta] = tramos ? tramos.crecio : [0, 1];
   const crecido = tipo === 'ella' || tipo === 'eterna' || tipo === 'dueno' ? 1 : 1 + crece * (desde + (hasta - desde) * avance(estado)); // las del final ya están medidas
-  return enemigos * (tramos ? tramos.dureza : 1) * crecido;
+  return enemigos * (tramos ? tramos.dureza : 1) * (tramos === ISLAS ? islas : 1) * crecido; // al acto tres se llega tan fuerte que Difícil y Brutal piden más
 }
 
 /** Qué parte de las hogueras se encendió alguna vez, de 0 a 1. */
