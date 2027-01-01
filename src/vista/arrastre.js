@@ -71,7 +71,7 @@ export class Arrastre {
     const { va } = this;
     va.fantasma = Object.assign(document.createElement('div'), { className: 'pieza-en-mano' });
     va.fantasma.style.cssText = `width: ${ancho}px; height: ${alto}px; --grado: ${va.el.style.getPropertyValue('--grado')}`;
-    va.fantasma.append(va.el.querySelector('svg:not(.candado)').cloneNode(true));
+    va.fantasma.append(va.el.querySelector('svg:not(.candado, .nicho)').cloneNode(true));
     va.sombra = Object.assign(document.createElement('div'), { className: 'sombra', hidden: true });
     document.body.append(va.fantasma);
     va.el.classList.add('en-mano');

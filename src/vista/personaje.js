@@ -14,6 +14,7 @@ import { placasHeroe } from './datos-heroe.js';
 import { pintarHeroe } from './apertura-pinturas.js';
 import { laminaPieza, piezaParada } from './laminas.js';
 import { Arrastre } from './arrastre.js';
+import { nicho, RETABLO } from './nichos.js';
 import { fondoNoche } from './heroe-escena.js';
 import { CANDADO as CANDADO_PODER, emblema, tinte } from './poderes-dibujos.js';
 import { limpio, Vocacion } from './vocacion.js';
@@ -223,7 +224,7 @@ export class Personaje {
     if (!this.abierto) return;
     this.quien(estado, h);
     this.reaccionar(h);
-    this.html('per-puesto', RANURAS.map((r) => this.ranura(r, h.piezas[r])).join(''));
+    this.html('per-puesto', RETABLO + RANURAS.map((r) => this.ranura(r, h.piezas[r])).join(''));
     const [usa, hay] = [ocupadas(h), casillasMochila(h)];
     const crece = (h.brasas ?? 0) < HEROE.mochila.hilerasMas ? ' Con el próximo poder que gane se abre una hilera más.' : '';
     this.html('per-mochila-titulo', `Mochila<small class="${hay - usa < 4 ? 'llena' : ''}" data-tip="La mochila|Cada pieza ocupa lugar según su tamaño: arrastralas para que entren más. Lo que no entra queda en el piso, no se rompe.${crece}">${usa} de ${hay} casillas</small>`);
@@ -322,7 +323,7 @@ export class Personaje {
     const tipo = r === 'arma' ? (p ? armaDe(p).nombre : 'Arma') : MANOS[p?.clase]?.nombre ?? HEROE.piezas[r][0];
     const magia = p ? magiaDe(p) : 0;
     // Un casillero por pieza, a la altura del cuerpo donde va, con su nivel en la esquina y qué es debajo.
-    return `<button class="${clases}" ${p ? `data-ver="${r}" style="--grado: ${color(p)}" data-tip="${inutil ? `No cuenta|${inutil}.` : rotulo(p)}"` : 'disabled'}><i>${piezaParada(p ?? { ranura: r, grado: 4 })}${p ? `<em>${nivelCon(p)}</em>` : ''}${p?.fija ? CANDADO : ''}</i><u style="--n: ${p?.grado ?? 0}"></u><small>${tipo}</small></button>`;
+    return `<button class="${clases}" ${p ? `data-ver="${r}" style="--grado: ${color(p)}" data-tip="${inutil ? `No cuenta|${inutil}.` : rotulo(p)}"` : 'disabled'}><i>${nicho(r)}${piezaParada(p ?? { ranura: r, grado: 4 })}</i>${p ? `<em>${nivelCon(p)}</em>` : ''}${p?.fija ? CANDADO : ''}<small>${tipo}</small></button>`;
   }
 
   casillero(p, i, h) {

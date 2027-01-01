@@ -9,7 +9,7 @@ const parte = (t, desde, hasta) => min(1, max(0, (t - desde) / (hasta - desde)))
 const FRENTE = { x: 0.55, y: -0.835 }; // de dónde viene: arriba y a la derecha
 
 export const RADIO_ROCA = { meteoro: 46, meteorito: 17 };
-export const DURA_IMPACTO = { meteoro: 26, meteorito: 9 };
+export const DURA_IMPACTO = { meteoro: 34, meteorito: 9 };
 
 export class Meteoros {
   constructor(escena) {

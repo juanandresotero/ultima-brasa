@@ -6,7 +6,7 @@ import { guardarPerfil, perfil } from './perfil.js';
 import { sonar } from './sonido.js';
 
 const $ = (id) => document.getElementById(id);
-const reloj = (s) => `${Math.floor(s / 60)}:${String(Math.ceil(s % 60) % 60).padStart(2, '0')}`;
+const reloj = (s) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
 const alcanza = () => perfil.brasas >= AVIVAR.brasas && perfil.meteoros >= AVIVAR.piedras;
 const PRECIO = `<span class="cuesta"><i class="piedra"></i>${AVIVAR.piedras}<i class="brasa"></i>${AVIVAR.brasas}</span>`;
 const [PRIMERA, SEGUNDA, TERCERA, LUEGO] = [...AVIVAR.esperas, AVIVAR.luego].map((s) => s / 60);
@@ -21,7 +21,7 @@ export const SELLOS = {
   sol: `<svg viewBox="0 0 48 48" aria-hidden="true"><g class="rueda" stroke="#ffd27a" stroke-width="3.2" stroke-linecap="round">${Array.from({ length: 8 }, (_, i) => `<path d="M24 ${i % 2 ? 6 : 2}v${i % 2 ? 5 : 8}" transform="rotate(${i * 45} 24 24)"/>`).join('')}</g><circle cx="24" cy="24" r="10" fill="#ffe07a"/><circle cx="24" cy="24" r="5.5" fill="#fffbe6"/></svg>`,
   manantial: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 33q17 11 34 0l-4 10H11z" fill="#35604a"/><ellipse cx="24" cy="33" rx="17" ry="5.5" fill="#8fe0a8"/><path class="sube" d="M24 6c5 7 7 10 7 14a7 7 0 0 1-14 0c0-4 2-7 7-14z" fill="#d9ffd0"/><circle class="sube lenta" cx="11" cy="23" r="2.6" fill="#8fe0a8"/><circle class="sube lenta" cx="38" cy="20" r="2.1" fill="#8fe0a8"/></svg>',
 };
-const sello = (id) => `<button class="sello" data-dios="${id}" style="--tono: ${TONO[id]}" data-tip="${DIOSES[id].nombre}|${DIOSES[id].texto} Tocá el sello y después el lugar del mapa. Vuelve a los ${reloj(DIOSES[id].espera)} minutos.">${SELLOS[id]}<b>${DIOSES[id].nombre}</b></button>`;
+const sello = (id) => `<button class="sello" data-dios="${id}" style="--tono: ${TONO[id]}" data-tip="${DIOSES[id].nombre}|${DIOSES[id].texto} Tocá el sello y después el lugar del mapa. Vuelve a los ${DIOSES[id].espera / 60} minutos.">${SELLOS[id]}<b>${DIOSES[id].nombre}</b></button>`;
 
 export class Avivar {
   /** `html(id, contenido)`: escribe solo si cambió. */
@@ -34,7 +34,7 @@ export class Avivar {
       if (!b) return;
       const id = b.dataset.dios; // se elige dónde cae con el próximo toque en el mapa
       if (partida.invocando === id) return partida.soltar(); // tocarlo otra vez lo suelta
-      if (faltaParaInvocar(partida.estado, id) > 0) { sonar('error'); return partida.interfaz.avisar(`${DIOSES[id].nombre} se está recargando`); }
+      if (faltaParaInvocar(partida.estado, id) > 0) { sonar('error'); return partida.interfaz.avisar(`${DIOSES[id].nombre} se está recargando: faltan ${reloj(faltaParaInvocar(partida.estado, id))}`); }
       partida.soltar();
       partida.invocando = id;
       partida.interfaz.avisar(`${DIOSES[id].nombre}: tocá en el mapa dónde lo querés. Con Esc se cancela.`, true);
@@ -114,7 +114,7 @@ export class Avivar {
     const boton = (que, cual, dibujo, nombre, texto) => `<button data-que="${que}" data-cual="${cual}" ${traba}>${dibujo}<span><b>${nombre}</b><small>${texto}</small></span></button>`;
     const obra = (t) => boton('abrir', t, `<i class="dibujo ${iconos.construccion(t, { nivel: 3, mut: estado.mutaciones?.[t] ?? 0 })}"></i>`, CONSTRUCCIONES[t].nombre, CONSTRUCCIONES[t].texto);
     const flor = (r) => boton('florecer', r, `<i class="punto ${r}"></i>`, RECURSOS[r], `Brotan ${AVIVAR.brotes} cerca del Núcleo, listos para una mina.`);
-    const poder = (id) => boton('dios', id, `<i class="sello-chico" style="--tono: ${TONO[id]}">${SELLOS[id]}</i>`, DIOSES[id].nombre, DIOSES[id].texto);
+    const poder = (id) => boton('dios', id, `<i class="sello-chico" style="--tono: ${TONO[id]}">${SELLOS[id]}</i>`, DIOSES[id].nombre, `${DIOSES[id].texto} Después tarda ${DIOSES[id].espera / 60} minutos en volver.`);
     const estadoAhora = falta === Infinity ? `${lePide(estado)} para que vuelva a juntar fuerza.` : falta ? `Todavía junta fuerza: falta ${reloj(falta)}.`
       : !alcanza() ? `Te faltan ${[perfil.meteoros < AVIVAR.piedras && 'piedras de meteoro', perfil.brasas < AVIVAR.brasas && 'brasas'].filter(Boolean).join(' y ')}.`
         : hay > 1 ? `El Núcleo guarda ${hay} cargas: podés elegir ${hay} regalos, de a uno.` : quedanAvivadas(estado) === 1 ? 'Elegí tu último regalo.' : `Elegí uno solo. ${lePide(estado) ? `${lePide(estado)} para que junte la próxima.` : 'Hasta que no lo avives, no empieza a juntar la próxima.'}`;

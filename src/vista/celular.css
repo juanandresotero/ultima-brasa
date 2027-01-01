@@ -52,7 +52,7 @@
 .tactil #personaje { grid-template-columns: 286px minmax(0, 1fr) 96px; gap: 10px 18px; }
 .tactil #personaje #per-mochila { container-type: inline-size; max-height: none; padding: 9px 0; } .tactil .bolsa { --c: calc((100cqw - 20px) / var(--ancho)); }
 .tactil #personaje .mis-poderes li { display: grid; justify-items: center; min-height: 0; padding: 4px 0; } .tactil #personaje .mis-poderes :is(span, &::before) { display: none; } .tactil #personaje > section:last-child h3 { font-size: 22px; } .tactil #per-arbol .principal { padding: 10px 4px; font-size: 13px; line-height: 1.15; } .tactil #personaje :is(#per-mascota, #per-guardado, #per-alas) { display: none; }
-.tactil #personaje .ranura small { padding: 2px 0 3px; font-size: 10px; } .tactil #per-puesto { gap: 0 12px; padding: 9px 10px 6px; } .tactil #personaje #per-orden button { height: 40px; padding: 0 10px; } .tactil #personaje #per-mochila-titulo small { display: inline; }
+.tactil #personaje .ranura small { margin-top: -6px; padding: 2px 6px 3px; font-size: 11px; } .tactil #per-puesto { gap: 0 12px; padding: 12px 13px 8px; } .tactil #personaje #per-orden button { height: 40px; padding: 0 10px; } .tactil #personaje #per-mochila-titulo small { display: inline; }
 
 /* Lo que se hace con lo elegido queda siempre a la vista, pegado abajo; lo demás se desliza por detrás. */
 .tactil #panel .pie { position: sticky; bottom: -14px; z-index: 1; margin: 0 -16px -14px; padding: 8px 16px 12px; background: #0b0f15; box-shadow: 0 -10px 12px -4px #0b0f15; } .tactil #panel .pie button { min-height: 42px; }

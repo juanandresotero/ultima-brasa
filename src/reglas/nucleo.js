@@ -124,7 +124,7 @@ export function invocar(estado, { id, x, y }, eventos = []) {
   const p = DIOSES[id];
   const a = avivaDe(estado);
   if (!p || !a.dioses.includes(id)) return { ok: false, motivo: 'Ese poder todavía no lo tenés: se aprende avivando el Núcleo' };
-  if (faltaParaInvocar(estado, id) > 0) return { ok: false, motivo: `Se está recargando: faltan ${Math.ceil(faltaParaInvocar(estado, id))} s` };
+  if (faltaParaInvocar(estado, id) > 0) return { ok: false, motivo: `Se está recargando: faltan ${Math.ceil(faltaParaInvocar(estado, id) / 60)} min` };
   if (!dentro(estado, x, y)) return { ok: false, motivo: 'Está fuera del mapa' };
   a.listos[id] = estado.tiempo + p.espera;
   (estado.zonas ??= []).push({ que: id, x, y, radio: p.radio, desde: estado.tiempo, cae: estado.tiempo + (p.demora ?? 0), hasta: estado.tiempo + (p.demora ?? 0) + (p.dura ?? 0), fuerza: 1 + A.crece * a.veces });
