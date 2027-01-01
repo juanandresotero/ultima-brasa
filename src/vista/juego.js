@@ -682,6 +682,13 @@ class Partida extends Phaser.Scene {
   }
 
   /** El próximo toque dice dónde esperan los guerreros de esa torre. */
+  /** Con la tecla: los del cuartel que está elegido. */
+  apostarElegida() {
+    const c = porId(this.estado, this.elegida);
+    if (c && atributos(c).guardia) this.apostar(c.id);
+    else this.interfaz.avisar('Primero tocá el cuartel, o a uno de sus guerreros');
+  }
+
   apostar(id) {
     this.apostando = id;
     this.interfaz.avisar('Tocá dónde tienen que esperar los guerreros, dentro del círculo de su torre. Tocando la torre, vuelven a rodearla.' + (TACTIL ? '' : ' Con clic derecho se cancela.'), true);
@@ -902,6 +909,7 @@ class Partida extends Phaser.Scene {
       else if (accion === 'automatico' && vivo(this.estado)) this.ordenar({ tipo: 'automatico' });
       else if (this.enCueva && ['vender', 'mejoras', 'sugerida', 'reparar', 'viajar'].includes(accion)) this.interfaz.avisar('En la cueva el héroe está solo');
       else if (accion === 'vender') this.alternarVenta();
+      else if (accion === 'guerreros') this.apostarElegida();
       else if (accion === 'mejoras') this.interfaz.alternarArbol();
       else if (accion === 'sugerida') this.interfaz.alternarArbol(true);
       else if (accion === 'camara') this.cambiarCamara();

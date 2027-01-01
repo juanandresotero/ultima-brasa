@@ -229,8 +229,7 @@ export class Personaje {
     this.html('per-orden', `<button id="per-forja" class="${this.forjando ? 'activo' : hayForja ? '' : 'trabada'}" data-tip="La Forja|${hayForja ? 'Hacé piezas para el héroe con la madera, la piedra y el hierro que te sobran.' : `Está cerrada. Se abre cuando el héroe se pone su primera pieza de nivel ${HEROE.grados.length}.`}">${hayForja ? YUNQUE : CANDADO}${this.forjando ? 'Cerrar' : 'Forja'}</button>${seFusiona(estado) ? `<button id="per-fusion" class="${this.fusionando ? 'activo' : ''}" data-tip="Fusión|Dos piezas iguales hacen una más fuerte, hasta +5. Solo en Brutal.">${JUNTAS}${this.fusionando ? 'Cerrar' : 'Fusión'}</button>` : ''}` + (h.mochila.length ? `<button id="per-tocando" class="${this.rompiendo ? 'activo' : ''}" data-tip="Romper tocando|Cada pieza que toques se rompe y te da cristal. Las verdes y violetas piden dos toques, y las bloqueadas no se rompen.">${this.rompiendo ? 'Terminar' : 'Romper tocando'}</button><button id="per-romper" data-tip="Romper lo que sobra|Cambia por cristal lo que no es mejor que lo que lleva puesto, contando nivel y habilidades. No toca lo bloqueado, lo mágico, lo raro ni las armas de otro tipo del mismo nivel.">Romper lo que sobra</button>` : '') + (h.mochila.length ? '<button id="per-ordenar" data-tip="Ordenar|La acomoda sola: lo grande primero y lo parecido junto.">Ordenar</button>' : ''));
     const { clase } = this.soloDe();
     if (clase && !h.mochila.some((p) => p.ranura === 'arma' && (p.clase ?? 'espada') === clase)) this.filtro = 'arma'; // se fue la última de ese tipo
-    this.html('per-filtros', h.mochila.length ? this.filtros(h.mochila) : '');
-    this.html('per-mochila', `<div class="bolsa" style="--ancho: ${HEROE.mochila.ancho}; --hileras: ${hay / HEROE.mochila.ancho}">${h.mochila.map((p, i) => this.casillero(p, i, h)).join('')}</div>`);
+    this.html('per-mochila', `<div class="bolsa" style="--ancho: ${HEROE.mochila.ancho}; --hileras: ${hay / HEROE.mochila.ancho}">${h.mochila.map((p, i) => this.casillero(p, i, h)).join('')}</div>${h.mochila.length ? `<div id="per-filtros">${this.filtros(h.mochila)}</div>` : ''}`);
     this.html('per-detalle', this.detalle(h));
     this.html('per-arbol', this.arbol(estado, h));
   }
@@ -318,7 +317,7 @@ export class Personaje {
     return ranura ? { ranura, clase } : {};
   }
 
-  /** Un botón por ranura con su dibujo y cuántas hay. Al tocar las armas se abren abajo los tipos que lleva. */
+  /** Un botón por ranura con su dibujo y cuántas hay. Al tocar las armas se abren al lado los tipos que lleva. */
   filtros(mochila) {
     const tipoDe = (p) => p.clase ?? 'espada';
     const { ranura } = this.soloDe();

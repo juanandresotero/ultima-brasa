@@ -653,7 +653,7 @@ export const HEROE = {
   // aguante y velocidad: segundos que aguanta volando y cuánto más rápido va, por cada nivel de las alas. costo: el cristal que cuesta cada mejora.
   // recarga: segundos que tarda en recuperar todo el aliento en el piso. minimo: parte del aliento que necesita para volver a despegar.
   // enSombra: fuera de tu luz se cansa tantas veces más rápido; si se queda sin aliento ahí, cae mareado y tarda `mareo` segundos en recomponerse.
-  alas: { desde: 2, min: 5, max: 16, toca: 1.2, aguante: [10, 18, 28, 40, 55], velocidad: [1.5, 1.6, 1.7, 1.8, 1.9], costo: [200, 500, 1000, 2000], recarga: 8, minimo: 0.2, enSombra: 1.6, mareo: 1.5, flecha: 4, golpe: { radio: 2.6, danio: 70, despuesDe: 1.5 } },
+  alas: { desde: 2, min: 5, max: 16, toca: 1.2, aguante: [10, 18, 28, 40, 55], velocidad: [1.5, 1.6, 1.7, 1.8, 1.9], costo: [1000, 2000, 4000, 6000], recarga: 8, minimo: 0.2, enSombra: 1.6, mareo: 1.5, flecha: 4, golpe: { radio: 2.6, danio: 70, despuesDe: 1.5 } },
   // Hasta `gradoPleno` cada nivel suma entero; los de más arriba, la mitad.
   grados: ['de madera', 'de hueso', 'de hierro', 'de acero', 'de runas', 'de brasa', 'de luz', 'celestial'], gradoPleno: 5,
   // Cómo se llama cada pieza según su nivel: del trapo al campo de fuerza. Las armas que no son espada llevan su nombre y el de `grados`.

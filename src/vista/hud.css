@@ -128,7 +128,7 @@ body:has(#dialogo:not([hidden])) #aviso { bottom: 236px; }
 #dialogo > div { flex: 0 1 780px; align-self: center; padding: 34px 0 20px; }
 /* Alguien habla: el juego espera y todo lo demás se desenfoca. */
 #velo { display: none; position: fixed; inset: 0; z-index: 6; cursor: pointer; background: linear-gradient(#05070d 7vh, transparent 7.1vh), radial-gradient(ellipse at 50% 40%, transparent 35%, #05070d8c); animation: aparecer .3s; } body:has(#dialogo:not([hidden])) #velo { display: block; } @keyframes aparecer { from { opacity: 0; } }
-body:has(#dialogo:not([hidden])) :is(#barra, #menu, #guia, #ver-reglas, #heroe, #mando, #minimapa, #noticias, #alarmas, #tactil, #tutor, #panel, #consejo, #suelta, #ojos) { visibility: hidden !important; }
+body:has(#dialogo:not([hidden])) :is(#barra, #menu, #guia, #ver-reglas, #heroe, #mando, #tablero, #minimapa, #noticias, #alarmas, #tactil, #tutor, #panel, #consejo, #suelta, #ojos) { visibility: hidden !important; }
 #dialogo small { display: block; margin-top: 10px; font-size: 13px; color: #a9a08f; }
 #dialogo-cara { animation: hablar .32s ease-in-out var(--habla, 0); } @keyframes hablar { 50% { transform: translateY(-3px) rotate(-1.5deg); } }
 #dialogo-cara { flex: none; width: 210px; height: 210px; margin-bottom: -10px; -webkit-mask: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent); mask: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent); }
@@ -238,20 +238,20 @@ body:has(#dialogo:not([hidden])) :is(#barra, #menu, #guia, #ver-reglas, #heroe, 
 #panel header .dibujo { flex: none; width: 64px; height: 64px; background-color: #ff9d3c12; box-shadow: inset 0 0 0 1px var(--filo); clip-path: var(--corte); }
 #panel h2 { display: inline; margin: 0 8px 0 0; font: 700 25px/.95 var(--gotica); color: var(--hueso); } #panel em { font-style: normal; font-size: 14px; color: var(--brasa); white-space: nowrap; }
 #panel h3 { margin: 8px 0 6px; font: 600 19px/1.1 var(--gotica); color: var(--brasa); }
-#panel header p.rara { margin-top: 6px; color: #dccbff; } #panel .rara b { display: block; color: #b98cff; } #panel p { margin: 4px 0 0; font-size: 13px; line-height: 1.25; color: #c9c3b2; } #panel section p { margin: 0 0 7px; }
+#panel .rara b { display: block; color: #b98cff; } #panel p { margin: 4px 0 0; font-size: 13px; line-height: 1.25; color: #c9c3b2; } #panel section p { margin: 0 0 7px; }
 #panel nav { display: flex; gap: 3px; margin: 9px 0 0; } #panel nav button { flex: 1; padding: 6px 4px; font-size: 14px; } #panel nav .nuevo:not(.activo) { color: var(--brasa); animation: avisar-texto 1.6s infinite; }
 @keyframes avisar-texto { 50% { color: #fff; } }
 #panel section { min-height: 118px; padding: 10px 0 4px; }
 .opciones-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
 .datos { display: flex; gap: 6px; margin: 10px 0 12px; }
 .datos span { flex: 1; padding: 6px 4px; text-align: center; font-size: 12px; line-height: 1.15; color: var(--apagado); background: #ffffff0a; } .datos b { display: block; font-size: 19px; color: #fff8e6; }
-.fila { display: grid; grid-template-columns: 52px 1fr 78px; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; font-variant-numeric: tabular-nums; } .fila span:last-child { text-align: right; color: var(--apagado); }
+.fila { display: grid; grid-template-columns: 52px 1fr minmax(78px, auto); white-space: nowrap; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; font-variant-numeric: tabular-nums; } .fila span:last-child { text-align: right; color: var(--apagado); }
 .opcion { display: block; width: 100%; margin-bottom: 5px; padding: 8px 12px; text-align: left; } .opcion small, .sabida small { display: block; color: var(--apagado); }
 .sabida { padding: 4px 0 4px 12px; font-size: 14px; border-left: 2px solid var(--brasa); margin-bottom: 5px; }
 .mejoras { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
 .mejora { display: grid; grid-template-columns: 1fr auto; align-content: start; gap: 2px 4px; padding: 7px 9px; text-align: left; font-size: 14px; } .mejora small { grid-column: 1 / -1; font-size: 12px; color: var(--apagado); }
 .rango { grid-column: 1 / -1; display: flex; gap: 3px; margin-top: 3px; } .rango i { flex: 1; height: 3px; background: #ffffff24; } .rango i.si { background: var(--brasa); }
-#panel .opcion.mover { text-align: center; font-weight: 600; color: #cfeaff; box-shadow: inset 0 -2px #6fc4ff; } #panel .datos { margin: 0 0 8px; } #panel .opcion { margin: 0; padding: 7px 9px; font-size: 14px; } #panel .opcion small { font-size: 12px; line-height: 1.2; }
+#panel .datos { margin: 0 0 8px; } #panel .opcion { margin: 0; padding: 7px 9px; font-size: 14px; } #panel .opcion small { font-size: 12px; line-height: 1.2; }
 .pie { display: flex; gap: 6px; margin-top: 6px; } .pie button { flex: 1; padding: 7px 6px; font-size: 14px; }
 
 /* --- Árbol --- */
@@ -339,7 +339,7 @@ body.con-ojos #ojos { display: block; }
 /* Con sus ojos el menú es el mismo que desde arriba, en el mismo lugar: solo se suman la mira, la brújula y estos carteles. */
 body:has(#arbol:not([hidden])) #ojos-luz { visibility: hidden; } #ojos-luz { position: absolute; left: 50%; bottom: 162px; transform: translateX(-50%); margin: 0; padding: 3px 34px 4px; font-size: 14px; color: #b9f0a2; white-space: nowrap; background: linear-gradient(90deg, transparent, #060a0cb3 25% 75%, transparent); } #ojos-luz:empty { display: none; }
 #ojos-luz b { margin-right: 6px; font: 600 21px/1 var(--gotica); color: #d8b8ff; } .oscuro #ojos-luz { color: #e9e0f5; } #ojos-luz.urge { color: #ffd2c6; } #ojos-luz.urge b { color: #ff7a62; animation: avisar-texto .8s infinite; }
-:root:not(.tactil) #ojos-teclas { bottom: 198px; } /* arriba de la barra de construir y del cartel de la luz: abajo quedaba tapado */
+ /* arriba de la barra de construir y del cartel de la luz: abajo quedaba tapado */
 #ojos.fuera { background: radial-gradient(ellipse, #ff3a2a14 35%, #8a120a8c 100%), #ff2a1a1c; } /* fuera del cuerpo todo se ve rojizo */
 #ojos::before { content: ''; position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse, transparent 48%, #0a0414b3 82%, #0a0414f2); transition: opacity .6s; } #ojos.oscuro::before { opacity: 1; }
 #suelta dl { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 7px 12px; margin: 16px 0 0; text-align: left; font-size: 14px; color: #c9c3b2; } #suelta dt { justify-self: end; padding: 1px 7px; color: #ffe9bd; background: #1c2530; } #suelta dd { margin: 0; } .tactil #ojos-luz { bottom: 218px; } .tactil #suelta dl, #ojos:has(#suelta:not([hidden])) #ojos-teclas { display: none; }
@@ -362,8 +362,6 @@ body:has(#arbol:not([hidden])) #ojos-luz { visibility: hidden; } #ojos-luz { pos
 #cartel button { margin: 14px 6px 0; padding: 13px 28px; font-size: 19px; clip-path: var(--corte); } #cartel #cartel-boton { background: var(--brasa); color: #22150a; } #cartel #cartel-boton:hover { background: #ffc885; }
 
 @media (max-width: 1300px) { #centro { grid-template-columns: 160px 88px 170px; } .categoria { --t: 40px; } #construir { gap: 6px; } #herramientas button { --alto: 44px; width: 54px; } #herramientas button i { width: 20px; height: 20px; } #consola { padding: 10px 10px 7px; gap: 7px; } }
-/* En pantallas angostas la consola no entra al lado del mando: el mando se sube encima de ella. */
-@media (max-width: 1500px) { :root:not(.tactil) body #menu { right: 14px; } :root:not(.tactil) body #mando { bottom: 92px; } :root:not(.tactil) body:has(#panel:not([hidden])) #mando { visibility: hidden; } :root:not(.tactil) body.con-ojos #heroe { width: 226px; } } /* ahí tampoco entran el panel de lo elegido y el mando a la vez */
 @media (max-width: 1080px) { .recurso small, .recurso span { display: none; } #centro { grid-template-columns: 130px 78px 150px; gap: 8px; } #fase { font-size: 20px; } #guia { width: 60vw; } }
 @media (max-height: 700px), (max-width: 760px) { #dialogo-cara { width: 130px; height: 130px; } #dialogo b { font-size: 28px; } #dialogo p { font-size: 16.5px; } }
 @media (prefers-reduced-motion: reduce) { #nucleo .brasa, #acciones #habilidades, .noticia, #dialogo { animation: none !important; } }
@@ -445,7 +443,7 @@ body.en-sombra #juego::before { opacity: 1; animation: cerrarse 3.4s infinite ea
 @media (prefers-reduced-motion: reduce) { body.en-sombra #juego::before { animation: none; } }
 @media (max-width: 1130px) { .categoria { --t: 32px; gap: 2px; } .categoria h4 { width: 20px; } #acciones button { width: 34px; height: 38px; } #acciones button::before { inset: 11px 9px; } }
 /* Modo limpio: queda solo el botón para volver. */
-body.limpio :is(#recursos, #centro, #tiempo, #guia, #ver-reglas, #noticias, #heroe, #mando, #minimapa, #menu, #guardar, #ver-historia, #ver-tienda, #ir-menu, #panel) { display: none !important; } body.limpio #barra::before { display: none; } body.limpio #controles { grid-column: 3; }
+body.limpio :is(#recursos, #centro, #tiempo, #guia, #ver-reglas, #noticias, #heroe, #mando, #tablero, #minimapa, #menu, #guardar, #ver-historia, #ver-tienda, #ir-menu, #panel) { display: none !important; } body.limpio #barra::before { display: none; } body.limpio #controles { grid-column: 3; }
 
 /* --- Celular y tableta --- */
 #tactil, #girar { display: none; }
@@ -486,7 +484,7 @@ body.en-cueva #guia { top: 7px; } body.en-cueva #mision { gap: 7px; padding: 0 1
 .obra.nueva::before { background: #ffd98f; animation: avisar 1s infinite; } .obra.nueva { filter: drop-shadow(0 0 9px #ff9d3c); }
 
 /* Presentación de premios al encender una hoguera: el centro queda libre para ver el fuego. */
-body.premiando :is(#barra, #menu, #guia, #ver-reglas, #heroe, #mando, #minimapa, #noticias, #dialogo, #velo, #aviso, #pista, #quien, #tactil, #panel, #arbol, #personaje, #viaje) { visibility: hidden !important; }
+body.premiando :is(#barra, #menu, #guia, #ver-reglas, #heroe, #mando, #tablero, #minimapa, #noticias, #dialogo, #velo, #aviso, #pista, #quien, #tactil, #panel, #arbol, #personaje, #viaje) { visibility: hidden !important; }
 #premios { position: fixed; inset: 0; z-index: 7; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 34px 20px 26px; text-align: center; background: radial-gradient(ellipse 46% 40% at 50% var(--fuego), #ff8a2a1f, #04060b99 70%, #04060be8); animation: asomar .5s; }
 #premios header em { font: 600 22px/1 var(--gotica); color: var(--hueso); } #premios h1 { margin: 2px 0 4px; font: 800 72px/.9 var(--gotica); color: var(--brasa); text-shadow: 0 0 50px #ff7a1aa6; } #premios p { margin: 0; font-size: 17px; color: #d9d3c2; }
 #premios footer { display: grid; justify-items: center; gap: 14px; width: 100%; } #premios ul { margin: 0; padding: 0; list-style: none; }
@@ -542,25 +540,6 @@ body:is(.en-menu, .premiando, .limpio) #alarmas { display: none; }
 #mando { position: fixed; z-index: 3; right: 10px; bottom: 10px; width: 344px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; } #mando > * { pointer-events: auto; }
 /* Con una ventana grande abierta el mando se esconde: asomaba cortado por detrás. */
 body:has(:is(#personaje, #poderes, #arbol, #viaje, #ventana-avivar):not([hidden])) #mando { visibility: hidden; }
-:root:not(.tactil) body #mando { padding: 12px 12px 11px; background: linear-gradient(#2a323d, #141a22 26%, #090c11); border-radius: 18px 18px 8px 8px; box-shadow: inset 0 1px 0 #ffffff40, inset 0 0 0 1px #000000b3, inset 0 -4px 8px #000b, 0 12px 28px #000e, 0 0 0 1px #ffb34726; }
-:root:not(.tactil) body #mando::before { content: ''; position: absolute; left: 22px; right: 22px; top: 0; height: 2px; background: linear-gradient(90deg, transparent, #ffb347b3 18%, #fff3d0 50%, #ffb347b3 82%, transparent); }
-/* La barra de abajo deja libre esa esquina, y el panel de lo elegido no baja hasta taparla. */
-@media (min-width: 1501px) { :root:not(.tactil) body #menu { right: 368px; } } @media (min-width: 1501px) { :root:not(.tactil) body #panel { max-height: calc(100vh - 495px); } }
-/* El héroe, en su propia bandeja: el retrato grande en un medallón de bronce, las barras gruesas en su canal y los poderes en una fila hundida. */
-:root:not(.tactil) body #mando #heroe { position: relative; left: auto; bottom: auto; width: auto; grid-template-columns: 78px 1fr; gap: 9px 14px; padding: 11px 11px 10px; background: radial-gradient(circle at 48px 46px, #7a3f1466, transparent 105px), linear-gradient(#0b0e13, #10151c); border-radius: 12px; box-shadow: inset 0 3px 7px #000e, inset 0 0 0 1px #000, 0 1px 0 #ffffff24;
-  &::before { content: none; }
-  & #heroe-cara { width: 76px; height: 76px; background: radial-gradient(circle at 50% 35%, #6b4020, #150d08 74%); box-shadow: inset 0 3px 8px #000c, 0 0 0 2px #1a0f07, 0 0 0 5px #b9783a, 0 0 0 6px #ffd9a0, 0 0 0 7px #2a1608, 0 5px 12px #000d; }
-  & #heroe-cara:hover { box-shadow: inset 0 3px 8px #000c, 0 0 0 2px #1a0f07, 0 0 0 5px #ffb658, 0 0 0 6px #fff3d0, 0 0 0 7px #2a1608, 0 0 20px #ff9d3c; }
-  & #heroe-nivel { right: -7px; bottom: -7px; min-width: 30px; padding: 4px 4px; font-size: 15px; background: linear-gradient(#ffe2a1, #ff9d3c 55%, #b85f17); }
-  & #heroe-datos { gap: 6px; } & #heroe-nombre { font-size: 25px; }
-  & #heroe-datos .medidor { height: 13px; background: linear-gradient(#000, #1a212a); border-radius: 7px; box-shadow: inset 0 2px 3px #000, 0 1px 0 #ffffff26; }
-  & #heroe-datos .fino { height: 6px; } & .medidor i { border-radius: inherit; box-shadow: inset 0 2px 1px #ffffff73, inset 0 -2px 2px #0005; }
-  & #heroe-fila { gap: 6px; padding-top: 9px; border-top: 1px solid #000; box-shadow: inset 0 1px 0 #ffffff17; }
-  & #heroe-poderes { flex: 1; min-width: 0; gap: 3px; } & #heroe-poderes button { flex: 0 1 36px; min-width: 0; height: auto; aspect-ratio: 36 / 41; background: linear-gradient(#5b6b7c, #202833); } & #heroe-poderes .listo { background: linear-gradient(#e3f7ff, var(--ki) 50%, #1f6f9c); } & #heroe-poderes button::before, & #heroe-poderes button::after { inset: 2px; } & #heroe-poderes b { font-size: 16px; }
-  & #heroe-poderes .falta { opacity: .75; } & #heroe-poderes .falta b { font-size: 13px; color: #8d98a4; } & #heroe-poderes .falta::before { background: linear-gradient(#05070a, #161c24); }
-  & .icono { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(#3b4755, #171d25 60%, #0f141a); box-shadow: inset 0 1px 0 #ffffff47, inset 0 -2px 3px #0009, 0 2px 4px #000c, 0 0 0 1px #000; } & .icono::before { inset: 7px; } & .icono:hover { background: linear-gradient(#566678, #222b36 60%, #161c24); }
-}
-:root:not(.tactil) body #mando #heroe-portal button { padding: 7px 6px; font-weight: 600; background: linear-gradient(#4a3866, #211733 60%, #170f25); border-radius: 7px; box-shadow: inset 0 1px 0 #ffffff40, 0 2px 4px #000c, 0 0 0 1px #000; } :root:not(.tactil) body #mando #heroe-portal button:hover { background: linear-gradient(#664f8b, #2e2148 60%, #211635); }
 body.en-cueva #aviva, body.en-cueva #poderio, .tactil body.con-ojos #aviva, .tactil body.con-ojos #dioses { display: none; } #aviva[hidden], #dioses[hidden], #dioses:empty { display: none; }
 .tactil #brujula { top: 14px; } .tactil #ella { top: 76px; } .tactil body.con-ojos #mando { display: contents; } .tactil body.con-ojos #cuenta { padding: 7px 20px 9px; zoom: .8; } .tactil body.con-ojos #guia { top: 50px; } .tactil body.con-ojos #barra::before { height: 110px; opacity: .7; } .tactil body.con-ojos #acciones button::before { inset: 8px 11px 17px; } .tactil body.con-ojos #acciones b { display: none; } .tactil body.con-ojos #acciones button::after { position: absolute; left: 0; right: 0; bottom: 4px; font-size: 11px; font-weight: 600; line-height: 1; }
 .tactil #mando { left: auto; right: max(14px, env(safe-area-inset-right)); bottom: auto; top: 204px; width: 208px; } .tactil body.con-ojos #poderio { position: fixed; right: 14px; top: 132px; width: 170px; }
@@ -628,7 +607,11 @@ body.en-cueva #aviva, body.en-cueva #poderio, .tactil body.con-ojos #aviva, .tac
 #panel nav button, #personaje #per-orden button, #personaje :is(#per-romper, #per-tocando), #panel .pie button, #panel .opcion { background: linear-gradient(#36404c, #1a2028 55%, #12171e); border-radius: 7px; box-shadow: inset 0 1px 0 #ffffff38, inset 0 -2px 3px #0008, 0 2px 4px #000a, 0 0 0 1px #000; }
 :is(#panel nav button, #personaje #per-orden button, #personaje :is(#per-romper, #per-tocando), #panel .pie button, #panel .opcion):hover:not(:disabled) { background: linear-gradient(#485463, #252d38 55%, #181e27); }
 #panel nav button.activo, #personaje #per-orden button.activo, #personaje .principal, #poderes .principal { color: #22150a; background: linear-gradient(#ffd592, var(--brasa) 48%, #c46a1a); border-radius: 7px; box-shadow: inset 0 1px 0 #fff9, 0 2px 4px #000c, 0 0 0 1px #000; }
-#panel .opcion.mover { box-shadow: inset 0 1px 0 #ffffff38, inset 0 -2px #6fc4ff, 0 2px 4px #000a, 0 0 0 1px #000; }
+/* Lo de arriba y lo de abajo quedan fijos; lo del medio se desliza por detrás. Mover a los guerreros es lo que más se toca: grande y siempre a la vista. */
+#panel .tope { position: sticky; top: -14px; z-index: 2; margin: -14px -16px 0; padding: 14px 16px 9px; background: linear-gradient(#2a323d, #1b222b 60%, #141a22); border-radius: 14px 14px 0 0; box-shadow: inset 0 1px 0 #ffffff40, 0 8px 10px -6px #000a; } #panel .tope em { display: block; margin-top: 3px; }
+#panel .pie { position: sticky; bottom: -14px; z-index: 1; margin: 6px -16px -14px; padding: 8px 16px 13px; background: #0b0f15; box-shadow: 0 -8px 10px -6px #000a; }
+#panel .mover { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; margin-top: 9px; padding: 11px 9px; font-size: 16px; font-weight: 700; color: #06202f; background: linear-gradient(#d9f1ff, #6fc4ff 50%, #2f86c4); border-radius: 8px; box-shadow: inset 0 1px 0 #fff, 0 2px 5px #000b, 0 0 0 1px #000; } #panel .mover:hover { background: linear-gradient(#fff, #93d5ff 50%, #3f9add); } #panel .mover kbd { padding: 1px 7px; font-size: 12px; color: #fff; background: #0a1a26; border-radius: 4px; }
+#panel .que-es { margin: 9px 0 0; } #panel .rara { margin-top: 6px; color: #dccbff; }
 .casillero { border-radius: 6px; }
 .ficha, .ayuda, .mis-poderes li, #pod-mios > * { border-radius: 10px; }
 #pod-ramas button { background: linear-gradient(#36404c, #1a2028 55%, #12171e); border-radius: 10px; box-shadow: inset 0 1px 0 #ffffff38, inset 0 -3px 0 #0006, 0 3px 5px #000c, 0 0 0 1px #000; } #pod-ramas .activo { background: linear-gradient(color-mix(in srgb, var(--oscuro) 90%, #fff), color-mix(in srgb, var(--oscuro) 55%, #0d1319)); box-shadow: inset 0 1px 0 #ffffff66, inset 0 -3px 0 var(--tono), 0 0 14px color-mix(in srgb, var(--tono) 40%, transparent), 0 0 0 1px #000; }
@@ -731,18 +714,6 @@ body.en-cueva #aviva, body.en-cueva #poderio, .tactil body.con-ojos #aviva, .tac
 /* Cuando cada torre aprende sola: lo que espera se marca en verde, igual que la flecha del mapa. */
 #acciones #habilidades.sube { background: #3ddc62; } .obra .nivel.sube { width: auto; padding-inline: 4px; color: #06210e; background: #5df07f; }
 #panel .para-todas { display: flex; align-items: center; gap: 9px; width: 100%; margin-top: 7px; padding: 8px 10px; text-align: left; font-size: 14px; color: #d9d3c3; background: #ffffff0f; border: 0; border-radius: 5px; } #panel .para-todas i { flex: none; width: 17px; height: 17px; border-radius: 4px; box-shadow: inset 0 0 0 2px #8b93a0; } #panel .para-todas.si { color: #c4ffd0; background: #3ddc6226; } #panel .para-todas.si i { background: #3ddc62; box-shadow: none; }
-/* --- Todo lo de abajo, de una pieza: un riel de punta a punta del que suben, con sus curvas, el mapa, la consola y el mando (Mejoras, Núcleo y héroe) --- */
-:root:not(.tactil) body:not(.con-ojos) #menu { left: 204px; right: 386px; bottom: 0; align-items: flex-end; }
-:root:not(.tactil) body:not(.con-ojos) #menu::before { content: ''; position: fixed; z-index: -1; left: 0; right: 0; bottom: 0; height: 20px; background: #0a0d12; box-shadow: inset 0 1px 0 #ffffff2b, 0 -10px 24px #000a; pointer-events: none; }
-/* El zócalo redondo donde va el mapa. */
-:root:not(.tactil) body:not(.con-ojos) #menu::after { content: ''; position: fixed; z-index: -1; left: 2px; bottom: 2px; width: 168px; height: 168px; border-radius: 50%; background: radial-gradient(circle, #0a0d12 60%, #141a22); box-shadow: inset 0 1px 0 #ffffff2b, 0 0 0 1px #000, 0 -6px 20px #000a; pointer-events: none; }
-:root:not(.tactil) #minimapa { z-index: 1; left: 16px; bottom: 16px; } :root:not(.tactil) #cuantos { z-index: 2; }
-:root:not(.tactil) body:not(.con-ojos) #consola { margin-bottom: 0; padding-bottom: 13px; border-radius: 24px 24px 0 0; background: linear-gradient(#262d37, #12171e 34%, #0a0d12); }
-/* Las dos curvas con que la consola baja al riel. */
-:root:not(.tactil) body:not(.con-ojos) #consola::after { left: -22px; right: -22px; bottom: 20px; height: 22px; background: radial-gradient(circle at 0 0, transparent 21.4px, #0a0d12 22px) left / 22px 22px no-repeat, radial-gradient(circle at 100% 0, transparent 21.4px, #0a0d12 22px) right / 22px 22px no-repeat; }
-:root:not(.tactil) body:not(.con-ojos) #mando { right: 0; bottom: 0; width: 372px; padding: 14px 12px 12px 16px; pointer-events: auto; border-radius: 30px 0 0 0; background: linear-gradient(#171d26f7, #0a0d12 62%); box-shadow: inset 1px 1px 0 #ffffff26, -12px -8px 26px #0009; }
-:root:not(.tactil) body:not(.con-ojos) #mando::before { content: ''; position: absolute; left: -22px; right: auto; top: auto; bottom: 20px; width: 22px; height: 22px; background: radial-gradient(circle at 0 0, transparent 21.4px, #0a0d12 22px); pointer-events: none; }
-:root:not(.tactil) body:not(.con-ojos) #mando::after { content: ''; position: absolute; left: 30px; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, #ffb347b3, #fff3d0 30%, #ffb34740 70%, transparent); pointer-events: none; }
 /* Los cartelitos: la misma placa que las ventanas (metal oscuro, filo de color), con una puntita que señala de qué hablan. */
 #pista { gap: 14px; max-width: 350px; padding: 12px 17px 13px 14px; border-radius: 11px; background: radial-gradient(ellipse 70% 90% at 0 0, color-mix(in srgb, var(--tono) 20%, transparent), transparent 72%), linear-gradient(#262e39, #10151c 60%, #0a0d12); box-shadow: inset 0 2px var(--tono), inset 0 0 0 1px #ffffff17, 0 0 0 1px #000, 0 12px 30px #000c; }
 #pista.de-pieza { --tono: var(--grado); }

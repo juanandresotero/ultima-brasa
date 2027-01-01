@@ -2,7 +2,7 @@
 // el portal: con sus ojos los muros le cortan el paso, y ahí es cuando más sirven. Al principio aguanta poco: se mejoran con cristal.
 // Fuera de tu luz casi no se puede volar: se cansa mucho más rápido y, si se queda sin aliento ahí, cae mareado.
 import { HEROE as H } from '../datos.js';
-import { bloqueada, cierra, construccionEn, distancia, indice } from './estado.js';
+import { bloqueada, cierra, construccionEn, distancia, indice, tope } from './estado.js';
 import { alLado, cruzoPortal } from './final.js';
 import { vivo } from './heroe.js';
 import { lugarOscuro } from './misiones.js';
@@ -53,6 +53,7 @@ export function mejorarAlas(estado) {
   if (!h?.alas) return { ok: false, motivo: 'Todavía no tenés las alas' };
   const costo = costoAlas(h);
   if (costo === null) return { ok: false, motivo: 'Las alas ya están al máximo' };
+  if (costo > tope(estado)) return { ok: false, motivo: `Hacen falta ${costo} de cristal y solo te entran ${tope(estado)}: subí Estantes en Mejoras o encendé otra hoguera` };
   if (estado.recursos.cristal < costo) return { ok: false, motivo: `Hacen falta ${costo} de cristal` };
   estado.recursos.cristal -= costo;
   h.alasNivel = nivelAlas(h) + 1;

@@ -18,6 +18,7 @@ import { HORDAS } from '../datos-hordas.js';
 import { hordaQueViene } from '../reglas/hordas.js';
 import { selladoDe } from '../reglas/pozos.js';
 import { Asedio } from './asedio.js';
+import { Tablero } from './tablero.js';
 import { faltaParaLaHorda } from '../reglas/nucleo.js';
 import { aprendenJuntas, nochesDe } from '../reglas/actos.js';
 import { faltaElDueno } from '../reglas/dueno.js';
@@ -103,6 +104,7 @@ export class Interfaz {
     this.poderes = new Poderes(partida, (id, contenido) => this.html(id, contenido));
     this.esencias = new VentanaEsencias(partida, (id, contenido) => this.html(id, contenido));
     this.asedio = new Asedio(this);
+    this.tablero = new Tablero();
     this.nuevas = {}; // torre recién desbloqueada -> hasta cuándo brilla su botón
     $('tiempo').onclick = (e) => {
       const b = e.target.closest('[data-velocidad]');
@@ -181,11 +183,12 @@ export class Interfaz {
     const p = $('pista').getBoundingClientRect();
     const x = Math.min(innerWidth - p.width - 10, Math.max(10, r.left + r.width / 2 - p.width / 2));
     const y = r.top - p.height - 10;
-    // En el panel del héroe va al costado, para no taparlo.
-    const [px, py] = elemento.closest('#heroe') ? [$('heroe').getBoundingClientRect().right + 14, r.top - 12] : [x, y > 0 ? y : r.bottom + 10];
+    // En el panel del héroe del celular va al costado, para no taparlo.
+    const alCostado = TACTIL && elemento.closest('#heroe');
+    const [px, py] = alCostado ? [$('heroe').getBoundingClientRect().right + 14, r.top - 12] : [x, y > 0 ? y : r.bottom + 10];
     $('pista').style.transform = `translate(${Math.round(px)}px, ${Math.round(py)}px)`;
     // La puntita que señala de qué habla.
-    $('pista').dataset.punta = elemento.closest('#heroe') ? 'izquierda' : y > 0 ? 'abajo' : 'arriba';
+    $('pista').dataset.punta = alCostado ? 'izquierda' : y > 0 ? 'abajo' : 'arriba';
     $('pista').style.setProperty('--punta', `${Math.round(Math.min(p.width - 20, Math.max(20, r.left + r.width / 2 - px)))}px`);
   }
 
@@ -898,10 +901,10 @@ export class Interfaz {
     if (document.documentElement.classList.contains('tactil')) return;
     const consola = $('consola');
     // Medir obliga al navegador a rehacer la página entera: se mide solo si cambió la ventana, la cantidad de botones o lo que dicen; y cada tanto, por las dudas.
-    const rapida = `${innerWidth}:${consola.querySelectorAll('button').length}:${$('acciones').textContent.length}:${Math.floor(performance.now() / 20000)}`;
+    const rapida = `${innerWidth}:${$('heroe').hidden}:${consola.querySelectorAll('button').length}:${$('acciones').textContent.length}:${Math.floor(performance.now() / 20000)}`;
     if (rapida === this.medidaConsola) return;
     this.medidaConsola = rapida;
-    const clave = `${innerWidth}:${consola.querySelectorAll('button').length}:${$('acciones').offsetWidth}`;
+    const clave = `${$('menu').clientWidth}:${consola.querySelectorAll('button').length}:${$('acciones').offsetWidth}`;
     if (clave === this.claveConsola) return;
     this.claveConsola = clave;
     consola.style.zoom = 1;
@@ -1000,10 +1003,11 @@ export class Interfaz {
   heroe(estado) {
     const h = estado.heroe;
     $('heroe').hidden = !h || h.cautivo;
-    if (!h || h.cautivo) return;
+    if (!h || h.cautivo) return this.tablero.actualizar(h);
     const a = atributosHeroe(h);
     const caido = h.muertoHasta ? Math.ceil(h.muertoHasta - estado.tiempo) : 0;
     const medir = (id, valor, max) => { $(id).style.width = `${caido ? 0 : Math.max(0, Math.min(100, (valor / max) * 100))}%`; };
+    this.tablero.actualizar(h, a, caido > 0);
     medir('h-vida', h.vida, a.vidaMax);
     medir('h-ki', h.ki, a.kiMax);
     // Las bombas de luz aparecen acá cuando las aprende.
@@ -1035,7 +1039,7 @@ export class Interfaz {
     const dice = !m.anunciada || !m.libre ? `Le falta su guardiana, ${MASCOTA.nombre}.` : h.animo ? `${MASCOTA.nombre} lo anima: +${Math.round(MASCOTA.fuerza * 100)} % de daño` : espera > 0 ? `${MASCOTA.nombre} descansa ${espera} s` : `${MASCOTA.nombre} lo acompaña.`;
     $('heroe-mascota').dataset.tip = `${MASCOTA.nombre}|${dice}`;
     $('heroe-mascota').className = `icono ${!m.libre ? 'falta' : h.animo ? 'anima' : espera > 0 ? 'descansa' : ''}`;
-    this.html('heroe-estado', caido && estado.huella ? 'Cayó.' : caido ? `Caído. Vuelve al Núcleo en ${caido} s.` : this.trabado(estado, h));
+    this.html('heroe-estado', caido && estado.huella ? 'Cayó.' : caido ? `Caído. Vuelve al Núcleo en ${caido} s.` : this.trabado(estado, h) || (!TACTIL && h.nombre ? `<u>${evolucion(h).nombre}</u>` : ''));
   }
 
   /** Aviso corto cuando ya juntó la experiencia y le falta un logro. */
@@ -1078,7 +1082,7 @@ export class Interfaz {
       `<div class="fila"><span>${rotulo}</span><div class="medidor"><i id="${id}" class="${clase}"></i></div><span id="${id}-num"></span></div>`;
     const datos = [
       a.danio && [a.danio.toFixed(1), 'daño'],
-      a.cadencia && [a.cadencia.toFixed(1), a.guardia ? 'golpes por s' : 'tiros por s'],
+      a.cadencia && [a.cadencia.toFixed(1), a.guardia ? 'golpes/s' : 'tiros/s'],
       a.guardia && [Math.round(a.guardia), 'guerreros'],
       a.alcance && [+a.alcance.toFixed(1), 'alcance'],
       a.produccion && [Math.round(a.produccion * 60), 'por minuto'],
@@ -1101,16 +1105,17 @@ export class Interfaz {
     const solapas = {
       ...(elegir && { elegir: ['Elegir', elegir] }),
       datos: ['Datos', `${datos ? `<div class="datos">${datos}</div>` : ''}${a.escudoMax ? fila('p-escudo', 'Escudo', 'escudo') : ''}${
-        !lista ? '' : p.nivel >= EXPERIENCIA.nivelMax ? '<p>Llegó al nivel máximo.</p>' : fila('p-puntos', 'Exp.', 'puntos')}${sabidas}`],
+        !lista ? '' : p.nivel >= EXPERIENCIA.nivelMax ? '<p>Llegó al nivel máximo.</p>' : fila('p-puntos', 'Exp.', 'puntos')}${sabidas}<p class="que-es">${texto}</p>${estado.raras?.includes(c.tipo) ? `<p class="rara"><b>${RAREZAS[c.tipo].nombre}</b> ${RAREZAS[c.tipo].texto}</p>` : ''}`],
       ...(mejoras && { mejorar: ['Mejorar', `<p>Se paga con cristal${p.compartido ? ' y vale para todas las de este tipo' : ''}.</p><div class="mejoras">${mejoras}</div>`] }),
     };
     const activa = solapas[this.solapa] ? this.solapa : Object.keys(solapas)[0];
-    return `<button class="cerrar" data-orden="cerrar" aria-label="Cerrar">×</button>
-      <header><i class="dibujo ${this.partida.iconos.construccion(c.tipo, { recurso: c.recurso, nivel: p.nivel, mut })}"></i><div><h2>${mut ? nombreTorre(c.tipo, mut) : nombre}</h2>${lista ? `<em>Nivel ${p.nivel}${mut ? ` · Grado ${mut} de 5` : ''}</em>` : ''}<p>${texto}</p>${estado.raras?.includes(c.tipo) ? `<p class="rara"><b>${RAREZAS[c.tipo].nombre}</b> ${RAREZAS[c.tipo].texto}</p>` : ''}</div></header>
+    // Arriba, fijo, lo que se mira y se toca a cada rato; abajo, también fijo, reparar y vender. Solo se desliza lo del medio.
+    return `<div class="tope"><button class="cerrar" data-orden="cerrar" aria-label="Cerrar">×</button>
+      <header><i class="dibujo ${this.partida.iconos.construccion(c.tipo, { recurso: c.recurso, nivel: p.nivel, mut })}"></i><div><h2>${mut ? nombreTorre(c.tipo, mut) : nombre}</h2>${lista ? `<em>Nivel ${p.nivel}${mut ? ` · Grado ${mut} de 5` : ''}</em>` : ''}</div></header>
       ${fila('p-vida', 'Vida')}
+      ${a.guardia ? `<button class="mover" data-orden="apostar" data-tip="Mover a los guerreros${TACTIL ? '' : ' ({guerreros})'}|Tocá un lugar dentro del círculo de la torre: van a esperar ahí y a cuidar su propia zona, la celeste. También podés tocar a uno de los guerreros.">Mover a los guerreros${TACTIL ? '' : '<kbd>{guerreros}</kbd>'}</button>` : ''}</div>
       <nav>${Object.entries(solapas).map(([id, [rotulo]]) => `<button data-orden="solapa" data-solapa="${id}" class="${id === activa ? 'activo' : ''}${id === 'elegir' ? ' nuevo' : ''}">${rotulo}</button>`).join('')}</nav>
       <section>${solapas[activa][1]}</section>
-      ${a.guardia ? '<button class="opcion mover" data-orden="apostar" data-tip="Mover a los guerreros|Tocá un lugar dentro del círculo de la torre: van a esperar ahí y a cuidar su propia zona, la celeste.">Mover a los guerreros</button>' : ''}
       <div class="pie"><button data-orden="reparar" id="p-reparar"></button>${costo ? `<button data-orden="demoler" title="Devuelve la mitad del costo; todo, si casi no se usó">Vender</button>` : ''}</div>`;
   }
 }
