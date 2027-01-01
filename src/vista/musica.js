@@ -11,7 +11,9 @@ const ADELANTO = 1.1; // segundos de notas ya anotadas: si el juego se atrasa un
 const DURA_MUESTRA = 20;
 const SUAVE = 0.32; // qué parte del volumen queda mientras hay algo para leer
 const [BAJA, SUBE] = [0.7, 1.1]; // segundos: a este paso se va acercando. Tarda unas tres veces eso en llegar: nunca de golpe
-const PAUSA = 0.35; // lo mismo, en pausa: se apaga en un segundo, y vuelve igual
+const PAUSA = 0.35; // lo mismo, en pausa: se aleja en un segundo, y vuelve igual
+const EN_ESPERA = 0.3; // qué parte del volumen queda en pausa
+const [LEJANA, ABIERTA] = [520, 20000]; // en pausa se oye como de atrás de una puerta: solo lo de abajo de estos hercios. Nada de hacerla más lenta
 let baja = false;
 let detenido = false; // el juego
 let enPausa = false; // la música: con el juego detenido, salvo que se esté probando una pieza
@@ -60,14 +62,16 @@ export function apaciguar(leyendo) {
   baja = si;
   if (sonando) equipo.perilla.gain.setTargetAtTime(volumenDeseado(), equipo.ctx.currentTime, si ? BAJA : SUBE);
 }
-const volumenDeseado = () => VOLUMEN * (enPausa ? 0 : baja ? SUAVE : 1);
+const volumenDeseado = () => VOLUMEN * (enPausa ? EN_ESPERA : baja ? SUAVE : 1);
 
 /** El juego está en pausa, o siguió. Se puede pedir en cada cuadro: solo hace algo cuando cambia. */
-export function apagarEnPausa(pausa) {
+export function alejarEnPausa(pausa) {
   detenido = pausa;
   const si = pausa && !probando();
   if (si === enPausa) return;
   enPausa = si;
+  if (!equipo) return;
+  equipo.puerta.frequency.setTargetAtTime(si ? LEJANA : ABIERTA, equipo.ctx.currentTime, PAUSA);
   if (sonando) equipo.perilla.gain.setTargetAtTime(volumenDeseado(), equipo.ctx.currentTime, PAUSA);
 }
 
@@ -124,7 +128,8 @@ function armar(ctx) {
   medidor.connect(tope).connect(ctx.destination);
   const perilla = ctx.createGain();
   perilla.gain.value = 0;
-  perilla.connect(medidor);
+  const puerta = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: enPausa ? LEJANA : ABIERTA, Q: 0.4 });
+  perilla.connect(puerta).connect(medidor);
   const pistas = new Pistas(ctx, perilla);
   pistas.bajar(temaActual);
   let orquesta = null; // se arma recién si hay que tocar una pieza sin grabar
@@ -167,5 +172,5 @@ function armar(ctx) {
     if (suena.proximo < t - 0.3) suena.proximo = t + 0.05; // estuvo en pausa o en otra pestaña: no se pone al día de golpe
     for (; suena.proximo < t + ADELANTO; suena.proximo += paso) tocar(suena.banda, suena.paso++, suena.proximo, tension);
   }, 200);
-  return { ctx, perilla, medidor, pistas };
+  return { ctx, perilla, puerta, medidor, pistas };
 }

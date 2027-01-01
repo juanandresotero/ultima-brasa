@@ -1,7 +1,8 @@
 import { CONSTRUCCIONES, ENEMIGOS, GUERREROS, HEROE, MAPA } from '../datos.js';
 import { alturaBomba } from '../reglas/bombas.js';
 import { atributos } from '../reglas/atributos.js';
-import { construccionEn, yacimientoEn } from '../reglas/estado.js';
+import { construccionEn, porPoner, yacimientoEn } from '../reglas/estado.js';
+import { radioAura } from '../reglas/auras.js';
 import { casillasDe, esCorazon, minaDe, vetaDe } from '../reglas/yacimientos.js';
 import { avanceObra } from '../reglas/obra.js';
 import { iluminada, radioLuz, radioNube } from '../reglas/luz.js';
@@ -1058,7 +1059,7 @@ function dibujarSeleccion(g, estado, c) {
     g.lineStyle(2.5, 0xffe9bd, 1).lineBetween(x, y + 8, x, y - 16).fillStyle(COLOR.brasa, 1).fillTriangle(x, y - 16, x + 13, y - 11, x, y - 6);
     g.lineStyle(2, COLOR.brasa, 0.8).strokeEllipse(x, y + 8, 22, 9);
   }
-  if (aura) circuloAlcance(g, c.x, c.y, aura.radio, 0.1);
+  if (aura) circuloAlcance(g, c.x, c.y, radioAura(estado, c), 0.1);
   else if (luz && estado.modo === 'expansion') circuloAlcance(g, c.x, c.y, radioLuz(estado, c.tipo), 0.04);
 }
 
@@ -1198,11 +1199,14 @@ function dibujarVistaPrevia(g, estado, { que, x, y, valida }) {
   const color = valida ? COLOR.vida : COLOR.mal;
   g.fillStyle(color, 0.35).fillRect(x * T, y * T, T, T);
   g.lineStyle(2, color).strokeRect(x * T, y * T, T, T);
-  const { alcance, alcanceMin, luz, aura } = CONSTRUCCIONES[que];
+  const nueva = porPoner(estado, que);
+  const { luz, aura, guardia } = CONSTRUCCIONES[que];
+  const { alcance, alcanceMin } = atributos(nueva); // con las mejoras que ya tiene su tipo: el mismo círculo que se ve al tocarla después de ponerla
   if (alcance) circuloAlcance(g, x, y, alcance);
+  if (guardia) circuloAlcance(g, x, y, alcance * GUERREROS.zona, 0.1, COLOR_GUERREROS);
   if (alcanceMin) g.lineStyle(1.5, COLOR.mal, 0.6).strokeCircle(medio(x), medio(y), alcanceMin * T);
   if (luz) circuloAlcance(g, x, y, radioLuz(estado, que), 0.13);
-  if (aura && !luz) circuloAlcance(g, x, y, aura.radio, 0.1);
+  if (aura && !luz) circuloAlcance(g, x, y, radioAura(estado, nueva), 0.1);
 }
 
 /** Una bomba de luz del héroe: una bolita que tiembla, con su sombra en el piso mientras rebota. */

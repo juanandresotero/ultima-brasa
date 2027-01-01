@@ -190,8 +190,11 @@ function extraer(estado, c, a, dt, eventos) {
     estado.recursos[c.recurso] += cantidad;
     if (estado.calma) estado.ruido = (estado.ruido ?? 0) + cantidad;
     ganarExperiencia(estado, c, cantidad * (c.recurso === 'cristal' ? EXPERIENCIA.puntosCristal : 1), eventos);
-    if (rica && (veta.queda -= cantidad / (1 + bono(estado, 'vetas'))) <= 0) {
-      eventos.push({ tipo: 'agotada', x: c.x, y: c.y });
+    if (!rica) continue;
+    veta.queda -= cantidad / (1 + bono(estado, 'vetas'));
+    if (veta.queda <= EXPANSION.vetaRica.avisa && !veta.avisada) { veta.avisada = true; eventos.push({ tipo: 'porAgotarse', que: veta.tipo, x: c.x, y: c.y }); }
+    if (veta.queda <= 0) {
+      eventos.push({ tipo: 'agotada', que: veta.tipo, x: c.x, y: c.y });
       quitarConstruccion(estado, c);
       quitarYacimiento(estado, veta);
       return;

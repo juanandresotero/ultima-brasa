@@ -4,7 +4,7 @@
 import { HEROE as H } from '../datos.js';
 import { bloqueada, cierra, construccionEn, distancia, indice, tope } from './estado.js';
 import { alLado, cruzoPortal } from './final.js';
-import { vivo } from './heroe.js';
+import { atributosHeroe, vivo } from './heroe.js';
 import { lugarOscuro } from './misiones.js';
 
 const A = H.alas;
@@ -64,6 +64,8 @@ export function mejorarAlas(estado) {
 export const aliento = (h) => h.aire ?? aguante(h);
 /** ¿Recuperó lo suficiente como para despegar? */
 export const descansado = (h) => aliento(h) >= aguante(h) * A.minimo;
+/** ¿Le alcanza el ki para despegar? Pide lo mismo que el aliento: una parte de un vuelo. */
+export const conKi = (h) => h.ki >= atributosHeroe(h).kiMax * A.ki * A.minimo;
 /** Le suma o le saca una parte de todo su aliento. */
 export function cambiarAliento(h, parte) {
   h.aire = Math.max(0, Math.min(aguante(h), aliento(h) + aguante(h) * parte));
@@ -76,6 +78,7 @@ export function volar(estado) {
   if (estado.huella) return { ok: false, motivo: 'Acá adentro no hay lugar para volar' };
   if (h.mareadoHasta > estado.tiempo && h.mareadoHasta <= estado.tiempo + A.mareo) return { ok: false, motivo: 'Está mareado: en un momento se recompone' };
   if (!h.volando && !descansado(h)) return { ok: false, motivo: 'Está recuperando el aliento: en unos segundos puede volver a volar' };
+  if (!h.volando && !conKi(h)) return { ok: false, motivo: 'No le alcanza el ki para volar: se recupera en tu luz' };
   h.pideVuelo = true;
   return { ok: true };
 }
@@ -86,20 +89,22 @@ export function pasoVuelo(estado, h, dt, golpear, eventos) {
   h.pideVuelo = false;
   if (!h.volando) {
     cambiarAliento(h, dt / A.recarga); // en el piso recupera el aliento rápido
-    if (!pide || !descansado(h)) return;
+    if (!pide || !descansado(h) || !conKi(h)) return;
     h.volando = true;
     h.vuelaDesde = estado.tiempo;
     eventos.push({ tipo: 'volar', x: h.x, y: h.y });
     return;
   }
-  // Volar no gasta ki: cansa. Cuando se queda sin aliento, baja solo. Fuera de tu luz se cansa mucho más rápido, y si se le acaba ahí cae mareado.
+  // Volar cansa y gasta ki. Cuando se queda sin una de las dos cosas, baja solo. Fuera de tu luz se cansa mucho más rápido, y si se le acaba ahí cae mareado.
   const aOscuras = estado.modo === 'expansion' && !estado.luzBase?.[indice(estado, Math.round(h.x), Math.round(h.y))];
-  if (!h.primera) h.aire = Math.max(0, aliento(h) - dt * (aOscuras ? A.enSombra : 1)); // con sus ojos volar no cansa: ver así ya es bastante más difícil
-  const queda = aliento(h);
+  const gasto = dt * (aOscuras ? A.enSombra : 1);
+  if (!h.primera) h.aire = Math.max(0, aliento(h) - gasto); // con sus ojos volar no cansa, solo gasta ki: ver así ya es bastante más difícil
+  h.ki = Math.max(0, h.ki - (atributosHeroe(h).kiMax * A.ki * gasto) / aguante(h));
+  const queda = Math.min(aliento(h), h.ki);
   if (!pide && queda) return;
   const mareado = !queda && aOscuras;
   if (mareado) h.mareadoHasta = estado.tiempo + A.mareo;
-  if (!queda) eventos.push({ tipo: mareado ? 'mareado' : 'cansado', x: h.x, y: h.y });
+  if (!queda) eventos.push({ tipo: mareado ? 'mareado' : 'cansado', x: h.x, y: h.y, sinKi: !h.ki });
   h.volando = false;
   const [x, y] = [Math.round(h.x), Math.round(h.y)];
   if (bloqueada(estado, x, y) || (h.primera && cierra(construccionEn(estado, x, y)))) Object.assign(h, alLado(estado, { x, y }));

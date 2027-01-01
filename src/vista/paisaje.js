@@ -51,6 +51,8 @@ const CAMAS = {
   desierto(t, s) { aire(t, s, { hz: 1500, q: 0.8, fuerza: 0.16, tono: [0.13, 800], vaiven: [0.19, 0.1] }); aire(t, s, { paso: 'highpass', hz: 5200, fuerza: 0.05, vaiven: [0.31, 0.035] }); aire(t, s, { hz: 300, q: 3, fuerza: 0.35, tono: [0.08, 110] }); },
   abismo(t, s) { canto(t, s, { hz: 46, onda: 'triangle', fuerza: 0.35, tono: [0.09, 3] }); canto(t, s, { hz: 48.7, onda: 'triangle', fuerza: 0.3 }); aire(t, s, { hz: 700, q: 9, fuerza: 0.3, tono: [0.05, 330], vaiven: [0.12, 0.22] }); },
   agua(t, s) { aire(t, s, { hz: 620, q: 0.9, fuerza: 0.22, tono: [0.37, 190], vaiven: [0.51, 0.08] }); aire(t, s, { hz: 1900, q: 2.5, fuerza: 0.06, tono: [1.7, 500], vaiven: [0.83, 0.04] }); },
+  // La guerra en pausa: un retumbo muy bajo que se acerca y se aleja, y un murmullo de gente lejos. Solo aire, sin ninguna nota.
+  guerra(t, s) { aire(t, s, { paso: 'lowpass', hz: 130, fuerza: 0.9, tono: [0.06, 45], vaiven: [0.11, 0.4] }); aire(t, s, { hz: 340, q: 1.6, fuerza: 0.12, tono: [0.05, 110], vaiven: [0.08, 0.07] }); },
   // El fuego no late parejo: un vaivén lento y otro más lento todavía, que no coinciden. Con uno solo y rápido sonaba a motor.
   fuego(t, s) { aire(t, s, { paso: 'lowpass', hz: 380, fuerza: 0.26, tono: [0.13, 90], vaiven: [0.47, 0.07] }); aire(t, s, { hz: 2400, q: 3, fuerza: 0.035, tono: [0.29, 500], vaiven: [1.3, 0.02] }); },
 };
@@ -69,15 +71,16 @@ export class Paisaje {
     if (t.ctx.state !== 'running') return;
     for (const que of Object.keys(suena)) if (suena[que] > 0.01 && !this.camas.has(que)) this.camas.set(que, tender(t, que));
     for (const [que, perilla] of this.camas) perilla.gain.setTargetAtTime(suena[que] ?? 0, t.ctx.currentTime, SUAVE / 2);
-    if (estado && sonidoActivo()) trabajar(estado, oido);
+    if (estado && sonidoActivo() && !oido.enPausa) trabajar(estado, oido); // en pausa nadie pica
   }
 }
 
 /** Un fondo suelto, fuera de la partida (la apertura). Devuelve su perilla de volumen, que arranca en cero. */
 export const tenderCama = (cual) => tender(taller(), cual);
 
+const EN_ESPERA = 0.5; // la guerra lejana de la pausa
 const EN_LO_ALTO = 0.16; // el viento de cuando se mira desde bien arriba: es lo único que queda, y apenas
-const SIN_GRABAR = new Set(['desierto']);
+const SIN_GRABAR = new Set(['desierto', 'guerra']);
 const bajadas = {}; // nombre -> promesa de su grabación
 const grabada = (ctx, cual) => (bajadas[cual] ??= fetch(`src/sonidos/cama-${cual}.ogg`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((d) => ctx.decodeAudioData(d)));
 
@@ -117,6 +120,7 @@ export function escuchar(estado, oido) {
   const llama = masCerca(estado.construcciones.filter(daLuz), oido, 8);
   if (llama) suena.fuego = (1 - llama.d / 8) ** 1.5 * cerca;
   if (!estado.huella) suena.altura = EN_LO_ALTO * Math.max(0, 1 - cercania(oido) / MUY_CERCA) ** 3; // en la cueva no hay cielo
+  if (oido.enPausa) suena.guerra = EN_ESPERA; // se oye igual desde cualquier altura
   return suena;
 }
 

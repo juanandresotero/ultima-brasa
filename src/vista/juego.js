@@ -41,7 +41,7 @@ import { Menu } from './menu.js';
 import { Modelos } from './modelos.js';
 import { Minimapa } from './minimapa.js';
 import { Ojos } from './ojos.js';
-import { apaciguar, apagarEnPausa, nivelMusica, ponerTema, temaActual, tensar } from './musica.js';
+import { apaciguar, alejarEnPausa, nivelMusica, ponerTema, temaActual, tensar } from './musica.js';
 import { Oscuridad } from './oscuridad.js';
 import { ZonasDeDios } from './zonas-dios.js';
 import { abrirRegla, anotarBomba, brasasDe, ensayar, equipoOrdenado, ganar, guardarCarta, guardarPerfil, guardarPiedras, llevados, perfil, recordar, reglaAbierta } from './perfil.js';
@@ -1186,9 +1186,10 @@ class Partida extends Phaser.Scene {
       ponerTema(this.menu.abierto && !this.menu.alVolver ? 'portada' : gano(this.estado) ? 'amanecer' : situacion(this.estado));
     }
     apaciguar(this.leyendo);
-    apagarEnPausa(this.menu.abierto ? Boolean(this.menu.alVolver) : !this.velocidad || Boolean(this.espiritu) || (this.cruce.abierto && !this.cruce.como.parpadeo));
-    const callado = this.menu.abierto || document.hidden;
-    this.paisaje.avanzar(delta / 1000, callado ? null : this.estado, callado ? null : this.oido());
+    const enPausa = this.menu.abierto ? Boolean(this.menu.alVolver) : !this.velocidad || Boolean(this.espiritu) || (this.cruce.abierto && !this.cruce.como.parpadeo);
+    alejarEnPausa(enPausa);
+    const callado = (this.menu.abierto && !this.menu.alVolver) || document.hidden;
+    this.paisaje.avanzar(delta / 1000, callado ? null : this.estado, callado ? null : { ...this.oido(), enPausa });
     marcar('fondo sonoro');
     const calentando = this.menu.abierto && this.calentar.falta;
     this.sys.setVisible(!this.menu.tapa || calentando); // la portada tapa todo: el motor tampoco tiene que dibujar el mapa detrás

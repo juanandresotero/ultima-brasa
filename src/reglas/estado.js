@@ -187,6 +187,9 @@ export function progresoPara(estado, tipo) {
   return crearProgreso(bonos);
 }
 
+/** Una construcción que todavía no se puso, con lo que va a traer puesto: para mostrar hasta dónde llegaría. */
+export const porPoner = (estado, tipo) => ({ tipo, progreso: estado.progresos[tipo] ?? crearProgreso(estado.bonos) });
+
 /** Cuánto entra de cada recurso. En Oleadas no hay límite. */
 export function tope(estado) {
   if (estado.modo !== 'expansion') return Infinity;

@@ -39,7 +39,7 @@ import { alasPorBuscar, misionesDe, objetivo, venganza } from '../reglas/misione
 import { faltaObra, tiempoObra } from '../reglas/obra.js';
 import { simboloDe, simboloSVG } from './simbolos.js';
 import { limpio } from './vocacion.js';
-import { aguante, alasSueltas, aliento, descansado } from '../reglas/vuelo.js';
+import { aguante, alasSueltas, aliento, conKi, descansado } from '../reglas/vuelo.js';
 import { amontona, disponibles, esperan } from '../reglas/mejoras.js';
 import { paraSubir } from '../reglas/experiencia.js';
 import { alcanza, mejorasDe, rangoMejora, costoConstruir, costoMejora, costoEn, costoReparar, dondeVa, reemplaza } from '../reglas/ordenes.js';
@@ -90,6 +90,8 @@ const quedan = (n) => (n ? `${n === 1 ? 'La persona que salvaste se ofrece' : `L
 const medirRuido = (estado) => `<i class="ruido${estado.oido ? ' alto' : ''}" data-tip="Ruido|Las minas se oyen de lejos. Si la barra se llena, te descubren."><b style="width: ${Math.round(ruidoHecho(estado) * 100)}%"></b></i>`;
 
 /** Botones y paneles en HTML. Lee el estado y manda órdenes; nunca lo modifica. */
+const VETA_RICA = { madera: 'el bosque rico', piedra: 'la cantera rica', hierro: 'la veta rica de hierro', cristal: 'la veta rica de cristal' };
+
 export class Interfaz {
   constructor(partida) {
     this.vistosEnElCielo = new Set();
@@ -491,11 +493,12 @@ export class Interfaz {
         this.vistosEnElCielo.add('cria');
         this.noticia('Crías del dragón', 'Escupen fuego de lejos. Cuando se les enciende la boca, correte: el fuego va derecho. Los árboles también te tapan.', { mal: true });
       }
-      else if (e.tipo === 'cansado') this.avisar('Se quedó sin aliento: en unos segundos puede volver a volar');
+      else if (e.tipo === 'cansado') this.avisar(e.sinKi ? 'Se quedó sin ki y bajó: lo recupera en tu luz' : 'Se quedó sin aliento: en unos segundos puede volver a volar');
       else if (e.tipo === 'sinKi') this.avisar('Sin ki no puede pegar: llevalo a la luz');
-      else if (e.tipo === 'mareado') this.avisar('Se quedó sin aliento en la oscuridad: cayó mareado');
+      else if (e.tipo === 'mareado') this.avisar(`Se quedó sin ${e.sinKi ? 'ki' : 'aliento'} en la oscuridad: cayó mareado`);
       else if (e.tipo === 'alasPerdidas') this.noticia('Las alas se apagaron', 'La tercera hoguera ardió antes de que las tomaras. Puede que vuelvan más adelante.', { mal: true });
-      else if (e.tipo === 'agotada') this.noticia('Veta agotada', 'Esa veta rica ya dio todo.');
+      else if (e.tipo === 'agotada') this.noticia(`Se acabó ${VETA_RICA[e.que]}`, 'Ya dio todo, y donde estaba ahora se pasa: si te tapaba un costado, cerralo.', { mal: true });
+      else if (e.tipo === 'porAgotarse') this.noticia(`Se está acabando ${VETA_RICA[e.que]}`, 'Cuando dé lo último desaparece, y por ahí van a poder pasar.');
       else if (e.tipo === 'meteorito') this.noticia('Cayó un meteorito', e.cerca ? 'Dentro de tu luz: tocalo para recogerlo.' : 'Lejos, en la oscuridad. Va a quedar ahí hasta que llegues con tu luz.');
       else if (e.tipo === 'regreso') this.noticia('La oscuridad recuperó una zona', `${e.cantidad} criaturas volvieron a su lugar.`, { mal: true });
       else if (e.tipo === 'destruida' && estado.modo === 'expansion' && CONSTRUCCIONES[e.que].luz && performance.now() - (this.avisoLuz ?? -Infinity) > ESPERA_AVISO_LUZ) {
@@ -1041,7 +1044,7 @@ export class Interfaz {
       const espera = Math.ceil((h.listo[poder] ?? 0) - estado.tiempo);
       const listo = espera <= 0 && h.ki >= p.ki && !caido;
       return `<button data-poder="${poder}" class="${listo ? 'listo' : 'espera'}" style="${tinte(p.rama)}; --falta: ${Math.max(0, espera / p.espera).toFixed(2)}" data-tip="${p.nombre} ({poder${i + 1}})|${p.texto}" data-costo="Gasta ${p.ki} de ki">${glifo(poder)}<b>${tecla}</b>${espera > 0 ? `<small>${espera}</small>` : ''}</button>`;
-    }).join('') + (h.alas ? `<button data-volar class="${h.volando ? 'listo volando' : descansado(h) && !caido ? 'listo' : 'espera'}" data-tip="${h.volando ? 'Bajar' : 'Volar'} ({volar})|Pasa por encima de montes, agua y muros, y nadie de a pie lo alcanza. Contra los que vuelan sirve cualquier arma, y cada uno que mata le devuelve aliento. A los de abajo solo les llegan los poderes y, con sus ojos, las flechas (${HEROE.alas.flecha} de ki cada una). Al bajar golpea a los que estén cerca." data-costo="${h.volando ? `Le queda aliento para ${reloj(aliento(h))}` : descansado(h) ? `Aguanta ${reloj(aguante(h))} volando, y mucho menos fuera de tu luz. No gasta ki` : 'Recuperando el aliento'}"><b>${TACTIL ? (h.volando ? 'Bajar' : 'Volar') : 'Z'}</b></button>` : ''));
+    }).join('') + (h.alas ? `<button data-volar class="${h.volando ? 'listo volando' : descansado(h) && conKi(h) && !caido ? 'listo' : 'espera'}" data-tip="${h.volando ? 'Bajar' : 'Volar'} ({volar})|Pasa por encima de montes, agua y muros, y nadie de a pie lo alcanza. Contra los que vuelan sirve cualquier arma, y cada uno que mata le devuelve aliento. A los de abajo solo les llegan los poderes y, con sus ojos, las flechas (${HEROE.alas.flecha} de ki cada una). Al bajar golpea a los que estén cerca." data-costo="${h.volando ? `Le queda aliento para ${reloj(aliento(h))}` : !conKi(h) ? 'Le falta ki para volar' : descansado(h) ? `Aguanta ${reloj(aguante(h))} volando, y mucho menos fuera de tu luz. Un vuelo entero gasta la mitad del ki` : 'Recuperando el aliento'}"><b>${TACTIL ? (h.volando ? 'Bajar' : 'Volar') : 'Z'}</b></button>` : ''));
     const m = estado.mascota;
     const espera = Math.ceil(m.listaEn - estado.tiempo);
     const dice = !m.anunciada || !m.libre ? `Le falta su guardiana, ${MASCOTA.nombre}.` : h.animo ? `${MASCOTA.nombre} lo anima: +${Math.round(MASCOTA.fuerza * 100)} % de daño` : espera > 0 ? `${MASCOTA.nombre} descansa ${espera} s` : `${MASCOTA.nombre} lo acompaña.`;

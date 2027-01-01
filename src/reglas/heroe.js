@@ -256,9 +256,9 @@ export function pasoHeroe(estado, dt, eventos) {
   caminar(estado, h, mareado ? 0 : a.velocidad * dt * pantano * (h.cepo?.hasta > estado.tiempo ? 1 - h.cepo.frena : 1));
   const enCasa = enLuzDeBase(estado, h);
   if (enCasa) {
-    h.ki = Math.min(a.kiMax, h.ki + a.kiEnLuz * dt);
+    if (!h.volando) h.ki = Math.min(a.kiMax, h.ki + a.kiEnLuz * dt);
     if (estado.tiempo - h.ultimoGolpe >= TREGUA) h.vida = Math.min(a.vidaMax, h.vida + a.curaEnLuz * dt);
-  } else if (!h.volando && estado.tiempo >= h.pasoHasta && !conPrestado(h, 'enLuz')) { // arriba solo gasta lo que cuesta volar
+  } else if (!h.volando && estado.tiempo >= h.pasoHasta && !conPrestado(h, 'enLuz')) { // arriba solo gasta lo que cuesta volar (vuelo.js)
     const habia = h.ki > 0;
     h.ki = Math.max(0, h.ki - a.kiEnSombra * (luzPropia ? H.gastoConLuzPropia : 1) * dt);
     if (!h.ki && habia) eventos.push({ tipo: 'sinKi', x: h.x, y: h.y });

@@ -311,7 +311,7 @@ export const EXPANSION = {
   // `piedraRota`: desde que se rompe la piedra oscura se cuelan esa cantidad de veces más por minuto, para siempre.
   filtraciones: { primero: 60, alcance: 12, ritmo: 330, minimo: 1.5, piedraRota: 1.15, sinDragon: 1.2, sinNadie: 5, tipos: { comun: 3, rapido: 1 } },
   oscuridad: { danioRecibido: 0.6, alcance: 0.6 },
-  vetaRica: { probabilidad: 0.14, desde: 20, cantidad: 600, factor: 4 },
+  vetaRica: { avisa: 90, probabilidad: 0.14, desde: 20, cantidad: 600, factor: 4 },
   prision: { guardias: 6 }, // a qué distancia espera el héroe está en MUNDOS
   // Cada construcción del mismo tipo encarece la siguiente: poco al principio, mucho cuando amontonás.
   // Precio = 1 + n * suave + (n / dureza)³. Con 20 sale el doble; con 60, seis veces; con 100, dieciséis; con 150, cuarenta y cinco.
@@ -652,8 +652,9 @@ export const HEROE = {
   // que gastan ki; al bajar golpea alrededor.
   // aguante y velocidad: segundos que aguanta volando y cuánto más rápido va, por cada nivel de las alas. costo: el cristal que cuesta cada mejora.
   // recarga: segundos que tarda en recuperar todo el aliento en el piso. minimo: parte del aliento que necesita para volver a despegar.
+  // ki: qué parte de todo su ki le cuesta un vuelo completo; en el aire no lo recupera.
   // enSombra: fuera de tu luz se cansa tantas veces más rápido; si se queda sin aliento ahí, cae mareado y tarda `mareo` segundos en recomponerse.
-  alas: { desde: 2, min: 5, max: 16, toca: 1.2, aguante: [10, 18, 28, 40, 55], velocidad: [1.5, 1.6, 1.7, 1.8, 1.9], costo: [1000, 2000, 4000, 6000], recarga: 8, minimo: 0.2, enSombra: 1.6, mareo: 1.5, flecha: 4, golpe: { radio: 2.6, danio: 70, despuesDe: 1.5 } },
+  alas: { desde: 2, min: 5, max: 16, toca: 1.2, aguante: [10, 18, 28, 40, 55], velocidad: [1.5, 1.6, 1.7, 1.8, 1.9], costo: [1000, 2000, 4000, 6000], ki: 0.5, recarga: 8, minimo: 0.2, enSombra: 1.6, mareo: 1.5, flecha: 4, golpe: { radio: 2.6, danio: 70, despuesDe: 1.5 } },
   // Hasta `gradoPleno` cada nivel suma entero; los de más arriba, la mitad.
   grados: ['de madera', 'de hueso', 'de hierro', 'de acero', 'de runas', 'de brasa', 'de luz', 'celestial'], gradoPleno: 5,
   // Cómo se llama cada pieza según su nivel: del trapo al campo de fuerza. Las armas que no son espada llevan su nombre y el de `grados`.

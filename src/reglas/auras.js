@@ -1,6 +1,9 @@
 import { CONSTRUCCIONES, MEJORAS } from '../datos.js';
 import { bono } from './arbol.js';
 
+/** Hasta dónde llega su zona, con lo que ya se mejoró. */
+export const radioAura = (estado, { tipo, progreso }) => CONSTRUCCIONES[tipo].aura.radio + bono(estado, 'aura') + (progreso.mejoras.aura ?? 0) * MEJORAS.aura;
+
 /** Efectos de zona de estandartes, talleres, faroles especiales y santuarios. Se recalcula cuando cambia el mapa. */
 export function auras(estado) {
   if (estado.auras?.version !== estado.versionMapa) estado.auras = { version: estado.versionMapa, ...calcular(estado) };
@@ -11,7 +14,7 @@ function calcular(estado) {
   const { construcciones } = estado;
   const fuentes = construcciones.filter((c) => CONSTRUCCIONES[c.tipo].aura && !c.obra).map((c) => {
     const { aura } = CONSTRUCCIONES[c.tipo];
-    return { x: c.x, y: c.y, ...aura, radio: aura.radio + bono(estado, 'aura') + (c.progreso.mejoras.aura ?? 0) * MEJORAS.aura };
+    return { x: c.x, y: c.y, ...aura, radio: radioAura(estado, c) };
   });
   const refuerzos = new Map(); // id de quien dispara -> { danio, cadencia }. De cada clase vale la mejor: no se suman.
   for (const f of fuentes) {
