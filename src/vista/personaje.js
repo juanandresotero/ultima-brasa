@@ -275,19 +275,26 @@ export class Personaje {
     }
     $('personaje').dataset.clase = h.vocacion ?? '';
     $('per-retrato').style.setProperty('--noche', fondoNoche());
-    // Las cinco formas del héroe: las que ya alcanzó, encendidas; la de ahora, con su nombre. De las que faltan no se dice cuál es.
+    // Las cinco formas del héroe: las que ya alcanzó, encendidas. De las que faltan no se dice cuál es.
     const forma = EVOLUCIONES.indexOf(evolucion(h));
-    this.html('per-formas', EVOLUCIONES.map((e, i) => `<li class="${i < forma ? 'si' : i === forma ? 'ahora' : ''}" data-tip="${i <= forma ? `${e.nombre}|${i === forma ? 'Su forma de ahora.' : 'Ya pasó por esta forma.'}` : `Forma ${i + 1} de ${EVOLUCIONES.length}|Todavía no la alcanzó.`}">${i === forma ? `<b>${e.nombre}</b>` : ''}</li>`).join(''));
+    this.html('per-formas', EVOLUCIONES.map((e, i) => `<li class="${i < forma ? 'si' : i === forma ? 'ahora' : ''}" data-tip="${i <= forma ? `${e.nombre}|${i === forma ? 'Su forma de ahora.' : 'Ya pasó por esta forma.'}` : `Forma ${i + 1} de ${EVOLUCIONES.length}|Todavía no la alcanzó.`}"></li>`).join(''));
     // El nombre, como el título del juego: la primera palabra en hueso y el resto en brasa.
     const [primera, ...resto] = (h.nombre ? limpio(h.nombre) : evolucion(h).nombre).split(' ');
     this.html('per-nombre', resto.length ? `<span>${primera}</span> ${resto.join(' ')}` : primera);
     $('per-clase').hidden = Boolean(h.vocacion);
-    const quien = [nombreVocacion(h), h.nombre && evolucion(h).nombre].filter(Boolean).join(', ');
+    // Lo que es, a la vista: el nivel en grande, su título, y la barra de experiencia con sus números y lo que viene después.
+    const numero = (n) => Math.floor(n).toLocaleString('es');
+    const titulo = h.nombre ? evolucion(h).nombre : ''; // sin nombre propio, el título ya va arriba
+    this.html('per-num', String(h.nivel));
+    this.html('per-titulo', [titulo && `<b>${titulo}</b>`, nombreVocacion(h) && `<span>${nombreVocacion(h)}</span>`].filter(Boolean).join(''));
     const sigue = EVOLUCIONES.find((e) => e.nivel > h.nivel);
     const tope = h.nivel >= HEROE.nivelMax;
+    const pide = paraSubirHeroe(h);
     const trabada = evolucionTrabada(estado, h);
-    this.html('per-nivel', (quien ? `<b>${quien}.</b> ` : '') + (trabada && h.puntos >= paraSubirHeroe(h) ? `Nivel ${h.nivel}. Para ser ${trabada.nombre}: ${trabada.pide.texto}.` : tope ? `Nivel ${h.nivel}, el máximo` : `Nivel ${h.nivel}. Le faltan ${Math.ceil(paraSubirHeroe(h) - h.puntos)} de experiencia.${sigue ? ` Evoluciona a ${sigue.nombre} en el ${sigue.nivel}.` : ''}`));
-    $('per-exp').style.width = `${tope ? 100 : (h.puntos / (paraSubirHeroe(h))) * 100}%`;
+    const frenado = trabada && h.puntos >= pide;
+    this.html('per-cuenta', `<b>Experiencia</b><span>${tope ? 'Nivel máximo' : `<b>${numero(Math.min(h.puntos, pide))}</b> / ${numero(pide)}`}</span>`);
+    this.html('per-nivel', frenado ? `<b>Para ser ${trabada.nombre}: ${trabada.pide.texto}.</b>` : (tope ? '' : `<span>Faltan <b>${numero(Math.ceil(pide - h.puntos))}</b> para el nivel ${h.nivel + 1}</span>`) + (sigue ? `<span>Nivel ${sigue.nivel}: se convierte en <b>${sigue.nombre}</b></span>` : ''));
+    $('per-exp').style.width = `${tope ? 100 : Math.min(100, (h.puntos / pide) * 100)}%`;
     this.html('per-datos', placasHeroe(h));
     const { libre } = estado.mascota;
     // Las alas, cuando ya las tiene: cuánto aguanta y qué tan rápido va, y lo que cuesta mejorarlas.
