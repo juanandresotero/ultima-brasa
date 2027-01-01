@@ -37,6 +37,9 @@ const gemas = (id) => `<span class="gemas" aria-label="${nivelDe(id)} de ${pasos
 /** El dibujo del botón que la abre: un puesto con toldo y una brasa a la venta. */
 export const PUESTO = '<svg viewBox="0 0 40 36" aria-hidden="true"><path d="M5 13h30v20H5z" fill="#6b3d1f"/><path d="M8 15h24v10H8z" fill="#2a1510"/><path d="M3.500 25h33v4h-33z" fill="#a8743c"/><path d="M6 29h28v4H6z" fill="#7d4a26"/><path d="M20 13.500c4.200 4 4.800 6.500 3.700 9-1.200 2.700-6.200 2.700-7.400 0-.8-2 0-3.500 1.300-4.700.2 1.400 1 1.900 1.600 1.600.8-1.400-.2-3.400.8-5.900z" fill="#e8641b"/><path d="M20.200 18.700c1.500 1.700 1.600 2.900 1 4-.5.900-2 .900-2.500 0-.4-1.200.6-1.900 1.500-4z" fill="#ffd27a"/><path d="M6 3h28l4 9H2z" fill="#8f3226"/><path d="M11.600 3h5.600L16.400 12H9.200zM22.800 3h5.600l2.400 9h-7.200z" fill="#f3e2b8"/><path d="M2 12h7.200a3.600 3.600 0 0 1-7.200 0zM16.400 12h7.200a3.600 3.600 0 0 1-7.200 0zM30.800 12H38a3.600 3.600 0 0 1-7.200 0z" fill="#8f3226"/><path d="M9.200 12h7.200a3.600 3.600 0 0 1-7.200 0zM23.600 12h7.200a3.600 3.600 0 0 1-7.200 0z" fill="#f3e2b8"/></svg>';
 
+// El botón de llevar: un cajón con una flecha que entra o una que sale, según lo que vaya a pasar.
+const botonLlevar = (puesta) => `<button data-hacer="1" class="llevar${puesta ? ' sacar' : ''}"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="bolso" d="M9 16H4v10a2 2 0 0 0 2 2h20a2 2 0 0 0 2-2V16h-5"/><path class="flecha" d="${puesta ? 'M16 21V4M10 10l6-6 6 6' : 'M16 4v17M10 15l6 6 6-6'}"/></svg><span><b>${puesta ? 'Dejar de llevar' : 'Llevar'}</b><small>${puesta ? 'No se pierde: queda guardado' : 'Sumar a mi equipo'}</small></span></button>`;
+
 export class Tienda {
   constructor(iconos) {
     this.iconos = iconos;
@@ -178,7 +181,7 @@ export class Tienda {
     const costo = a.costo ? `<p class="costo">Construirla cuesta ${Object.entries(a.costo).map(([r, n]) => `${n} ${r}`).join(', ')}</p>` : '';
     const solo = (a.soloEn ?? a.solo) === 'expansion' ? '<p class="costo">Solo para Expansión</p>' : '';
     const boton = !tiene(id) ? (falta > 0 ? `<button disabled>Te faltan ${falta} brasas</button>` : `<button data-hacer="1" class="comprar">Comprar por ${precio}</button>`)
-      : esFijo(id) ? '<button disabled>Va siempre con vos</button>' : `<button data-hacer="1">${equipado(id) ? 'Dejar de llevar' : 'Llevar'}</button>`;
+      : esFijo(id) ? '<button disabled>Va siempre con vos</button>' : botonLlevar(equipado(id));
     // Todo lo que se lleva se puede acomodar: en ese orden sale en la partida. En las torres el lugar es además su espacio, el que decide cuándo se abre.
     const lugar = llevados(clase).indexOf(id);
     const abiertos = abiertosEn(this.partida, clase);
