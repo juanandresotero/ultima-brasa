@@ -8,6 +8,7 @@ import { dibujarPrestado } from './esencias.js';
 import { barra, COLOR, medio } from './base.js';
 import { CUADROS, pintarAlas, pintarHeroe, pintarZorro } from './criaturas.js';
 import { ESTADO_MAPA, losQueDuran } from './poderes-mapa.js';
+import { TACTIL } from './tactil.js';
 
 const KI = 0x7fd4ff;
 /** Color de cada nivel de equipo, de la madera a la luz celestial. */
@@ -57,6 +58,7 @@ export function dibujarHeroe({ bajo, bichos, criaturas, frente, destellos }, est
   dibujarHeredado(frente, destellos, bajo, h, x, y - alto, reloj);
   dibujarPrestado(frente, destellos, h, x, y - alto, reloj);
   males(frente, h, x, y, estado.tiempo, reloj);
+  if (!TACTIL) return; // en PC la vida y el ki están siempre a la vista en los faroles del tablero
   const arriba = y - alto - (d.etapa === 4 ? 50 : 40);
   barra(frente, x, arriba, 30, h.vida / vidaMax, COLOR.vida);
   barra(frente, x, arriba + 6, 30, h.ki / kiMax, KI);
