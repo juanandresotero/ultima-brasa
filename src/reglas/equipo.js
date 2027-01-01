@@ -6,7 +6,7 @@ import { atributosHeroe } from './heroe.js';
 const PESOS = [
   [(a) => Math.log(a.golpe * a.fuerza * a.cadencia), 1], [(a) => Math.log(a.vidaMax), 1], [(a) => Math.log(a.velocidad), 0.8], [(a) => Math.log(a.kiMax), 0.5],
   [(a) => Math.log(a.kiEnSombra), -0.35], [(a) => Math.log(a.kiEnLuz), 0.15], [(a) => Math.log(a.espera), -0.6], [(a) => Math.log(a.vista), -0.25], [(a) => Math.log(a.curaEnLuz), 0.1],
-  [(a) => a.alcance, 0.2], [(a) => a.blancos, 0.07], [(a) => a.luzMax, 0.08], [(a) => a.robo, 2], [(a) => a.espinas, 0.4], [(a) => a.bloqueo, 0.8],
+  [(a) => a.alcance, 0.2], [(a) => a.blancos, 0.07], [(a) => a.luzMax, 0.08], [(a) => a.robo, 2], [(a) => a.espinas, 0.4], [(a) => a.veta, 0.35], [(a) => a.bloqueo, 0.8],
   [(a) => Math.log(a.poder), 0.5], [(a) => Math.log(1 - a.freno), -1], [(a) => Math.log(1 - a.para), -1],
 ];
 

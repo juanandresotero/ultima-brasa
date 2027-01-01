@@ -8,6 +8,7 @@ import { activo } from '../reglas/cueva.js';
 import { abrirTorres, cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
 import { construccionEn, crearEstado, dentro, distancia, meteoritoEn, porId, ritmoExpansion, ritmoSola, tope, yacimientoEn } from '../reglas/estado.js';
 import { vetaDe } from '../reglas/yacimientos.js';
+import { trabaAltar } from '../reglas/imbuir.js';
 import { actualizarEquipo, actualizarPoderes, alcanzaCaido, caidoEn, entraPieza, lanzarDesde, magiaDe, nombrePieza, poderAMano, poderesDe, vivo } from '../reglas/heroe.js';
 import { agregarMascota } from '../reglas/mascota.js';
 import { iluminada } from '../reglas/luz.js';
@@ -809,8 +810,7 @@ class Partida extends Phaser.Scene {
       if (p.rightButtonReleased()) return this.soltar();
       const { x, y } = this.casillaBajo(p);
       if (this.invocando) { // eligiendo dónde cae un poder de dios
-        if (this.ordenar({ tipo: 'invocar', id: this.invocando, x, y })) this.invocando = null;
-        return;
+        return this.invocarEn({ x, y });
       }
       if (this.apostando) { // eligiendo dónde esperan los guerreros de un cuartel
         if (this.ordenar({ tipo: 'reunir', id: this.apostando, x, y })) this.apostando = null;
@@ -819,6 +819,7 @@ class Partida extends Phaser.Scene {
       const caido = this.caidoBajoMouse(p);
       if (caido && (alcanzaCaido(this.estado, caido) || !construccionEn(this.estado, x, y))) this.agarrar(caido);
       else if (meteoritoEn(this.estado, x, y)) this.recoger(x, y);
+      else if (this.estado.altar?.x === x && this.estado.altar.y === y) this.interfaz.imbuir.alternar(true);
       else if (this.cartaEn(x, y)) this.leerCarta(this.cartaEn(x, y));
       else {
         const guerrero = this.guerreroBajoMouse(p);
@@ -829,6 +830,14 @@ class Partida extends Phaser.Scene {
     this.input.on('wheel', (p, sobre, dx, dy) => {
       if (!this.enPrimera) this.acercar(dy > 0 ? 0.88 : 1.14);
     });
+  }
+
+  /** El toque que elige dónde cae un poder del Núcleo, o dónde va el altar. */
+  invocarEn({ x, y }) {
+    const altar = this.invocando === 'altar';
+    if (!this.ordenar(altar ? { tipo: 'ponerAltar', x, y } : { tipo: 'invocar', id: this.invocando, x, y })) return;
+    this.invocando = null;
+    if (altar) this.interfaz.noticia('El altar está puesto', 'Tocalo para imbuir un arma. También se llega desde la ventana del héroe ({equipo}).');
   }
 
   acercar(factor) {
@@ -1231,7 +1240,7 @@ class Partida extends Phaser.Scene {
       oscuridad: this.oscuridad,
       elegida: porId(this.estado, this.elegida),
       vistaPrevia: this.vistaPrevia(),
-      dios: this.invocando && this.cursor ? { id: this.invocando, ...this.cursor, radio: DIOSES[this.invocando].radio } : null,
+      dios: this.invocando && this.cursor ? { id: this.invocando, ...this.cursor, radio: DIOSES[this.invocando]?.radio ?? 0.7, ...(this.invocando === 'altar' && { mal: trabaAltar(this.estado, this.cursor), nucleo: this.estado.nucleo }) } : null,
       apuntado: TACTIL ? null : this.caidoBajoMouse(),
       venta: this.vendiendo && this.cursor ? construccionEn(this.estado, this.cursor.x, this.cursor.y) : null,
       efectos: this.efectos,

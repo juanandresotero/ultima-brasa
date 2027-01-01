@@ -539,7 +539,7 @@ body:is(.en-menu, .premiando, .limpio) #alarmas { display: none; }
 /* El mando: en la esquina de abajo a la derecha, de arriba a abajo, Mejoras con los poderes de dios pegados, Avivar el Núcleo y el héroe. */
 #mando { position: fixed; z-index: 3; right: 10px; bottom: 10px; width: 344px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; } #mando > * { pointer-events: auto; }
 /* Con una ventana grande abierta el mando se esconde: asomaba cortado por detrás. */
-body:has(:is(#personaje, #poderes, #arbol, #viaje, #ventana-avivar):not([hidden])) #mando { visibility: hidden; }
+body:has(:is(#personaje, #poderes, #arbol, #viaje, #ventana-avivar, #imbuir):not([hidden])) #mando { visibility: hidden; }
 body.en-cueva #aviva, body.en-cueva #poderio, .tactil body.con-ojos #aviva, .tactil body.con-ojos #dioses { display: none; } #aviva[hidden], #dioses[hidden], #dioses:empty { display: none; }
 .tactil #brujula { top: 14px; } .tactil #ella { top: 76px; } .tactil body.con-ojos #mando { display: contents; } .tactil body.con-ojos #cuenta { padding: 7px 20px 9px; zoom: .8; } .tactil body.con-ojos #guia { top: 50px; } .tactil body.con-ojos #barra::before { height: 110px; opacity: .7; } .tactil body.con-ojos #acciones button::before { inset: 8px 11px 17px; } .tactil body.con-ojos #acciones b { display: none; } .tactil body.con-ojos #acciones button::after { position: absolute; left: 0; right: 0; bottom: 4px; font-size: 11px; font-weight: 600; line-height: 1; }
 .tactil #mando { left: auto; right: max(14px, env(safe-area-inset-right)); bottom: auto; top: 204px; width: 208px; } .tactil body.con-ojos #poderio { position: fixed; right: 14px; top: 132px; width: 170px; }
@@ -599,11 +599,11 @@ body.en-cueva #aviva, body.en-cueva #poderio, .tactil body.con-ojos #aviva, .tac
 @media (max-width: 820px) { .regalos { grid-template-columns: 1fr; } }
 
 /* ===== Una sola familia de ventanas: la misma pieza que la barra, el mando y Mejoras. ===== */
-:is(#personaje, #poderes, #ventana-avivar, #viaje, #panel) { background: linear-gradient(#2a323d, #141a22 22%, #090c11); border: 0; border-radius: 18px; box-shadow: inset 0 1px 0 #ffffff40, inset 0 0 0 1px #000000b3, inset 0 -4px 8px #000b, 0 18px 50px #000, 0 0 0 1px #ffb34726; }
-:is(#personaje, #poderes, #ventana-avivar, #viaje)::before { content: ''; position: absolute; left: 30px; right: 30px; top: 0; height: 2px; background: linear-gradient(90deg, transparent, #ffb347b3 18%, #fff3d0 50%, #ffb347b3 82%, transparent); }
+:is(#personaje, #poderes, #ventana-avivar, #viaje, #panel, #imbuir) { background: linear-gradient(#2a323d, #141a22 22%, #090c11); border: 0; border-radius: 18px; box-shadow: inset 0 1px 0 #ffffff40, inset 0 0 0 1px #000000b3, inset 0 -4px 8px #000b, 0 18px 50px #000, 0 0 0 1px #ffb34726; }
+:is(#personaje, #poderes, #ventana-avivar, #viaje, #imbuir)::before { content: ''; position: absolute; left: 30px; right: 30px; top: 0; height: 2px; background: linear-gradient(90deg, transparent, #ffb347b3 18%, #fff3d0 50%, #ffb347b3 82%, transparent); }
 #personaje { background: radial-gradient(circle at 17% 34%, #4a2710b3, transparent 40%), linear-gradient(#2a323d, #141a22 22%, #090c11); } #panel { border-radius: 14px; }
 /* Teclas en relieve para lo que se toca, bandejas hundidas para lo que se mira. */
-:is(#personaje, #panel, #viaje) .cerrar, :is(#poderes, #ventana-avivar) .cerrar, #arbol .cerrar { background: linear-gradient(#3b4755, #171d25 60%); border: 0; border-radius: 7px; box-shadow: inset 0 1px 0 #ffffff47, 0 2px 4px #000c, 0 0 0 1px #000; } .cerrar:hover { color: #fff; }
+:is(#personaje, #panel, #viaje, #imbuir) .cerrar, :is(#poderes, #ventana-avivar) .cerrar, #arbol .cerrar { background: linear-gradient(#3b4755, #171d25 60%); border: 0; border-radius: 7px; box-shadow: inset 0 1px 0 #ffffff47, 0 2px 4px #000c, 0 0 0 1px #000; } .cerrar:hover { color: #fff; }
 #panel nav button, #personaje #per-orden button, #personaje :is(#per-romper, #per-tocando), #panel .pie button, #panel .opcion { background: linear-gradient(#36404c, #1a2028 55%, #12171e); border-radius: 7px; box-shadow: inset 0 1px 0 #ffffff38, inset 0 -2px 3px #0008, 0 2px 4px #000a, 0 0 0 1px #000; }
 :is(#panel nav button, #personaje #per-orden button, #personaje :is(#per-romper, #per-tocando), #panel .pie button, #panel .opcion):hover:not(:disabled) { background: linear-gradient(#485463, #252d38 55%, #181e27); }
 #panel nav button.activo, #personaje #per-orden button.activo, #personaje .principal, #poderes .principal { color: #22150a; background: linear-gradient(#ffd592, var(--brasa) 48%, #c46a1a); border-radius: 7px; box-shadow: inset 0 1px 0 #fff9, 0 2px 4px #000c, 0 0 0 1px #000; }

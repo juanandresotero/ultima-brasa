@@ -7,9 +7,9 @@ const DESDE = 7; // píxeles que hay que moverlo para que sea arrastrar y no toc
 const SOSTENER = 230; // con el dedo, milisegundos apoyado para levantar la pieza: si se mueve antes, está deslizando la mochila
 
 export class Arrastre {
-  /** `heroe`: quién es ahora. `puede`: si se puede arrastrar. `soltar(orden)`: qué hacer con lo que soltó. */
-  constructor(ventana, { heroe, puede, soltar }) {
-    Object.assign(this, { ventana, heroe, puede, soltar, va: null });
+  /** `heroe`: quién es ahora. `bolsa`: qué se ve en la grilla, su mochila o el cofre. `puede`: si se puede arrastrar. `soltar(orden)`: qué hacer con lo que soltó. */
+  constructor(ventana, { heroe, bolsa, puede, soltar }) {
+    Object.assign(this, { ventana, heroe, bolsa, puede, soltar, va: null });
     ventana.addEventListener('pointerdown', (e) => this.tomar(e));
     ventana.addEventListener('pointermove', (e) => this.mover(e));
     ventana.addEventListener('pointerup', (e) => this.dejar(e));
@@ -23,8 +23,8 @@ export class Arrastre {
     const h = this.heroe();
     const donde = el.dataset.ver;
     const ranura = donde in HEROE.piezas ? donde : null;
-    const pieza = ranura ? h.piezas[ranura] : h.mochila[donde];
-    if (!pieza) return;
+    const pieza = ranura ? h.piezas[ranura] : this.bolsa().mochila[donde];
+    if (!pieza || (ranura && this.bolsa() !== h)) return; // al cofre se llega pasando por la mochila
     this.va = { el, pieza, ranura, puntero: e.pointerId, x: e.clientX, y: e.clientY };
     if (e.pointerType === 'touch') this.va.espera = setTimeout(() => this.levantar(e), SOSTENER);
   }
@@ -51,20 +51,20 @@ export class Arrastre {
     const dentro = (q, holgura = 0) => e.clientX > q.left - holgura && e.clientX < q.right + holgura && e.clientY > q.top - holgura && e.clientY < q.bottom + holgura;
     const h = this.heroe();
     va.en = null;
-    va.alCuerpo = !va.ranura && dentro(cuerpo) && Boolean(sirveAhora(h, va.pieza));
+    va.alCuerpo = !va.ranura && this.bolsa() === h && dentro(cuerpo) && Boolean(sirveAhora(h, va.pieza));
     if (dentro(r, lado / 2)) {
       const justo = (n, tope) => Math.max(0, Math.min(tope, Math.round(n)));
-      va.en = [justo((e.clientX - r.left) / lado - ancho / 2, HEROE.mochila.ancho - ancho), justo((e.clientY - r.top) / lado - alto / 2, hilerasMochila(h) - alto)];
+      va.en = [justo((e.clientX - r.left) / lado - ancho / 2, HEROE.mochila.ancho - ancho), justo((e.clientY - r.top) / lado - alto / 2, hilerasMochila(this.bolsa()) - alto)];
     }
     const sombra = va.sombra;
     sombra.hidden = !va.en;
     if (va.en) {
-      va.entra = Boolean(alPoner(h, va.pieza, va.en));
+      va.entra = Boolean(alPoner(this.bolsa(), va.pieza, va.en));
       sombra.style.gridArea = `${va.en[1] + 1} / ${va.en[0] + 1} / span ${alto} / span ${ancho}`;
       sombra.classList.toggle('no', !va.entra);
       if (sombra.parentNode !== grilla) grilla.append(sombra); // la mochila se pudo volver a dibujar
     }
-    this.ventana.querySelector(`.ranura.${va.pieza.ranura}`)?.classList.toggle('recibe', !va.ranura);
+    this.ventana.querySelector(`.ranura.${va.pieza.ranura}`)?.classList.toggle('recibe', !va.ranura && this.bolsa() === h);
   }
 
   empezar(ancho, alto) {
@@ -89,9 +89,9 @@ export class Arrastre {
     }
     this.terminar();
     if (!va.fantasma) return;
-    const indice = this.heroe().mochila.indexOf(va.pieza); // pudo cambiar mientras la llevaba en la mano
+    const indice = this.bolsa().mochila.indexOf(va.pieza); // pudo cambiar mientras la llevaba en la mano
     if (va.alCuerpo) this.soltar({ tipo: 'equipar', indice });
-    else if (va.en) this.soltar({ ...(va.ranura ? { tipo: 'quitarPieza', ranura: va.ranura } : { tipo: 'moverPieza', indice }), x: va.en[0], y: va.en[1] });
+    else if (va.en) this.soltar({ ...(va.ranura ? { tipo: 'quitarPieza', ranura: va.ranura } : { tipo: this.bolsa() === this.heroe() ? 'moverPieza' : 'acomodarCofre', indice }), x: va.en[0], y: va.en[1] });
   }
 
   terminar() {

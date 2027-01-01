@@ -61,7 +61,7 @@ export class Mando {
     if (!partida.vendiendo && !partida.obra && !partida.invocando) { this.ataca = !partida.espiritu; return; } // fuera del cuerpo no se lastima a nadie
     const p = this.apuntada();
     if (!p) return;
-    if (partida.invocando) { if (partida.ordenar({ tipo: 'invocar', id: partida.invocando, ...p })) partida.invocando = null; return; } // un poder del Núcleo cae donde mira
+    if (partida.invocando) return partida.invocarEn(p); // un poder del Núcleo cae donde mira
     if (partida.vendiendo) partida.venderEn(p, true);
     else partida.construirEn(p, true);
   }

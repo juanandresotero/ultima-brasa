@@ -21,6 +21,8 @@ import { madriguerasDespiertas } from '../reglas/madrigueras.js';
 import { cartaTirada, descubrimiento, respirar } from './hallazgos.js';
 import { EFECTOS_HEREDADO } from './heredado.js';
 import { EFECTOS_ESENCIA } from './esencias.js';
+import { IMBUIR } from '../datos-imbuir.js';
+import { dibujarAltar, EFECTOS_LLAMA } from './imbuir.js';
 import { dibujarDerrumbes, dibujarEscombros } from './derrumbes.js';
 import { dibujarMuertes } from './muertes.js';
 import { dibujarPantanos } from './pantanos.js';
@@ -141,6 +143,7 @@ export function dibujar(capas, estado, v) {
   dibujarMuertes(criaturas, frente, destellos, v.efectos.lista, ver);
   dibujarDerrumbes(criaturas, frente, destellos, v.efectos.lista, ver, modelos.puesta);
   if (estado.piedra && !estado.piedra.rota) dibujarPiedra(frente, estado.piedra, reloj);
+  if (estado.altar && ver(estado.altar.x, estado.altar.y)) dibujarAltar(frente, destellos, estado.altar, estado.heroe?.imbuir?.llamas, reloj);
   if (estado.portal) dibujarPortal(frente, estado.portal, reloj);
   if (estado.salida && estado.episodio !== 2) dibujarPortal(frente, estado.salida, reloj, true);
   for (const l of estado.lagrimas ?? []) if (!l.tomada && ver(l.x, l.y)) dibujarLagrima(frente, l, reloj);
@@ -795,6 +798,7 @@ const EFECTOS = {
   },
   ...EFECTOS_HEREDADO,
   ...EFECTOS_ESENCIA,
+  ...EFECTOS_LLAMA,
   heroeCae: caeRayo(0xff4a52, 0xffd2c8, 5),
   heroeLibre: caeRayo(0xffb658, 0xfff8e6, 6),
   heroeVuelve: caeRayo(0xffd27a, 0xfff8e6, 5),
@@ -1094,8 +1098,9 @@ function dibujarEsplendor(g, luz, nucleo, reloj) {
 }
 
 /** Dónde va a caer el poder de dios que se está por lanzar: su zona, del color del sello, bajo el mouse. */
-function dibujarMira(g, { id, x, y, radio }, reloj) {
-  const [cx, cy, r, color] = [medio(x), medio(y), radio * T, COLOR_DIOS[id]];
+function dibujarMira(g, { id, x, y, radio, mal, nucleo }, reloj) {
+  const [cx, cy, r, color] = [medio(x), medio(y), radio * T, mal ? 0xe0503c : COLOR_DIOS[id]];
+  if (nucleo) g.lineStyle(3, COLOR_DIOS[id], 0.5).strokeCircle(medio(nucleo.x), medio(nucleo.y), IMBUIR.lejos * T); // el altar: hasta dónde se puede poner
   if (id !== 'meteoro') { // ni el haz ni la poza son un círculo: el borde se mueve mientras se elige
     const borde = contorno(cx, cy, r, reloj * 0.8);
     g.fillStyle(color, 0.12).fillPoints(borde, true).lineStyle(3, color, 0.65 + Math.sin(reloj * 6) * 0.25).strokePoints(borde, true);
@@ -1105,7 +1110,7 @@ function dibujarMira(g, { id, x, y, radio }, reloj) {
 }
 
 // Los poderes de dios: el meteoro lo pinta meteoro.js; los que se quedan un rato, zonas-dios.js. Sin placa de video, un círculo.
-const COLOR_DIOS = { meteoro: 0xff7a3a, sol: 0xfff3bd, manantial: 0x7ccb6b };
+const COLOR_DIOS = { meteoro: 0xff7a3a, sol: 0xfff3bd, manantial: 0x7ccb6b, altar: 0xff8a2a };
 function dibujarZona({ frente: g, meteoros }, z, estado, reloj) {
   if (z.que === 'meteoro' || z.que === 'meteorito') { // ya caído, lo que arde es parte del impacto
     if (estado.tiempo < z.cae) meteoros.caida(g, z, (estado.tiempo - z.desde) / Math.max(0.01, z.cae - z.desde), reloj);

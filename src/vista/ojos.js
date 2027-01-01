@@ -37,6 +37,7 @@ import { PODER_3D_RAMAS } from './poderes3d-ramas.js';
 import { Portal3D } from './portal3d.js';
 import { Faro3D } from './faro3d.js';
 import { EFECTOS_ESENCIA_3D, Esencias3D } from './esencias.js';
+import { Altar3D, EFECTOS_LLAMA_3D } from './imbuir.js';
 import { Pantanos3D } from './pantanos3d.js';
 import { Terreno3D } from './terreno3d.js';
 import { bombita3D, tiro3D } from './tiros3d.js';
@@ -156,6 +157,7 @@ export class Ojos extends Phaser.Scene {
     this.destellos = Array.from({ length: 3 }, () => ({ malla: w.addSphere(0, 0, 0, 0.3, null, null, 8).setTint(0xfff6d8).setLighting(false).setGlow(1).setVisible(false), luz: w.addLight(0, 0, 0, HEROE.bomba.radio * 1.6, 0xfff0c8, 0) }));
     this.heredado = new Heredado3D(w);
     this.esencias = new Esencias3D(w, this.textures);
+    this.altar = new Altar3D(w);
     this.zorro = null;
     this.pantanos = new Pantanos3D(w, this.terreno);
     this.marcas = Array.from({ length: 14 }, () => w.addDecal(0, 0.03, 0, 0, 1, 0, 1, 'luz').setLighting(false).setVisible(false));
@@ -751,6 +753,7 @@ export class Ojos extends Phaser.Scene {
   }
 
   moverPortales(estado, reloj) {
+    this.altar.avanzar(estado.altar, estado.heroe?.imbuir?.llamas, (x, y) => this.terreno.piso(x, y), reloj);
     this.portal.avanzar(estado.portal, estado.nucleo, reloj);
     this.salida.avanzar(estado.salida, estado.nucleo, reloj);
     for (const [p, lugar] of [[this.portal, estado.portal], [this.salida, estado.salida]]) if (lugar) p.caja.y = this.terreno.piso(lugar.x, lugar.y);
@@ -855,6 +858,7 @@ const PASOS_POR_CASILLA = { eterna: 1, mano: 1.5, llavera: 8, soldado: 7, comun:
 const DARDOS = { avispon: { tinte: 0xd8ff5a, tam: 0.45 }, guiverno: { tinte: 0xff8a3a, tam: 1.1 }, escupidor: { tinte: 0xa8ff4a, tam: 0.6, bajo: true }, espinoso: { tinte: 0xf0e2c0, tam: 0.3, bajo: true }, chispero: { tinte: 0x9fd8ff, tam: 0.5, bajo: true } }; // lo que tiran los del cielo y, bajo, los de a pie
 const EFECTOS = {
   ...EFECTOS_ESENCIA_3D,
+  ...EFECTOS_LLAMA_3D,
   disparo(o, e, p) { tiro3D(o, e, p); },
   explosion(o, e, p) { if (e.desde) return bombita3D(o, e, p); p.fuego.explode(40, e.x, 0.5, e.y); o.onda(e.x, e.y, e.radio, 0xff9d3c); o.sacude = Math.max(o.sacude, 0.8); },
   semijefe(o, e, p) { p.sombra.explode(40, e.x, 0.8, e.y); o.onda(e.x, e.y, 3, 0xff5a4a, 0.9); },

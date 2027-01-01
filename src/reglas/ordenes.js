@@ -1,5 +1,7 @@
 import { forjar } from './forja.js';
 import { fusionar } from './fusion.js';
+import { imbuir, ponerAltar } from './imbuir.js';
+import { acomodarCofre, guardarEnCofre, sacarDelCofre } from './cofre.js';
 import { CONSTRUCCIONES, DEVOLUCION_DEMOLER, DISTANCIA_ENEMIGO, VENTA, ENCARECE_TORRE, EXPANSION, habilidadesTipo, MAPA, MEJORAS, MEJORAS_DE, REPARAR } from '../datos.js';
 import { bono, subirNodo } from './arbol.js';
 import { alAlcance, PUERTA } from './camino.js';
@@ -97,6 +99,7 @@ export function impedimento(estado, que, x, y) {
   if (bloqueada(estado, x, y) && !yaHayMina) return 'El terreno no deja construir ahí';
   if (estado.hogueras?.some((h) => h.x === x && h.y === y)) return 'Ahí hay una hoguera apagada';
   if (estado.espejos?.some((m) => m.x === x && m.y === y)) return 'Ahí va un espejo';
+  if (estado.altar?.x === x && estado.altar.y === y) return 'Ahí está el altar de la llama';
   if (estado.piedra && !estado.piedra.rota && estado.piedra.x === x && estado.piedra.y === y) return 'Ahí está la piedra oscura';
   if ([estado.portal, estado.cueva, ...(estado.lagrimas ?? []).filter((l) => !l.tomada), ...(estado.cofres ?? []).filter((c) => !c.abierto)].some((s) => s?.x === x && s.y === y)) return 'Ahí hay algo más importante';
   if (estado.hallazgos?.some((h) => !h.visto && h.x === x && h.y === y)) return 'Ahí hay algo sin explorar: acercá al héroe';
@@ -301,6 +304,12 @@ const ORDENES = {
   forjar: (estado, { ranura }) => forjar(estado, ranura),
   /** Sube una pieza del héroe gastando otra igual. */
   fusionar: (estado, { donde }) => fusionar(estado, donde),
+  /** Le da la llama encapsulada a un arma, en el altar. */
+  imbuir: (estado, { donde }) => imbuir(estado, donde),
+  ponerAltar,
+  guardarEnCofre,
+  sacarDelCofre,
+  acomodarCofre,
   agarrar: (estado, { id }) => agarrar(estado, id),
   equipar: (estado, { indice }) => equipar(estado, indice),
   moverPieza,
@@ -322,7 +331,7 @@ const ORDENES = {
   },
 };
 
-const SIN_CONSTRUCCION = ['elegirSinObra', 'vocacion', 'esencia', 'bomba', 'mejorarTanda', 'forjar', 'fusionar', 'cambiarPoder', 'avivar', 'invocar', 'construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'cruzarPortal', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'moverPieza', 'quitarPieza', 'ordenarMochila', 'fijar', 'volar', 'mejorarAlas', 'agarrar'];
+const SIN_CONSTRUCCION = ['elegirSinObra', 'vocacion', 'esencia', 'bomba', 'mejorarTanda', 'forjar', 'fusionar', 'imbuir', 'ponerAltar', 'guardarEnCofre', 'sacarDelCofre', 'acomodarCofre', 'cambiarPoder', 'avivar', 'invocar', 'construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'cruzarPortal', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'moverPieza', 'quitarPieza', 'ordenarMochila', 'fijar', 'volar', 'mejorarAlas', 'agarrar'];
 
 const DEL_HEROE = ['vocacion', 'esencia', 'bomba', 'mover', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'volar', 'mejorarAlas', 'equipar', 'desarmar', 'desarmarPeores', 'moverPieza', 'quitarPieza', 'ordenarMochila', 'fijar', 'agarrar']; // lo único que vale en la cueva
 

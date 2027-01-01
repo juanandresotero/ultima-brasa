@@ -1,4 +1,5 @@
 import { AUTOMATICO as A, CIELO, CONSTRUCCIONES, CUEVA, ENEMIGOS, EVOLUCIONES, FUSION, HEROE as H, MANOS, PANTANOS, PODERES, PODERES_CLASICOS, RASGOS, RESETEAR_PODER, ROPA, SIN_ESCUDO, TECLAS_PODER, VOCACIONES } from '../datos.js';
+import { IMBUIR } from '../datos-imbuir.js';
 import { atributos } from './atributos.js';
 import { azar, entero } from './azar.js';
 import { daniarEnemigo } from './combate.js';
@@ -13,6 +14,7 @@ import { golpearPiedra } from './misiones.js';
 import { acomodar, entraEnMochila, meter, ordenarMochila, ubicar } from './mochila.js';
 import { multitud } from './oleadas.js';
 import { conPrestado, dePrestado, pasoPrestado, volverDelGolpe } from './prestado.js';
+import { golpeDeVeta, parteVeta } from './veta.js';
 import { armaEnMano, conEscudo, deClase, enLaOtra, equipoInicial, pesoRasgo, rige, sirveAhora, sortearArma, sortearMano, sortearPeso, sortearRopa, vaCon, vestir } from './vocacion.js';
 import { cambiarAliento, pasoVuelo, velocidadAlas } from './vuelo.js';
 
@@ -156,6 +158,22 @@ export const dadoPorFusion = ({ ranura, clase }) => FUSION.da[MANOS[clase] ? cla
 /** Lo que suma por estar fusionada (fusion.js): un regalo por nivel. */
 export const fusionesDe = (pieza) => (pieza.fusion ? dadoPorFusion(pieza).slice(0, pieza.fusion) : []);
 export const esRara = (pieza) => magiaDe(pieza) >= 2;
+/** ¿Es un arma que puede recibir la llama encapsulada? Del nivel más alto y reliquia ancestral (imbuir.js). */
+export const llamaPara = (pieza) => pieza?.ranura === 'arma' && pieza.grado >= H.grados.length && magiaDe(pieza) >= H.magias.length - 1;
+/** Qué le falta al equipo puesto para que aparezcan llamas encapsuladas, o null si ya está. */
+export function faltaParaLlama({ piezas }) {
+  const puestas = RANURAS.map((r) => piezas[r]);
+  const faltan = puestas.filter((p) => !p || magiaDe(p) < H.magias.length - 1).length;
+  if (faltan) return `${faltan === 1 ? 'una pieza que no es' : `${faltan} piezas que no son`} reliquia ancestral`;
+  if (!llamaPara(piezas.arma)) return `un arma de nivel ${H.grados.length}`;
+  const bajas = puestas.filter((p) => p.grado < H.grados.length);
+  const { flojas, fusionadas } = IMBUIR.equipo;
+  if (bajas.some((p) => p.grado < H.grados.length - 1)) return `todo de nivel ${H.grados.length - 1} para arriba`;
+  const sinFusion = bajas.filter((p) => (p.fusion ?? 0) < dadoPorFusion(p).length).length;
+  const sobran = Math.max(sinFusion - flojas, bajas.length - flojas - fusionadas);
+  return sobran > 0 ? `subir ${sobran === 1 ? 'una pieza' : `${sobran} piezas`} a nivel ${H.grados.length}` : null;
+}
+export const seImbuye = (estado) => estado.modo === 'expansion' && estado.episodio >= IMBUIR.desde;
 /** Qué arma es. Las de partidas viejas, y pelear sin nada, cuentan como espada. */
 export const armaDe = (pieza) => armaEnMano({ arma: pieza });
 /** Cuántas veces suma lo suyo una pieza de ese nivel. */
@@ -209,6 +227,7 @@ export function atributosHeroe(h, medida) {
     vista: H.vista * Math.max(0.12, 1 - rasgo('sigilo') - dePoder('sigilo')), // desde dónde lo descubren
     robo: rasgo('robo') + dePoder('robo'),
     espinas: rasgo('espinas') + dePoder('espinas'),
+    veta: parteVeta(h.piezas.arma), // lo que agrega a cada golpe un arma imbuida
   };
 }
 
@@ -348,6 +367,7 @@ function soltar(estado, h, { tipo, x, y, delHeroe, vidaMax: vida, remato }, even
   const lugar = { x: Math.round(x), y: Math.round(y) };
   const { jefe } = ENEMIGOS[tipo];
   const suerte = B.ayudo + (B.solo - B.ayudo) * Math.min(1, delHeroe / vida);
+  soltarLlama(estado, h, lugar, jefe, eventos);
   if (azar(estado) < (B.pieza[tipo] * suerte * (estado.huella ? CUEVA.botin : 1)) / (jefe ? 1 : multitud(estado))) {
     for (let i = 0; i < (jefe ? B.piezasDeJefe : 1); i++) {
       const minimo = 1 + (jefe ? 1 : 0) + (estado.modo === 'expansion' ? 0 : Math.floor(estado.noche / B.nochesPorGrado)) + (azar(estado) < B.mejor ? 1 : 0);
@@ -364,6 +384,19 @@ function soltar(estado, h, { tipo, x, y, delHeroe, vidaMax: vida, remato }, even
     estado.recursos.cristal += B.cuantoCristal;
     eventos.push({ tipo: 'botin', que: 'cristal', ...lugar, texto: `+${B.cuantoCristal} cristal` });
   }
+}
+
+/** Una llama encapsulada, solo con el equipo listo. La primera es segura a los pocos minutos, y trae el altar; las demás, por suerte y de los jefes. */
+function soltarLlama(estado, h, lugar, jefe, eventos) {
+  if (!seImbuye(estado) || faltaParaLlama(h)) return;
+  const tiene = (h.imbuir = { residuos: 0, llamas: 0, dadas: 0, ...h.imbuir });
+  const primera = !tiene.dadas;
+  if (primera) {
+    if (!(tiene.desde <= estado.tiempo)) tiene.desde = estado.tiempo; // desde cuándo lo tiene listo; en otro mundo el reloj empieza de nuevo
+    if (estado.tiempo - tiene.desde < IMBUIR.espera) return;
+  } else if (!jefe || tiene.dadas >= IMBUIR.tope || azar(estado) >= IMBUIR.jefe) return;
+  Object.assign(tiene, { llamas: tiene.llamas + 1, dadas: tiene.dadas + 1, altar: true });
+  eventos.push({ tipo: 'llamaCae', ...lugar, primera });
 }
 
 /** La evolución que tiene trabada por falta de un logro, o null. */
@@ -420,7 +453,8 @@ function golpear(estado, h, eventos) {
   const arma = armaDe(h.piezas.arma);
   const danio = golpe;
   const alcance = a.alcance + (h.primera ? H.primera.alcance : 0);
-  const cerca = alrededor(estado, h, alcance).filter((e) => llega(h, e)).filter((e) => !h.primera || desvio(h, e) <= (arma.angulo ?? H.primera.angulo)).sort((p, q) => distancia(p, h) - distancia(q, h)).slice(0, blancos);
+  const alcanza = (radio, angulo = H.primera.angulo) => alrededor(estado, h, radio).filter((e) => llega(h, e)).filter((e) => !h.primera || desvio(h, e) <= angulo).sort((p, q) => distancia(p, h) - distancia(q, h));
+  const cerca = alcanza(alcance, arma.angulo).slice(0, blancos);
   // Primero los enemigos; si no hay ninguno a mano, la piedra oscura.
   const p = estado.piedra;
   const pegaPiedra = !cerca.length && (!h.volando || tiraVolando(h)) && p && !p.rota && distancia(p, h) <= alcance;
@@ -436,6 +470,7 @@ function golpear(estado, h, eventos) {
     pegar(estado, h, e, total, eventos);
     if (arma.aturde && !ENEMIGOS[e.tipo].jefe) e.quietoHasta = Math.max(e.quietoHasta, estado.tiempo + arma.aturde);
   }
+  golpeDeVeta(estado, h, { cerca, alcanza, alcance, blancos, total, blanco: cerca[0] ?? (pegaPiedra ? p : undefined), pegar: (e, cuanto) => pegar(estado, h, e, cuanto, eventos) }, eventos);
   if (pegaPiedra) golpearPiedra(estado, total, eventos);
   if (cargado) eventos.push({ tipo: 'golpeCargado', x: h.x, y: h.y, ax: blanco.x, ay: blanco.y, angulo: h.mirando, alcance: arma.tira ? 0 : a.alcance });
   eventos.push({ tipo: 'espada', x: h.x, y: h.y, angulo: h.mirando, pega: cerca.length > 0 || pegaPiedra, con: h.piezas.arma?.clase, tira: arma.tira, alcance: a.alcance, vuela: Boolean(cerca[0] && ENEMIGOS[cerca[0].tipo].vuela), ...(blanco && { ax: blanco.x, ay: blanco.y }) });
@@ -785,12 +820,15 @@ function guardarPieza(h, pieza) {
 export const entraPieza = ({ heroe: h }, pieza) => (!h.piezas[pieza.ranura] && sirveAhora(h, pieza)) || entraEnMochila(h, pieza);
 
 /** Cuánto vale, a ojo: cada habilidad vale más o menos lo que un nivel. */
-export const valorPieza = (pieza) => pieza.grado + magiaDe(pieza) + (pieza.fusion ?? 0) * 3;
+export const valorPieza = (pieza) => pieza.grado + magiaDe(pieza) + ((pieza.fusion ?? 0) + (pieza.veta ?? 0)) * 3;
 export const cristalDe = (pieza) => pieza.grado * H.cristalPorGrado * (1 + (pieza.fusion ?? 0));
 
 function desarmada(estado, pieza) {
   estado.recursos.cristal += cristalDe(pieza);
-  return `+${cristalDe(pieza)} cristal`;
+  const h = estado.heroe;
+  if (!h || !seImbuye(estado) || magiaDe(pieza) < H.magias.length - 1) return `+${cristalDe(pieza)} cristal`;
+  h.imbuir = { llamas: 0, dadas: 0, ...h.imbuir, residuos: (h.imbuir?.residuos ?? 0) + 1 }; // las reliquias dejan con qué imbuir un arma
+  return `+${cristalDe(pieza)} cristal y un residuo de reliquia`;
 }
 
 // Al cambiarse mantiene la misma proporción de vida y ki: ponerse y sacarse cosas no cura.

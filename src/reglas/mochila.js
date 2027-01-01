@@ -4,8 +4,8 @@ import { HEROE as H, TALLAS } from '../datos.js';
 
 /** Cuántas casillas ocupa: [ancho, alto]. */
 export const medida = ({ ranura, clase }) => TALLAS[clase ?? (ranura === 'arma' ? 'espada' : ranura)] ?? TALLAS[ranura];
-/** Cada brasa del héroe le suma una hilera, hasta cinco. */
-export const hilerasMochila = (h) => H.mochila.alto + Math.min(H.mochila.hilerasMas, h.brasas ?? 0);
+/** Cada brasa del héroe le suma una hilera, hasta cinco. El cofre (cofre.js) tiene las suyas, fijas. */
+export const hilerasMochila = (h) => h.hileras ?? H.mochila.alto + Math.min(H.mochila.hilerasMas, h.brasas ?? 0);
 export const casillasMochila = (h) => H.mochila.ancho * hilerasMochila(h);
 export const ocupadas = (h) => h.mochila.reduce((t, p) => t + medida(p)[0] * medida(p)[1], 0);
 

@@ -317,6 +317,7 @@ const SONIDOS = {
   // Un aliento que se suelta y un golpe hondo; al usarla, el aire que entra de golpe.
   esencia() { soplido(1.3, 500, 2600, 0.4, { paso: 'bandpass', q: 2.5 }); soplido(0.7, 1500, 300, 0.2, { espera: 0.5 }); golpe(62, 0.45); },
   esenciaUsada() { soplido(0.7, 200, 3200, 0.55); golpe(44, 0.9, 0.25); soplido(1.5, 1800, 120, 0.4, { espera: 0.3 }); },
+  llamaCae() { SONIDOS.hoguera(); },
   esenciaTermina() { soplido(1, 900, 120, 0.25); },
   rayoEsencia() { soplido(0.18, 6000, 900, 0.4, { paso: 'highpass' }); golpe(70, 0.5); soplido(0.7, 700, 70, 0.3); },
   cofre() { soplido(0.5, 300, 900, 0.25, { paso: 'bandpass', q: 6 }); SONIDOS.hallazgo(); },

@@ -3,7 +3,7 @@
 #tablero:not(.con-heroe) { --farol: 0px; } #tablero:not(.con-heroe) :is(.farol, #heroe-portal, #heroe-esencias) { display: none; }
 #tablero-mapa { grid-area: 1 / 1; } #farol-vida { grid-area: 1 / 2; } #tablero-centro { grid-area: 1 / 3; } #farol-ki { grid-area: 1 / 4; } #tablero #mando { grid-area: 1 / 5; }
 #tablero:has(#minimapa[hidden]) { --mapa: 14px; }
-body:has(:is(#personaje, #poderes, #arbol, #viaje, #ventana-avivar):not([hidden])) #tablero { visibility: hidden; }
+body:has(:is(#personaje, #poderes, #arbol, #viaje, #ventana-avivar, #imbuir):not([hidden])) #tablero { visibility: hidden; }
 
 /* La chapa: cinco trazos del mismo dibujo. El de más afuera tapa el mapa: un toque ahí no llega al mundo. */
 #tablero-chapa { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 -5px 12px #000a); }

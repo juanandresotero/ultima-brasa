@@ -31,6 +31,7 @@ import { hayNovedad } from './cronica.js';
 import { Poderes } from './poderes.js';
 import { cruzoPortal } from '../reglas/final.js';
 import { VentanaEsencias } from './esencias.js';
+import { VentanaImbuir } from './imbuir.js';
 import { conTeclas, nombreTecla, teclaDe } from './controles.js';
 import { glifo, tinte } from './poderes-dibujos.js';
 import { TACTIL } from './tactil.js';
@@ -81,7 +82,7 @@ function htmlCosto(estado, costo) {
     `<span class="${estado.recursos[r] < n ? 'falta' : ''}"><i class="punto ${r}"></i>${n}</span>`).join('')}</span>`;
 }
 
-const VENTANAS = ['arbol', 'personaje', 'poderes', 'ventana-avivar', 'viaje', 'esencias']; // las grandes: se ve una sola por vez
+const VENTANAS = ['arbol', 'personaje', 'poderes', 'ventana-avivar', 'viaje', 'esencias', 'imbuir']; // las grandes: se ve una sola por vez
 /** Cómo termina la gente de los calabozos. */
 const quedan = (n) => (n ? `${n === 1 ? 'La persona que salvaste se ofrece' : `Las ${n} personas que salvaste se ofrecen`} a hacer la primera guardia.` : 'Por ahora, no hay nadie más que vos para hacer la guardia.');
 
@@ -103,6 +104,7 @@ export class Interfaz {
     this.avivar = new Avivar(partida, (id, contenido) => this.html(id, contenido));
     this.poderes = new Poderes(partida, (id, contenido) => this.html(id, contenido));
     this.esencias = new VentanaEsencias(partida, (id, contenido) => this.html(id, contenido));
+    this.imbuir = new VentanaImbuir(partida, (id, contenido) => this.html(id, contenido));
     this.asedio = new Asedio(this);
     this.tablero = new Tablero();
     this.nuevas = {}; // torre recién desbloqueada -> hasta cuándo brilla su botón
@@ -420,6 +422,10 @@ export class Interfaz {
       }
       else if (e.tipo === 'guardia') this.noticia('La lágrima tiene guardia', 'Salieron de la oscuridad. ¡Cubrite!', { mal: true });
       else if (e.tipo === 'lagrima') this.noticia('Lágrima de sol', e.faltan ? `Está tibia. Faltan ${e.faltan}.` : 'Ya tenés las tres. Algo se despertó muy lejos.');
+      else if (e.tipo === 'llamaCae') {
+        if (e.primera) this.hablar('El héroe', 'Mirá lo que guardaba: una llama encerrada en vidrio, viva todavía, y un altar para soltarla. Con ella y tres residuos de reliquia puedo despertar lo que duerme en mi arma. Los residuos quedan al romper reliquias.');
+        this.noticia('Llama encapsulada', e.primera ? 'Poné el altar donde quieras, cerca del Núcleo.' : 'Sirve para imbuir un arma en el altar.', { toca: e.primera ? 'Poner el altar' : 'Ir al altar', hacer: () => this.imbuir.pedir() });
+      }
       else if (e.tipo === 'esencia') {
         const { nombre, texto } = ESENCIAS.tipos[e.que];
         if (e.primera) this.hablar('El héroe', `Acá había alguien. Se fue, muerto de miedo, y dejó lo mejor que tenía: ${nombre.toLowerCase()}. ${texto} Son esencias, y solo las veo mirando así. Puedo llevar hasta ${ESENCIAS.tope}. Con la {esencias} elegís cuál usar, pero cada una sirve una sola vez.`);
@@ -689,6 +695,7 @@ export class Interfaz {
     this.avivar.actualizar(estado);
     this.poderes.actualizar(estado);
     this.esencias.actualizar(estado);
+    this.imbuir.actualizar(estado);
     this.mision(estado);
     this.html('consejo', this.cartelAbierto ? '' : this.consejo(estado));
     this.ajustarConsola();
@@ -949,6 +956,7 @@ export class Interfaz {
     if (estado.cueva && aca(estado.cueva)) return `${CUEVAS[estado.cueva.cual ?? 'dragon'].nombre}: ${estado.cueva.vencida ? 'ya no queda nada adentro.' : 'acercá al héroe para que entre. Va solo, y la base lo espera en pausa.'}`;
     const caido = this.partida.caidoBajoMouse();
     if (caido) return `${nombrePieza(caido.pieza)}: ${rasgosDe(caido.pieza).map((r) => r.texto).join(' ')} ${alcanzaCaido(estado, caido) ? 'Tocalo para agarrarlo.' : 'Acercá al héroe para poder agarrarlo.'}`;
+    if (estado.altar && aca(estado.altar)) return 'El altar de la llama: tocalo para imbuir un arma.';
     if (estado.bolsas.some(aca)) return 'El equipo de tu héroe: llevalo hasta acá para recuperarlo.';
     if (estado.heroe?.cautivo && aca(estado.heroe)) return 'Alguien está atado ahí. Llevá la luz de tu base hasta él y vencé a sus guardias para liberarlo.';
     if (estado.heroe && !estado.heroe.cautivo && distancia(estado.heroe, { x, y }) < 8 && pantanoEn(estado, { x, y })) return 'Un pantano de sombra: adentro el héroe casi no avanza. La luz de lo que construyas lo seca.';

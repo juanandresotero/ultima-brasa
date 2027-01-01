@@ -53,7 +53,7 @@ export function sumarHeroe(estado, quien) {
 
 // --- De un acto al otro ---
 
-const VIAJA = ['nivel', 'puntos', 'piezas', 'mochila', 'brasas', 'poderes', 'logros', 'alas', 'bombas', 'traje', 'partes', 'armador', 'vocacion', 'sexo', 'nombre', 'esencias'];
+const VIAJA = ['nivel', 'puntos', 'piezas', 'mochila', 'brasas', 'poderes', 'logros', 'alas', 'bombas', 'traje', 'partes', 'armador', 'vocacion', 'sexo', 'nombre', 'esencias', 'imbuir', 'cofre'];
 const sinBonos = (o) => structuredClone({ ...o, bonos: null });
 
 /** Si cada torre aprendía sola, las del mundo que sigue nacen con el nivel promedio de las de su tipo y el camino que más se eligió en ellas. Solo queda por elegir lo que ninguna eligió. */

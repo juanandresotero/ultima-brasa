@@ -33,7 +33,7 @@
 .tactil body:not(.con-ojos) #guia { top: 116px; } .tactil body.con-ojos #guia { top: 74px; } .tactil #mision { min-height: 34px; }
 
 /* --- Ventanas: a pantalla completa, con letra que se lea y una cruz que se acierte --- */
-.tactil :is(#arbol, #personaje, #poderes, #panel, #viaje, #ventana-avivar, #esencias) .cerrar { min-width: 44px; min-height: 44px; }
+.tactil :is(#arbol, #personaje, #poderes, #panel, #viaje, #ventana-avivar, #esencias, #imbuir) .cerrar { min-width: 44px; min-height: 44px; }
 .tactil #arbol { zoom: 1; width: 100vw; height: 100vh; gap: 7px; padding: 8px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); border-radius: 0; }
 .tactil #arbol h2 { font-size: 30px; } .tactil #arbol > header p { display: none; } .tactil #arbol #arbol-pestanias button { min-height: 44px; padding: 4px 10px; }
 .tactil #arbol-ramas { padding: 8px; touch-action: pan-y; } .tactil #arbol-detalle { height: 62px; } .tactil #arbol-detalle p { font-size: 14px; }

@@ -1,6 +1,8 @@
 import { ARMAS, EVOLUCIONES, FORJA, HEROE, MANOS, MASCOTA, PODERES, ROPA, TECLAS_PODER } from '../datos.js';
 import { nombreTecla, teclaDe } from './controles.js';
 import { loGuardado } from './actos.js';
+import { cofreDe, hayCofre, trabaCofre } from '../reglas/cofre.js';
+import { dichoDeVeta, loDeLaLlama } from './imbuir.js';
 import { armaDe, atributosHeroe, comoSeGana, cristalDe, dadoPorFusion, esMagica, esRara, evolucion, fusionesDe, evolucionTrabada, magiaDe, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, valorGrado, vivo } from '../reglas/heroe.js';
 import { casillasMochila, medida, ocupadas } from '../reglas/mochila.js';
 import { esMejor, ventaja } from '../reglas/equipo.js';
@@ -20,6 +22,7 @@ import { TACTIL } from './tactil.js';
 
 // Los dibujos chicos de los botones de la mochila: el yunque de la Forja y las dos piezas de la Fusión.
 const dibujo = (d) => `<svg viewBox="0 0 64 64" aria-hidden="true">${d}</svg>`;
+const ARCON = dibujo('<path d="M6 27C6 13 14 9 32 9s26 4 26 18z" fill="#a8692f"/><path d="M6 31h52v23H6z" fill="#7d4a20"/><path d="M6 26h52v6H6z" fill="#dfe6ea"/><path d="M13 12h6v42h-6zM45 12h6v42h-6z" fill="#98a4ab"/><path d="M26 24h12v15H26z" fill="#ffb658"/><path d="M30 29h4v6h-4z" fill="#22150a"/>');
 const YUNQUE = dibujo('<path d="M6 20h46c0 9-7 14-16 14v9h9v11H17V43h9v-9C15 34 6 30 6 20z" fill="#98a4ab"/><path d="M30 20h22c0 9-7 14-16 14v9h9v11H30z" fill="#4c575e"/><path d="M52 20h9l-9 8z" fill="#98a4ab"/><path d="M6 16h55v5H6z" fill="#dfe6ea"/><path d="M38 3l13 5-3 8-13-5z" fill="#ffb658"/><path d="M44 5l7 3-3 8-7-3z" fill="#c46a1a"/>');
 const JUNTAS = dibujo('<path d="M22 12 38 32 22 52 6 32z" fill="#ffb658"/><path d="M22 12 38 32 22 52z" fill="#c46a1a"/><path d="M42 12 58 32 42 52 26 32z" fill="#ffe2a1"/><path d="M42 12 58 32 42 52z" fill="#ff9d3c"/><path d="M32 23v18M23 32h18" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/>');
 // El campamento pintado (src/arte/fogon.webp): la pintura trae el fogón apagado, y acá se le prende. Todo va en partes de 100 de la pintura.
@@ -64,7 +67,8 @@ function poderesDePieza(h, p) {
   const ropa = p.de ? [ROPA[p.de].texto.split(': ')].map(([clase, que]) => [clase, que.replace(/^./, (l) => l.toUpperCase()).replace(/\.$/, '')]) : [];
   const fusiones = fusionesDe(p).map((d, i) => [`Fusión +${i + 1}`, d.texto]);
   const aviso = sirveAhora(h, p) ? '' : `<li class="no-cuenta">${MANOS[enLaOtra({ escudo: p })].aviso}.</li>`;
-  return aviso + ([...propios, ...ropa, ...fusiones].map(([nombre, que]) => `<li><b>${nombre}</b>${que}</li>`).join('') || '<li class="nada">Sin habilidades: es una pieza normal.</li>');
+  const veta = p.veta ? [dichoDeVeta(p)] : [];
+  return aviso + ([...veta, ...propios, ...ropa, ...fusiones].map(([nombre, que]) => `<li><b>${nombre}</b>${que}</li>`).join('') || '<li class="nada">Sin habilidades: es una pieza normal.</li>');
 }
 /** Lo que dice el cartelito de una pieza: su nombre, en el color de su magia, y qué es. */
 const rotulo = (p) => `<u style='color: ${color(p)}'>${nombrePieza(p)}</u>|${HEROE.magias[magiaDe(p)].nombre}, de nivel ${p.grado}.`;
@@ -81,17 +85,22 @@ export class Personaje {
     this.rompiendo = false; // modo de romper tocando: cada pieza que se toca se vuelve cristal
     this.filtro = ''; // qué se ve en la mochila: una ranura, un tipo de arma ('arma hacha') o, vacío, todo
     this.dudosa = null; // la pieza rara que tocó una vez en ese modo: esas piden dos toques
+    this.enCofre = false; // en vez de la mochila se ve el cofre de la base
     this.forjando = false; // en vez de la ficha se ve la Forja
     this.forjada = null; // lo último que salió de ella, y cómo le queda
     this.fusionando = false; // o la Fusión, que solo hay en Brutal
     $('personaje').onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return TACTIL && e.target.closest('.bolsa') ? this.llevarA(e) : undefined;
-      const { ver, equipar, desarmar, filtro, fijar, forjar, fusionar } = b.dataset;
+      const { ver, equipar, desarmar, filtro, fijar, forjar, fusionar, guardar, sacar } = b.dataset;
       if ('arbolPoderes' in b.dataset) { this.alternar(false); partida.interfaz.poderes.alternar(true); return; }
       if (b.id === 'per-romper') { if (partida.ordenar({ tipo: 'desarmarPeores', ...this.soloDe() })) this.mirando = null; return; }
       if (b.id === 'per-tocando') { this.rompiendo = !this.rompiendo; this.forjando = this.fusionando = false; this.dudosa = this.mirando = null; return; }
-      if (b.id === 'per-ordenar') { this.partida.ordenar({ tipo: 'ordenarMochila' }); return; }
+      if (b.id === 'per-cofre') return this.verCofre(!this.enCofre);
+      if (guardar) { if (partida.ordenar({ tipo: 'guardarEnCofre', indice: Number(guardar) })) this.mirando = null; return; }
+      if (sacar) return this.sacar(Number(sacar));
+      if (b.id === 'per-ordenar') { this.partida.ordenar({ tipo: this.enCofre ? 'acomodarCofre' : 'ordenarMochila' }); return; }
+      if ('llama' in b.dataset) { this.alternar(false); partida.interfaz.imbuir.pedir(); return; }
       if ('alas' in b.dataset) { this.partida.ordenar({ tipo: 'mejorarAlas' }); return; }
       if (b.id === 'per-forja' && !forjaAbierta(this.partida.estado.heroe)) return;
       if (b.id === 'per-forja') { this.forjando = !this.forjando; this.rompiendo = this.fusionando = false; this.forjada = this.dudosa = this.mirando = null; return; }
@@ -112,17 +121,19 @@ export class Personaje {
       e.preventDefault();
       if (this.arrastre.va?.fantasma) return; // con el dedo, dejarlo apoyado es levantar la pieza
       const lugar = e.target.closest('[data-ver]');
-      if (lugar) this.fijar(lugar.dataset.ver);
+      if (lugar && !(this.enCofre && lugar.closest('.bolsa'))) this.fijar(lugar.dataset.ver);
     };
     // Doble clic: ponérsela directamente.
     $('personaje').ondblclick = (e) => {
       const lugar = e.target.closest('#per-mochila [data-ver]');
-      if (lugar && !this.rompiendo) this.poner(Number(lugar.dataset.ver));
+      if (lugar && this.enCofre) this.sacar(Number(lugar.dataset.ver));
+      else if (lugar && !this.rompiendo) this.poner(Number(lugar.dataset.ver));
     };
     this.arrastre = new Arrastre($('personaje'), {
       heroe: () => partida.estado.heroe,
+      bolsa: () => this.bolsa(partida.estado.heroe),
       puede: () => !this.rompiendo && vivo(partida.estado),
-      soltar: (orden) => { if (partida.ordenar(orden) && orden.tipo !== 'moverPieza') this.mirando = null; this.actualizar(partida.estado); },
+      soltar: (orden) => { if (partida.ordenar(orden) && !['moverPieza', 'acomodarCofre'].includes(orden.tipo)) this.mirando = null; this.actualizar(partida.estado); },
     });
     $('per-clase').onclick = () => this.elegirClase(true);
     $('per-mio').onclick = () => partida.verTienda('mio');
@@ -139,6 +150,24 @@ export class Personaje {
   elegirClase(abrir) {
     $('elegir-clase').hidden = !abrir;
     if (abrir) this.vocacion ??= new Vocacion($('clase-cartas'), {});
+  }
+
+  /** Lo que se ve en la grilla: la mochila, que va con él, o el cofre. */
+  bolsa(h) {
+    return this.enCofre ? cofreDe(h) : h;
+  }
+
+  verCofre(ver) {
+    const motivo = ver && trabaCofre(this.partida.estado);
+    if (motivo) return this.partida.interfaz.avisar(motivo);
+    this.enCofre = ver;
+    this.forjando = this.fusionando = this.rompiendo = false;
+    this.filtro = '';
+    this.mirando = this.dudosa = null;
+  }
+
+  sacar(indice) {
+    if (this.partida.ordenar({ tipo: 'sacarDelCofre', indice })) this.mirando = null;
   }
 
   fijar(donde) {
@@ -185,7 +214,7 @@ export class Personaje {
     if (typeof this.mirando !== 'number' || this.rompiendo) return;
     const r = e.target.closest('.bolsa').getBoundingClientRect();
     const lado = r.width / HEROE.mochila.ancho;
-    this.partida.ordenar({ tipo: 'moverPieza', indice: this.mirando, x: Math.floor((e.clientX - r.left) / lado), y: Math.floor((e.clientY - r.top) / lado) });
+    this.partida.ordenar({ tipo: this.enCofre ? 'acomodarCofre' : 'moverPieza', indice: this.mirando, x: Math.floor((e.clientX - r.left) / lado), y: Math.floor((e.clientY - r.top) / lado) });
   }
 
   poner(indice) {
@@ -207,7 +236,7 @@ export class Personaje {
     this.mirando = this.dudosa = null;
     this.filtro = '';
     this.puesto = null; // al abrir no hay nada recién puesto
-    this.rompiendo = this.forjando = this.fusionando = false;
+    this.rompiendo = this.forjando = this.fusionando = this.enCofre = false;
     this.partida.interfaz.soloUna('personaje');
   }
 
@@ -221,17 +250,24 @@ export class Personaje {
     this.quien(estado, h);
     this.reaccionar(h);
     this.html('per-puesto', RETABLO + RANURAS.map((r) => this.ranura(r, h.piezas[r])).join(''));
-    const [usa, hay] = [ocupadas(h), casillasMochila(h)];
+    if (this.enCofre && trabaCofre(estado)) this.verCofre(false); // se alejó o cayó con la ventana abierta
+    const b = this.bolsa(h);
+    const [usa, hay] = [ocupadas(b), casillasMochila(b)];
     const crece = (h.brasas ?? 0) < HEROE.mochila.hilerasMas ? ' Con el próximo poder que gane se abre una hilera más.' : '';
-    this.html('per-mochila-titulo', `Mochila<small class="${hay - usa < 4 ? 'llena' : ''}" data-tip="La mochila|Cada pieza ocupa lugar según su tamaño: arrastralas para que entren más. Lo que no entra queda en el piso, no se rompe.${crece}">${usa} de ${hay} casillas</small>`);
+    this.html('per-mochila-titulo', `${this.enCofre ? 'Cofre' : 'Mochila'}<small class="${hay - usa < 4 ? 'llena' : ''}" data-tip="${this.enCofre ? 'El cofre|Lo de acá no se pierde si el héroe cae, y lo sigue al próximo acto. Se usa cerca del Núcleo.' : `La mochila|Cada pieza ocupa lugar según su tamaño: arrastralas para que entren más. Lo que no entra queda en el piso, no se rompe.${crece}`}">${usa} de ${hay} casillas</small>`);
     $('per-mochila').classList.toggle('rompiendo', this.rompiendo);
+    $('per-mochila').classList.toggle('en-cofre', this.enCofre);
+    const traba = hayCofre(estado) && !this.enCofre && trabaCofre(estado);
+    const cofre = hayCofre(estado) ? `<button id="per-cofre" class="${this.enCofre ? 'activo' : traba ? 'trabada' : ''}" data-tip="El cofre|${traba ? `${traba}.` : 'Guarda lo que no querés perder ni llevar encima.'}">${ARCON}${this.enCofre ? 'Ver la mochila' : 'Cofre'}</button>` : '';
+    const ordenar = b.mochila.length ? '<button id="per-ordenar" data-tip="Ordenar|La acomoda sola: lo grande primero y lo parecido junto.">Ordenar</button>' : '';
     const hayForja = forjaAbierta(h);
-    this.html('per-orden', `<button id="per-forja" class="${this.forjando ? 'activo' : hayForja ? '' : 'trabada'}" data-tip="La Forja|${hayForja ? 'Hacé piezas para el héroe con la madera, la piedra y el hierro que te sobran.' : `Está cerrada. Se abre cuando el héroe se pone su primera pieza de nivel ${HEROE.grados.length}.`}">${hayForja ? YUNQUE : CANDADO}${this.forjando ? 'Cerrar' : 'Forja'}</button>${seFusiona(estado) ? `<button id="per-fusion" class="${this.fusionando ? 'activo' : ''}" data-tip="Fusión|Dos piezas iguales hacen una más fuerte, hasta +5. Solo en Brutal.">${JUNTAS}${this.fusionando ? 'Cerrar' : 'Fusión'}</button>` : ''}` + (h.mochila.length ? `<button id="per-tocando" class="${this.rompiendo ? 'activo' : ''}" data-tip="Romper tocando|Cada pieza que toques se rompe y te da cristal. Las verdes y violetas piden dos toques, y las bloqueadas no se rompen.">${this.rompiendo ? 'Terminar' : 'Romper tocando'}</button><button id="per-romper" data-tip="Romper lo que sobra|Cambia por cristal lo que no es mejor que lo que lleva puesto, contando nivel y habilidades. No toca lo bloqueado, lo mágico, lo raro ni las armas de otro tipo del mismo nivel.">Romper lo que sobra</button>` : '') + (h.mochila.length ? '<button id="per-ordenar" data-tip="Ordenar|La acomoda sola: lo grande primero y lo parecido junto.">Ordenar</button>' : ''));
+    if (this.enCofre) this.html('per-orden', cofre + ordenar);
+    else this.html('per-orden', `${cofre}<button id="per-forja" class="${this.forjando ? 'activo' : hayForja ? '' : 'trabada'}" data-tip="La Forja|${hayForja ? 'Hacé piezas para el héroe con la madera, la piedra y el hierro que te sobran.' : `Está cerrada. Se abre cuando el héroe se pone su primera pieza de nivel ${HEROE.grados.length}.`}">${hayForja ? YUNQUE : CANDADO}${this.forjando ? 'Cerrar' : 'Forja'}</button>${seFusiona(estado) ? `<button id="per-fusion" class="${this.fusionando ? 'activo' : ''}" data-tip="Fusión|Dos piezas iguales hacen una más fuerte, hasta +5. Solo en Brutal.">${JUNTAS}${this.fusionando ? 'Cerrar' : 'Fusión'}</button>` : ''}` + (h.mochila.length ? `<button id="per-tocando" class="${this.rompiendo ? 'activo' : ''}" data-tip="Romper tocando|Cada pieza que toques se rompe y te da cristal. Las verdes y violetas piden dos toques, y las bloqueadas no se rompen.">${this.rompiendo ? 'Terminar' : 'Romper tocando'}</button><button id="per-romper" data-tip="Romper lo que sobra|Cambia por cristal lo que no es mejor que lo que lleva puesto, contando nivel y habilidades. No toca lo bloqueado, lo mágico, lo raro ni las armas de otro tipo del mismo nivel.">Romper lo que sobra</button>` : '') + ordenar);
     const { clase } = this.soloDe();
-    if (clase && !h.mochila.some((p) => p.ranura === 'arma' && (p.clase ?? 'espada') === clase)) this.filtro = 'arma'; // se fue la última de ese tipo
+    if (clase && !b.mochila.some((p) => p.ranura === 'arma' && (p.clase ?? 'espada') === clase)) this.filtro = 'arma'; // se fue la última de ese tipo
     $('per-mochila').style.cssText = `--ancho: ${HEROE.mochila.ancho}; --hileras: ${hay / HEROE.mochila.ancho}`;
     // En la compu el campamento va debajo de la mochila, en lo que sobre; en el celular, donde iría la ficha.
-    this.html('per-mochila', `<div class="bolsa">${h.mochila.map((p, i) => this.casillero(p, i, h)).join('')}</div>${h.mochila.length ? `<div id="per-filtros">${this.filtros(h.mochila)}</div>` : ''}${TACTIL ? '' : `<div class="lugar-campamento">${this.campamento(h)}</div>`}`);
+    this.html('per-mochila', `<div class="bolsa">${b.mochila.map((p, i) => this.casillero(p, i, h)).join('')}</div>${b.mochila.length ? `<div id="per-filtros">${this.filtros(b.mochila)}</div>` : ''}${TACTIL ? '' : `<div class="lugar-campamento">${this.campamento(h)}</div>`}`);
     this.html('per-detalle', this.detalle(h));
     this.html('per-arbol', this.arbol(estado, h));
   }
@@ -292,6 +328,7 @@ export class Personaje {
     const costo = h.alas ? costoAlas(h) : null;
     this.html('per-alas', h.alas ? `${simboloSVG('alas')}<span><b>Alas de ceniza</b><small>Nivel ${nivelAlas(h)} de ${HEROE.alas.aguante.length}. Vuela ${aguante(h)} segundos, ${String(velocidadAlas(h)).replace('.', ',')} veces más rápido que a pie.</small></span>${costo === null ? '<em>Al máximo</em>' : `<button data-alas class="${estado.recursos.cristal >= costo ? '' : 'caro'}" data-tip="Mejorar las alas|Pasa a aguantar ${HEROE.alas.aguante[nivelAlas(h)]} segundos y a volar ${String(HEROE.alas.velocidad[nivelAlas(h)]).replace('.', ',')} veces más rápido.">Mejorar <b>${costo}</b> <i class="punto cristal"></i></button>`}` : '');
     this.html('per-mascota', libre ? `${MASCOTA.nombre} lo acompaña. Si va perdiendo, le da +${Math.round(MASCOTA.fuerza * 100)} % de daño.` : `Le falta encontrar a ${MASCOTA.nombre}, su guardiana.`);
+    this.html('per-llama', loDeLaLlama(estado));
     const guardado = estado.modo === 'expansion' && loGuardado(h);
     this.html('per-guardado', guardado ? `<b>Guardado por las dudas</b>${guardado}` : '');
   }
@@ -335,7 +372,7 @@ export class Personaje {
     const solo = this.soloDe();
     const ajena = solo.ranura && p.ranura !== solo.ranura || solo.clase && (p.clase ?? 'espada') !== solo.clase; // no es lo que se filtra: queda su sombra, para que se sepa que ese lugar está ocupado
     const [ancho, alto] = medida(p);
-    const mejor = this.mejores.has(i);
+    const mejor = !this.enCofre && this.mejores.has(i);
     return `<button class="casillero lleno m${magiaDe(p)}${esRara(p) ? ' rara' : ''}${this.mirando === i ? ' mirada' : ''}${this.dudosa?.p === p ? ' dudosa' : ''}${this.fusionando && !parejaDe(h, p) ? ' sola' : ''}${ajena ? ' ajena' : ''}" data-ver="${i}" style="--grado: ${color(p)}; grid-area: ${p.en[1] + 1} / ${p.en[0] + 1} / span ${alto} / span ${ancho}" data-tip="${rotulo(p)}" aria-label="${nombrePieza(p)}, nivel ${p.grado}">${piezaParada(p)}<b>${nivelCon(p)}</b>${p.fija ? CANDADO : ''}${mejor ? '<u></u>' : ''}</button>`;
   }
 
@@ -372,11 +409,11 @@ export class Personaje {
     if (this.fusionando) return this.fusion(this.partida.estado);
     if (this.rompiendo) return `<p class="ayuda rompe"><b>${this.dudosa ? `${nombrePieza(this.dudosa.p)} es ${HEROE.magias[magiaDe(this.dudosa.p)].nombre.toLowerCase()}: tocala otra vez para romperla.` : 'Estás rompiendo: cada pieza que toques se vuelve cristal.'}</b><br>Las verdes y violetas piden dos toques. Las bloqueadas no se rompen: se bloquean con clic derecho. Tenés ${Math.floor(this.partida.estado.recursos.cristal)} de cristal.</p>`;
     const deMochila = typeof this.mirando === 'number';
-    const p = deMochila ? h.mochila[this.mirando] : h.piezas[this.mirando];
+    const p = deMochila ? this.bolsa(h).mochila[this.mirando] : h.piezas[this.mirando];
     if (!p) return TACTIL ? this.campamento(h) : '';
     const puesta = h.piezas[p.ranura];
     // Bloquearla es un candado chico arriba a la derecha: lo principal de la ficha es qué hace la pieza y, si está en la mochila, ponérsela.
-    const candado = `<button class="fijar${p.fija ? ' fija' : ''}" data-fijar="${this.mirando}" aria-label="${p.fija ? 'Desbloquear' : 'Bloquear'}" data-tip="${p.fija ? 'Bloqueada|Tocá para desbloquearla: se va a poder romper de nuevo.' : 'Bloquear|La conservás aunque rompas todo lo que sobra. También con clic derecho sobre la pieza.'}">${CANDADO}</button>`;
+    const candado = this.enCofre && deMochila ? '' : `<button class="fijar${p.fija ? ' fija' : ''}" data-fijar="${this.mirando}" aria-label="${p.fija ? 'Desbloquear' : 'Bloquear'}" data-tip="${p.fija ? 'Bloqueada|Tocá para desbloquearla: se va a poder romper de nuevo.' : 'Bloquear|La conservás aunque rompas todo lo que sobra. También con clic derecho sobre la pieza.'}">${CANDADO}</button>`;
     // Las tres cosas que tiene una pieza, cada una en su bandeja: de qué está hecha, cuánta magia trae y qué es.
     const [magia, habilidades, esArma] = [magiaDe(p), rasgosDe(p).length, p.ranura === 'arma'];
     const marcas = (n, de) => `<i class="marcas">${Array.from({ length: de }, (_, i) => `<u class="${i < n ? 'si' : ''}"></u>`).join('')}</i>`;
@@ -386,12 +423,12 @@ export class Personaje {
     return `<div class="ficha" style="--grado: ${color(p)}"><div class="grande">${laminaPieza(p)}</div><div class="cabeza"><h4>${nombrePieza(p)}</h4>${deMochila && puesta ? this.veredicto(h, p, puesta) : `<p class="veredicto">${deMochila ? 'No lleva nada en ese lugar.' : 'La lleva puesta.'}</p>`}</div>${candado}
       <ul class="hace">${poderesDePieza(h, p)}</ul>${tres}
       ${deMochila ? `<p class="cambios">${this.cambios(h, p)}</p>
-      <footer><button class="principal" data-equipar="${this.mirando}">Ponérsela</button><button data-desarmar="${this.mirando}" ${p.fija ? 'disabled' : ''}>Romper por ${cristalDe(p)} <i class="punto cristal"></i></button></footer>` : ''}</div>`;
+      <footer>${this.enCofre ? `<button class="principal" data-sacar="${this.mirando}">Sacarla a la mochila</button>` : `<button class="principal" data-equipar="${this.mirando}">Ponérsela</button>${hayCofre(this.partida.estado) ? `<button data-guardar="${this.mirando}">Al cofre</button>` : ''}<button data-desarmar="${this.mirando}" ${p.fija ? 'disabled' : ''}>Romper por ${cristalDe(p)} <i class="punto cristal"></i></button>`}</footer>` : ''}</div>`;
   }
 
   /** Sin ninguna pieza elegida: el campamento, con la zorra encendida (también antes de encontrarla: así lo quiso él), y un renglón de qué se puede hacer. */
   campamento(h) {
-    const dice = h.mochila.length ? `<b>Tocá una pieza para verla.</b> ${TACTIL ? 'Arrastrala para acomodarla, o tocala y después tocá dónde va.' : 'Arrastrala para acomodarla; con doble clic se la pone.'}` : '<b>La mochila está vacía.</b> Las piezas caen de los enemigos que él lastima, y aparecen en ruinas y hogueras.';
+    const dice = this.enCofre ? `<b>${h.cofre?.mochila.length ? 'Tocá una pieza para sacarla.' : 'El cofre está vacío.'}</b> Para guardar, volvé a la mochila, tocá la pieza y elegí «Al cofre».` : h.mochila.length ? `<b>Tocá una pieza para verla.</b> ${TACTIL ? 'Arrastrala para acomodarla, o tocala y después tocá dónde va.' : 'Arrastrala para acomodarla; con doble clic se la pone.'}` : '<b>La mochila está vacía.</b> Las piezas caen de los enemigos que él lastima, y aparecen en ruinas y hogueras.';
     return `<div class="ayuda reposo" data-tip="El campamento|Lo que junta queda acá. Si el héroe cae, su equipo queda en el lugar hasta que vayas a buscarlo."><div class="campamento pintado" aria-hidden="true"><div class="escena-fogon" style="background-image: url(${FOTO_FOGON})">${FUEGO_FOGON}${FUEGO_ZORRA}</div></div><p>${dice}</p></div>`;
   }
 

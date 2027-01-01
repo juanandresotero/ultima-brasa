@@ -11,11 +11,11 @@ const clase = (p) => p.clase ?? 'espada';
 const iguales = (a, b) => a.ranura === b.ranura && clase(a) === clase(b) && magiaDe(a) === magiaDe(b);
 
 /**
- * La pieza de la mochila que se gastaría para subir esta: la que menos vale de las iguales. Nunca una bloqueada, ni una más
+ * La pieza de la mochila que se gastaría para subir esta: la que menos vale de las iguales. Nunca una bloqueada o imbuida, ni una más
  * fusionada que ella, ni una del dragón para subir otra que no lo es. Null si no hay.
  */
 export function parejaDe(h, pieza) {
-  const sirven = h.mochila.filter((p) => p !== pieza && !p.fija && iguales(p, pieza) && (p.fusion ?? 0) <= (pieza.fusion ?? 0) && (!esMagica(p) || esMagica(pieza)));
+  const sirven = h.mochila.filter((p) => p !== pieza && !p.fija && !p.veta && iguales(p, pieza) && (p.fusion ?? 0) <= (pieza.fusion ?? 0) && (!esMagica(p) || esMagica(pieza)));
   return sirven.reduce((peor, p) => (!peor || valorPieza(p) < valorPieza(peor) ? p : peor), null);
 }
 

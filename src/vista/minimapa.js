@@ -91,6 +91,7 @@ export class Minimapa {
       for (const c of estado.cofres) if (!c.abierto && iluminada(estado, c.x, c.y)) punto(c.x, c.y, 1.6, '#7df0ff');
     }
     if (estado.salida) punto(estado.salida.x, estado.salida.y, 3.4 + Math.sin(performance.now() / 260), '#ff5a40');
+    if (estado.altar) punto(estado.altar.x, estado.altar.y, 2.2, '#ff8a2a');
     if (estado.portal) punto(estado.portal.x, estado.portal.y, 3, '#c58bff');
     const alas = alasSueltas(estado);
     if (alas) punto(alas.x, alas.y, 3 + Math.sin(performance.now() / 200) * 1.2, '#ffe27a');
