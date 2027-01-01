@@ -102,7 +102,7 @@ function cambiarFragmentos(estado) {
 
 const SOBRANTE_POR_BRASA = 1000;
 const BRASAS_POR_FRAGMENTO = 20;
-const SUENA = { forjar: 'equipar', fusionar: 'comprar', cambiarPoder: 'mejorar', arbol: 'mejorar', elegir: 'mejorar', mejorar: 'mejorar', mejorarTanda: 'mejorar', demoler: 'vender', reparar: 'reparar', repararTodo: 'reparar', equipar: 'equipar', fijar: 'equipar', desarmar: 'vender' }; // qué se oye con cada orden
+const SUENA = { forjar: 'equipar', fusionar: 'comprar', cambiarPoder: 'mejorar', arbol: 'mejorar', elegir: 'mejorar', mejorar: 'mejorar', mejorarTanda: 'mejorar', demoler: 'vender', reparar: 'reparar', repararTodo: 'reparar', equipar: 'equipar', fijar: 'equipar', moverPieza: 'equipar', quitarPieza: 'equipar', ordenarMochila: 'equipar', desarmar: 'vender' }; // qué se oye con cada orden
 const AUTOGUARDADO = 20; // segundos
 // La pausa con sus ojos (pausarConOjos). espera: segundos quieto antes de salir del cuerpo. sale y vuelve: lo que tarda en despegarse y en volver.
 // atras y arriba: hasta dónde se aparta al salir. velocidad: casillas por segundo. lejos: cuánto se puede alejar del cuerpo. techo: altura máxima sobre el piso.
@@ -1287,7 +1287,11 @@ class Partida extends Phaser.Scene {
     const caido = h && caidoEn(this.estado, h, 1.1);
     // Lo que no pudo levantar no lo vuelve a intentar enseguida: si no, avisaba en cada cuadro.
     if (!caido || (this.sinLevantar?.id === caido.id && this.sinLevantar.hasta > this.estado.tiempo)) return;
-    if (!alcanzaCaido(this.estado, caido) || !entraPieza(this.estado, caido.pieza)) { this.sinLevantar = { id: caido.id, hasta: this.estado.tiempo + 4 }; return; }
+    if (!alcanzaCaido(this.estado, caido) || !entraPieza(this.estado, caido.pieza)) {
+      if (this.sinLevantar?.id !== caido.id && alcanzaCaido(this.estado, caido)) this.interfaz.avisar('No entra en la mochila: ordenala o rompé algo');
+      this.sinLevantar = { id: caido.id, hasta: this.estado.tiempo + 4 };
+      return;
+    }
     this.agarrar(caido);
   }
 

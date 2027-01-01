@@ -673,8 +673,16 @@ export const HEROE = {
   suerteMagia: { comun: [0.45, 0.37, 0.14, 0.04], jefe: [0.12, 0.4, 0.32, 0.16], cueva: [0.4, 0.38, 0.17, 0.05] },
   casillasPorGrado: 14, // cuanto más lejos del Núcleo aparece una pieza, mejor es
   piezaEnRuina: 0.4,
-  mochila: 32, cristalPorGrado: 10, // lugares, y lo que da desarmar una pieza
-  hilera: 8, hilerasMas: 5, // cada brasa del héroe le suma una hilera a la mochila, hasta cinco
+  mochila: { ancho: 14, alto: 7, hilerasMas: 5 }, // en casillas; cada brasa del héroe le suma una hilera, hasta cinco
+  cristalPorGrado: 10, // lo que da desarmar una pieza
+};
+
+// Cuántas casillas de la mochila ocupa cada cosa, [ancho, alto]. Se acomoda como un rompecabezas (reglas/mochila.js).
+export const TALLAS = {
+  amuleto: [1, 1], casco: [2, 2], guantes: [2, 2], rodilleras: [2, 2], botas: [2, 2], armadura: [2, 3],
+  escudo: [2, 3], carcaj: [1, 3], grimorio: [2, 2],
+  daga: [1, 2], vara: [1, 2], espada: [1, 3], sable: [1, 3], cetro: [1, 3], pica: [1, 4], baston: [1, 4],
+  hacha: [2, 3], mazo: [2, 3], arco: [2, 3], arcoCorto: [2, 3], espadon: [2, 4], arcoLargo: [2, 4],
 };
 
 // Qué arma es. `danio` y `cadencia` multiplican a la espada; `alcance` se le suma, en casillas. Solo cuentan para

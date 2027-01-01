@@ -1,7 +1,7 @@
 // Al encender una hoguera el juego se frena, la cámara va al fuego y se muestran, de a uno, los premios y lo que cambió.
 import { conTeclas } from './controles.js';
 import { BIOMAS, BRASAS, CONSTRUCCIONES, DIFICULTADES, EXPANSION, HEROE } from '../datos.js';
-import { lugaresMochila } from '../reglas/heroe.js';
+import { casillasMochila } from '../reglas/mochila.js';
 import { tope } from '../reglas/estado.js';
 import { laminaPieza } from './laminas.js';
 import { sonar } from './sonido.js';
@@ -72,7 +72,7 @@ export class Premios {
     return [
       `Ahora entran <b>${tope(estado)}</b> de cada recurso (+${EXPANSION.almacen.porHoguera})`,
       'La hoguera ilumina una zona grande: ya podés construir ahí',
-      estado.heroe && estado.heroe.brasas <= HEROE.hilerasMas ? `La hoguera le abrió una hilera a la mochila del héroe: ahora entran <b>${lugaresMochila(estado.heroe)}</b> piezas (+${HEROE.hilera})` : '',
+      estado.heroe && estado.heroe.brasas <= HEROE.mochila.hilerasMas ? `La hoguera le abrió una hilera a la mochila del héroe: ahora entran <b>${casillasMochila(estado.heroe)}</b> casillas (+${HEROE.mochila.ancho})` : '',
       estado.puertas ? '<b>Se abrió el portón</b>: el camino sigue' : '',
       total ? `Tenés <b>${total}</b> ${total === 1 ? 'mejora' : 'mejoras'} para subir: están todas en el botón Mejoras` : '',
     ].filter(Boolean);

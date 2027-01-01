@@ -4,7 +4,7 @@ import { PARTES } from '../datos-actos.js';
 import { recalcular } from './arbol.js';
 import { atributos } from './atributos.js';
 import { ritmoExpansion } from './estado.js';
-import { atributosHeroe, crearHeroe } from './heroe.js';
+import { atributosHeroe, crearHeroe, soltarSobrantes } from './heroe.js';
 
 /** Cuántas noches hay que aguantar para ganar. En Asedio, no se termina nunca. */
 export const nochesDe = (estado) => (estado.modo === 'oleadas' ? RITMO.noches : Infinity);
@@ -94,4 +94,5 @@ export function desempacar(estado, { heroe, pelaje, arbol, progresos }) {
   estado.mascota.pelaje = pelaje;
   const a = atributosHeroe(estado.heroe);
   Object.assign(estado.heroe, { vida: a.vidaMax, ki: a.kiMax });
+  soltarSobrantes(estado);
 }

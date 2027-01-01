@@ -102,3 +102,26 @@ export function laminaPieza({ ranura, grado, clase, de }, sola = false) {
   const chispas = e === 2 ? chispa(9, 12, 4, tonos[0]) + chispa(54, 52, 3.5, tonos[0]) : e === 3 ? chispa(8, 10, 6, '#fff') + chispa(56, 50, 5, '#fff') + chispa(52, 9, 3.5, tonos[3]) + chispa(11, 54, 3.5, tonos[3]) : '';
   return `<svg viewBox="0 0 64 64" aria-hidden="true">${sola ? '' : halo + campo}${dibujo}${filo}${sola ? '' : chispas}</svg>`;
 }
+
+const recuadros = new Map();
+/** La pieza sola y derecha, recortada justo a su tamaño: llena el lugar que ocupa en la mochila. Las armas van de pie. */
+export function piezaParada(pieza) {
+  const { ranura, clase } = pieza;
+  let svg = laminaPieza(pieza, true);
+  if (ranura === 'arma') svg = ARMAS_SVG[clase] ? svg.replace(' rotate(45)', '') : svg.replace('"true">', '"true"><g transform="rotate(-45 32 32)">').replace('</svg>', '</g></svg>');
+  else if (clase === 'carcaj') svg = svg.replace('rotate(28 32 34) ', '');
+  const clave = [ranura, clase, pieza.de, etapa(pieza.grado), pieza.grado > 1].join();
+  if (!recuadros.has(clave)) recuadros.set(clave, ranura === 'arma' && !ARMAS_SVG[clase] ? '17 -9 30 82' : medirDibujo(svg));
+  return svg.replace('0 0 64 64', recuadros.get(clave));
+}
+
+/** El recuadro justo de un dibujo, medido por el navegador. */
+function medirDibujo(svg) {
+  const caja = document.createElement('div');
+  caja.style.cssText = 'position: absolute; visibility: hidden; width: 64px; height: 64px';
+  caja.innerHTML = svg;
+  document.body.append(caja);
+  const { x, y, width, height } = caja.firstChild.getBBox();
+  caja.remove();
+  return [x, y, width, height].map((n) => Math.round(n * 10) / 10).join(' ');
+}

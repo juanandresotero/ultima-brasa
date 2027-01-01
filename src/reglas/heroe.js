@@ -10,6 +10,7 @@ import { bloqueada, cierra, construccionEn, dentro, distancia } from './estado.j
 import { frenarConCampo, gastarCarga, pasiva, pasoHeredado } from './heredado.js';
 import { iluminar } from './luz.js';
 import { golpearPiedra } from './misiones.js';
+import { acomodar, entraEnMochila, meter, ordenarMochila, ubicar } from './mochila.js';
 import { multitud } from './oleadas.js';
 import { conPrestado, dePrestado, pasoPrestado, volverDelGolpe } from './prestado.js';
 import { armaEnMano, conEscudo, deClase, enLaOtra, equipoInicial, pesoRasgo, rige, sirveAhora, sortearArma, sortearMano, sortearPeso, sortearRopa, vaCon, vestir } from './vocacion.js';
@@ -43,11 +44,22 @@ export function actualizarEquipo(estado) {
   // Lo mágico es siempre del nivel más alto, también lo que salió cuando había menos niveles.
   const sueltas = [estado, estado.cueva?.mapa].filter(Boolean).flatMap((m) => [...(m.caidos ?? []).map((c) => c.pieza), ...(m.bolsas ?? []).flatMap((b) => (h.mochila ? b.piezas : []))]);
   for (const p of [...sueltas, ...(h.mochila ?? []), ...Object.values(h.piezas)]) if (p?.rasgo && esMagica(p)) p.grado = H.grados.length;
-  if (h.mochila) return;
+  if (h.mochila) return soltarSobrantes(estado);
   const aPieza = (piezas) => (ranura) => (piezas[ranura] ? { ranura, grado: piezas[ranura], rasgo: Object.keys(RASGOS[ranura])[0] } : null);
   h.piezas = Object.fromEntries(RANURAS.map((r) => [r, aPieza(h.piezas)(r)]));
   h.mochila = [];
   for (const b of estado.bolsas) b.piezas = RANURAS.map(aPieza(b.piezas)).filter(Boolean);
+}
+
+/** Lo que no entra en la mochila (de una partida de cuando iba por cantidad, o lo que se junta al cruzar de acto) queda en el piso, alrededor de él. Se guarda primero lo que más vale. */
+export function soltarSobrantes(estado) {
+  const h = estado.heroe;
+  const orden = new Map([...h.mochila].sort((a, b) => Boolean(b.fija) - Boolean(a.fija) || esMagica(b) - esMagica(a) || valorPieza(b) - valorPieza(a)).map((p, i) => [p, i]));
+  const { sobran } = acomodar({ ...h, mochila: [...orden.keys()] });
+  if (!sobran.length) return;
+  h.mochila = h.mochila.filter((p) => !sobran.includes(p));
+  const mapa = estado.cueva?.adentro ? estado.cueva.mapa : estado;
+  for (const p of sobran) dejarCaer(mapa, p, { x: Math.round(h.x), y: Math.round(h.y) }, [], { tope: Infinity });
 }
 
 /** El héroe, si está en pie. */
@@ -648,21 +660,28 @@ function revivir(estado, h, eventos) {
   eventos.push({ tipo: 'heroeVuelve', x: h.x, y: h.y });
 }
 
+/** Levanta lo que dejó al caer. Lo que no entra en la mochila sigue esperando ahí. */
 function recogerBolsas(estado, h, eventos) {
   for (const b of estado.bolsas) {
     if (distancia(b, h) > AL_LADO) continue;
-    for (const pieza of b.piezas) guardarPieza(estado, h, pieza);
-    estado.bolsas = estado.bolsas.filter((o) => o !== b);
+    const quedan = b.piezas.filter((pieza) => !guardarPieza(h, pieza));
+    if (quedan.length === b.piezas.length && quedan.length) continue;
+    b.piezas = quedan;
+    if (!quedan.length) estado.bolsas = estado.bolsas.filter((o) => o !== b);
     eventos.push({ tipo: 'bolsa', x: b.x, y: b.y });
   }
 }
 
-/** Una pieza queda en el piso, en `lugar` o en una casilla de al lado si ahí ya hay otra o está el héroe, que la taparía. */
-export function dejarCaer(estado, pieza, lugar, eventos) {
-  const cerca = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].map(([dx, dy]) => ({ x: lugar.x + dx, y: lugar.y + dy }));
+// Las casillas de alrededor, de la más cercana a la más lejana.
+const ALREDEDOR = Array.from({ length: 81 }, (_, i) => [(i % 9) - 4, Math.floor(i / 9) - 4]).sort(([a, b], [c, d]) => Math.hypot(a, b) - Math.hypot(c, d));
+
+/** Una pieza queda en el piso, en `lugar` o en la casilla libre más cercana si ahí ya hay otra o está el héroe, que la taparía. */
+export function dejarCaer(estado, pieza, lugar, eventos, { tope = H.botin.enPiso } = {}) {
+  delete pieza.en;
+  const cerca = ALREDEDOR.map(([dx, dy]) => ({ x: lugar.x + dx, y: lugar.y + dy }));
   const tapada = (p) => vivo(estado) && distancia(p, estado.heroe) < 0.8;
   const libre = cerca.find((p) => !tapada(p) && dentro(estado, p.x, p.y) && !bloqueada(estado, p.x, p.y) && !estado.caidos.some((c) => c.x === p.x && c.y === p.y)) ?? lugar;
-  if (estado.caidos.length >= H.botin.enPiso) { // se pierde la más vieja, nunca una mágica ni una bloqueada
+  if (estado.caidos.length >= tope) { // se pierde la más vieja, nunca una mágica ni una bloqueada
     const vieja = estado.caidos.findIndex((c) => !esMagica(c.pieza) && !c.pieza.fija);
     if (vieja >= 0) estado.caidos.splice(vieja, 1);
   }
@@ -680,11 +699,11 @@ export function agarrar(estado, id) {
   if (!c) return { ok: false, motivo: 'Eso ya no está' };
   if (!vivo(estado)) return { ok: false, motivo: 'Tu héroe está caído' };
   if (!alcanzaCaido(estado, c)) return { ok: false, motivo: 'Está lejos: acercá al héroe para agarrarlo' };
-  if (!entraPieza(estado, c.pieza)) return { ok: false, motivo: 'No entra: la mochila está llena de piezas bloqueadas' };
+  if (!entraPieza(estado, c.pieza)) return { ok: false, motivo: 'No entra en la mochila: ordenala o rompé algo' };
   estado.caidos = estado.caidos.filter((o) => o !== c);
   const texto = entregar(estado, c.pieza);
-  // Lo único que se avisa aparte es lo que no se espera: que se la puso, o que se rompió algo.
-  return { ok: true, texto, nota: /ya puesta/.test(texto) ? 'Ya la lleva puesta' : /Estaba llena/.test(texto) ? `Mochila llena: ${texto.split('dio ')[1]}` : /, en la mochila$/.test(texto) ? '' : texto.slice(rotuloPieza(c.pieza).length + 2).replace(/^./, (l) => l.toUpperCase()) };
+  // Lo único que se avisa aparte es lo que no se espera: que se la puso.
+  return { ok: true, texto, nota: /ya puesta/.test(texto) ? 'Ya la lleva puesta' : '' };
 }
 
 /** Aparece una pieza y va directo al héroe. Devuelve cómo contarlo. */
@@ -699,7 +718,10 @@ export function entregarPieza(estado, pieza) {
 }
 
 function entregar(estado, pieza) {
-  return `${rotuloPieza(pieza)}, ${guardarPieza(estado, estado.heroe, pieza)}`;
+  const h = estado.heroe;
+  const donde = guardarPieza(h, pieza);
+  if (!donde) dejarCaer(estado, pieza, { x: Math.round(h.x), y: Math.round(h.y) }, []);
+  return `${rotuloPieza(pieza)}, ${donde ?? 'en el piso: no entra en la mochila'}`;
 }
 
 /**
@@ -749,40 +771,20 @@ export function darDeCofre(estado, lugar) {
   return nombrePieza(pieza);
 }
 
-/** Se la pone solo si no llevaba nada ahí; lo que lleva puesto no se lo cambia nadie más que el jugador, por buena que sea la nueva. Si no, va a la mochila; si está llena, la peor de las que no están bloqueadas se vuelve cristal. Devuelve cómo contarlo. */
-function guardarPieza(estado, h, pieza) {
-  const puesta = h.piezas[pieza.ranura];
-  const sirve = sirveAhora(h, pieza); // un carcaj sin arco, a la mochila
-  if (!puesta && sirve) {
+/** Se la pone solo si no llevaba nada ahí; lo que lleva puesto no se lo cambia nadie más que el jugador, por buena que sea la nueva. Si no, va a la mochila. Devuelve cómo contarlo, o null si no entra. Nada se rompe solo. */
+function guardarPieza(h, pieza) {
+  if (!h.piezas[pieza.ranura] && sirveAhora(h, pieza)) { // un carcaj sin arco, a la mochila
+    delete pieza.en;
     cambiarEquipo(h, () => { h.piezas[pieza.ranura] = pieza; });
     return 'ya puesta';
   }
-  if (h.mochila.length < lugaresMochila(h)) {
-    h.mochila.push(pieza);
-    return 'en la mochila';
-  }
-  const sueltas = h.mochila.filter((p) => !p.fija);
-  const peor = sueltas.length ? sueltas.reduce((a, b) => (valorPieza(b) < valorPieza(a) ? b : a)) : null;
-  if (peor && (pieza.fija || valorPieza(peor) < valorPieza(pieza))) {
-    h.mochila[h.mochila.indexOf(peor)] = pieza;
-    return `en la mochila. Estaba llena: la peor dio ${desarmada(estado, peor)}`;
-  }
-  if (!pieza.fija) return `rota: mochila llena (${desarmada(estado, pieza)})`;
-  dejarCaer(estado, pieza, { x: Math.round(h.x), y: Math.round(h.y) }, []); // lo bloqueado no se rompe nunca: espera en el piso
-  return 'en el piso: la mochila está llena';
+  return meter(h, pieza) ? 'en la mochila' : null;
 }
 
-/** Si el héroe puede quedarse con esa pieza. Solo no puede con una bloqueada cuando no tiene dónde ponerla ni nada suelto para romper: volvería al piso. */
-export function entraPieza(estado, pieza) {
-  const h = estado.heroe;
-  if (!pieza.fija || (!h.piezas[pieza.ranura] && sirveAhora(h, pieza)) || h.mochila.length < lugaresMochila(h)) return true;
-  return (esMagica(pieza) && sirveAhora(h, pieza) && !esMagica(h.piezas[pieza.ranura])) || h.mochila.some((p) => !p.fija);
-}
+/** Si el héroe puede quedarse con esa pieza: se la pone o le entra en la mochila. */
+export const entraPieza = ({ heroe: h }, pieza) => (!h.piezas[pieza.ranura] && sirveAhora(h, pieza)) || entraEnMochila(h, pieza);
 
-/** Cuánto entra en la mochila: cada brasa del héroe le suma una hilera, hasta cinco. */
-export const lugaresMochila = (h) => H.mochila + H.hilera * Math.min(H.hilerasMas, h.brasas ?? 0);
-
-/** Para decidir qué se rompe cuando no entra más: cada habilidad vale más o menos lo que un nivel. */
+/** Cuánto vale, a ojo: cada habilidad vale más o menos lo que un nivel. */
 export const valorPieza = (pieza) => pieza.grado + magiaDe(pieza) + (pieza.fusion ?? 0) * 3;
 export const cristalDe = (pieza) => pieza.grado * H.cristalPorGrado * (1 + (pieza.fusion ?? 0));
 
@@ -804,7 +806,7 @@ export function cambiarEquipo(h, cambio) {
 /** La Forja se abre la primera vez que se pone una pieza del nivel más alto, y ya no se cierra. */
 export const forjaAbierta = (h) => Boolean(h?.forja) || Object.values(h?.piezas ?? {}).some((p) => p?.grado >= H.grados.length);
 
-/** Se pone una pieza de la mochila; la que llevaba queda en su lugar. */
+/** Se pone una pieza de la mochila; la que llevaba va al hueco que dejó, o a donde entre. Si no entra ni ordenando, queda en el piso. */
 export function equipar(estado, indice) {
   const h = estado.heroe;
   const pieza = h?.mochila[indice];
@@ -812,8 +814,31 @@ export function equipar(estado, indice) {
   cambiarEquipo(h, () => {
     const vieja = h.piezas[pieza.ranura];
     h.piezas[pieza.ranura] = pieza;
-    h.mochila.splice(indice, 1, ...(vieja ? [vieja] : []));
+    h.mochila.splice(indice, 1);
+    const prefiere = pieza.en;
+    delete pieza.en;
+    if (!vieja || meter(h, vieja, { prefiere, indice })) return;
+    ordenarMochila(h);
+    if (!meter(h, vieja, { indice })) dejarCaer(estado, vieja, { x: Math.round(h.x), y: Math.round(h.y) }, []);
   });
+  return { ok: true };
+}
+
+/** Cambia de lugar una pieza de la mochila. Las que pise se corren, si tienen dónde. */
+export function moverPieza(estado, { indice, x, y }) {
+  const h = estado.heroe;
+  const pieza = h?.mochila[indice];
+  if (!pieza) return { ok: false, motivo: 'Esa pieza ya no está' };
+  return ubicar(h, pieza, [x, y]) ? { ok: true } : { ok: false, motivo: 'Ahí no entra' };
+}
+
+/** Se saca lo que lleva puesto y lo guarda en ese lugar de la mochila. */
+export function quitarPieza(estado, { ranura, x, y }) {
+  const h = estado.heroe;
+  const pieza = h?.piezas[ranura];
+  if (!pieza) return { ok: false, motivo: 'No lleva nada ahí' };
+  if (!ubicar(h, pieza, [x, y])) return { ok: false, motivo: 'Ahí no entra' };
+  cambiarEquipo(h, () => { h.piezas[ranura] = null; h.mochila.push(pieza); });
   return { ok: true };
 }
 
@@ -843,7 +868,7 @@ export function elegirVocacion(estado, { vocacion, sexo, nombre }) {
   if (nombre !== undefined) h.nombre = String(nombre).trim().slice(0, H.largoNombre) || null;
   if (vocacion) {
     cambiarEquipo(h, () => { h.vocacion = vocacion; });
-    for (const p of equipoInicial(vocacion, 2)) guardarPieza(estado, h, p);
+    for (const p of equipoInicial(vocacion, 2)) entregar(estado, p);
   }
   return { ok: true };
 }

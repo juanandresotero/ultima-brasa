@@ -43,6 +43,7 @@ import { paraSubir } from '../reglas/experiencia.js';
 import { alcanza, mejorasDe, rangoMejora, costoConstruir, costoMejora, costoEn, costoReparar, dondeVa, reemplaza } from '../reglas/ordenes.js';
 import { llaveDe } from './llaves.js';
 import { guardarPerfil, perfil, recordar, reglaAbierta } from './perfil.js';
+import { casillasMochila } from '../reglas/mochila.js';
 import { CANDADO, Personaje } from './personaje.js';
 import { PantallaArbol } from './arbol.js';
 import { LIBRO } from './cronica.js';
@@ -461,7 +462,7 @@ export class Interfaz {
       else if (e.tipo === 'nivelHeroe' && e.evolucion) this.noticia(`Tu héroe evolucionó: ${e.evolucion}`, 'Es más fuerte, y se le nota.');
       else if (e.tipo === 'poderNuevo') {
         this.noticia('El héroe puede aprender un poder', 'Abrí sus poderes ({poderes}) y elegí uno de los cinco. Si después no te convence, lo reseteás con cristal.');
-        if (estado.heroe.brasas <= HEROE.hilerasMas) this.noticia('La mochila creció', `Se le abrió una hilera más: ahora entran ${HEROE.mochila + HEROE.hilera * estado.heroe.brasas} piezas.`);
+        if (estado.heroe.brasas <= HEROE.mochila.hilerasMas) this.noticia('La mochila creció', `Se le abrió una hilera más: ahora tiene ${casillasMochila(estado.heroe)} casillas.`);
         this.hablar('El héroe', 'Este fuego me despertó algo. Puedo aprender un poder nuevo: elegilo vos, con la {poderes}.');
       }
       else if (e.tipo === 'alas' && e.vuelven) {
