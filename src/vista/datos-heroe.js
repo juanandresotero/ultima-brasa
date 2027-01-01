@@ -34,7 +34,7 @@ export function placasHeroe(h) {
     const equipo = mas ? `${mas > 0 ? '+' : '−'}${Math.abs(mas)} %` : '';
     const lleno = Math.round(Math.min(1, Math.max(0, queda ? queda(h) / n : suyo / n)) * 100);
     const pie = queda ? `Le queda ${Math.ceil(queda(h))} de ${Math.round(n)}.` : '';
-    const numero = `<b>${n.toFixed(decimales)}</b><small>${nombre.replace('segundo', 's')}</small>${equipo ? `<em class="${mas < 0 ? 'menos' : ''}">${equipo}</em>` : ''}`;
+    const numero = `<b>${n.toFixed(decimales)}</b><small>${nombre.replace(' por segundo', '/s')}</small>${equipo ? `<em class="${mas < 0 ? 'menos' : ''}">${equipo}</em>` : ''}`;
     const adentro = `<i class="medallon">${EMBLEMAS[k]}</i>${numero}<span class="${queda ? 'tanque' : 'tira'}"><u style="width: ${lleno}%"></u></span>`;
     return `<div class="dato ${k}${queda ? ' vital' : ''}" data-tip="${nombre}|${texto}${pie ? ` ${pie}` : ''}${equipo ? ` Por lo que lleva puesto: ${equipo}.` : ''}">${adentro}</div>`;
   }).join('');

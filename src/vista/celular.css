@@ -38,9 +38,9 @@
 .tactil #arbol h2 { font-size: 30px; } .tactil #arbol > header p { display: none; } .tactil #arbol #arbol-pestanias button { min-height: 44px; padding: 4px 10px; }
 .tactil #arbol-ramas { padding: 8px; touch-action: pan-y; } .tactil #arbol-detalle { height: 62px; } .tactil #arbol-detalle p { font-size: 14px; }
 .tactil #personaje { width: 125vw; height: 125vh; max-height: none; padding: 12px 24px 14px; border-radius: 0; }
-.tactil #personaje > section { touch-action: pan-y; } .tactil :is(#per-retrato, #per-puesto) { height: 214px; min-height: 0; }
+.tactil #personaje > section { touch-action: pan-y; } .tactil #per-puesto { height: 214px; min-height: 0; }
 .tactil #arbol-ramas:not(:has(.doble)) { gap: 6px; } .tactil #arbol-ramas:not(:has(.doble)) .carril { zoom: .74; min-height: 108px; }
-.tactil :is(#per-retrato, #per-puesto) { height: 272px; }
+.tactil #per-puesto { height: 272px; }
 
 /* --- Con los ojos del héroe: la misión debajo de la brújula, y los botones de pelear despegados de los poderes --- */
 .tactil body.con-ojos #guia { top: 92px; } .tactil body.con-ojos #t-botones { bottom: 158px; }
@@ -84,7 +84,7 @@
 .tactil #panel header { padding-right: 46px; } .tactil #panel h2 { display: block; } .tactil #panel em { white-space: normal; }
 
 /* La ficha del héroe: lo que dice cada número, con letra que se lea. */
-.tactil .dato:not(.vital) { height: 84px; padding: 8px 1px 10px; } .tactil .dato:not(.vital) small { min-height: 2em; font-size: 13.5px; white-space: normal; } .tactil .dato.vital small { font-size: 14px; } .tactil :is(#per-retrato, #per-puesto) { height: 258px; }
+.tactil .dato:not(.vital) { height: 84px; padding: 8px 1px 10px; } .tactil .dato:not(.vital) small { min-height: 2em; font-size: 13.5px; white-space: normal; } .tactil .dato.vital small { font-size: 14px; } .tactil #per-quien { grid-template-rows: minmax(0, 1fr) auto; } .tactil #per-puesto { height: auto; min-height: 258px; }
 
 /* --- Mi equipo y la tienda: las secciones en una fila arriba, con Volver y lo que se tiene; abajo, lo que se elige bien ancho y su ficha al costado --- */
 .tactil #presentacion.en-tienda { width: 100%; padding: 8px max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left)); background: #070a0fe0; } .tactil .en-menu:has(#tienda:not([hidden])) #version, .tactil body.en-menu:has(#tienda:not([hidden])) #version { display: none; }

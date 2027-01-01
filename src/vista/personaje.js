@@ -11,11 +11,9 @@ import { simboloSVG } from './simbolos.js';
 import { enLaOtra, nombreVocacion, noCuenta, sirveAhora } from '../reglas/vocacion.js';
 import { costoFusion, parejaDe, piezaEn, seFusiona, trabaFusion } from '../reglas/fusion.js';
 import { placasHeroe } from './datos-heroe.js';
-import { pintarHeroe } from './apertura-pinturas.js';
 import { laminaPieza, piezaParada } from './laminas.js';
 import { Arrastre } from './arrastre.js';
 import { nicho, RETABLO } from './nichos.js';
-import { fondoNoche } from './heroe-escena.js';
 import { CANDADO as CANDADO_PODER, emblema, tinte } from './poderes-dibujos.js';
 import { limpio, Vocacion } from './vocacion.js';
 import { TACTIL } from './tactil.js';
@@ -73,11 +71,6 @@ const rotulo = (p) => `<u style='color: ${color(p)}'>${nombrePieza(p)}</u>|${HER
 const nivelCon = (p) => `${p.grado}${p.fusion ? `<i>+${p.fusion}</i>` : ''}`;
 const enCosto = (estado, costo) => Object.entries(costo).map(([r, n]) => `<span class="${estado.recursos[r] < n ? 'falta' : ''}"><i class="punto ${r}"></i>${n}</span>`).join('');
 
-// Las clases que ya tienen su pintura en src/arte (heroe-<clase>.webp), y dónde arde algo en ella, en partes de 100 de la pintura: de ahí suben las chispas.
-// Las que tienen `par` vienen de a dos: la misma escena con la luz cálida apagada (heroe-<clase>-apagado.webp) va abajo, y la prendida encima, latiendo.
-// Las que no, llevan un resplandor que late sobre cada fuego.
-const PINTURAS_DE_CLASE = { arquero: { fuegos: [[76, 70]] }, caballero: { fuegos: [[23, 90], [72, 92]], par: true }, mago: { fuegos: [[66, 47]], par: true } };
-const escenaHeroe = (clase, { fuegos, par }) => `<div class="escena-heroe" style="background-image: url(${foto(par ? `heroe-${clase}-apagado` : `heroe-${clase}`)})">${par ? `<i class="prendida" style="background-image: url(${foto(`heroe-${clase}`)})"></i>` : fuegos.map(([x, y]) => `<i class="lumbre" style="left: ${x}%; top: ${y}%"></i>`).join('')}<i class="niebla"></i>${fuegos.map(([x, y], i) => chispas(x - 3, 6, y, 5, i * 7 + 2)).join('')}</div>`;
 
 /** Pantalla del héroe: él con lo que lleva puesto, la mochila en casilleros, y su camino de evolución. */
 export class Personaje {
@@ -242,15 +235,13 @@ export class Personaje {
     this.html('per-arbol', this.arbol(estado, h));
   }
 
-  /** Cuando se pone o se saca algo con la ventana abierta, la figura se enciende un momento, deja ver lo que lleva y vuelve a la sombra; el casillero late. Y la primera vez que se abre la Forja, se avisa. */
+  /** Cuando se pone o se saca algo con la ventana abierta, el casillero late. Y la primera vez que se abre la Forja, se avisa. */
   reaccionar(h) {
     const ahora = Object.fromEntries(RANURAS.map((r) => [r, h.piezas[r] ? JSON.stringify(h.piezas[r]) : '']));
     const cambiaron = this.puesto ? RANURAS.filter((r) => ahora[r] !== this.puesto[r]) : [];
     this.puesto = ahora;
     if (cambiaron.length) {
       this.recien = { ...this.recien, ...Object.fromEntries(cambiaron.map((r) => [r, performance.now() + 1200])) };
-      const figura = $('per-lamina');
-      figura.classList.remove('cambia'); void figura.offsetWidth; figura.classList.add('cambia');
     }
     const abierta = forjaAbierta(h);
     if (this.forjaDe !== this.partida.estado) [this.forjaDe, this.habiaForja] = [this.partida.estado, undefined]; // otra partida: lo que tenía la anterior no cuenta
@@ -273,18 +264,7 @@ export class Personaje {
   }
 
   quien(estado, h) {
-    // Él, como en la entrada del juego: una silueta de capa y capucha a contraluz, con Ascua al lado. El muñeco con todo lo que llevaba puesto encima
-    // quedaba recargado; lo que lleva ya se ve en los casilleros.
-    // Las clases que ya tienen su pintura (src/arte) la llevan de fondo: él está ahí, de espaldas, frente al sol apagado. Las demás, la silueta.
-    const pintura = h.vocacion in PINTURAS_DE_CLASE ? h.vocacion : '';
-    $('personaje').classList.toggle('pintado', Boolean(pintura));
-    if (this.html('per-lamina', pintura ? escenaHeroe(pintura, PINTURAS_DE_CLASE[pintura]) : '<canvas width="440" height="440"></canvas>') && !pintura) {
-      const c = $('per-lamina').firstChild.getContext('2d');
-      c.clearRect(0, 0, 440, 440);
-      pintarHeroe(c, { x: 205, y: 425, tam: 4.3, solo: true });
-    }
     $('personaje').dataset.clase = h.vocacion ?? '';
-    $('per-retrato').style.setProperty('--noche', fondoNoche());
     // Las cinco formas del héroe: las que ya alcanzó, encendidas. De las que faltan no se dice cuál es.
     const forma = EVOLUCIONES.indexOf(evolucion(h));
     this.html('per-formas', EVOLUCIONES.map((e, i) => `<li class="${i < forma ? 'si' : i === forma ? 'ahora' : ''}" data-tip="${i <= forma ? `${e.nombre}|${i === forma ? 'Su forma de ahora.' : 'Ya pasó por esta forma.'}` : `Forma ${i + 1} de ${EVOLUCIONES.length}|Todavía no la alcanzó.`}"></li>`).join(''));
