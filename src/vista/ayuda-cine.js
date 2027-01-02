@@ -1,6 +1,7 @@
 // El cine del cuento de "Cómo se juega": cada capítulo es una pintura (src/arte) que la cámara recorre en varias tomas,
 // con lo que tiene vivo moviéndose de verdad: las llamas bailan, suben brasas, pasa la niebla, llueve, se abren ojos.
 // Las medidas van en puntos de la pintura: 1600 de ancho por lo que dé su forma (900 si es apaisada, 1200 si es 4:3), con el cero en el medio y la y hacia abajo.
+import { TOMAS_BRASA } from './cine-brasa.js';
 const { sin, PI, min, max } = Math;
 const TAU = PI * 2;
 let medio = 450; // la mitad del alto de la pintura que se está pintando
@@ -32,7 +33,7 @@ function brillo(c, x, y, r, rgb, fuerza) {
 }
 /** Oscuridad sobre lo pintado: así se apaga un fuego que en la pintura está prendido. Oscurece sin borrar el dibujo de abajo. `achata`: cuánto se estira para arriba. */
 function sombra(c, x, y, r, fuerza, achata = 1) {
-  if (fuerza <= 0.004) return;
+  if (!(fuerza > 0.004)) return;
   const tinte = (k) => `rgb(${[30, 36, 54].map((v) => Math.round(255 - (255 - v) * k * fuerza)).join(',')})`;
   c.save(); c.translate(x, y); c.scale(1, achata);
   c.globalCompositeOperation = 'multiply';
@@ -341,7 +342,7 @@ function apagaElUltimo(c, u, t) {
 }
 
 // Los hermanos: golpean del lado de adentro. Después, no golpean más. `hasta`: cuándo dejan.
-function golpean(c, u, t, hasta = 1e9) {
+function golpean(c, u, t, hasta) {
   const golpe = (v) => (v < 0.18 ? sin(v / 0.18 * PI) : 0);
   brillo(c, 0, 120, 430, FUEGO, 0.34 * Math.max(golpe(t % 1.9), golpe((t + 1.6) % 1.9)) * (1 - tramo(u, hasta, hasta + 0.1)));
   const k = tramo(u, hasta + 2, hasta + 7);
@@ -387,7 +388,7 @@ const GUIONES = {
   lenador: [['mundo-07', 12, [-415, 90, 1.75], [-150, 40, 1.4]], ['mundo-07', 12, [270, 40, 1.6], [520, -40, 1.6]], ['mundo-07', 16, [0, 20, 1], [250, 0, 1.3], seApagaLaAntorcha]],
   campanera: [['mundo-08', 13, [-420, -180, 1.6], [-300, 40, 1.5], campanadas], ['mundo-08', 12, [520, 260, 1.75], [330, 180, 1.7], vuelvenMas], ['mundo-08', 15, [0, 0, 1], [200, 120, 1.3], campanadas]],
   farolero: [['mundo-09', 13, [-470, -40, 1.7], [-60, -60, 1.6], ibaApagando], ['mundo-09', 12, [230, 60, 1.6], [435, -220, 1.75]], ['mundo-09', 17, [0, 0, 1], [300, 40, 1.3], apagaElUltimo]],
-  yunque: [['mundo-10', 12, [-310, 80, 1.7], [0, 60, 1.5], golpean], ['mundo-10', 12, [300, 80, 1.7], [0, 250, 1.7], golpean], ['mundo-10', 17, [0, -40, 1], [0, 60, 1.25], (c, u, t) => golpean(c, u, t, 6)]],
+  yunque: [['mundo-10', 12, [-310, 80, 1.7], [0, 60, 1.5], (c, u, t) => golpean(c, u, t, 1e9)], ['mundo-10', 12, [300, 80, 1.7], [0, 250, 1.7], (c, u, t) => golpean(c, u, t, 1e9)], ['mundo-10', 17, [0, -40, 1], [0, 60, 1.25], (c, u, t) => golpean(c, u, t, 6)]],
   primero: [['mundo-11', 13, [-200, 280, 1.7], [-270, -120, 1.6]], ['mundo-11', 12, [80, 40, 1.7], [520, -20, 1.75]], ['mundo-11', 15, [0, 0, 1], [-100, 60, 1.25], velaTiembla]],
   ella: [['mundo-12', 13, [600, 100, 1.6], [115, -200, 1.4]], ['mundo-12', 12, [-420, 80, 1.7], [-230, 50, 1.6]], ['mundo-12', 17, [0, -20, 1], [-150, 20, 1.25], seDuerme]],
   faro: [['reliquia', 13, [0, 0, 1], [0, 0, 1.6]], ['reliquia', 11, [-190, -20, 2.2], [190, -20, 2.2]], ['reliquia', 14, [0, -230, 1.8], [0, 0, 1]]],
@@ -396,6 +397,9 @@ const GUIONES = {
 };
 /** Las pinturas que usa el cine de un capítulo, o nada si no tiene. */
 export const pinturasDe = (clave) => GUIONES[clave]?.flatMap(([arte]) => [arte, ...(VIDA[arte].piezas ?? []).map(([suelta]) => suelta)]);
+
+/** Los capítulos que ya tienen dibujos propios para cada toma: [escena, segundos, desde qué momento]. Si la placa de video no puede, va el guion de arriba. */
+const ESCENAS = { 3: TOMAS_BRASA };
 
 const PINTURAS = new Map();
 function pintura(nombre) {
@@ -425,7 +429,12 @@ function pieza(c, [arte, x, y, ancho, cercania = 1, mece = 0], [cx, cy, acerca],
   c.restore();
 }
 
-function pintarToma(c, w, h, { arte, dura, de, a, propio }, u, t) {
+function pintarToma(c, w, h, { escena, desde, arte, dura, de, a, propio }, u, t) {
+  if (escena) {
+    c.setTransform(1, 0, 0, 1, w / 2, h / 2); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    escena.pintar(c, desde + u, { ancho: w / 2, arriba: -h / 2, abajo: h / 2 });
+    return;
+  }
   const [img, v] = [pintura(arte), VIDA[arte]];
   const k = u / dura;
   const avance = 0.4 * k + 0.6 * suave(entre(k)); // no frena del todo: mientras se funde con la que sigue, todavía se mueve
@@ -452,16 +461,33 @@ function pintarToma(c, w, h, { arte, dura, de, a, propio }, u, t) {
 export class Cine {
   constructor(lienzo, clave) {
     this.lienzo = lienzo;
-    this.tomas = GUIONES[clave].map(([arte, dura, de, a, propio]) => ({ arte, dura, de, a, propio }));
-    this.total = this.tomas.reduce((suma, toma) => suma + toma.dura, 0);
+    this.clave = clave;
+    if (ESCENAS[clave]) { this.tomas = ESCENAS[clave].map(([escena, dura, desde]) => ({ escena, dura, desde })); this.pinturas = []; } else this.conGuion();
     this.otra = document.createElement('canvas'); // donde se pinta la toma que se va, mientras se funde
     this.quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.pinturas = pinturasDe(clave).map(pintura);
     this.pedido = requestAnimationFrame((ahora) => this.cuadro(ahora));
   }
 
+  conGuion() {
+    this.tomas = GUIONES[this.clave].map(([arte, dura, de, a, propio]) => ({ arte, dura, de, a, propio }));
+    this.pinturas = pinturasDe(this.clave).map(pintura);
+  }
+
+  get total() { return this.tomas.reduce((suma, toma) => suma + toma.dura, 0); }
+
+  /** Si ya se puede pasar: con todo bajado, o con el guion si la placa de video no pudo. */
+  listo() {
+    const escenas = this.tomas.flatMap(({ escena }) => escena ?? []);
+    escenas.forEach((e) => e.preparar());
+    if (escenas.some((e) => e.estado() === 'no')) { this.soltar(); this.conGuion(); return false; }
+    return escenas.every((e) => e.estado() === 'lista') && this.pinturas.every(lista);
+  }
+
+  soltar() { this.tomas.forEach(({ escena }) => escena?.soltar()); }
+
   parar() {
     cancelAnimationFrame(this.pedido);
+    this.soltar();
     this.lienzo = null;
   }
 
@@ -469,10 +495,10 @@ export class Cine {
     const lienzo = this.lienzo;
     if (!lienzo?.isConnected) return;
     const [w, h] = [lienzo.clientWidth, lienzo.clientHeight];
-    if (!w || !h) return; // se cerró la ayuda: al volver a abrirla se arma otro
+    if (!w || !h) { this.soltar(); return; } // se cerró la ayuda: al volver a abrirla se arma otro
     this.pedido = requestAnimationFrame((otro) => this.cuadro(otro));
     if (!document.getElementById('tutorial').hidden) return; // tapado por el tutorial
-    if (!this.pinturas.every(lista)) return;
+    if (!this.listo()) return;
     const fino = min(1.5, devicePixelRatio || 1);
     const [an, al] = [Math.round(w * fino), Math.round(h * fino)];
     if (lienzo.width !== an || lienzo.height !== al) [lienzo.width, lienzo.height, this.otra.width, this.otra.height] = [an, al, an, al];

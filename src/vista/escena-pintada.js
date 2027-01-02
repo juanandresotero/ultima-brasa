@@ -46,6 +46,7 @@ async function placa(fotos, fragmento) {
   return { lienzo, gl, dar };
 }
 
+const apagar = (p) => p?.gl.getExtension('WEBGL_lose_context')?.loseContext();
 const bajar = (n) => { const f = new Image(); f.src = new URL(`../arte/${n}.webp`, import.meta.url); return f.decode().then(() => f); };
 
 /**
@@ -55,12 +56,18 @@ const bajar = (n) => { const f = new Image(); f.src = new URL(`../arte/${n}.webp
  */
 export function pintada({ cuadro, fotos, piezas, fragmento, camara, mover, encima }) {
   const [ANCHO, ALTO] = cuadro;
+  let pedido = 0; // para no quedarse con lo que termina de bajar después de soltarla
   let todo; // sin pedir; 'bajando'; null si no se puede; o { lienzo, gl, dar, piezas }
   const preparar = () => {
     if (todo !== undefined) return;
     todo = 'bajando';
-    Promise.all([...fotos, ...(piezas ? [piezas] : [])].map(bajar)).then(async (f) => { const p = await placa(f.slice(0, fotos.length), comun(cuadro) + fragmento); todo = p && { ...p, piezas: f[fotos.length] }; }).catch(() => { todo = null; });
+    const este = ++pedido;
+    Promise.all([...fotos, ...(piezas ? [piezas] : [])].map(bajar)).then(async (f) => { const p = await placa(f.slice(0, fotos.length), comun(cuadro) + fragmento); if (este === pedido) todo = p && { ...p, piezas: f[fotos.length] }; else apagar(p); }).catch(() => { if (este === pedido) todo = null; });
   };
+  /** Devuelve la placa de video: el navegador aguanta pocas a la vez. La próxima vez que se pinte, se prepara de nuevo. */
+  const soltar = () => { pedido++; if (todo?.gl) apagar(todo); todo = undefined; };
+  /** 'bajando', 'lista', o 'no' si no se va a poder ver. */
+  const estado = () => (todo === undefined || todo === 'bajando' ? 'bajando' : todo && !todo.gl.isContextLost() ? 'lista' : 'no');
   const pintar = (c, t, s) => {
     preparar();
     if (!todo || todo.gl?.isContextLost()) return false;
@@ -88,7 +95,7 @@ export function pintada({ cuadro, fotos, piezas, fragmento, camara, mover, encim
     c.restore();
     return true;
   };
-  return { preparar, pintar };
+  return { preparar, pintar, soltar, estado };
 }
 
 export function brillo(c, x, y, r, rgb, alfa) {
