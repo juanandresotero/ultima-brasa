@@ -9,7 +9,7 @@ const CUADRO = [1152, 864];
 const CRISTALES = [[335, 472], [474, 412], [678, 412], [816, 472], [706, 538], [447, 538]]; // en ronda
 
 /** El fuego del segundo cuadro, del tamaño que haga falta: `pie` es la base de la llama y `r` su medio ancho y su alto. */
-const LLAMA = `
+export const LLAMA = `
 vec4 llama(vec2 p, vec2 pie, vec2 r, float crece) {
   float k = (pie.y - p.y) / r.y, sube = max(0., k);
   float onda = sube * smoothstep(0., .25, k) * (sin(k * 7. - t * 6.) * 9. + sin(k * 13. - t * 10.5) * 3.5) * r.y / 130.;

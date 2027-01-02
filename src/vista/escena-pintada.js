@@ -51,7 +51,7 @@ const bajar = (n) => { const f = new Image(); f.src = new URL(`../arte/${n}.webp
 
 /**
  * Una escena pintada. `cuadro`: [ancho, alto] en que se mide todo; `fotos`: hasta cuatro dibujos de `src/arte`; `piezas`: el de los recortes;
- * `camara(t)`: { y, cerca, dx, dy } de lo que se mira; `mover(dar, t)`: le pasa los números al fragmento; `encima(c, t, piezas)`: lo que vuela.
+ * `camara(t, bajito)`: { y, cerca, dx, dy } de lo que se mira (`bajito`: el cuadro apaisado del celular, donde no entra todo el alto); `mover(dar, t)`: le pasa los números al fragmento; `encima(c, t, piezas)`: lo que vuela.
  * Devuelve { preparar, pintar }: `preparar` los baja y los deja listos por adelantado, y `pintar` devuelve false si no se puede ver (y va la escena de antes).
  */
 export function pintada({ cuadro, fotos, piezas, fragmento, camara, mover, encima }) {
@@ -76,7 +76,7 @@ export function pintada({ cuadro, fotos, piezas, fragmento, camara, mover, encim
     if (todo === 'bajando') return true;
 
     // Lo que se ve: el cuadro entero de ancho, a la altura que pide la escena.
-    const { y, cerca = 1.02, dx = 0, dy = 0 } = camara(t);
+    const { y, cerca = 1.02, dx = 0, dy = 0 } = camara(t, alto < ancho * 0.45);
     const u = max(ancho / ANCHO, alto / ALTO) * cerca;
     const [w, h] = [ancho / u, alto / u];
     const x0 = min(ANCHO - w, max(0, ANCHO / 2 - w / 2 + dx)), y0 = min(ALTO - h, max(0, y - h / 2 + dy));

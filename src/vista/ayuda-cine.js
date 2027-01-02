@@ -2,6 +2,7 @@
 // con lo que tiene vivo moviéndose de verdad: las llamas bailan, suben brasas, pasa la niebla, llueve, se abren ojos.
 // Las medidas van en puntos de la pintura: 1600 de ancho por lo que dé su forma (900 si es apaisada, 1200 si es 4:3), con el cero en el medio y la y hacia abajo.
 import { TOMAS_BRASA } from './cine-brasa.js';
+import { TOMAS_HOGUERAS, TOMAS_SOL } from './cine-mundo.js';
 const { sin, PI, min, max } = Math;
 const TAU = PI * 2;
 let medio = 450; // la mitad del alto de la pintura que se está pintando
@@ -399,7 +400,7 @@ const GUIONES = {
 export const pinturasDe = (clave) => GUIONES[clave]?.flatMap(([arte]) => [arte, ...(VIDA[arte].piezas ?? []).map(([suelta]) => suelta)]);
 
 /** Los capítulos que ya tienen dibujos propios para cada toma: [escena, segundos, desde qué momento]. Si la placa de video no puede, va el guion de arriba. */
-const ESCENAS = { 3: TOMAS_BRASA };
+const ESCENAS = { 0: TOMAS_SOL, 1: TOMAS_HOGUERAS, 3: TOMAS_BRASA };
 
 const PINTURAS = new Map();
 function pintura(nombre) {
