@@ -1,7 +1,7 @@
 // El héroe y Ascua en el mapa: eligen su pose, miran hacia donde van y muestran su estado.
 import { miedo } from '../reglas/mascota.js';
 import { EVOLUCIONES, HEROE } from '../datos.js';
-import { atributosHeroe, evolucion } from '../reglas/heroe.js';
+import { apuroDeVida, atributosHeroe, evolucion } from '../reglas/heroe.js';
 import { conEscudo, enLaOtra } from '../reglas/vocacion.js';
 import { dibujarHeredado } from './heredado.js';
 import { dibujarPrestado } from './esencias.js';
@@ -36,7 +36,8 @@ export function dibujarHeroe({ bajo, bichos, criaturas, frente, destellos }, est
     frente.fillStyle(COLOR.claro, 0.5 + late * 0.4).fillCircle(x, y - 6, 2.5);
     return;
   }
-  const { vidaMax, kiMax, luzMax } = atributosHeroe(h);
+  const a = atributosHeroe(h);
+  const { vidaMax, kiMax, luzMax } = a;
   // El aura es su luz: al principio no se ve, y aparece a medida que crece su ki.
   const brillo = ((luzMax - HEROE.luzInicial) / (HEROE.luzMax - HEROE.luzInicial)) * (h.ki / kiMax);
   if (brillo > 0.02) bichos.fillStyle(AURA[d.etapa], 0.2 * brillo).fillCircle(x, y - 4, 16 + 22 * brillo);
@@ -58,10 +59,28 @@ export function dibujarHeroe({ bajo, bichos, criaturas, frente, destellos }, est
   dibujarHeredado(frente, destellos, bajo, h, x, y - alto, reloj);
   dibujarPrestado(frente, destellos, h, x, y - alto, reloj);
   males(frente, h, x, y, estado.tiempo, reloj);
+  const techo = y - alto - (d.etapa === 4 ? 50 : 40);
+  seMuere(frente, x, y - alto, techo - 8, apuroDeVida(h, a), reloj);
   if (!TACTIL) return; // en PC la vida y el ki están siempre a la vista en los faroles del tablero
-  const arriba = y - alto - (d.etapa === 4 ? 50 : 40);
-  barra(frente, x, arriba, 30, h.vida / vidaMax, COLOR.vida);
-  barra(frente, x, arriba + 6, 30, h.ki / kiMax, KI);
+  barra(frente, x, techo, 30, h.vida / vidaMax, COLOR.vida);
+  barra(frente, x, techo + 6, 30, h.ki / kiMax, KI);
+}
+
+/** Le queda poca vida: un corazón sobre la cabeza, que crece y late más rápido cuanto peor está, y un aro que se abre con cada latido. */
+function seMuere(g, x, y, arriba, apuro, reloj) {
+  if (!apuro) return;
+  const late = (reloj * (apuro > 0.5 ? 2 : 1.3)) % 1;
+  const t = (8 + apuro * 5) * (1 + 0.25 * Math.exp(-late * 7)); // un golpe, y se afloja
+  g.lineStyle(4, 0xff3b3b, 0.9 * (1 - late)).strokeCircle(x, y - 4, 20 + late * (16 + apuro * 16));
+  const cy = arriba - t * 0.9;
+  const corazon = (r, color) => {
+    g.fillStyle(color, 1);
+    for (const l of [-1, 1]) g.fillCircle(x + l * r * 0.47, cy - r * 0.3, r * 0.53);
+    g.fillTriangle(x - r * 0.94, cy - r * 0.04, x + r * 0.94, cy - r * 0.04, x, cy + r);
+  };
+  corazon(t + 3, 0x24060a);
+  corazon(t, 0xff3d42);
+  g.fillStyle(0xffd0c8, 0.95).fillCircle(x - t * 0.5, cy - t * 0.42, t * 0.17);
 }
 
 /** Lo que le dejaron los semi jefes: el cepo en los pies y la ropa prendida. */

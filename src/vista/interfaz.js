@@ -3,7 +3,7 @@ import { callarMurmullo, murmurar } from './sonido.js';
 import { AVIVAR, BICHOS, BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, ESENCIAS, EXPANSION, EXPERIENCIA, habilidadesTipo, HEROE, ISLAS, MACIZOS, MASCOTA, NOCHE_DICE, MEJORAS, nombreTorre, PIEDRA, PODERES, RAREZAS, REGLAS, RITMO, TECLAS_PODER } from '../datos.js';
 import { atributos, habilidadesDe } from '../reglas/atributos.js';
 import { furia } from '../reglas/enemigos.js';
-import { alcanzaCaido, atributosHeroe, comoSeGana, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, siempreAMano } from '../reglas/heroe.js';
+import { alcanzaCaido, apuroDeVida, atributosHeroe, comoSeGana, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, siempreAMano } from '../reglas/heroe.js';
 import { faltaDeCalma, ruidoHecho } from '../reglas/expansion.js';
 import { construccionEn, dentro, distancia, meteoritoEn, porId, tope, yacimientoEn } from '../reglas/estado.js';
 import { minaDe, vetaDe } from '../reglas/yacimientos.js';
@@ -1021,8 +1021,9 @@ export class Interfaz {
   heroe(estado) {
     const h = estado.heroe;
     $('heroe').hidden = !h || h.cautivo;
-    if (!h || h.cautivo) return this.tablero.actualizar(h);
+    if (!h || h.cautivo) { $('apuro').style.opacity = 0; return this.tablero.actualizar(h); }
     const a = atributosHeroe(h);
+    $('apuro').style.opacity = (apuroDeVida(h, a) * 0.8).toFixed(2); // el borde rojo: es lo único que avisa cuando se mira con sus ojos
     const caido = h.muertoHasta ? Math.ceil(h.muertoHasta - estado.tiempo) : 0;
     const medir = (id, valor, max) => { $(id).style.width = `${caido ? 0 : Math.max(0, Math.min(100, (valor / max) * 100))}%`; };
     this.tablero.actualizar(h, a, caido > 0);

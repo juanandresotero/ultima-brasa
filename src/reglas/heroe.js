@@ -67,6 +67,8 @@ export function soltarSobrantes(estado) {
 
 /** El héroe, si está en pie. */
 export const vivo = (estado) => (estado.heroe && !estado.heroe.muertoHasta && !estado.heroe.cautivo ? estado.heroe : null);
+/** Cuánto apura la vida del héroe: 0 con más de un tercio, y sube hasta 1 cuando le queda la décima parte. */
+export const apuroDeVida = (h, { vidaMax }) => (h.cautivo || h.muertoHasta ? 0 : Math.min(1, Math.max(0, (0.35 - h.vida / vidaMax) / 0.25)));
 export const evolucion = (h) => EVOLUCIONES.findLast((e) => e.nivel <= h.nivel);
 /** Los poderes que sabe, en el orden en que los eligió: ese orden es el de sus teclas. Las partidas de antes del árbol traían los cinco de siempre, uno por brasa. */
 export const poderesDe = (h) => h.poderes ?? PODERES_CLASICOS.slice(0, h.brasas);

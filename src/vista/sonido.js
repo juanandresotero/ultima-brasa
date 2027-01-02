@@ -1,6 +1,7 @@
 // Casi todo se fabrica en el momento; los golpes, los pasos y los hierros son grabaciones (grabados.js).
 import { CONSTRUCCIONES, ENEMIGOS } from '../datos.js';
 import { atributos } from '../reglas/atributos.js';
+import { apuroDeVida, atributosHeroe } from '../reglas/heroe.js';
 import { biomaEn } from '../reglas/mundo.js';
 import { grabado, prepararGrabados } from './grabados.js';
 import { claveDe } from './personajes.js';
@@ -257,6 +258,7 @@ const SONIDOS = {
   volar() { soplido(1.3, 150, 2600, 0.45); acorde([147, 220, 294, 349], 1.6, 0.16, 0.14); },
   cansado() { soplido(0.5, 900, 300, 0.3, { paso: 'bandpass', q: 2 }); soplido(0.6, 500, 250, 0.25, { paso: 'bandpass', q: 2, espera: 0.55 }); },
   aterrizar() { soplido(0.5, 1400, 120, 0.3); golpe(60, 0.5, 0.25); },
+  latido() { [0, 0.95, 1.9].forEach((e) => { golpe(64, 0.7, e); golpe(52, 0.5, e + 0.24); }); },
   respira() { soplido(0.7, 500, 1100, 0.13, { paso: 'bandpass', q: 2 }); soplido(0.9, 900, 350, 0.11, { paso: 'bandpass', q: 2, espera: 0.85 }); },
   nivelHeroe() { golpe(73, 0.5); acorde([294, 349, 440], 0.7, 0.13, 0.1); },
   // Le pegan: el mordisco del que pega, el golpe en el cuerpo y el quejido de él.
@@ -875,6 +877,7 @@ export function ambientar(segundos, estado) {
       else SONIDOS.paso(estado.huella ? 'cueva' : estado.modo === 'expansion' ? biomaEn(estado, Math.round(h.x), Math.round(h.y)) : 'pradera');
     }
     if (h.saltaHasta > estado.tiempo) uno('salto', SONIDOS.salto, 0.6);
+    if (apuroDeVida(h, atributosHeroe(h))) uno('latido', SONIDOS.latido, 12);
     if (h.enSombra) uno('respira', SONIDOS.respira, 3.2);
   }
   if (estado.nucleo.vida > 0 && estado.nucleo.vida < atributos(estado.nucleo).vidaMax * 0.35) uno('alarma', SONIDOS.alarma, 4);
