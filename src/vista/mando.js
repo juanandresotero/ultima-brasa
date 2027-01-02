@@ -1,6 +1,6 @@
 // Los controles de la primera persona y lo que se ve encima: mira, brújula y la vida de Ella.
 import { CONSTRUCCIONES, ENEMIGOS, ESENCIAS } from '../datos.js';
-import { atributosHeroe, llega } from '../reglas/heroe.js';
+import { atributosHeroe, gastoEnSombra, llega } from '../reglas/heroe.js';
 import { ella } from '../reglas/final.js';
 import { fuentesDeLuz, radioLuz } from '../reglas/luz.js';
 import { objetivo } from '../reglas/misiones.js';
@@ -225,7 +225,7 @@ export class Mando {
     const { interfaz } = this.partida;
     const h = estado.heroe;
     $('ojos').classList.toggle('oscuro', oscuro);
-    const queda = Math.ceil(h.ki / a.kiEnSombra);
+    const queda = Math.ceil(h.ki / gastoEnSombra(a));
     interfaz.html('ojos-luz', estado.amanecio || h.muertoHasta ? '' : !oscuro ? (h.volando ? 'Volando' : h.ki < a.kiMax - 1 ? 'En la luz: recuperás ki' : 'En la luz')
       : h.pantano ? '<b>En el pantano</b> casi no avanzás' : queda > 0 ? `<b>En la tiniebla</b> ki para ${queda} s` : '<b>Sin ki</b> no podés pegar');
     $('ojos-luz').classList.toggle('urge', oscuro && queda <= 4);

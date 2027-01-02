@@ -1,7 +1,7 @@
 import { porSalvar } from '../reglas/atrapados.js';
 import { esCarcel } from './carcel.js';
 import { CONSTRUCCIONES, ENEMIGOS } from '../datos.js';
-import { objetivo } from '../reglas/misiones.js';
+import { apagada, objetivo } from '../reglas/misiones.js';
 import { madriguerasDespiertas } from '../reglas/madrigueras.js';
 import { alasSueltas } from '../reglas/vuelo.js';
 import { biomaEn } from '../reglas/mundo.js';
@@ -68,7 +68,7 @@ export class Minimapa {
     }
     for (const m of estado.espejos ?? []) punto(m.x, m.y, 1.8, m.puesto ? '#ffe27a' : '#8a6a34');
     for (const h of estado.hogueras) {
-      if (!h.encendida) { pintarSimbolo(c, 'hoguera', h.x + 0.5, h.y + 0.5, estado.lado * 0.04); continue; }
+      if (!h.encendida) { pintarSimbolo(c, apagada(h) ? 'apagada' : 'hoguera', h.x + 0.5, h.y + 0.5, estado.lado * 0.04); continue; }
       punto(h.x, h.y, 3.6, '#ff9d3c');
       punto(h.x, h.y, 2, '#ffe2a1');
     }

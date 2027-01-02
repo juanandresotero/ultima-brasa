@@ -1,7 +1,7 @@
 // "La última brasa", el capítulo IV de "El mundo", con dibujos propios para cada toma: la brasa sola entre las ruinas, alguien que la cuida,
 // el fuego que vuelve y los faroles que se prenden de a uno. Cada toma tiene dos cuadros que calzan justo (apagado y prendido) y se funden
 // por partes. Medidas sobre 1152 x 864. Cómo funcionan por dentro: `escena-pintada.js`.
-import { brillo, pico, pintada, saltan, suben, tramo } from './escena-pintada.js';
+import { brillo, filmada, pico, pintada, saltan, suben, tramo } from './escena-pintada.js';
 import { AMBAR, ojosEnLoNegro, ROJO } from './ojos-tinieblas.js';
 
 const { sin, max } = Math;
@@ -105,6 +105,12 @@ void main() {
   },
 });
 
+/** La misma escena, filmada a partir de los dos dibujos: respira, sopla y la brasa prende. */
+export const CUIDA_FILMADA = filmada({
+  video: 'mundo4-cuida', recorte: [160, 0, 960, 720], respaldo: CUIDA,
+  encima(c, t) { suben(c, 485, 440, 78, t, 16, 0.15 + 0.7 * tramo(t, 3, 5)); },
+});
+
 // ---------- Los faroles, de a uno, y lo que había detrás del muro ----------
 const FAROLES = [[127, 382], [368, 345], [576, 340], [786, 345], [1026, 382]];
 const farol = (t, i) => tramo(t, 3.4 + i * 1.5, 3.7 + i * 1.5) - 0.5 * pico(t, 3.85 + i * 1.5, 0.08, 0.12);
@@ -146,4 +152,4 @@ void main() {
 });
 
 /** Las tomas, en orden: [escena, cuánto dura, desde qué momento de la escena]. */
-export const TOMAS_BRASA = [[ALTAR, 12, 0], [CUIDA, 12.5, 0], [ALTAR, 8.5, PRENDE], [FAROLES_PRENDEN, 15, 0]];
+export const TOMAS_BRASA = [[ALTAR, 12, 0], [CUIDA_FILMADA, 9, 0], [ALTAR, 8.5, PRENDE], [FAROLES_PRENDEN, 15, 0]];

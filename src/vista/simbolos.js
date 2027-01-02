@@ -3,7 +3,7 @@
 import { alAlcance } from '../reglas/camino.js';
 import { faltanChispas, leFalta } from '../reglas/cueva.js';
 import { iluminada } from '../reglas/luz.js';
-import { alasPorBuscar, objetivo } from '../reglas/misiones.js';
+import { alasPorBuscar, apagada, objetivo } from '../reglas/misiones.js';
 import { COLOR, medio } from './base.js';
 
 const OSCURO = 0x140c0a;
@@ -34,12 +34,18 @@ const SIMBOLOS = {
   ella: { color: 0xff5a45, luz: [espejo([0, -10], [8, -7], [17, 0], [8, 7], [0, 10])], hueco: [ovalo(0, 0, 3, 8.5)] },
 };
 
+SIMBOLOS.apagada = { ...SIMBOLOS.hoguera, color: 0xff5a45 }; // la que te apagaron
+
 const POR_MISION = { 1: 'heroe', 2: 'mascota', 4: 'piedra', 6: 'dragon', 8: 'portal', 9: 'lagrima', 10: 'ella' };
 /** Qué símbolo le toca a la misión de ahora. */
 const POR_MISION2 = { 2: 'capullo', 4: 'espejo', 6: 'coloso', 8: 'celda' };
 const LLAVE = (estado) => estado.episodio === 2 && estado.mision === 1 && leFalta(estado, estado.hogueras[0]) && 'llave';
 const POR_CUEVA = { raices: 'capullo', foso: 'coloso' };
-export const simboloDe = (estado) => (estado.huella ? (estado.chispas ? 'chispas' : POR_CUEVA[estado.cual] ?? 'dragon') : alasPorBuscar(estado) ? 'alas' : LLAVE(estado) || (estado.episodio === 3 ? (estado.viene ? 'noche' : 'pozo') : (estado.episodio === 2 ? POR_MISION2 : POR_MISION)[estado.mision] ?? (estado.episodio === 2 ? 'porton' : 'hoguera')));
+const delaMision = (estado) => (estado.huella ? (estado.chispas ? 'chispas' : POR_CUEVA[estado.cual] ?? 'dragon') : alasPorBuscar(estado) ? 'alas' : LLAVE(estado) || (estado.episodio === 3 ? (estado.viene ? 'noche' : 'pozo') : (estado.episodio === 2 ? POR_MISION2 : POR_MISION)[estado.mision] ?? (estado.episodio === 2 ? 'porton' : 'hoguera')));
+export function simboloDe(estado) {
+  const que = delaMision(estado), meta = que === 'hoguera' && objetivo(estado);
+  return meta && apagada(meta) ? 'apagada' : que;
+}
 export const colorDe = (que) => SIMBOLOS[que].color;
 
 /** Para la interfaz y la vista con sus ojos. */
@@ -100,7 +106,7 @@ export function dibujarSimbolos(g, estado, { ver, vista: w, reloj }) {
     const trabada = faltanChispas(estado, h);
     if (!iluminada(estado, h.x, h.y)) columna(g, x, y + 8, COLOR.brasa, 120 * s, trabada ? 0.3 : 0.6);
     if (trabada) sello(g, x, y, s, reloj, estado.episodio === 2 ? (h.pide === 'llave' ? 'llave' : POR_MISION2[2 * estado.hogueras.indexOf(h)] ?? 'dragon') : 'dragon');
-    else dibujarSimbolo(g, 'hoguera', x, y - 44 * s, 1.15 * s, 0.85);
+    else dibujarSimbolo(g, apagada(h) ? 'apagada' : 'hoguera', x, y - 44 * s, 1.15 * s, 0.85);
   }
   if (!meta || (meta.vida && (meta.dormida === false || meta.tipo === 'dueno') && ver(meta.x, meta.y))) return; // a un jefe despierto no hay que taparlo
   const que = simboloDe(estado);

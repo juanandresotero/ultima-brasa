@@ -251,6 +251,8 @@ export const ENEMIGOS = {
     golpe: { danio: 24, alcance: 2.8, cada: 1.5 },
     aliento: { danio: 75, radio: 7, angulo: 0.45, aviso: 1.2, cada: 6 },
     salto: { danio: 90, radio: 2.6, aviso: 1.3, cada: 10 },
+    lluvia: { danio: 45, radio: 1.3, cuantos: 5, aviso: 1.3, cada: 8 }, // brasas: donde caen, el piso queda ardiendo
+    ronda: { balas: 12, danio: 16, velocidad: 4.5, dura: 2.4, cada: 9 }, // bolas de fuego para todos lados
   },
   // Los jefes de las otras cuevas pelean con las mismas reglas que el dragón. lluvia: marca varios lugares cerca del héroe.
   tejedora: {
@@ -341,11 +343,11 @@ export const BIOMAS = {
 export const BICHOS = { corredor: [3, 2.5], escupidor: [4, 2], espinoso: [5, 1.5], chispero: [7, 1.5] };
 export const ENEMIGO_DESDE = { blindado: 20, explosivo: 20, rapido: 14 }; // distancia al Núcleo
 
-export const HALLAZGOS = { // `texto` se lee en el libro de la historia; en el mapa alcanza con el nombre y lo que dio
-  ruina: { nombre: 'Ruina', peso: 5, texto: 'Restos del mundo viejo. Entre las piedras quedaron materiales y algo escrito.' },
-  torre: { nombre: 'Torre abandonada', peso: 3, texto: 'Quien la cuidaba no volvió, pero la dejó cargada: ahora dispara para vos.' },
-  altar: { nombre: 'Altar del saber', peso: 2, texto: 'Quienes cuidaban el fuego dejaban acá lo que habían aprendido. Se lo enseña de golpe a uno de tus tipos de torre.' },
-  santuario: { nombre: 'Santuario', peso: 2, texto: 'Acá se pasaban la guardia, de mano en mano. Queda en pie para siempre: las torres a 4 casillas hacen 30 % más de daño.' },
+export const HALLAZGOS = { // `da` va en su placa del libro y `texto`, en la página; en el mapa alcanza con el nombre y lo que dio
+  ruina: { nombre: 'Ruina', peso: 5, da: 'Materiales, equipo y cartas perdidas', texto: 'Restos del mundo viejo. Entre las piedras quedaron materiales y algo escrito.' },
+  torre: { nombre: 'Torre abandonada', peso: 3, da: 'Una torre que ahora dispara para vos', texto: 'Quien la cuidaba no volvió, pero la dejó cargada: ahora dispara para vos.' },
+  altar: { nombre: 'Altar del saber', peso: 2, da: 'Experiencia de golpe para una de tus torres', texto: 'Quienes cuidaban el fuego dejaban acá lo que habían aprendido. Se lo enseña de golpe a uno de tus tipos de torre.' },
+  santuario: { nombre: 'Santuario', peso: 2, da: '+30 % de daño a las torres que tenga cerca', texto: 'Acá se pasaban la guardia, de mano en mano. Queda en pie para siempre: las torres a 4 casillas hacen 30 % más de daño.' },
 };
 
 export { RELATOS, RELATOS_CARCEL } from './datos-historia.js';
@@ -615,6 +617,9 @@ export const HEROE = {
   cuerpo: 0.22, // lo que ocupa visto de arriba: no se cuela entre dos muros en diagonal
   vista: 4.5, // a esta distancia los enemigos lo ven y lo persiguen
   kiEnLuz: 5, kiEnSombra: 9, vidaSinKi: 20, curaEnLuz: 4, // por segundo
+  // Lo oscuro gasta `kiEnSombra` por segundo, o lo que haga falta para vaciarlo en `aOscuras` segundos si tiene mucho: un ki enorme no hace que la tiniebla deje de importar.
+  // En la cueva gasta más despacio, y solo hasta `minimo`, que es lo que sostiene su propia luz. Entero se recupera junto a los fogones prendidos, no en lo recorrido.
+  aOscuras: 22, enCueva: { aOscuras: 120, minimo: 0.7, fogon: 3.5 },
   // Fuera de la luz de la base le pesa todo: camina más lento, pega menos y le duele más. Paso oscuro lo evita.
   sombra: { velocidad: 0.6, fuerza: 0.65, dolor: 1.4 },
   // Radio de su luz: arranca casi sin nada y crece con su ki máximo, hasta `luzMax` cuando llega a `kiParaLuzMax`.
@@ -801,6 +806,17 @@ export const CUEVA = {
   manada: 6, respiro: 6, // a cuántas casillas de cada monstruo aparecen los que suma la dificultad (`enCueva`), y cuánto se despejan los fogones
   verCaer: 2.5, revive: 10, despedida: 2.5,
   fuegoToca: 0.6, // a cuánto del héroe le pega el fuego de una cría
+  // Lo que se marca en el piso de la cueva del dragón (reglas/peligros-cueva.js). aviso: segundos de marca antes de caer. queda y quema: cuánto dura el charco y lo que saca por segundo.
+  // suman: cuántos de cada uno se reparten por el camino, por cada vez que la dificultad multiplica a los monstruos (igual que las nubes, hasta `tope`).
+  distancia: { escupidor: 5, chispero: 4.5 }, // a cuánto del héroe se plantan a tirar
+  peligros: {
+    suman: { escupidor: 3, chispero: 3, espinoso: 2 },
+    veneno: { radio: 1.35, aviso: 0.95, danio: 14, queda: 5, quema: 9, cada: 3.4, desde: 7.5 },
+    balas: { danio: 11, velocidad: 7.5, dura: 1.3, abre: 0.34, cada: 2.9, desde: 7, aviso: 0.55 },
+    rayo: { radio: 1.15, aviso: 1.1, danio: 30 },
+    fuego: { radio: 1.3, queda: 4, quema: 12 },
+    nube: { cuantas: 2, tope: 10, ve: 7, pierde: 15, encima: 1.2, velocidad: 1.5, cada: 3.2, rayos: 3, descargas: 7 },
+  },
 };
 // Cada cueva: su jefe, su camino de la entrada a la guarida, y qué cofres y fogones hay (desde qué punto del camino).
 // nivel: la fuerza de todo lo que vive ahí. Es fija: un héroe mejor entrenado la pasa mejor.

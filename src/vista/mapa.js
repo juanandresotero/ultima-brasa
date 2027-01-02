@@ -31,6 +31,8 @@ import { animarConstruccion, destellarCristal, succionar } from './dibujos.js';
 import { marcarYacimiento } from './recursos-mapa.js';
 import { dibujarLlavera, dibujarMano } from './encuentros.js';
 import { alasSueltas } from '../reglas/vuelo.js';
+import { dibujarLlamado } from './llamados.js';
+import { dibujarPeligros, dibujarPeligrosAltos, efectoPeligro } from './peligros-mapa.js';
 import { dibujarAlas, dibujarBolsa, dibujarHeroe, dibujarMascota, lugar } from './heroe.js';
 import { PODER_MAPA } from './poderes-mapa.js';
 import { dueno } from '../reglas/dueno.js';
@@ -125,6 +127,7 @@ export function dibujar(capas, estado, v) {
   for (const m of estado.madrigueras ?? []) if (m.vista && ver(m.x, m.y)) dibujarBoca(frente, { ...m, vencida: !madriguerasDespiertas(estado).includes(m) }, reloj, 0xff5a45, 0xff8a70);
   if (estado.huella) {
     if (ver(estado.entrada.x, estado.entrada.y)) dibujarSalida(obras, estado.entrada, reloj);
+    dibujarPeligros(bajo, estado, v);
     dibujarCueva(frente, estado, v);
   }
   dibujarCaidos(frente, estado, v);
@@ -149,6 +152,8 @@ export function dibujar(capas, estado, v) {
   if (estado.salida && estado.episodio !== 2) dibujarPortal(frente, estado.salida, reloj, true);
   for (const l of estado.lagrimas ?? []) if (!l.tomada && ver(l.x, l.y)) dibujarLagrima(frente, l, reloj);
   for (const d of estado.dardos ?? []) if (ver(d.x, d.y)) dibujarDardo(frente, d);
+  if (estado.huella) dibujarPeligrosAltos(frente, estado, v);
+  if (estado.heroe?.llamado) dibujarLlamado(frente, estado.heroe.llamado, reloj);
   for (const b of estado.balas ?? []) frente.fillStyle(COLOR.mal, 0.35).fillCircle(medio(b.x), medio(b.y), 13).fillStyle(COLOR.claro).fillCircle(medio(b.x), medio(b.y), 6);
   for (const d of estado.destellos ?? []) dibujarDestello(frente, d, reloj);
   for (const b of estado.bombas ?? []) dibujarBomba(frente, b, reloj);
@@ -847,6 +852,7 @@ const EFECTOS = {
   semijefe: anillo(COLOR.mal, 4),
   lluviaCae(g, d, t, luz) { if (d.que in COLOR_GOLPE) return golpeSemi(g, d, t, luz); for (const p of d.puntos) if (d.apagon) { g.fillStyle(0x0a0412, 0.8 * (1 - t)).fillCircle(medio(p.x), medio(p.y), d.radio * T * Math.sqrt(t)); anillo(0xc58bff, d.radio)(g, p, t); } else EFECTOS.explosion(g, { ...p, radio: d.radio }, t, luz); },
   dragonDespierta: anillo(COLOR.mal, 9),
+  peligroCae: efectoPeligro,
   dragonAliento: efectoAliento,
   dragonCae: anillo(0xff5a2a, 3.2),
   dragonLlama: anillo(0xc58bff, 5),

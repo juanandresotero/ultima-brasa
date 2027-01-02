@@ -98,6 +98,52 @@ export function pintada({ cuadro, fotos, piezas, fragmento, camara, mover, encim
   return { preparar, pintar, soltar, estado };
 }
 
+/**
+ * Una escena filmada (un .mp4 mudo de `src/arte`), con la misma forma que las pintadas. `recorte`: [x, y, ancho, alto] de lo que vale del cuadro;
+ * `respaldo`: la escena pintada que va si el video no se puede ver. Se baja entero: así se puede volver al principio sin pedirle nada a la red.
+ */
+export function filmada({ video, recorte: [rx, ry, rw, rh], respaldo, encima }) {
+  let pedido = 0, v = null, url = '', como = ''; // como: '', 'bajando', 'lista' o 'respaldo'
+  const soltar = () => {
+    pedido++;
+    if (v) { v.pause(); v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); }
+    v = null; como = '';
+    respaldo.soltar();
+  };
+  const preparar = () => {
+    if (como === 'respaldo') return respaldo.preparar();
+    if (como) return;
+    como = 'bajando';
+    const este = ++pedido;
+    const fallo = () => { if (este === pedido) { como = 'respaldo'; respaldo.preparar(); } };
+    fetch(new URL(`../arte/${video}.mp4`, import.meta.url)).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => {
+      if (este !== pedido) return;
+      url = URL.createObjectURL(b);
+      v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', onerror: fallo, onloadeddata: () => { if (este === pedido) como = 'lista'; }, src: url });
+    }).catch(fallo);
+  };
+  const estado = () => (como === 'respaldo' ? respaldo.estado() : como === 'lista' ? 'lista' : 'bajando');
+  const pintar = (c, t, s) => {
+    preparar();
+    if (como === 'respaldo') return respaldo.pintar(c, t, s);
+    const [ancho, alto] = [s.ancho * 2, s.abajo - s.arriba];
+    c.fillStyle = '#05050b'; c.fillRect(-s.ancho, s.arriba, ancho, alto);
+    if (como !== 'lista') return true;
+    const va = min(t, v.duration - 0.05);
+    if (Math.abs(v.currentTime - va) > 0.5 && !v.seeking) v.currentTime = va;
+    if (t < v.duration - 0.1) { if (v.paused) v.play().catch(() => {}); } else v.pause();
+    const u = max(ancho / rw, alto / rh) * (1.01 + 0.05 * tramo(t, 0, v.duration)), [w, h] = [ancho / u, alto / u];
+    c.drawImage(v, rx + (rw - w) / 2, ry + (rh - h) / 2, w, h, -s.ancho, s.arriba, ancho, alto);
+    c.save();
+    c.beginPath(); c.rect(-s.ancho, s.arriba, ancho, alto); c.clip();
+    c.scale(u, u); c.translate(-rx - rw / 2, (s.arriba + alto / 2) / u - ry - rh / 2);
+    encima?.(c, t);
+    c.restore();
+    return true;
+  };
+  return { preparar, pintar, soltar, estado };
+}
+
 export function brillo(c, x, y, r, rgb, alfa) {
   if (alfa <= 0.01) return;
   const g = c.createRadialGradient(x, y, 0, x, y, r);

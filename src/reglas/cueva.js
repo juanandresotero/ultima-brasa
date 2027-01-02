@@ -4,6 +4,7 @@ import { CUEVA as C, CUEVAS, ENEMIGOS, EXPANSION } from '../datos.js';
 import { juntarPartes, tomarArmador } from './actos.js';
 import { atributos } from './atributos.js';
 import { cadaCuantos, pasoCrias } from './crias.js';
+import { dejarCharco, limpiarPeligros, pasoPeligros, repartirPeligros } from './peligros-cueva.js';
 import { colgar, pasoCapullos } from './atrapados.js';
 import { azar, entero } from './azar.js';
 import { bloqueada, crearMapaVacio, distancia, indice } from './estado.js';
@@ -62,7 +63,7 @@ export function pasoEntrada(mundo, eventos) {
 /** Cada mapa tiene su reloj: al cambiar de uno a otro, las esperas del héroe arrancan de cero. */
 function mudar(h, m, mapa, { x, y }) {
   Object.assign(h, {
-    x, y, antesX: x, antesY: y, dx: 0, dy: 0, luzPuesta: '', enSombra: false, volando: false, pideVuelo: false, pedido: null,
+    x, y, antesX: x, antesY: y, dx: 0, dy: 0, luzPuesta: '', llamado: null, enSombra: false, volando: false, pideVuelo: false, pedido: null,
     golpeEn: 0, listo: {}, desafioHasta: 0, pasoHasta: 0, ultimoGolpe: -Infinity, ultimoPoder: -Infinity,
     // Lo que venía con hora del otro mapa: si no se borra, allá queda mareado, frenado o con un don por horas.
     mareadoHasta: 0, saltaHasta: 0, cepo: null, arde: null, dones: [], pantano: false,
@@ -73,6 +74,7 @@ function mudar(h, m, mapa, { x, y }) {
 function salir(mundo, eventos) {
   const { cueva, heroe: h } = mundo;
   const { mapa } = cueva;
+  limpiarPeligros(mapa);
   const cayo = Boolean(h.muertoHasta);
   const boca = alLado(mundo, cueva, 2);
   mundo.salvados = mapa.salvados ?? mundo.salvados;
@@ -101,6 +103,7 @@ function salir(mundo, eventos) {
 export function pasoCueva(mundo, dt, eventos) {
   const { mapa } = mundo.cueva;
   const { heroe: h, entrada, chispas } = mapa;
+  if (!mapa.conPeligros) poblar(mapa); // una partida guardada adentro, de antes de que los hubiera
   if (mapa.tiempo >= mapa.proximaLuz) {
     mapa.proximaLuz = mapa.tiempo + 1;
     iluminar(mapa); // la huella se va apagando
@@ -131,6 +134,7 @@ export function pasoCueva(mundo, dt, eventos) {
   }
   pasoCapullos(mapa, dt, eventos);
   pasoCrias(mapa, dt, eventos);
+  pasoPeligros(mapa, dt, eventos);
   const jefe = amoDe(mapa);
   if (jefe?.vida > 0) pasoAmo(mapa, jefe, h, dt, eventos);
   else if (!chispas) {
@@ -200,6 +204,7 @@ function pasoAmo(mapa, e, h, dt, eventos) {
       if (dentroDelAliento(e, h, angulo)) daniarHeroe(mapa, D.aliento.danio * e.fuerza, eventos, null, e);
     } else if (que === 'lluvia') {
       eventos.push({ tipo: 'lluviaCae', x: puntos[0].x, y: puntos[0].y, puntos, radio, que: e.tipo });
+      if (e.tipo === 'dragon') for (const p of puntos) dejarCharco(mapa, 'fuego', p, e.fuerza);
       if (puntos.some((p) => distancia(p, h) <= radio)) daniarHeroe(mapa, D.lluvia.danio * e.fuerza, eventos, null, e);
     } else {
       Object.assign(e, { x, y });
@@ -254,7 +259,7 @@ function lugarCerca(mapa, { x, y }, radio) {
 function poblar(mapa) {
   endurecer(mapa);
   const amo = amoDe(mapa);
-  const libre = (p) => distancia(p, mapa.entrada) > 7 && (!amo || distancia(p, amo) > ENEMIGOS[amo.tipo].despierta + 1) && !mapa.fogones.some((f) => distancia(p, f) < C.respiro);
+  const libre = (p) => distancia(p, mapa.entrada) > 7 && distancia(p, mapa.heroe) > 8 && (!amo || distancia(p, amo) > ENEMIGOS[amo.tipo].despierta + 1) && !mapa.fogones.some((f) => distancia(p, f) < C.respiro);
   const sumar = (e, tipo) => {
     const p = lugarCerca(mapa, e, C.manada);
     if (libre(p)) crearEnemigo(mapa, tipo, p.x, p.y, mapa.nivel);
@@ -262,7 +267,8 @@ function poblar(mapa) {
   const otros = () => mapa.enemigos.filter((o) => o !== amo);
   if (!mapa.poblada) for (const e of otros()) for (let i = 1; i < multitud(mapa); i++) sumar(e, e.tipo);
   if (!mapa.conCrias && cadaCuantos(mapa)) otros().forEach((e, i) => { if (i % cadaCuantos(mapa) === 0) sumar(e, 'cria'); });
-  Object.assign(mapa, { poblada: true, conCrias: true });
+  if (!mapa.conPeligros && amo?.tipo === 'dragon') repartirPeligros(mapa, otros(), multitud(mapa) ** 1.3, sumar, (e) => { const p = lugarCerca(mapa, e, 3); return libre(p) ? p : null; }, amo.fuerza);
+  Object.assign(mapa, { poblada: true, conCrias: true, conPeligros: true });
 }
 
 /** Una cueva a medio recorrer, guardada cuando era más fácil, se pone a la altura de ahora. */

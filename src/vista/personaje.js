@@ -50,9 +50,9 @@ const cuanto = ({ ranura, grado }) => Math.round(HEROE.piezas[ranura][1] * valor
 
 // Lo que cambia al ponerse una pieza: cómo se llama, cuánto vale y con cuántos decimales se muestra.
 const NUMEROS = [
-  ['daño', (a) => a.golpe * a.fuerza, 0], ['golpes por s', (a) => a.cadencia, 1], ['alcance', (a) => a.alcance, 1], ['a la vez', (a) => a.blancos, 0],
+  ['daño', (a) => a.golpe * a.fuerza, 0], ['golpes/s', (a) => a.cadencia, 1], ['alcance', (a) => a.alcance, 1], ['a la vez', (a) => a.blancos, 0],
   ['vida', (a) => a.vidaMax, 0], ['ki', (a) => a.kiMax, 0], ['velocidad', (a) => a.velocidad, 1], ['luz', (a) => a.luzMax, 1], ['% de bloqueo', (a) => a.bloqueo * 100, 0],
-  ['% de daño en los poderes', (a) => a.poder * 100, 0], ['% que frena sin cubrirse', (a) => a.freno * 100, 0], ['% de parar un golpe entero', (a) => a.para * 100, 0],
+  ['% de daño de poderes', (a) => a.poder * 100, 0], ['% que frena sin cubrirse', (a) => a.freno * 100, 0], ['% de parar un golpe entero', (a) => a.para * 100, 0],
   // Lo que dan las habilidades y no se ve en los números de arriba. En los que llevan `true`, menos es mejor.
   ['% de cura al pegar', (a) => a.robo * 100, 0], ['% que devuelve de cada golpe', (a) => a.espinas * 100, 0], ['% de espera de los poderes', (a) => a.espera * 100, 0, true],
   ['% de ki que le gasta lo oscuro', (a) => (a.kiEnSombra / HEROE.kiEnSombra) * 100, 0, true], ['% de recarga de ki', (a) => (a.kiEnLuz / HEROE.kiEnLuz) * 100, 0], ['% de cura en la luz', (a) => (a.curaEnLuz / HEROE.curaEnLuz) * 100, 0],
@@ -66,9 +66,10 @@ function poderesDePieza(h, p) {
   const propios = rasgosDe(p).flatMap((r) => (esMagica(p) ? enPartes(r.texto).map((t) => ['Ancestral', t]) : [[r.nombre, r.texto.replace(/\.$/, '')]]));
   const ropa = p.de ? [ROPA[p.de].texto.split(': ')].map(([clase, que]) => [clase, que.replace(/^./, (l) => l.toUpperCase()).replace(/\.$/, '')]) : [];
   const fusiones = fusionesDe(p).map((d, i) => [`Fusión +${i + 1}`, d.texto]);
+  const arma = p.ranura === 'arma' ? [[armaDe(p).nombre, armaDe(p).texto.replace(/\.$/, '')]] : [];
   const aviso = sirveAhora(h, p) ? '' : `<li class="no-cuenta">${MANOS[enLaOtra({ escudo: p })].aviso}.</li>`;
   const veta = p.veta ? [dichoDeVeta(p)] : [];
-  return aviso + ([...veta, ...propios, ...ropa, ...fusiones].map(([nombre, que]) => `<li><b>${nombre}</b>${que}</li>`).join('') || '<li class="nada">Sin habilidades: es una pieza normal.</li>');
+  return aviso + ([...veta, ...propios, ...ropa, ...fusiones, ...arma].map(([nombre, que]) => `<li><b>${nombre}</b>${que}</li>`).join('') || '<li class="nada">Sin habilidades: es una pieza normal.</li>');
 }
 /** Lo que dice el cartelito de una pieza: su nombre, en el color de su magia, y qué es. */
 const rotulo = (p) => `<u style='color: ${color(p)}'>${nombrePieza(p)}</u>|${HEROE.magias[magiaDe(p)].nombre}, de nivel ${p.grado}.`;
@@ -427,16 +428,16 @@ export class Personaje {
     const puesta = h.piezas[p.ranura];
     // Bloquearla es un candado chico arriba a la derecha: lo principal de la ficha es qué hace la pieza y, si está en la mochila, ponérsela.
     const candado = this.enCofre && deMochila ? '' : `<button class="fijar${p.fija ? ' fija' : ''}" data-fijar="${this.mirando}" aria-label="${p.fija ? 'Desbloquear' : 'Bloquear'}" data-tip="${p.fija ? 'Bloqueada|Tocá para desbloquearla: se va a poder romper de nuevo.' : 'Bloquear|La conservás aunque rompas todo lo que sobra. También con clic derecho sobre la pieza.'}">${CANDADO}</button>`;
-    // Las tres cosas que tiene una pieza, cada una en su bandeja: de qué está hecha, cuánta magia trae y qué es.
-    const [magia, habilidades, esArma] = [magiaDe(p), rasgosDe(p).length, p.ranura === 'arma'];
-    const marcas = (n, de) => `<i class="marcas">${Array.from({ length: de }, (_, i) => `<u class="${i < n ? 'si' : ''}"></u>`).join('')}</i>`;
-    const tres = `<div class="tres"><span><small>Nivel</small><b>${p.grado} de ${HEROE.grados.length}</b>${marcas(p.grado, HEROE.grados.length)}<em>+${sube(p).join(' % de ')}</em></span>
-      <span><small>Magia</small><b class="magia">${HEROE.magias[magia].nombre}</b>${marcas(magia, HEROE.magias.length - 1)}<em>${esMagica(p) ? 'Del dragón' : habilidades ? `${habilidades} ${habilidades === 1 ? 'habilidad' : 'habilidades'}` : 'Sin habilidades'}</em></span>
-      <span><small>Tipo · ocupa ${medida(p).join(' × ')}</small><b>${esArma ? armaDe(p).nombre : MANOS[p.clase]?.nombre ?? HEROE.piezas[p.ranura][0]}</b><em>${esArma ? armaDe(p).texto : `Suma ${sube(p)[1]}`}</em></span></div>`;
-    return `<div class="ficha" style="--grado: ${color(p)}"><div class="grande">${laminaPieza(p)}</div><div class="cabeza"><h4>${nombrePieza(p)}</h4>${deMochila && puesta ? this.veredicto(h, p, puesta) : `<p class="veredicto">${deMochila ? 'No lleva nada en ese lugar.' : 'La lleva puesta.'}</p>`}</div>${candado}
-      <ul class="hace">${poderesDePieza(h, p)}</ul>${tres}
-      ${deMochila ? `<p class="cambios">${this.cambios(h, p)}</p>
-      <footer>${this.enCofre ? `<button class="principal" data-sacar="${this.mirando}">Sacarla a la mochila</button>` : `<button class="principal" data-equipar="${this.mirando}">Ponérsela</button>${hayCofre(this.partida.estado) ? `<button data-guardar="${this.mirando}">Al cofre</button>` : ''}<button data-desarmar="${this.mirando}" ${p.fija ? 'disabled' : ''}>Romper por ${cristalDe(p)} <i class="punto cristal"></i></button>`}</footer>` : ''}</div>`;
+    // Tres bloques, de izquierda a derecha: qué es y si conviene, qué hace, y qué le cambia al héroe. Abajo, lo que se puede hacer con ella.
+    const nivel = `<i class="marcas">${HEROE.grados.map((_, i) => `<u class="${i < p.grado ? 'si' : ''}"></u>`).join('')}</i>`;
+    const es = p.ranura === 'arma' ? armaDe(p).nombre : MANOS[p.clase]?.nombre ?? HEROE.piezas[p.ranura][0];
+    const cambia = deMochila ? this.cambios(h, p) : '';
+    return `<div class="ficha" style="--grado: ${color(p)}"><div class="es"><div class="grande">${laminaPieza(p)}</div><div class="cabeza"><h4>${nombrePieza(p)}</h4><p class="linea"><b>${esMagica(p) ? 'Del dragón' : HEROE.magias[magiaDe(p)].nombre}</b> ${es}</p>
+      <p class="nivel">Nivel ${p.grado} de ${HEROE.grados.length}${nivel}</p></div>${deMochila && puesta ? this.veredicto(h, p, puesta) : `<p class="veredicto"><b>${deMochila ? 'No lleva nada en ese lugar' : 'La lleva puesta'}</b></p>`}</div>
+      <section><h5>Qué hace</h5><ul class="hace"><li class="base"><b>+${sube(p).join(' % de ')}</b>por su nivel</li>${poderesDePieza(h, p)}</ul></section>
+      ${deMochila ? `<section class="cambia"><h5>Si se la pone</h5><ul class="cambios">${cambia}</ul></section>
+      <footer>${this.enCofre ? `<button class="principal" data-sacar="${this.mirando}">Sacarla a la mochila</button>` : `<button class="principal" data-equipar="${this.mirando}">Ponérsela</button>${hayCofre(this.partida.estado) ? `<button data-guardar="${this.mirando}">Al cofre</button>` : ''}<button data-desarmar="${this.mirando}" ${p.fija ? 'disabled data-tip="Está bloqueada|Tocá el candado para poder romperla."' : ''}>Romper por ${cristalDe(p)} <i class="punto cristal"></i></button>`}</footer>` : ''}
+      <div class="esquina">${candado}<button class="soltar" data-ver="${this.mirando}" aria-label="Cerrar la ficha">×</button></div></div>`;
   }
 
   /** Sin ninguna pieza elegida: el campamento, con la zorra encendida (también antes de encontrarla: así lo quiso él), y un renglón de qué se puede hacer. */
@@ -460,7 +461,8 @@ export class Personaje {
     const despues = atributosHeroe(con);
     return NUMEROS.map(([nombre, medir, decimales, menosEsMejor]) => {
       const [a, b] = [antes, despues].map((x) => Number(medir(x).toFixed(decimales)));
-      return a === b ? '' : `<span class="${(b > a) !== Boolean(menosEsMejor) ? 'sube' : 'baja'}"><b>${b}</b> ${nombre} <u>${b > a ? '+' : '−'}${Math.abs(b - a).toFixed(decimales)}</u></span>`;
-    }).join('') || 'Los números quedan igual: cambian los rasgos.';
+      const [que, signo] = [nombre.replace(/^% (de |que )?/, '').replace(/^./, (l) => l.toUpperCase()), nombre.startsWith('%') ? ' %' : ''];
+      return a === b ? '' : `<li class="${(b > a) !== Boolean(menosEsMejor) ? 'sube' : 'baja'}"><span>${que}</span><b>${b.toLocaleString('es')}${signo}</b><u>${b > a ? '+' : '−'}${Math.abs(b - a).toFixed(decimales).replace('.', ',')}</u></li>`;
+    }).join('') || '<li class="nada">Los números quedan igual: cambian las habilidades.</li>';
   }
 }

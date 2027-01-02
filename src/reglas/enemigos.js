@@ -61,7 +61,7 @@ export function pasoEnemigos(estado, dt, eventos) {
     const enMasa = tipo.corre ? null : e.marea ?? e.horda; // van todos al mismo paso y ocupan el ancho del camino; el galgo no espera a nadie
     const avance = (!enMasa ? tipo.velocidad : e.marea ? PIEDRA.marea.velocidad : HORDAS.velocidad * e.horda.paso) * dt * (1 - lento) * (1 - ciego);
     if (trabado(estado, e, tipo, eventos)) continue;
-    if (tipo.tiro && !tipo.propia && e.tipo !== 'cria' && escupir(estado, e, tipo, fuerzaDe(estado, e), eventos)) continue;
+    if (tipo.tiro && !tipo.propia && !estado.huella && escupir(estado, e, tipo, fuerzaDe(estado, e), eventos)) continue;
     if (perseguir(estado, e, tipo, avance, eventos) || estado.huella) continue; // en la cueva no buscan la luz: esperan al héroe
     const cx = Math.round(e.x);
     const cy = Math.round(e.y);
@@ -132,7 +132,8 @@ function perseguir(estado, e, tipo, avance, eventos) {
   const ve = e.acosa ? EMBOSCADA.ve : h.desafioHasta > estado.tiempo ? PODERES.desafio.radio : e.marea ? PIEDRA.marea.ve : e.horda ? HORDAS.ve : tipo.ve ?? h.vista ?? HEROE.vista;
   if (d > (estado.huella && e.sigue ? CUEVA.pierde : ve)) return e.sigue = false;
   e.sigue = true;
-  if (e.apunta || (tipo.distancia && d < tipo.distancia && (!tipo.tiro || despejado(estado, e, h)))) return true; // pelea de lejos: no se arrima, salvo que un árbol le tape el tiro
+  const lejos = tipo.distancia ?? (estado.huella ? CUEVA.distancia[e.tipo] : 0); // en la cueva, el escupidor y el chispero pelean de lejos
+  if (e.apunta || (lejos && d < lejos && (!tipo.tiro || despejado(estado, e, h)))) return true; // pelea de lejos: no se arrima, salvo que un árbol le tape el tiro
   if (d > CUERPO_A_CUERPO) {
     const f = Math.min(1, avance / d);
     const [x, y] = [Math.round(e.x + (h.x - e.x) * f), Math.round(e.y + (h.y - e.y) * f)];

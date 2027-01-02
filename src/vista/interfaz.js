@@ -35,7 +35,7 @@ import { VentanaImbuir } from './imbuir.js';
 import { conTeclas, nombreTecla, teclaDe } from './controles.js';
 import { glifo, tinte } from './poderes-dibujos.js';
 import { TACTIL } from './tactil.js';
-import { alasPorBuscar, misionesDe, objetivo, venganza } from '../reglas/misiones.js';
+import { alasPorBuscar, apagada, misionActual, misionesDe, objetivo, venganza } from '../reglas/misiones.js';
 import { faltaObra, tiempoObra } from '../reglas/obra.js';
 import { simboloDe, simboloSVG } from './simbolos.js';
 import { limpio } from './vocacion.js';
@@ -406,6 +406,7 @@ export class Interfaz {
       else if (e.tipo === 'fogon') this.noticia('Prendiste un fogón', 'El héroe recuperó toda su vida y su ki. Si cae, vuelve a entrar desde acá.');
       else if (e.tipo === 'madriguera') this.noticia('Una cueva en la pared', 'Mientras tu luz la toque, van a salir monstruos de ahí. Si la dejás a oscuras, se calla.', { mal: true });
       else if (e.tipo === 'cueva') this.hablar('El héroe', 'La última hoguera es distinta: no le alcanza con tu luz. Cuando la apagaron, un dragón se tragó sus chispas y se fue a dormir con ellas. Te marqué la entrada de la cueva. Ahí tus torres no llegan: tengo que ir yo. Mientras esté adentro, afuera no pasa nada.');
+      else if (e.tipo === 'hogueraApagada') this.noticia('Te apagaron una hoguera', 'Quedó marcada en rojo. Iluminala y despejá de monstruos alrededor, y se vuelve a encender.', { mal: true, toca: 'Ver dónde', hacer: () => this.partida.mirarA(e.x, e.y) });
       else if (e.tipo === 'faltanChispas') this.noticia('Esta hoguera no enciende', this.porQueNo(estado, e), { mal: true });
       else if (e.tipo === 'entraCueva') this.noticia(CUEVAS[e.cual].nombre, e.sigue ? 'Volvés desde el último fogón.' : 'Por donde pasás queda luz, y se apaga muy despacio. Los monstruos solo te ven si te acercás. Sueltan mucho equipo: tocalo de cerca para agarrarlo. Los cofres guardan piezas mágicas. En los fogones se descansa.');
       else if (e.tipo === 'dragonDespierta') this.noticia(`Despertó: ${ENEMIGOS[e.que].nombre}`, 'Lo que se pinta en el piso es donde va a pegar: salí de ahí antes de que se llene. Si te alejás mucho, vuelve a dormirse y se cura.', { mal: true });
@@ -492,6 +493,11 @@ export class Interfaz {
       else if (e.tipo === 'dardo' && e.que === 'cria' && !this.vistosEnElCielo.has('cria')) {
         this.vistosEnElCielo.add('cria');
         this.noticia('Crías del dragón', 'Escupen fuego de lejos. Cuando se les enciende la boca, correte: el fuego va derecho. Los árboles también te tapan.', { mal: true });
+      }
+      else if ((e.tipo === 'nubeCarga' || (e.tipo === 'dardo' && e.que === 'escupidor' && estado.huella)) && !this.vistosEnElCielo.has(e.tipo)) {
+        this.vistosEnElCielo.add(e.tipo);
+        if (e.tipo === 'nubeCarga') this.noticia('Nubes negras', 'Te siguen y descargan rayos donde se marca el piso. Corréte: cuando se quedan sin rayos, se deshacen.', { mal: true });
+        else this.noticia('Veneno', 'El escupidor tira adonde estás parado. Salí del círculo antes de que caiga, y no pises el charco.', { mal: true });
       }
       else if (e.tipo === 'cansado') this.avisar(e.sinKi ? 'Se quedó sin ki y bajó: lo recupera en tu luz' : 'Se quedó sin aliento: en unos segundos puede volver a volar');
       else if (e.tipo === 'sinKi') this.avisar('Sin ki no puede pegar: llevalo a la luz');
@@ -757,7 +763,7 @@ export class Interfaz {
       const v = venganza(estado);
       document.body.classList.toggle('venganza', Boolean(v && (v.tanda || v.faltan <= 30))); // mientras hay tiempo no hace falta alarmar
       this.html('fase', estado.puertas ? `${estado.islas ? 'Isla' : 'Tramo'} ${Math.min(tramoAbierto(estado), (estado.islas ? ISLAS : EPISODIO2).tramos)} de ${(estado.islas ? ISLAS : EPISODIO2).tramos}` : !v ? `Hogueras ${arden} de ${hogueras.length}` : v.tanda ? `Tanda ${v.tanda} de ${v.de}` : 'Preparate');
-      this.html('llamas', hogueras.map((_, i) => `<i class="${i < arden ? 'arde' : ''}"></i>`).join(''));
+      this.html('llamas', hogueras.map((_, i) => `<i class="${i < arden ? 'arde' : i < arden + hogueras.filter(apagada).length ? 'apagada' : ''}"></i>`).join(''));
       const calma = faltaDeCalma(estado);
       this.html('detalle', v && !v.tanda ? 'Prepará la base: atacan por todos lados' : enemigos.length ? `${enemigos.length} ${enemigos.length === 1 ? 'enemigo' : 'enemigos'} afuera` : estado.calma ? (calma === undefined ? 'Nadie te vio todavía' : `Te encuentran en ${Math.floor(calma / 60)}:${String(calma % 60).padStart(2, '0')}`) + medirRuido(estado) : estado.acechan ? `Acechan ${estado.acechan} cerca de tu luz` : estado.amanecio ? 'Volvió el sol' : 'La oscuridad espera');
     } else {
@@ -973,6 +979,7 @@ export class Interfaz {
     const hoguera = estado.hogueras?.find(aca);
     if (hoguera && estado.episodio === 2 && faltanChispas(estado, hoguera)) return `Esta hoguera está sellada. ${this.porQueNo(estado, hoguera)}`;
     if (hoguera && faltanChispas(estado, hoguera)) return 'La última hoguera está sellada por el dragón: primero hay que vencerlo en su cueva y traer sus chispas. Podés dejar la base armada acá.';
+    if (hoguera && apagada(hoguera)) return 'Te la apagaron. Su guardián no vuelve: iluminala y despejá de monstruos alrededor, y se enciende sola.';
     if (hoguera) return hoguera.encendida ? 'Hoguera encendida: ilumina una zona grande y cuenta para ganar.' : 'Hoguera apagada: iluminala y vencé a su guardián para encenderla.';
     if (estado.episodio === 2 && estado.salida && aca(estado.salida)) return 'Las piezas quieren armarse acá: llevá al héroe.';
     if (estado.portal && aca(estado.portal)) return cruzoPortal(estado) ? 'El portal: siempre se puede viajar hasta acá.' : 'El portal: llevá al héroe para cruzarlo.';
@@ -992,7 +999,7 @@ export class Interfaz {
   mision(estado) {
     const lista = misionesDe(estado);
     const alas = alasPorBuscar(estado);
-    const sigue = lista[estado.mision - 1];
+    const sigue = misionActual(estado);
     const m = alas ? { nombre: 'Buscá las alas', texto: `Cayeron en la oscuridad. ${alas.vuelven ? 'Ahora no se apagan.' : 'Se apagan si encendés la tercera hoguera.'}${sigue ? ` Después: ${sigue.nombre}.` : ''}` } : sigue;
     $('mision').hidden = !m;
     // Mientras dure el rato para arrepentirse, queda a mano el botón de las reglas del acto, con lo que falta.
@@ -1001,7 +1008,7 @@ export class Interfaz {
     $('ver-reglas').hidden = !elige;
     if (elige) this.html('ver-reglas', `<i class="aro" style="--queda: ${(quedan / ARREPENTIRSE).toFixed(3)}"></i><span><b>${Math.floor(quedan / 60)}:${String(Math.floor(quedan % 60)).padStart(2, '0')}</b><small>Reglas del acto</small></span>`);
     // Completa cuando es nueva; después queda en un renglón para no tapar el juego.
-    const cual = alas ? 'alas' : estado.mision;
+    const cual = alas ? 'alas' : `${estado.mision}${m?.nombre}`;
     if (this.misionVista !== cual) {
       this.misionVista = cual;
       this.misionHasta = performance.now() + MISION_GRANDE;

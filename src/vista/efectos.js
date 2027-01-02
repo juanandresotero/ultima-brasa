@@ -16,7 +16,7 @@ const DURACION = {
   puerta: 2.2, fogon: 1.4, espejos: 2, espejoGira: 1, espejoPuesto: 1.4, espejoRoto: 0.8, rayoLlega: 2.4, atrapado: 1.2, salvado: 1.6, llavera: 1.6, llaveraLlega: 2, llaveraSusto: 1.2, mano: 2.2, manoCierra: 0.7, manoGolpe: 0.8, manoTieneLuz: 1.6, manoSeVa: 1.8, seApago: 1.6, eternaRinde: 2, eternaSeSuelta: 1.8, eternaEncerrada: 4, eternaDespierta: 2.5, eternaLlama: 1.4, eternaCarga: 1, lluviaCae: 0.55,
   semijefe: 1.6, cueva: 2.5, entraCueva: 1.2, saleCueva: 1.2, faltanChispas: 1.6, cofreMagico: 1.4, dragonDespierta: 1.8, dragonAliento: 0.7, dragonCae: 0.6, dragonLlama: 1, dragonVencido: 2.5, chispas: 2.2,
   guardianLibre: 2.6, parteFaro: 1.6, armador: 2.2, duenoSale: 2.6, duenoPierde: 2, duenoCae: 5, eclipseCae: 1.4,
-  avisa: 0.5, esfuma: 0.45, fuegoChoca: 0.35, volar: 0.6, aterrizar: 0.5, alas: 2.5, alasTomadas: 1.8,
+  avisa: 0.5, esfuma: 0.45, fuegoChoca: 0.35, peligroCae: 0.45, volar: 0.6, aterrizar: 0.5, alas: 2.5, alasTomadas: 1.8,
 };
 const MAXIMO = 130;
 const [ESCOMBROS, DURAN_ESCOMBROS] = [24, 8]; // lo mismo con lo que queda de cada construcción

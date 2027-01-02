@@ -202,6 +202,10 @@ const SONIDOS = {
   muerteGargola() { [0, 0.07, 0.17, 0.3].forEach((e) => { golpe(alAzar(70, 130), 0.4, e); soplido(0.08, alAzar(900, 1800), 200, 0.3, { espera: e }); }); },
   muerteCria() { garganta(alAzar(300, 350), 110, 0.45, { boca: 1100, ronca: 34, fuerza: 0.32 }); soplido(0.3, 1200, 200, 0.22, { espera: 0.2 }); },
   fuegoChoca() { soplido(0.22, 1300, 160, 0.3); golpe(80, 0.18); },
+  'peligro-veneno'() { soplido(0.3, 700, 180, 0.4, { paso: 'bandpass', q: 2 }); golpe(95, 0.25); },
+  'peligro-rayo'() { soplido(0.09, 5200, 900, 0.55); soplido(0.7, 420, 50, 0.6, { espera: 0.05 }); golpe(48, 0.6, 0.04); },
+  nubeCarga() { soplido(0.9, 90, 520, 0.3, { paso: 'bandpass', q: 1.2 }); },
+  pisaCharco() { soplido(0.35, 1800, 400, 0.25, { paso: 'bandpass', q: 1.5 }); },
   muerteEspectro() { nota(620, 140, 0.9, { onda: 'sine', fuerza: 0.14 }); nota(640, 150, 0.9, { onda: 'sine', fuerza: 0.1 }); soplido(0.9, 2600, 300, 0.2, { paso: 'bandpass', q: 4 }); },
   muerteGuiverno() { garganta(260, 55, 1.5, { boca: 900, ronca: 24, fuerza: 0.7 }); soplido(1, 900, 60, 0.4, { espera: 0.5 }); golpe(48, 0.7, 1.1); },
   cielo() { [0, 0.22, 0.44].forEach((e) => soplido(0.2, 250, 900, 0.32, { paso: 'bandpass', q: 1.2, espera: e })); garganta(420, 230, 0.6, { boca: 1300, ronca: 38, fuerza: 0.28, espera: 0.3 }); },
@@ -796,7 +800,7 @@ for (const arma of ['baston', 'vara', 'cetro']) SONIDOS[`chispa-${arma}Da`] = ()
 const ELEGIDOS = { 'poder-destello': 0.9, 'poder-onda': 1, 'poder-amanecer': 1, 'poder-lanza': 0.9, 'poder-abanico': 0.8, 'poder-desafio': 0.9, 'poder-firme': 1, 'poder-paso': 0.9, 'poder-velo': 0.8, 'poder-aliento': 0.8, 'poder-respiro': 0.8, 'poder-serena': 0.7, 'poder-bendicion': 0.8, 'poder-sol': 1, 'dios-sol': 1.1, 'dios-manantial': 1, 'dios-meteoro': 1 };
 for (const [nombre, fuerza] of Object.entries(ELEGIDOS)) { const fabricado = SONIDOS[nombre]; SONIDOS[nombre] = () => grabacion(nombre, fuerza) || fabricado(); }
 
-const PAUSA = { esenciasLlenas: 1.5, madriguera: 0.6, obraLista: 0.25, golpe: 0.16, golpeMuro: 0.22, cuerpo: 0.4, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, comboHielo: 0.12, comboArde: 0.15, 'rara-luz': 0.4, 'rara-temblor': 0.4, 'rara-espanto': 0.5, espada: 0.08, tajoGuerrero: 0.3, golpeGuerrero: 0.35, guerreroCae: 0.4, recluta: 0.5, pareja: 0.6, destruida: 0.25, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
+const PAUSA = { 'peligro-rayo': 0.18, 'peligro-veneno': 0.15, nubeCarga: 0.8, pisaCharco: 0.6, esenciasLlenas: 1.5, madriguera: 0.6, obraLista: 0.25, golpe: 0.16, golpeMuro: 0.22, cuerpo: 0.4, golpeEscudo: 0.2, golpeNucleo: 0.35, explosion: 0.09, comboHielo: 0.12, comboArde: 0.15, 'rara-luz': 0.4, 'rara-temblor': 0.4, 'rara-espanto': 0.5, espada: 0.08, tajoGuerrero: 0.3, golpeGuerrero: 0.35, guerreroCae: 0.4, recluta: 0.5, pareja: 0.6, destruida: 0.25, balaRota: 0.1, suelto: 1.5, nivel: 0.3 };
 const LEJOS_SE_OYE = new Set(['dragonVencido', 'pozoDespierta', 'pozoOleada', 'pozoVencido', 'impactoMeteoro', 'mania-eclipse', 'eclipseCae', 'parteFaro', 'armador', 'duenoSale', 'duenoPierde', 'duenoCae', 'guardianLibre', 'nucleoFuerte', 'provocada', 'puerta', 'llavera', 'mano', 'manoSeVa', 'espejoRoto', 'rayoLlega', 'eternaRinde', 'eternaSeSuelta', 'eternaEncerrada', 'eternaEspera', 'eternaDespierta', 'despertar', 'hoguera', 'noche', 'dia', 'meteorito', 'oleadaPiedra', 'hordaNucleo', 'tandaPiedra', 'mareaAviso', 'mareaSale', 'hordaAviso', 'hordaSale', 'hordaVencida', 'oleadaVencida', 'piedraAviso', 'piedraRota', 'heroeCae', 'heroeVuelve', 'heroeLibre', 'mision', 'nivelHeroe', 'alas', 'alasPerdidas', 'destruida', 'golpeNucleo', 'renace', 'portal', 'regreso', 'ellaDespierta', 'cueva', 'faltanChispas', 'dragonDespierta', 'muerteDragon', 'chispas']);
 
 const PESADOS = new Set(['muerteJefe', 'muerteSemi', 'muerteBlindado', 'muerteGargola', 'muerteGuiverno', 'muerteDragon']);
@@ -804,6 +808,7 @@ const PESADOS = new Set(['muerteJefe', 'muerteSemi', 'muerteBlindado', 'muerteGa
 function nombrar(e, estado) {
   if (e.tipo === 'fin') return e.fase;
   if (e.tipo === 'mania') return `mania-${e.que}`;
+  if (e.tipo === 'peligroCae') return `peligro-${e.que}`;
   if (e.tipo === 'lluviaCae' && e.que) return `cae-${e.que}`;
   if (e.tipo === 'muerte' && ENEMIGOS[e.que]?.guardian) return 'muerteJefe';
   if (e.tipo === 'muerte' && ENEMIGOS[e.que]?.semi) return 'muerteSemi';

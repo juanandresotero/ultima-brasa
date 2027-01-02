@@ -90,6 +90,21 @@ function pasoIslas(estado, eventos) {
 /** Las alas que cayeron: mientras esperan, ir a buscarlas va antes que la misión. En la pelea con Ella no distraen. */
 export const alasPorBuscar = (estado) => (estado.huella || estado.episodio >= 2 || estado.mision === 10 ? null : alasSueltas(estado));
 
+/** La que ya habías encendido y te la apagaron: su guardián no vuelve, alcanza con llevarle luz y despejar alrededor. */
+export const apagada = (h) => !h.encendida && h.encendidaEn !== undefined;
+
+/** La misión de ahora, con su nombre y su texto. Si falta volver a encender alguna, lo dice. */
+export function misionActual(estado) {
+  const m = misionesDe(estado)[estado.mision - 1];
+  const van = estado.episodio >= 2 || estado.mision !== 7 ? 0 : estado.hogueras.filter(apagada).length;
+  if (!van) return m;
+  const esas = van === 1 ? 'la que te apagaron' : `las ${van} que te apagaron`;
+  const otraVez = `${van === 1 ? 'La que te apagaron está marcada en rojo: llevale' : 'Las que te apagaron están marcadas en rojo: llevales'} luz y despejá de monstruos alrededor.`;
+  return sinEncender(estado).length
+    ? { nombre: `Encendé la última hoguera y ${esas}`, texto: `${m.texto} ${otraVez}` }
+    : { nombre: `Volvé a encender ${esas}`, texto: otraVez };
+}
+
 /** Adónde hay que ir ahora, o null si todavía no se sabe. */
 export function objetivo(estado) {
   const { mision, heroe, mascota, piedra, hogueras, portal, lagrimas } = estado;
@@ -111,7 +126,7 @@ export function objetivo(estado) {
   if (mision === 8) return portal;
   if (mision === 9) return cercana(lagrimas.filter((l) => !l.tomada), heroe);
   if (mision === 10) return ella(estado) ?? null;
-  return cercana(hogueras.filter((h) => !h.encendida), heroe);
+  return cercana(mision === 5 ? sinEncender(estado) : hogueras.filter((h) => !h.encendida), heroe); // la misión 5 pide nuevas: una apagada no la hace avanzar
 }
 
 const cercana = (lugares, a) => (lugares.length ? lugares.reduce((p, q) => (distancia(q, a) < distancia(p, a) ? q : p)) : null);

@@ -20,6 +20,7 @@ import { agarrar, desarmar, desarmarPeores, elegirVocacion, equipar, fijar, camb
 import { ordenarMochila } from './mochila.js';
 import { daLuz, iluminada } from './luz.js';
 import { empezarObra } from './obra.js';
+import { llamarHeroe } from './llamar.js';
 import { mejorarAlas, volar } from './vuelo.js';
 
 const bien = { ok: true };
@@ -260,6 +261,7 @@ const ORDENES = {
     if (!estado.heroe) return mal('En este modo no hay héroe');
     const paso = (n) => Math.max(-1, Math.min(1, n));
     Object.assign(estado.heroe, { dx: paso(dx), dy: paso(dy) });
+    if (dx || dy) estado.heroe.llamado = null; // tomó el mando quien juega
     return bien;
   },
 
@@ -270,11 +272,20 @@ const ORDENES = {
     return bien;
   },
 
+  /** Va solo hasta ese lugar: volando derecho si tiene alas, o por el camino más corto. */
+  llamar: (estado, lugar) => llamarHeroe(estado, lugar),
   saltar,
-  volar,
+  volar(estado) {
+    if (estado.heroe?.llamado) estado.heroe.llamado.apie = true; // si lo baja quien juega, no vuelve a despegar solo
+    return volar(estado);
+  },
   camara: (estado, { primera }) => cambiarCamara(estado, primera),
   cruzarPortal,
-  viajar: (estado, { x, y }) => viajar(estado, x, y),
+  viajar(estado, { x, y }) {
+    const r = viajar(estado, x, y);
+    if (r.ok) estado.heroe.llamado = null;
+    return r;
+  },
 
   bomba: (estado, { dx, dy }) => tirarBomba(estado, dx, dy),
   poder: (estado, { id }) => pedirPoder(estado, id),
@@ -331,9 +342,9 @@ const ORDENES = {
   },
 };
 
-const SIN_CONSTRUCCION = ['elegirSinObra', 'vocacion', 'esencia', 'bomba', 'mejorarTanda', 'forjar', 'fusionar', 'imbuir', 'ponerAltar', 'guardarEnCofre', 'sacarDelCofre', 'acomodarCofre', 'cambiarPoder', 'avivar', 'invocar', 'construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'cruzarPortal', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'moverPieza', 'quitarPieza', 'ordenarMochila', 'fijar', 'volar', 'mejorarAlas', 'agarrar'];
+const SIN_CONSTRUCCION = ['elegirSinObra', 'vocacion', 'esencia', 'bomba', 'mejorarTanda', 'forjar', 'fusionar', 'imbuir', 'ponerAltar', 'guardarEnCofre', 'sacarDelCofre', 'acomodarCofre', 'cambiarPoder', 'avivar', 'invocar', 'construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'llamar', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'cruzarPortal', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'moverPieza', 'quitarPieza', 'ordenarMochila', 'fijar', 'volar', 'mejorarAlas', 'agarrar'];
 
-const DEL_HEROE = ['vocacion', 'esencia', 'bomba', 'mover', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'volar', 'mejorarAlas', 'equipar', 'desarmar', 'desarmarPeores', 'moverPieza', 'quitarPieza', 'ordenarMochila', 'fijar', 'agarrar']; // lo único que vale en la cueva
+const DEL_HEROE = ['vocacion', 'esencia', 'bomba', 'mover', 'llamar', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'volar', 'mejorarAlas', 'equipar', 'desarmar', 'desarmarPeores', 'moverPieza', 'quitarPieza', 'ordenarMochila', 'fijar', 'agarrar']; // lo único que vale en la cueva
 
 export function ejecutar(estado, orden) {
   if (estado.fase === 'victoria' || estado.fase === 'derrota') return mal('La partida terminó');

@@ -59,6 +59,7 @@ import { Hito, logroDe } from './hito.js';
 import { Revelacion } from './revelacion.js';
 import { marcar, medir, textoDiagnostico } from './medidor.js';
 import { avisarFalla } from './fallas.js';
+import { Llamados } from './llamados.js';
 import { TACTIL, Tactil } from './tactil.js';
 import { Viaje } from './viaje.js';
 
@@ -235,7 +236,6 @@ class Partida extends Phaser.Scene {
 
   /** Mi equipo (y la tienda, que va adentro), en medio de la partida: queda en pausa, y al volver ya vale lo que se compró o se cambió. */
   verTienda(tema = 'mio') {
-    if (this.enCueva) return this.interfaz.avisar('En la cueva el héroe está solo');
     if (this.ocupada || this.interfaz.charlando) return;
     this.mando.soltar();
     this.soltar();
@@ -793,13 +793,21 @@ class Partida extends Phaser.Scene {
     return { x: Math.floor(p.x / CASILLA), y: Math.floor(p.y / CASILLA) };
   }
 
+  /** ¿Tiene algo en la mano: una obra, la venta, un poder por tirar? El clic derecho lo suelta. */
+  get conAlgo() {
+    return Boolean(this.obra || this.vendiendo || this.invocando || this.soltando || this.apostando);
+  }
+
   prepararMouse() {
+    this.llamados = new Llamados(this);
     this.input.mouse.disableContextMenu();
     this.input.addPointer(1); // el segundo dedo
     this.input.on('pointerdown', (p) => {
       if (this.ocupada || this.enPrimera) return;
       if (p.leftButtonDown() && this.tirarBomba(this.casillaBajo(p))) return;
       this.arrastre = { x: p.x, y: p.y, movio: false, mueve: !(this.obra || this.vendiendo) || !p.leftButtonDown() };
+      this.llamados.cerrar();
+      if (p.wasTouch && !this.conAlgo) this.llamados.apoyar(p, this.casillaBajo(p), this.arrastre); // con el dedo, dejarlo apoyado
       if (this.vendiendo && p.leftButtonDown()) this.venderEn(this.casillaBajo(p), true);
       if (this.obra && p.leftButtonDown()) this.construirEn(this.casillaBajo(p), true);
     });
@@ -823,7 +831,7 @@ class Partida extends Phaser.Scene {
       const a = this.arrastre;
       this.arrastre = null;
       if (!a || a.movio || !a.mueve) return;
-      if (p.rightButtonReleased()) return this.soltar();
+      if (p.rightButtonReleased()) return this.conAlgo ? this.soltar() : this.llamados.abrir(p, this.casillaBajo(p));
       const { x, y } = this.casillaBajo(p);
       if (this.invocando) { // eligiendo dónde cae un poder de dios
         return this.invocarEn({ x, y });

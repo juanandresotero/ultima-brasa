@@ -54,6 +54,7 @@
 body.noche #detalle { color: var(--mal); }
 #llamas { display: inline-flex; gap: 4px; margin-top: 5px; }
 #llamas i { width: 17px; height: 19px; background: #4d5866; -webkit-mask: var(--m-llama) center / contain no-repeat; mask: var(--m-llama) center / contain no-repeat; }
+#llamas i.apagada { background: linear-gradient(#ff8f7c, #b3261a); animation: latido-llama 1.4s infinite alternate ease-in-out; } @keyframes latido-llama { to { opacity: .45; } }
 #llamas i.arde { background: linear-gradient(#ffd98f, var(--brasa) 45%, #e0541c); }
 #detalle { display: block; font-size: 15px; color: #d9d3c2; }
 #detalle .ruido { display: block; width: 132px; height: 7px; margin-top: 5px; padding: 1px; background: #07090d; border: 1px solid #ffffff2b; border-radius: 4px; }

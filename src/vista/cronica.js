@@ -19,7 +19,8 @@ const $ = (id) => document.getElementById(id);
 const NUMEROS = ['', 'Acto uno', 'Acto dos', 'Acto tres'];
 const CARTAS = [['En las ruinas del mundo', RELATOS], ['En las paredes de la cárcel', RELATOS_CARCEL]];
 
-/** Lo último que se supo: para recordarlo al volver a una partida. */
+const PLACA = Object.fromEntries(Object.keys(HALLAZGOS).map((que) => [que, new URL(`../arte/lugar-${que}.webp`, import.meta.url).href]));
+
 /** Lo último que pasó, en corto: el primer párrafo de la última tarjeta, sin marcas. */
 export const loUltimo = (estado) => hastaAca(estado).at(-1).texto.split('\n')[0].replace(/<\/?b>/g, '');
 /** El libro abierto del botón Historia, con una llama en la página. */
@@ -115,7 +116,10 @@ export class Cronica {
       const cara = (q) => (q === 'heroe' ? h ? this.iconos.heroe(h) : '' : q === 'zorro' ? this.iconos.zorro(this.estado.mascota?.pelaje) : this.iconos.criatura(q));
       return this.partes.gente.map((p, i) => `<button class="cara${actual(i)}" data-n="${i}"><i class="dibujo ${cara(p.quien)}"></i>${p.nombre}</button>`).join('') + (this.faltan ? '<span class="cara falta"><i>?</i>Por conocer</span>' : '');
     }
-    if (this.parte === 'lugares') return `<div class="hitos">${this.partes.lugares.map((l, i) => `<button class="hito${actual(i)}" data-n="${i}">${l.nombre}${l.dio.length > 1 ? ` <em>× ${l.dio.length}</em>` : ''}</button>`).join('')}${this.partes.lugares.length < Object.keys(HALLAZGOS).length ? '<span class="hito falta">Hay más por descubrir</span>' : ''}</div>`;
+    if (this.parte === 'lugares') { // cada clase de lugar en su placa: su pintura, cuántos van y qué dan. Los que faltan, a oscuras
+      const faltan = Object.keys(HALLAZGOS).length - this.partes.lugares.length;
+      return `<div class="placas">${this.partes.lugares.map((l, i) => `<button class="placa-lugar${actual(i)}" data-n="${i}" style="--foto: url(${PLACA[l.que]})"><em>${l.dio.length}</em><span><b>${l.nombre}</b>${HALLAZGOS[l.que].da}</span></button>`).join('')}${'<span class="placa-lugar falta"><em>?</em><span><b>Sin descubrir</b>Algo brilla todavía en lo oscuro</span></span>'.repeat(faltan)}</div>`;
+    }
     if (this.parte === 'cartas') return this.cartas.map((c, i) => `${c.k ? '' : `<small>${c.donde}</small>`}<button class="sobre${actual(i)}${c.esta ? '' : ' falta'}" data-n="${i}" aria-label="Carta ${i + 1}${c.esta ? '' : ', sin encontrar'}">${c.esta ? tinta(c.i, c.k) : ''}<b>${c.k + 1}</b></button>`).join('');
     let acto = 0;
     if (this.parte === 'camino') {

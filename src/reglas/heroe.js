@@ -8,6 +8,7 @@ import { esMejor } from './equipo.js';
 import { porMision } from './experiencia.js';
 import { darBomba } from './bombas.js';
 import { bloqueada, cierra, construccionEn, dentro, distancia } from './estado.js';
+import { rumboLlamado } from './llamar.js';
 import { frenarConCampo, gastarCarga, pasiva, pasoHeredado } from './heredado.js';
 import { iluminar } from './luz.js';
 import { golpearPiedra } from './misiones.js';
@@ -231,6 +232,9 @@ export function atributosHeroe(h, medida) {
   };
 }
 
+/** El ki por segundo que le saca lo oscuro. Crece con su ki, así aguanta parecido tenga el que tenga; los rasgos que lo bajan siguen valiendo. */
+export const gastoEnSombra = (a, cueva = false) => (a.kiEnSombra / H.kiEnSombra) * (cueva ? a.kiMax / H.enCueva.aOscuras : Math.max(H.kiEnSombra, a.kiMax / H.aOscuras));
+
 export function pasoHeroe(estado, dt, eventos) {
   const h = estado.heroe;
   if (!h) return;
@@ -253,14 +257,17 @@ export function pasoHeroe(estado, dt, eventos) {
   // de otro mapa o de una partida guardada antes: no cuenta. Sin esto, al entrar a una cueva después de haberse mareado afuera quedaba clavado.
   const mareado = h.mareadoHasta > estado.tiempo && h.mareadoHasta <= estado.tiempo + H.alas.mareo;
   const pantano = h.pantano && !h.volando && !estado.huella ? PANTANOS.paso : 1; // metido en un charco de oscuridad casi no avanza (pantanos.js)
-  caminar(estado, h, mareado ? 0 : a.velocidad * dt * pantano * (h.cepo?.hasta > estado.tiempo ? 1 - h.cepo.frena : 1));
-  const enCasa = enLuzDeBase(estado, h);
+  const llamado = mareado || h.dx || h.dy ? null : rumboLlamado(estado, h);
+  caminar(estado, h, mareado ? 0 : a.velocidad * dt * pantano * (h.cepo?.hasta > estado.tiempo ? 1 - h.cepo.frena : 1), llamado ?? [h.dx, h.dy]);
+  const cueva = Boolean(estado.huella);
+  const enCasa = cueva ? (estado.fogones ?? []).some((f) => f.prendido && distancia(f, h) < H.enCueva.fogon) : enLuzDeBase(estado, h);
   if (enCasa) {
     if (!h.volando) h.ki = Math.min(a.kiMax, h.ki + a.kiEnLuz * dt);
     if (estado.tiempo - h.ultimoGolpe >= TREGUA) h.vida = Math.min(a.vidaMax, h.vida + a.curaEnLuz * dt);
   } else if (!h.volando && estado.tiempo >= h.pasoHasta && !conPrestado(h, 'enLuz')) { // arriba solo gasta lo que cuesta volar (vuelo.js)
     const habia = h.ki > 0;
-    h.ki = Math.max(0, h.ki - a.kiEnSombra * (luzPropia ? H.gastoConLuzPropia : 1) * dt);
+    const piso = cueva ? a.kiMax * H.enCueva.minimo : 0;
+    h.ki = h.ki < piso ? Math.min(piso, h.ki + a.kiEnLuz * dt) : Math.max(piso, h.ki - gastoEnSombra(a, cueva) * (luzPropia ? H.gastoConLuzPropia : 1) * dt);
     if (!h.ki && habia) eventos.push({ tipo: 'sinKi', x: h.x, y: h.y });
     if (!h.ki) herir(estado, h, H.vidaSinKi * dt, eventos); // sin ki, la oscuridad lo consume
   }
@@ -287,14 +294,14 @@ function liberar(estado, h, eventos) {
 
 const enLuzDeBase = (estado, { x, y }) => estado.luzBase[Math.round(y) * estado.lado + Math.round(x)] === 1;
 
-function caminar(estado, h, avance) {
-  const largo = Math.hypot(h.dx, h.dy);
+function caminar(estado, h, avance, [dx, dy]) {
+  const largo = Math.hypot(dx, dy);
   if (!largo) return;
-  if (!h.primera) h.mirando = Math.atan2(h.dy, h.dx); // con sus ojos, camina para un lado y mira para otro
+  if (!h.primera) h.mirando = Math.atan2(dy, dx); // con sus ojos, camina para un lado y mira para otro
   const paso = (avance / largo) * (h.primera ? H.primera.velocidad : 1);
   // Volando pasa por encima de todo, menos de una puerta de sombra: tampoco la rodea.
   const libre = h.volando ? (x, y) => dentro(estado, Math.round(x), Math.round(y)) && alAlcance(estado, x, y) && estado.terreno[Math.round(y) * estado.lado + Math.round(x)] !== PUERTA : h.primera ? (x, y) => cabe(estado, h, x, y) : (x, y) => !bloqueada(estado, Math.round(x), Math.round(y)) && !tapiado(estado, h, x, y);
-  const [nx, ny] = [h.x + h.dx * paso, h.y + h.dy * paso];
+  const [nx, ny] = [h.x + dx * paso, h.y + dy * paso];
   // Si choca de frente con un monte, resbala por el costado.
   if (libre(nx, ny)) [h.x, h.y] = [nx, ny];
   else if (libre(nx, h.y)) h.x = nx;
@@ -665,7 +672,7 @@ export function herir(estado, h, cantidad, eventos) {
   const cosas = [...RANURAS.map((r) => h.piezas[r]).filter(Boolean), ...h.mochila];
   const llevaba = cosas.length > 0;
   if (llevaba) estado.bolsas.push({ ...lugar, piezas: cosas });
-  Object.assign(h, { vida: 0, ki: 0, enSombra: false, volando: false, pideVuelo: false, luz: 0, luzPuesta: '', dx: 0, dy: 0, pedido: null, ataca: false, piezas: sinPiezas(), mochila: [], muertoHasta: estado.tiempo + H.revive });
+  Object.assign(h, { vida: 0, ki: 0, enSombra: false, volando: false, pideVuelo: false, luz: 0, luzPuesta: '', dx: 0, dy: 0, llamado: null, pedido: null, ataca: false, piezas: sinPiezas(), mochila: [], muertoHasta: estado.tiempo + H.revive });
   iluminar(estado);
   eventos.push({ tipo: 'heroeCae', ...lugar, bolsa: llevaba });
 }

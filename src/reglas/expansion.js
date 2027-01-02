@@ -189,7 +189,10 @@ function encenderHogueras(estado, eventos) {
   for (const [k, h] of estado.hogueras.entries()) {
     if (estado.puertas && k >= tramoAbierto(estado)) continue; // todavía está detrás de una puerta
     const arde = construccionEn(estado, h.x, h.y)?.tipo === 'hoguera';
-    if (h.encendida && !arde) h.desde = estado.tiempo + X.hogueras.reencender; // la apagaron: hay que esperar y despejar
+    if (h.encendida && !arde) { // la apagaron: hay que esperar y despejar
+      h.desde = estado.tiempo + X.hogueras.reencender;
+      eventos.push({ tipo: 'hogueraApagada', x: h.x, y: h.y });
+    }
     h.encendida = arde;
     if (arde || estado.tiempo < h.desde || !iluminada(estado, h.x, h.y)) continue;
     if (!pozoVencido(h)) continue; // en las islas no hay guardián: el pozo se enciende cuando se le acaban las oleadas (pozos.js)
