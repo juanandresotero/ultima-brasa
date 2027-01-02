@@ -4,7 +4,7 @@ import { loGuardado } from './actos.js';
 import { cofreDe, hayCofre, trabaCofre } from '../reglas/cofre.js';
 import { dichoDeVeta, loDeLaLlama } from './imbuir.js';
 import { armaDe, atributosHeroe, comoSeGana, cristalDe, dadoPorFusion, esMagica, esRara, evolucion, fusionesDe, evolucionTrabada, magiaDe, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, valorGrado, vivo } from '../reglas/heroe.js';
-import { casillasMochila, medida, ocupadas } from '../reglas/mochila.js';
+import { casillasMochila, juntar, medida, ocupadas } from '../reglas/mochila.js';
 import { esMejor, ventaja } from '../reglas/equipo.js';
 import { costoForja, nivelForja, trabaForja } from '../reglas/forja.js';
 import { forjaAbierta } from '../reglas/heroe.js';
@@ -133,7 +133,13 @@ export class Personaje {
       heroe: () => partida.estado.heroe,
       bolsa: () => this.bolsa(partida.estado.heroe),
       puede: () => !this.rompiendo && vivo(partida.estado),
-      soltar: (orden) => { if (partida.ordenar(orden) && !['moverPieza', 'acomodarCofre'].includes(orden.tipo)) this.mirando = null; this.actualizar(partida.estado); },
+      filtrada: () => Boolean(this.filtro),
+      soltar: (orden) => {
+        const salio = partida.ordenar(orden);
+        if (salio && !['moverPieza', 'acomodarCofre'].includes(orden.tipo)) this.mirando = null;
+        if (salio && orden.tipo === 'quitarPieza') this.filtro = ''; // que se vea adónde fue
+        this.actualizar(partida.estado);
+      },
     });
     $('per-clase').onclick = () => this.elegirClase(true);
     $('per-mio').onclick = () => partida.verTienda('mio');
@@ -211,7 +217,7 @@ export class Personaje {
 
   /** Con el dedo: la pieza que se está mirando va a la casilla vacía que se toca. */
   llevarA(e) {
-    if (typeof this.mirando !== 'number' || this.rompiendo) return;
+    if (typeof this.mirando !== 'number' || this.rompiendo || this.filtro) return;
     const r = e.target.closest('.bolsa').getBoundingClientRect();
     const lado = r.width / HEROE.mochila.ancho;
     this.partida.ordenar({ tipo: this.enCofre ? 'acomodarCofre' : 'moverPieza', indice: this.mirando, x: Math.floor((e.clientX - r.left) / lado), y: Math.floor((e.clientY - r.top) / lado) });
@@ -263,11 +269,11 @@ export class Personaje {
     const hayForja = forjaAbierta(h);
     if (this.enCofre) this.html('per-orden', cofre + ordenar);
     else this.html('per-orden', `${cofre}<button id="per-forja" class="${this.forjando ? 'activo' : hayForja ? '' : 'trabada'}" data-tip="La Forja|${hayForja ? 'Hacé piezas para el héroe con la madera, la piedra y el hierro que te sobran.' : `Está cerrada. Se abre cuando el héroe se pone su primera pieza de nivel ${HEROE.grados.length}.`}">${hayForja ? YUNQUE : CANDADO}${this.forjando ? 'Cerrar' : 'Forja'}</button>${seFusiona(estado) ? `<button id="per-fusion" class="${this.fusionando ? 'activo' : ''}" data-tip="Fusión|Dos piezas iguales hacen una más fuerte, hasta +5. Solo en Brutal.">${JUNTAS}${this.fusionando ? 'Cerrar' : 'Fusión'}</button>` : ''}` + (h.mochila.length ? `<button id="per-tocando" class="${this.rompiendo ? 'activo' : ''}" data-tip="Romper tocando|Cada pieza que toques se rompe y te da cristal. Las verdes y violetas piden dos toques, y las bloqueadas no se rompen.">${this.rompiendo ? 'Terminar' : 'Romper tocando'}</button><button id="per-romper" data-tip="Romper lo que sobra|Cambia por cristal lo que no es mejor que lo que lleva puesto, contando nivel y habilidades. No toca lo bloqueado, lo mágico, lo raro ni las armas de otro tipo del mismo nivel.">Romper lo que sobra</button>` : '') + ordenar);
-    const { clase } = this.soloDe();
-    if (clase && !b.mochila.some((p) => p.ranura === 'arma' && (p.clase ?? 'espada') === clase)) this.filtro = 'arma'; // se fue la última de ese tipo
+    const visibles = this.visibles(b.mochila);
+    const lugares = this.filtro ? juntar(b, visibles) : null;
     $('per-mochila').style.cssText = `--ancho: ${HEROE.mochila.ancho}; --hileras: ${hay / HEROE.mochila.ancho}`;
     // En la compu el campamento va debajo de la mochila, en lo que sobre; en el celular, donde iría la ficha.
-    this.html('per-mochila', `<div class="bolsa">${b.mochila.map((p, i) => this.casillero(p, i, h)).join('')}</div>${b.mochila.length ? `<div id="per-filtros">${this.filtros(b.mochila)}</div>` : ''}${TACTIL ? '' : `<div class="lugar-campamento">${this.campamento(h)}</div>`}`);
+    this.html('per-mochila', `<div class="bolsa">${visibles.map((p) => this.casillero(p, b.mochila.indexOf(p), h, lugares?.get(p))).join('')}</div>${b.mochila.length ? `<div id="per-filtros">${this.filtros(b.mochila)}</div>` : ''}${TACTIL ? '' : `<div class="lugar-campamento">${this.campamento(h)}</div>`}`);
     this.html('per-detalle', this.detalle(h));
     this.html('per-arbol', this.arbol(estado, h));
   }
@@ -356,6 +362,15 @@ export class Personaje {
     return ranura ? { ranura, clase } : {};
   }
 
+  /** Lo que se ve de la mochila. Si se fue la última de lo que se filtraba, el filtro se suelta. */
+  visibles(mochila) {
+    const { ranura, clase } = this.soloDe();
+    const suyas = mochila.filter((p) => p.en && (!ranura || p.ranura === ranura) && (!clase || (p.clase ?? 'espada') === clase));
+    if (suyas.length || !ranura) return suyas;
+    this.filtro = clase ? 'arma' : '';
+    return this.visibles(mochila);
+  }
+
   /** Un botón por ranura con su dibujo y cuántas hay. Al tocar las armas se abren al lado los tipos que lleva. */
   filtros(mochila) {
     const tipoDe = (p) => p.clase ?? 'espada';
@@ -367,13 +382,11 @@ export class Personaje {
       + (tipos.length ? `<span>${tipos.map((c) => boton(`arma ${c}`, { ranura: 'arma', ...(c !== 'espada' && { clase: c }) }, ARMAS[c].nombre, armas.filter((p) => tipoDe(p) === c).length, this.filtro === `arma ${c}`)).join('')}</span>` : '');
   }
 
-  casillero(p, i, h) {
-    if (!p.en) return '';
-    const solo = this.soloDe();
-    const ajena = solo.ranura && p.ranura !== solo.ranura || solo.clase && (p.clase ?? 'espada') !== solo.clase; // no es lo que se filtra: queda su sombra, para que se sepa que ese lugar está ocupado
+  /** `en`: dónde se dibuja; con un filtro van juntas, arriba. */
+  casillero(p, i, h, en = p.en) {
     const [ancho, alto] = medida(p);
     const mejor = !this.enCofre && this.mejores.has(i);
-    return `<button class="casillero lleno m${magiaDe(p)}${esRara(p) ? ' rara' : ''}${this.mirando === i ? ' mirada' : ''}${this.dudosa?.p === p ? ' dudosa' : ''}${this.fusionando && !parejaDe(h, p) ? ' sola' : ''}${ajena ? ' ajena' : ''}" data-ver="${i}" style="--grado: ${color(p)}; grid-area: ${p.en[1] + 1} / ${p.en[0] + 1} / span ${alto} / span ${ancho}" data-tip="${rotulo(p)}" aria-label="${nombrePieza(p)}, nivel ${p.grado}">${piezaParada(p)}<b>${nivelCon(p)}</b>${p.fija ? CANDADO : ''}${mejor ? '<u></u>' : ''}</button>`;
+    return `<button class="casillero lleno m${magiaDe(p)}${esRara(p) ? ' rara' : ''}${this.mirando === i ? ' mirada' : ''}${this.dudosa?.p === p ? ' dudosa' : ''}${this.fusionando && !parejaDe(h, p) ? ' sola' : ''}" data-ver="${i}" style="--grado: ${color(p)}; grid-area: ${en[1] + 1} / ${en[0] + 1} / span ${alto} / span ${ancho}" data-tip="${rotulo(p)}" aria-label="${nombrePieza(p)}, nivel ${p.grado}">${piezaParada(p)}<b>${nivelCon(p)}</b>${p.fija ? CANDADO : ''}${mejor ? '<u></u>' : ''}</button>`;
   }
 
   /** La Forja: qué sale, cuánto cuesta, y un botón por pieza. */

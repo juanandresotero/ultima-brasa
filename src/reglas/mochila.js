@@ -40,7 +40,22 @@ export function acomodar(h) {
   return { grilla, sobran };
 }
 
-export const entraEnMochila = (h, pieza) => Boolean(hueco(acomodar(h).grilla, pieza));
+/** El primer lugar libre donde entra, o null. */
+export const lugarPara = (h, pieza) => hueco(acomodar(h).grilla, pieza);
+export const entraEnMochila = (h, pieza) => Boolean(lugarPara(h, pieza));
+
+/** Dónde se dibujan unas pocas piezas juntas, desde arriba, sin moverlas de verdad: pieza -> lugar. */
+export function juntar(h, piezas) {
+  const grilla = vacia(h);
+  const lugares = new Map();
+  for (const p of [...piezas].sort((a, b) => medida(b)[1] - medida(a)[1])) {
+    const en = hueco(grilla, p, true);
+    if (!en) return new Map(piezas.map((q) => [q, q.en])); // no entran así: cada una en su lugar
+    ocupar(grilla, p, en);
+    lugares.set(p, en);
+  }
+  return lugares;
+}
 
 /** La guarda donde entre: si puede, donde ya estaba o en `prefiere`. Devuelve si entró. */
 export function meter(h, pieza, { prefiere = pieza.en, indice = h.mochila.length } = {}) {

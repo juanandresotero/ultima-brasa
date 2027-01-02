@@ -13,7 +13,7 @@ body:has(:is(#personaje, #poderes, #arbol, #viaje, #ventana-avivar, #imbuir):not
 #tablero :is(#minimapa, #cuantos) { position: absolute; inset: 0; width: 150px; height: 150px; }
 
 /* Los faroles: la vida y el ki, llenos hasta donde le queda. */
-.farol { position: relative; z-index: 2; width: 138px; height: 198px; margin: 0 -5px; justify-self: center; pointer-events: auto; cursor: help; } .farol svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 8px #000b); }
+#tablero .farol { position: relative; z-index: 2; width: 138px; height: 198px; margin: 0 -5px; justify-self: center; pointer-events: auto; cursor: help; } .farol svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 8px #000b); }
 .farol .agua { transition: transform .25s linear; } .farol text { text-anchor: middle; } .farol .cuanto { font: 700 29px Bahnschrift, 'Segoe UI', sans-serif; fill: #fff; stroke: #000; stroke-width: 5px; paint-order: stroke; } .farol .que { font: 600 16px var(--gotica); fill: #ffe2a1; }
 #farol-vida.poco svg { animation: farol-poco 1s ease-in-out infinite; } @keyframes farol-poco { 50% { filter: drop-shadow(0 0 16px #ff3a2a) brightness(1.35); } } @media (prefers-reduced-motion: reduce) { #farol-vida.poco svg { animation: none; } }
 
@@ -44,5 +44,5 @@ body:has(:is(#personaje, #poderes, #arbol, #viaje, #ventana-avivar, #imbuir):not
 /* Lo que va por encima se corre para no quedar tapado. */
 :root:not(.tactil) { & #panel { max-height: calc(100vh - 318px); } & #aviso { bottom: 212px; } & #ojos-teclas { bottom: 206px; } }
 /* En pantallas más angostas todo se achica un poco, y el mapa, los faroles y el mando ceden lugar. */
-@media (max-width: 1600px) { #tablero { --mapa: 166px; --farol: 116px; --mando: 300px; } #tablero-mapa { margin-left: 8px; } .farol { width: 126px; height: 181px; } #tablero #heroe-poderes button { width: 47px; height: 53px; } #tablero #heroe-poderes { gap: 4px; } #tablero #heroe { column-gap: 12px; } #tablero #heroe-fila { gap: 6px; } #tablero #heroe-nombre { max-width: 130px; font-size: 22px; } #tablero #heroe-estado { max-width: 130px; } }
+@media (max-width: 1600px) { #tablero { --mapa: 166px; --farol: 116px; --mando: 300px; } #tablero-mapa { margin-left: 8px; } #tablero .farol { width: 126px; height: 181px; } #tablero #heroe-poderes button { width: 47px; height: 53px; } #tablero #heroe-poderes { gap: 4px; } #tablero #heroe { column-gap: 12px; } #tablero #heroe-fila { gap: 6px; } #tablero #heroe-nombre { max-width: 130px; font-size: 22px; } #tablero #heroe-estado { max-width: 130px; } }
 @media (max-width: 1420px) { #tablero { zoom: .9; } } @media (max-width: 1300px) { #tablero { zoom: .84; } }

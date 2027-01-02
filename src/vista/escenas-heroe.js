@@ -1,5 +1,5 @@
 // Las tarjetas de "El héroe" hechas con dibujos pintados: el ki que se gasta en lo oscuro y vuelve con la luz, las piezas que
-// van del piso a él, y las cinco piedras de las que elige un poder. Todo se mide sobre un cuadro de 1344 x 756.
+// van del piso a él, las cinco piedras de las que elige un poder, las alas y el portal. Todo se mide sobre un cuadro de 1344 x 756.
 import { brillo, humea, pico, pintada, saltan, suben, tramo } from './escena-pintada.js';
 import { azar } from './escena-piezas.js';
 import { AMBAR, ojosEnLoNegro, ROJO } from './ojos-tinieblas.js';
@@ -225,5 +225,144 @@ void main() {
     onda(c, ...PUNTA, (t - SUELTA) / 0.9, 620, '130,215,255');
     saltan(c, ...PUNTA, t - SUELTA, 18, '#bff0ff', 460);
     suben(c, PIEDRAS[0][0], PIEDRAS[0][1] + 30, 60, t, 9, min(1, prendida(t, 0)));
+  },
+});
+
+// --- Ascua y las alas ---
+// La zorra lo acompaña; las alas se levantan del pasto, le llegan a la espalda con un destello, y vuela. El lugar es un cuadro y ellos son recortes.
+const VOLANDO = [0, 0, 596, 397], PARADO = [615, 0, 189, 362], ALAS = [806, 0, 384, 160];
+const SUBEN = 2.6, PUESTAS = 4.2, DESPEGA = 5, BAJA_YA = 11;
+const enElAire = (t) => tramo(t, DESPEGA, DESPEGA + 1.5) * (1 - tramo(t, BAJA_YA, BAJA_YA + 1.1));
+/** El que vuela, de a tiras paradas: cuanto más lejos del cuerpo, más sube y baja; así aletea sin despegarse. */
+function aletea(c, hoja, x, y, fuerza) {
+  const [, , w, h] = VOLANDO, PASO = 4;
+  for (let i = 0; i < w; i += PASO) {
+    const punta = max(0, Math.abs(i - 273) - 80);
+    c.drawImage(hoja, i, 0, PASO + 0.6, h, x + i, y + fuerza * punta ** 1.25 * 0.16, PASO + 0.6, h);
+  }
+}
+
+export const PINTURA_ASCUA = pintada({
+  cuadro: CUADRO, fotos: ['heroe-ascua-fondo'], piezas: 'heroe-ascua-piezas',
+  camara: (t) => { const aire = enElAire(t); return { y: 400 - 55 * aire, cerca: 1.06 - 0.05 * aire, dx: 10 }; },
+  fragmento: `
+void main() {
+  vec2 p = vista.xy + v * vista.zw, q = p;
+  // El fuego de la cola y las orejas ondula; la cola se mece y los yuyos de adelante también.
+  float cola = zona(p, vec2(332., 440.), vec2(70., 90.)), orejas = zona(p, vec2(452., 352.), vec2(75., 40.));
+  q += vec2(sin(p.y * .06 + t * 6.5), cos(p.x * .05 + t * 5.)) * vec2(4., 2.) * cola * smoothstep(520., 400., p.y);
+  q += vec2(sin(p.y * .12 + t * 8.) * 2.4, 0.) * orejas * smoothstep(385., 355., p.y);
+  q.x += sin(t * 1.5) * 5. * cola * smoothstep(570., 430., p.y);
+  float yuyos = smoothstep(560., 756., p.y) * smoothstep(330., 620., abs(p.x - 672.));
+  q.x += sin(t * 1.2 + p.x * .01) * 7. * yuyos * smoothstep(756., 600., p.y);
+  q.x += sin(t * .12) * 10. * smoothstep(260., 120., p.y);
+  vec3 col = leer(uno, q).rgb;
+  float late = .5 + .5 * sin(t * 7.) * sin(t * 4.3);
+  col += col * vec3(1., .55, .2) * (.1 + .12 * late) * exp(-pow(length((p - vec2(390., 510.)) * vec2(1., 1.25)) / 210., 2.));
+  gl_FragColor = vec4(col, 1.);
+}`,
+  mover() {},
+  encima(c, t, hoja) {
+    suben(c, 335, 425, 46, t, 10, 0.9); suben(c, 452, 355, 26, t + 3, 6, 0.8);
+    const aire = enElAire(t), tiene = t >= PUESTAS;
+    const viaje = tramo(t, SUBEN, PUESTAS), respira = sin(t * 2.2) * 1.6;
+    if (!tiene) {
+      // Parado, esperando; las alas brillan en el pasto y después van hacia él.
+      const [sx, sy, w, h] = PARADO;
+      const x = 965 + (690 - 965) * viaje, y = 533 + (415 - 533) * viaje - sin(viaje * PI) * 150, tam = 1 - 0.5 * viaje;
+      for (let i = 1; i < 8; i++) { const k = viaje - i * 0.05; if (k > 0) brillo(c, 965 - 275 * k, 533 - 118 * k - sin(k * PI) * 150, 90 - i * 8, '255,226,150', 0.3 - i * 0.03); }
+      brillo(c, x, y, 230, '255,226,150', 0.16 + 0.08 * sin(t * 3) + 0.4 * tramo(t, SUBEN - 1, SUBEN + 0.3));
+      c.save(); c.translate(x, y + (viaje ? 0 : sin(t * 3) * 1.5)); c.rotate(-0.9 * viaje + sin(t * 16) * 0.05 * viaje); c.scale(tam, tam); c.drawImage(hoja, ALAS[0], ALAS[1], ALAS[2], ALAS[3], -ALAS[2] / 2, -ALAS[3] / 2, ALAS[2], ALAS[3]); c.restore();
+      c.drawImage(hoja, sx, sy, w, h, 573, 232 + respira, w, h - respira);
+      brillo(c, 690, 400, 300, '255,240,200', 0.95 * tramo(t, PUESTAS - 0.25, PUESTAS));
+    } else {
+      // Con impulso al despegar, parejo en el aire.
+      const sube = pico(t, DESPEGA + 0.5, 0.6, 1.2), ritmo = t * 5.2;
+      const y = 139 + 56 - 82 * aire + sin(t * 1.6) * 13 * aire + 12 * pico(t, DESPEGA, 0.35, 0.3) - cos(ritmo) * 5 * aire;
+      const x = 425 + sin(t * 0.8 - 4) * 34 * aire;
+      brillo(c, x + 273, y + 190, 360, '255,226,150', 0.12 + 0.05 * sin(t * 3));
+      aletea(c, hoja, x, y, sin(ritmo) * (0.18 + 0.5 * aire + 0.5 * sube));
+      brillo(c, 698, 400, 420, '255,240,200', max(0, 1 - (t - PUESTAS) / 0.7));
+      onda(c, 698, 400, (t - PUESTAS) / 0.9, 360, '255,236,190');
+      onda(c, 715, 585, (t - DESPEGA - 0.1) / 0.8, 240, '190,230,220');
+      // Plumas que se sueltan.
+      for (let i = 0; i < 9; i++) {
+        const v = (t - PUESTAS - 0.1 - azar(i) * 2.4) / 3.4;
+        if (v <= 0 || v >= 1) continue;
+        c.save(); c.globalAlpha = sin(v * PI); c.translate(500 + azar(i + 20) * 400 + sin(v * 9 + i) * 26, 260 + v * 330); c.rotate(sin(v * 9 + i) * 0.8);
+        c.fillStyle = '#fff3d2'; c.beginPath(); c.ellipse(0, 0, 11, 3.6, 0, 0, 7); c.fill(); c.restore();
+      }
+    }
+    telon(c, t, 13);
+  },
+});
+/** Abre y cierra en negro, para que al repetirse no salte. */
+function telon(c, t, dura) {
+  const k = max(1 - tramo(t, 0, 0.5), tramo(t, dura - 0.6, dura - 0.05));
+  if (k > 0) { c.fillStyle = `rgba(4,6,12,${k})`; c.fillRect(0, 0, ...CUADRO); }
+}
+
+// --- El portal ---
+// Los símbolos se prenden desde arriba, se abre la luz en el medio, y él camina hasta cruzarla.
+const MEDIO = [685, 341];
+const ABRE = 2.2, CAMINA = 4, CRUZA = 7.2;
+const FUEGOS = [[213, 540, 74], [326, 468, 52], [1025, 466, 52], [1135, 545, 74], [937, 595, 86]];
+
+export const PINTURA_PORTAL = pintada({
+  cuadro: CUADRO, fotos: ['heroe-portal-1', 'heroe-portal-2'], piezas: 'heroe-portal-piezas',
+  camara: (t) => ({ y: 378 - 10 * tramo(t, ABRE, 4), cerca: 1.01 + 0.12 * tramo(t, CAMINA, CRUZA + 1), dx: 10 * tramo(t, CAMINA, CRUZA) }),
+  fragmento: `
+uniform float runas, abre, pulso;
+void main() {
+  vec2 p = vista.xy + v * vista.zw, q = p, c = vec2(${MEDIO[0]}., ${MEDIO[1]}.);
+  float f = 0.;
+  ${FUEGOS.map(([x, y, r]) => `f += zona(p, vec2(${x}., ${y - Math.round(r * 0.35)}.), vec2(${Math.round(r * 0.62)}., ${r}.)) * smoothstep(${y + Math.round(r * 0.42)}., ${y - Math.round(r * 0.3)}., p.y);`).join('\n  ')}
+  q += vec2(sin(p.y * .07 + t * 8. + p.x * .01), cos(p.y * .05 + t * 6.) * .5) * 5. * f;
+  float yuyos = smoothstep(600., 756., p.y) * smoothstep(380., 620., abs(p.x - 672.));
+  q.x += sin(t * 1.2 + p.x * .01) * 7. * yuyos * smoothstep(756., 620., p.y);
+  q.x += sin(t * .12) * 10. * smoothstep(150., 60., p.y);
+  vec2 d = (p - c) / vec2(155., 160.);
+  float r = length(d), vuelta = abs(atan(d.x, -d.y)) / 3.14159;
+  vec3 a = leer(uno, q).rgb, b = leer(dos, q).rgb;
+  // La piedra: el resplandor baja por los dos lados del aro. Lo demás se ilumina cuando se abre.
+  float aro = smoothstep(.96, 1.02, r) * (1. - smoothstep(1.68, 1.8, r));
+  float luz = mix(abre * smoothstep(1.2, 1.5, r), smoothstep(vuelta - .1, vuelta + .02, runas * 1.15), aro);
+  vec3 col = mix(a, b, luz);
+  col += max(vec3(0.), b - a) * aro * luz * pulso * .5;
+  // Adentro: el remolino, que gira más rápido en el medio y se ensancha desde el centro.
+  float ang = t * .9 + .5 * (1. - min(r, 1.)) * sin(t * .7);
+  vec2 g = vec2(d.x * cos(ang) - d.y * sin(ang), d.x * sin(ang) + d.y * cos(ang)) * .94;
+  vec3 giro = leer(dos, c + g * vec2(150., 156.)).rgb * (1. + .16 * pulso);
+  float ancho = abre * 1.04 + (ruido(vec2(vuelta * 9., t * 2.)) - .5) * .25 * sin(abre * 3.14);
+  float hay = (1. - smoothstep(ancho - .07, ancho + .01, r)) * (1. - smoothstep(.94, 1., r)) * step(.01, abre);
+  col = mix(col, giro, hay);
+  col += vec3(1., .85, .5) * exp(-pow((r - ancho) * 14., 2.)) * sin(abre * 3.14) * (1. - smoothstep(.98, 1.06, r));
+  gl_FragColor = vec4(col, 1.);
+}`,
+  mover(dar, t) { dar('runas', tramo(t, 0.7, ABRE + 0.2)); dar('abre', tramo(t, ABRE, ABRE + 1.3)); dar('pulso', 0.5 + 0.5 * sin(t * 2.6) + 2 * pico(t, CRUZA, 0.15, 0.9)); },
+  encima(c, t, hoja) {
+    const abre = tramo(t, ABRE, ABRE + 1.3);
+    FUEGOS.forEach(([x, y, r], i) => { brillo(c, x, y - r * 0.2, r * 2.3, '255,150,50', 0.16 + 0.05 * sin(t * 9 + i * 2) * sin(t * 5 + i)); suben(c, x, y - r * 0.2, r * 0.6, t + i * 2, 7, 0.8); });
+    brillo(c, ...MEDIO, 460, '255,214,130', abre * (0.2 + 0.04 * sin(t * 2.6)));
+    onda(c, ...MEDIO, (t - ABRE - 0.7) / 1, 520, '255,226,150');
+    // Lo que el portal chupa: motas que caen en espiral.
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 26; i++) {
+      const v = (t * (0.22 + azar(i) * 0.16) + azar(i + 50)) % 1, a = azar(i + 90) * 7 + v * 4, r = 330 * (1 - v) + 20;
+      c.fillStyle = `rgba(255,232,170,${abre * sin(v * PI) * 0.8})`; c.beginPath(); c.arc(MEDIO[0] + cos(a) * r, MEDIO[1] + sin(a) * r * 0.95, 1.5 + azar(i + 9) * 2.5, 0, 7); c.fill();
+    }
+    c.restore();
+    // Él: del pasto al aro, más chico a medida que se aleja, y se deshace en luz.
+    const anda = tramo(t, CAMINA, CRUZA), entra = tramo(t, CRUZA - 0.35, CRUZA + 0.15);
+    if (entra < 1) {
+      const tam = 1 - 0.36 * anda, paso = anda > 0 && anda < 1 ? t * 8 : 0;
+      const x = 443 + (MEDIO[0] - 443) * anda, pies = 688 - 196 * anda - Math.abs(sin(paso)) * 7 * tam;
+      c.fillStyle = `rgba(2,8,12,${0.35 * (1 - entra)})`; c.beginPath(); c.ellipse(x, 688 - 196 * anda, 62 * tam, 11 * tam, 0, 0, 7); c.fill();
+      c.save(); c.globalAlpha = 1 - entra; c.translate(x, pies); c.rotate(sin(paso) * 0.045); c.scale(tam, tam); c.drawImage(hoja, -hoja.width / 2, -hoja.height + 4); c.restore();
+      brillo(c, x, pies - 150 * tam, 170 * tam, '255,226,150', 0.5 * tramo(t, CRUZA - 1, CRUZA));
+    }
+    brillo(c, ...MEDIO, 560, '255,244,214', 0.95 * pico(t, CRUZA + 0.05, 0.3, 1));
+    onda(c, ...MEDIO, (t - CRUZA - 0.05) / 1.1, 620, '255,236,190');
+    telon(c, t, 12);
   },
 });

@@ -11,7 +11,7 @@ import { bloqueada, cierra, construccionEn, dentro, distancia } from './estado.j
 import { frenarConCampo, gastarCarga, pasiva, pasoHeredado } from './heredado.js';
 import { iluminar } from './luz.js';
 import { golpearPiedra } from './misiones.js';
-import { acomodar, entraEnMochila, meter, ordenarMochila, ubicar } from './mochila.js';
+import { acomodar, entraEnMochila, lugarPara, meter, ordenarMochila, ubicar } from './mochila.js';
 import { multitud } from './oleadas.js';
 import { conPrestado, dePrestado, pasoPrestado, volverDelGolpe } from './prestado.js';
 import { golpeDeVeta, parteVeta } from './veta.js';
@@ -875,7 +875,8 @@ export function quitarPieza(estado, { ranura, x, y }) {
   const h = estado.heroe;
   const pieza = h?.piezas[ranura];
   if (!pieza) return { ok: false, motivo: 'No lleva nada ahí' };
-  if (!ubicar(h, pieza, [x, y])) return { ok: false, motivo: 'Ahí no entra' };
+  const en = x === undefined ? lugarPara(h, pieza) : [x, y]; // sin decir dónde, al primer lugar libre
+  if (!en || !ubicar(h, pieza, en)) return { ok: false, motivo: en ? 'Ahí no entra' : 'No hay lugar en la mochila' };
   cambiarEquipo(h, () => { h.piezas[ranura] = null; h.mochila.push(pieza); });
   return { ok: true };
 }

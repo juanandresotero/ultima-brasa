@@ -176,7 +176,7 @@ export class Interfaz {
     this.html('pista-texto', texto);
     this.precioPista();
     const dibujo = elemento.dataset.obra && elemento.querySelector('.dibujo');
-    const pieza = elemento.dataset.ver !== undefined && elemento.querySelector('svg:not(.candado)'); // una pieza del héroe: va con su dibujo y el color de su magia
+    const pieza = elemento.dataset.ver !== undefined && elemento.querySelector('svg:not(.candado, .nicho)'); // una pieza del héroe: va con su dibujo y el color de su magia
     $('pista-dibujo').hidden = !dibujo && !pieza;
     $('pista-dibujo').className = dibujo ? dibujo.className : 'pieza';
     $('pista-dibujo').replaceChildren(...(pieza && !dibujo ? [pieza.cloneNode(true)] : []));

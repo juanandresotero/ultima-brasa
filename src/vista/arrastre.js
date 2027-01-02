@@ -7,9 +7,9 @@ const DESDE = 7; // píxeles que hay que moverlo para que sea arrastrar y no toc
 const SOSTENER = 230; // con el dedo, milisegundos apoyado para levantar la pieza: si se mueve antes, está deslizando la mochila
 
 export class Arrastre {
-  /** `heroe`: quién es ahora. `bolsa`: qué se ve en la grilla, su mochila o el cofre. `puede`: si se puede arrastrar. `soltar(orden)`: qué hacer con lo que soltó. */
-  constructor(ventana, { heroe, bolsa, puede, soltar }) {
-    Object.assign(this, { ventana, heroe, bolsa, puede, soltar, va: null });
+  /** `heroe`: quién es ahora. `bolsa`: qué se ve en la grilla, su mochila o el cofre. `puede`: si se puede arrastrar. `filtrada`: si se ve solo una parte, y entonces ahí no se acomoda nada. `soltar(orden)`: qué hacer con lo que soltó. */
+  constructor(ventana, { heroe, bolsa, puede, filtrada, soltar }) {
+    Object.assign(this, { ventana, heroe, bolsa, puede, filtrada, soltar, va: null });
     ventana.addEventListener('pointerdown', (e) => this.tomar(e));
     ventana.addEventListener('pointermove', (e) => this.mover(e));
     ventana.addEventListener('pointerup', (e) => this.dejar(e));
@@ -52,7 +52,8 @@ export class Arrastre {
     const h = this.heroe();
     va.en = null;
     va.alCuerpo = !va.ranura && this.bolsa() === h && dentro(cuerpo) && Boolean(sirveAhora(h, va.pieza));
-    if (dentro(r, lado / 2)) {
+    va.aLaMochila = dentro(r, lado / 2);
+    if (va.aLaMochila && !this.filtrada()) {
       const justo = (n, tope) => Math.max(0, Math.min(tope, Math.round(n)));
       va.en = [justo((e.clientX - r.left) / lado - ancho / 2, HEROE.mochila.ancho - ancho), justo((e.clientY - r.top) / lado - alto / 2, hilerasMochila(this.bolsa()) - alto)];
     }
@@ -91,6 +92,7 @@ export class Arrastre {
     if (!va.fantasma) return;
     const indice = this.bolsa().mochila.indexOf(va.pieza); // pudo cambiar mientras la llevaba en la mano
     if (va.alCuerpo) this.soltar({ tipo: 'equipar', indice });
+    else if (va.aLaMochila && !va.en) { if (va.ranura) this.soltar({ tipo: 'quitarPieza', ranura: va.ranura }); } // filtrada: al primer lugar libre
     else if (va.en) this.soltar({ ...(va.ranura ? { tipo: 'quitarPieza', ranura: va.ranura } : { tipo: this.bolsa() === this.heroe() ? 'moverPieza' : 'acomodarCofre', indice }), x: va.en[0], y: va.en[1] });
   }
 

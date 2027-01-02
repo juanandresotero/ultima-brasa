@@ -4,7 +4,7 @@
 import { nombreTecla, teclaDe } from './controles.js';
 import { GUERRERO, pintarZorro } from './criaturas.js';
 import { luz } from './escena-piezas.js';
-import { PINTURA_EQUIPO, PINTURA_KI, PINTURA_PODERES } from './escenas-heroe.js';
+import { PINTURA_ASCUA, PINTURA_EQUIPO, PINTURA_KI, PINTURA_PODERES, PINTURA_PORTAL } from './escenas-heroe.js';
 import { C, orbe, pol } from './plano.js';
 import { pintarEscena } from './tutorial.js';
 import { arbol, chispear, construccion, criatura, cristal, cuadro, ESCENAS as TUTORIAL, heroe, ojos, oscuridad, poner, roca, salto, suelo, texto, tiro, tramo } from './tutorial-escenas.js';
@@ -351,7 +351,7 @@ const PROPIAS = {
 const delTutorial = (cual, dura, cerca) => ({ dura, cerca, pintar: TUTORIAL[cual].pintar });
 /** La escena pintada, y la dibujada por si no se puede ver. */
 const conPintura = (pintura, dibujo) => ({ ...dibujo, pintar(c, t, s) { if (!pintura.pintar(c, t, s)) dibujo.pintar(c, t, s); } });
-const TARJETAS = { ...PROPIAS, ki: conPintura(PINTURA_KI, PROPIAS.ki), equipo: conPintura(PINTURA_EQUIPO, PROPIAS.equipo), poderes: conPintura(PINTURA_PODERES, PROPIAS.poderes), atado: delTutorial('atado', TUTORIAL.atado.dura, 1), torres: delTutorial('pelea', 12, 1.05), niveles: delTutorial('niveles', 10, 1.3), arbol: delTutorial('arbol', 9, 1.3), brasas: delTutorial('brasas', 9, 1.3) };
+const TARJETAS = { ...PROPIAS, ki: conPintura(PINTURA_KI, PROPIAS.ki), equipo: conPintura(PINTURA_EQUIPO, PROPIAS.equipo), poderes: conPintura(PINTURA_PODERES, PROPIAS.poderes), ascua: conPintura(PINTURA_ASCUA, PROPIAS.ascua), portal: conPintura(PINTURA_PORTAL, PROPIAS.portal), atado: delTutorial('atado', TUTORIAL.atado.dura, 1), torres: delTutorial('pelea', 12, 1.05), niveles: delTutorial('niveles', 10, 1.3), arbol: delTutorial('arbol', 9, 1.3), brasas: delTutorial('brasas', 9, 1.3) };
 
 /** Pinta un cuadro de la escena de una tarjeta. `t`: segundos desde que se abrió, o null para mostrarla quieta, en su mejor momento. */
 export function pintarTarjeta(lienzo, clave, t, fotos) {
