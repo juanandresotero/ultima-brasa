@@ -47,7 +47,7 @@ export const CAMINOS = {
   canon: [
     camino('canon-demoledora', 'Bala demoledora', 'Un golpe enorme. Voltea blindados y jefes.',
       { nombre: 'Bala maciza', texto: '+50 % de daño, e ignora el blindaje.', mult: { danio: 0.5 }, suma: { rompe: 1 } },
-      { nombre: 'Estruendo', texto: 'Aturde medio segundo a los que toca. No afecta a los jefes.', suma: { aturde: 0.5 } },
+      { nombre: 'Estruendo', texto: 'Aturde medio segundo a los que toca; después cada uno aguanta 2 segundos sin que lo claven de nuevo. No afecta a los jefes.', suma: { aturde: 0.5 } },
       { nombre: 'Matagigantes', texto: '+40 % de daño, y el doble contra los jefes.', mult: { danio: 0.4 }, suma: { contraJefes: 1 } }),
     camino('canon-racimo', 'Bala de racimo', 'La bala se abre en pedazos. Limpia zonas enteras.',
       { nombre: 'Más pólvora', texto: 'La explosión llega 40 % más lejos.', mult: { radio: 0.4 } },

@@ -23,16 +23,20 @@ import { TACTIL } from './tactil.js';
 const dibujo = (d) => `<svg viewBox="0 0 64 64" aria-hidden="true">${d}</svg>`;
 const ARCON = dibujo('<path d="M6 27C6 13 14 9 32 9s26 4 26 18z" fill="#a8692f"/><path d="M6 31h52v23H6z" fill="#7d4a20"/><path d="M6 26h52v6H6z" fill="#dfe6ea"/><path d="M13 12h6v42h-6zM45 12h6v42h-6z" fill="#98a4ab"/><path d="M26 24h12v15H26z" fill="#ffb658"/><path d="M30 29h4v6h-4z" fill="#22150a"/>');
 const JUNTAS = dibujo('<path d="M22 12 38 32 22 52 6 32z" fill="#ffb658"/><path d="M22 12 38 32 22 52z" fill="#c46a1a"/><path d="M42 12 58 32 42 52 26 32z" fill="#ffe2a1"/><path d="M42 12 58 32 42 52z" fill="#ff9d3c"/><path d="M32 23v18M23 32h18" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/>');
-// El campamento pintado (src/arte/fogon.webp): la pintura trae el fogón apagado, y acá se le prende. Todo va en partes de 100 de la pintura.
+// El campamento pintado (src/arte/fogon.webp): la pintura trae el fogón apagado y se pierde en los bordes, sobre el fondo que haya; acá se le prende el fuego. Todo va en partes de 100 de la pintura.
 // Una llama: tres lenguas, de la más ancha a la más clara, que se mueven cada una a su ritmo.
 const LLAMA = '<path d="M30 90C6 82 6 54 23 37c1 13 7 15 9 15-3-19 6-36 19-45-2 17 6 26 13 36 9 17 2 39-17 47z" fill="#ff7a1a"/><path d="M30 90c-13-6-13-23-3-34 1 8 4 10 6 10-1-12 4-21 11-27 0 11 4 15 8 21 4 11 0 24-11 30z" fill="#ffc46b"/><path d="M31 90c-7-3-7-13-1-19 2 6 5 4 5-4 6 6 9 16 0 23z" fill="#fff3d0"/>';
 const llama = (x, y, ancho, giro = 0, clase = '') => `<svg class="llama ${clase}" viewBox="4 4 60 88" style="left: ${x}%; top: ${y}%; width: ${ancho}%; --giro: ${giro}deg">${LLAMA}</svg>`;
 const chispas = (x0, ancho, y, cuantas, semilla) => Array.from({ length: cuantas }, (_, i) => `<i class="chispa" style="left: ${(x0 + ((i * 37 + semilla) % 100) / 100 * ancho).toFixed(1)}%; bottom: ${100 - y}%; --d: ${((i * 0.9 + semilla) % 5).toFixed(1)}s; --v: ${4 + (i % 4)}s; --c: ${((i * 53) % 60) - 30}px"></i>`).join('');
 // El fogón, en el medio; y Ascua, que es de fuego: le arden la cola y el lomo, y la rodea su propio resplandor.
-const FUEGO_FOGON = `<i class="lumbre"></i>${llama(49.8, 77.8, 11)}${llama(47.2, 78.2, 5, -8, 'chica')}${llama(52.4, 78.2, 4.6, 9, 'chica')}${chispas(46, 8, 62, 9, 3)}`;
-const FUEGO_ZORRA = `<i class="lumbre de-zorra"></i>${llama(23.9, 70.5, 5.6, -24)}${llama(25.6, 74.5, 3.6, -40, 'chica')}${llama(27.2, 66.5, 2.6, -32, 'chica')}${chispas(23, 9, 58, 5, 11)}`;
+const FUEGO_FOGON = `<i class="lumbre"></i>${llama(49.9, 83.3, 7.6)}${llama(48.1, 83.7, 3.5, -8, 'chica')}${llama(51.7, 83.7, 3.2, 9, 'chica')}${chispas(47.2, 5.5, 66, 9, 3)}`;
+const FUEGO_ZORRA = `<i class="lumbre de-zorra"></i>${llama(31.9, 75.5, 3.9, -24)}${llama(33.1, 79.8, 2.5, -40, 'chica')}${llama(34.2, 71.2, 1.8, -32, 'chica')}${chispas(31.3, 6.2, 62, 5, 11)}`;
 const foto = (nombre) => new URL(`../arte/${nombre}.webp`, import.meta.url).href;
 const FOTO_FOGON = foto('fogon');
+// Ascua respira (su recorte de la misma pintura, que crece apenas desde las patas) y cada tanto cierra los ojos.
+const ZORRA_VIVA = `<div class="respira" style="background-image: url(${FOTO_FOGON})"><svg viewBox="0 0 1940 706"><path d="M729 484l17 3 3 9-15 2z" fill="#cf7a2c"/><path d="M762 482l9 0 1 11-9 1z" fill="#e08a35"/></svg></div>`;
+/** Sin ninguna pieza elegida: el campamento, con la zorra encendida (también antes de encontrarla: así lo quiso él). Sin nada escrito. */
+const CAMPAMENTO = `<div class="reposo" aria-hidden="true"><div class="campamento"><div class="escena-fogon" style="background-image: url(${FOTO_FOGON})">${ZORRA_VIVA}${FUEGO_FOGON}${FUEGO_ZORRA}</div></div></div>`;
 const $ = (id) => document.getElementById(id);
 const RANURAS = Object.keys(HEROE.piezas);
 /** El color de una pieza es el de su grado de magia: marrón, azul, verde o el violeta de las reliquias. */
@@ -212,7 +216,7 @@ export class Personaje {
     const b = this.bolsa(h);
     const [usa, hay] = [ocupadas(b), casillasMochila(b)];
     const crece = (h.brasas ?? 0) < HEROE.mochila.hilerasMas ? ' Con el próximo poder que gane se abre una hilera más.' : '';
-    this.html('per-mochila-titulo', `${this.enCofre ? 'Cofre' : 'Mochila'}<small class="${hay - usa < 4 ? 'llena' : ''}" data-tip="${this.enCofre ? 'El cofre|Lo de acá no se pierde si el héroe cae, y lo sigue al próximo acto. Se usa cerca del Núcleo.' : `La mochila|Cada pieza ocupa lugar según su tamaño: arrastralas para que entren más. Lo que no entra queda en el piso, no se rompe.${crece}`}">${usa} de ${hay} casillas</small>`);
+    this.html('per-mochila-titulo', `${this.enCofre ? 'Cofre' : 'Mochila'}<small class="${hay - usa < 4 ? 'llena' : ''}" data-tip="${this.enCofre ? 'El cofre|Lo de acá no se pierde si el héroe cae, y lo sigue al próximo acto. Se usa cerca del Núcleo. Tocá una pieza para sacarla; para guardar, volvé a la mochila, tocá la pieza y elegí «Al cofre».' : `La mochila|Cada pieza ocupa lugar según su tamaño: arrastralas para que entren más. Con doble clic se la pone. Lo que no entra queda en el piso, no se rompe.${crece}`}">${usa} de ${hay} casillas</small>`);
     $('per-mochila').classList.toggle('rompiendo', this.rompiendo);
     $('per-mochila').classList.toggle('en-cofre', this.enCofre);
     const traba = hayCofre(estado) && !this.enCofre && trabaCofre(estado);
@@ -224,7 +228,7 @@ export class Personaje {
     const lugares = this.filtro ? juntar(b, visibles) : null;
     $('per-mochila').style.cssText = `--ancho: ${HEROE.mochila.ancho}; --hileras: ${hay / HEROE.mochila.ancho}`;
     // En la compu el campamento va debajo de la mochila, en lo que sobre; en el celular, donde iría la ficha.
-    this.html('per-mochila', `<div class="bolsa">${visibles.map((p) => this.casillero(p, b.mochila.indexOf(p), h, lugares?.get(p))).join('')}</div>${b.mochila.length ? `<div id="per-filtros">${this.filtros(b.mochila)}</div>` : ''}${TACTIL ? '' : `<div class="lugar-campamento">${this.campamento(h)}</div>`}`);
+    this.html('per-mochila', `<div class="bolsa">${visibles.map((p) => this.casillero(p, b.mochila.indexOf(p), h, lugares?.get(p))).join('')}</div>${b.mochila.length ? `<div id="per-filtros">${this.filtros(b.mochila)}</div>` : ''}${TACTIL ? '' : `<div class="lugar-campamento">${CAMPAMENTO}</div>`}`);
     this.html('per-detalle', this.detalle(h));
     this.html('per-arbol', this.arbol(estado, h));
   }
@@ -357,16 +361,10 @@ export class Personaje {
     if (this.rompiendo) return `<p class="ayuda rompe"><b>${this.dudosa ? `${nombrePieza(this.dudosa.p)} es ${HEROE.magias[magiaDe(this.dudosa.p)].nombre.toLowerCase()}: tocala otra vez para romperla.` : 'Estás rompiendo: cada pieza que toques se vuelve cristal.'}</b><br>Las verdes y violetas piden dos toques. Las bloqueadas no se rompen: se bloquean con clic derecho. Tenés ${Math.floor(this.partida.estado.recursos.cristal)} de cristal.</p>`;
     const deMochila = typeof this.mirando === 'number';
     const p = deMochila ? this.bolsa(h).mochila[this.mirando] : h.piezas[this.mirando];
-    if (!p) return TACTIL ? this.campamento(h) : '';
+    if (!p) return TACTIL ? CAMPAMENTO : '';
     // Bloquearla es un candado chico arriba a la derecha: lo principal de la ficha es qué hace la pieza y, si está en la mochila, ponérsela.
     const candado = this.enCofre && deMochila ? '' : `<button class="fijar${p.fija ? ' fija' : ''}" data-fijar="${this.mirando}" aria-label="${p.fija ? 'Desbloquear' : 'Bloquear'}" data-tip="${p.fija ? 'Bloqueada|Tocá para desbloquearla: se va a poder romper de nuevo.' : 'Bloquear|La conservás aunque rompas todo lo que sobra. También con clic derecho sobre la pieza.'}">${CANDADO}</button>`;
     const pie = !deMochila ? '' : `${this.enCofre ? `<button class="principal" data-sacar="${this.mirando}">Sacarla a la mochila</button>` : `<button class="principal" data-equipar="${this.mirando}">Ponérsela</button>${hayCofre(this.partida.estado) ? `<button data-guardar="${this.mirando}">Al cofre</button>` : ''}<button data-desarmar="${this.mirando}" ${p.fija ? 'disabled data-tip="Está bloqueada|Tocá el candado para poder romperla."' : ''}>Romper por ${cristalDe(p)} <i class="punto cristal"></i></button>`}`;
     return fichaPieza(h, p, { deMochila, pie, esquina: `${candado}<button class="soltar" data-ver="${this.mirando}" aria-label="Cerrar la ficha">×</button>` });
-  }
-
-  /** Sin ninguna pieza elegida: el campamento, con la zorra encendida (también antes de encontrarla: así lo quiso él), y un renglón de qué se puede hacer. */
-  campamento(h) {
-    const dice = this.enCofre ? `<b>${h.cofre?.mochila.length ? 'Tocá una pieza para sacarla.' : 'El cofre está vacío.'}</b> Para guardar, volvé a la mochila, tocá la pieza y elegí «Al cofre».` : h.mochila.length ? `<b>Tocá una pieza para verla.</b> ${TACTIL ? 'Arrastrala para acomodarla, o tocala y después tocá dónde va.' : 'Arrastrala para acomodarla; con doble clic se la pone.'}` : '<b>La mochila está vacía.</b> Las piezas caen de los enemigos que él lastima, y aparecen en ruinas y hogueras.';
-    return `<div class="ayuda reposo" data-tip="El campamento|Lo que junta queda acá. Si el héroe cae, su equipo queda en el lugar hasta que vayas a buscarlo."><div class="campamento pintado" aria-hidden="true"><div class="escena-fogon" style="background-image: url(${FOTO_FOGON})">${FUEGO_FOGON}${FUEGO_ZORRA}</div></div><p>${dice}</p></div>`;
   }
 }

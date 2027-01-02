@@ -30,6 +30,7 @@ const REPARTO_COHETES = 2.2;
 const RADIO_ZARZA = 3;
 const PISA_MINA = 0.6;
 const DURA_MINA = 90;
+const FIRME_ATURDIDO = 2; // segundos que se aguanta en pie después de un aturdimiento: si no, muchos cañones juntos dejan clavada para siempre a una horda entera
 const DESCANSA_ATURDIDO = 2; // segundos sin que una pareja lo vuelva a dejar quieto
 const AVISA_PAREJA = 0.7; // segundos entre un aviso y otro de la misma pareja sobre el mismo enemigo
 const TOPE_HERIDAS = 5; // las de la cerbatana: cada dardo abre una y renueva todas
@@ -533,15 +534,17 @@ export function pasoSuelo(estado, dt, eventos) {
   estado.suelo = estado.suelo.filter((s) => s.hasta > estado.tiempo);
 }
 
-/** Devuelve si le hizo efecto. */
+/** Devuelve si le hizo efecto. Mientras está aturdido, uno más largo lo estira contando desde que empezó; después aguanta un rato sin que lo vuelvan a clavar. */
 export function aturdir(estado, e, segundos) {
   if (ENEMIGOS[e.tipo].jefe) return false;
-  if (e.marea) { // si no, unos pocos cañones la dejan clavada para siempre
-    if (estado.tiempo < (e.despiertaHasta ?? 0)) return false;
-    e.despiertaHasta = estado.tiempo + segundos + PIEDRA.marea.firme;
-  }
-  e.quietoHasta = Math.max(e.quietoHasta, estado.tiempo + segundos);
-  e.aturdidoHasta = Math.max(e.aturdidoHasta ?? 0, estado.tiempo + segundos);
+  const sigue = e.aturdidoHasta > estado.tiempo;
+  if (!sigue && estado.tiempo < (e.despiertaHasta ?? 0)) return false;
+  if (!sigue) e.aturdidoDesde = estado.tiempo;
+  const hasta = (e.aturdidoDesde ?? estado.tiempo) + segundos;
+  if (sigue && hasta <= e.aturdidoHasta) return false;
+  e.quietoHasta = Math.max(e.quietoHasta, hasta);
+  e.aturdidoHasta = hasta;
+  e.despiertaHasta = hasta + (e.marea ? PIEDRA.marea.firme : FIRME_ATURDIDO);
   return true;
 }
 
