@@ -39,6 +39,7 @@ import { alasPorBuscar, apagada, misionActual, misionesDe, objetivo, venganza } 
 import { faltaObra, tiempoObra } from '../reglas/obra.js';
 import { simboloDe, simboloSVG } from './simbolos.js';
 import { limpio } from './vocacion.js';
+import { descansaAscua } from '../reglas/mascota.js';
 import { aguante, alasSueltas, aliento, conKi, descansado } from '../reglas/vuelo.js';
 import { amontona, disponibles, esperan } from '../reglas/mejoras.js';
 import { paraSubir } from '../reglas/experiencia.js';
@@ -152,6 +153,7 @@ export class Interfaz {
       if (meta) partida.mirar(meta);
     };
     $('heroe-auto').onclick = () => partida.ordenar({ tipo: 'automatico' });
+    $('heroe-mascota').onclick = () => partida.ordenar({ tipo: 'ascua' });
     $('cambiar-camara').onclick = () => partida.cambiarCamara();
     $('abrir-viaje').onclick = () => partida.viaje.alternar();
     this.escucharCharla();
@@ -486,7 +488,7 @@ export class Interfaz {
         this.noticia('Alas de ceniza', 'Cayeron en la oscuridad. Seguí la señal dorada antes de encender la tercera hoguera, o se apagan.');
         this.hablar('El héroe', 'Algo con alas cayó allá afuera… Con eso podría volar. Llevame antes de encender la próxima hoguera, o se van a apagar.');
       }
-      else if (e.tipo === 'alasTomadas') this.noticia('Ahora tu héroe vuela', `Con {volar} despega y baja. Al principio aguanta ${HEROE.alas.aguante[0]} segundos: las alas se mejoran con cristal, en su ventana. Fuera de tu luz casi no puede volar: se cansa mucho más rápido y, si se queda sin aliento ahí, cae mareado.`);
+      else if (e.tipo === 'alasTomadas') this.noticia('Ahora tu héroe vuela', `Con {volar} despega y baja. Al principio aguanta ${HEROE.alas.aguante[0]} segundos: las alas se mejoran con cristal, en su ventana. Fuera de tu luz casi no puede volar: va más lento, pierde ki, se cansa mucho más rápido y, si se queda sin aliento ahí, cae mareado.`);
       else if (e.tipo === 'cielo' && !this.vistosEnElCielo.has(e.que)) {
         this.vistosEnElCielo.add(e.que); // cada uno se presenta una sola vez
         this.noticia(`En el cielo: ${ENEMIGOS[e.que].nombre}`, `${COMO_VUELA[e.que]} Si bajás, te dejan.`, { mal: true });
@@ -1053,11 +1055,13 @@ export class Interfaz {
       const espera = Math.ceil((h.listo[poder] ?? 0) - estado.tiempo);
       const listo = espera <= 0 && h.ki >= p.ki && !caido;
       return `<button data-poder="${poder}" class="${listo ? 'listo' : 'espera'}" style="${tinte(p.rama)}; --falta: ${Math.max(0, espera / p.espera).toFixed(2)}" data-tip="${p.nombre} ({poder${i + 1}})|${p.texto}" data-costo="Gasta ${p.ki} de ki">${glifo(poder)}<b>${tecla}</b>${espera > 0 ? `<small>${espera}</small>` : ''}</button>`;
-    }).join('') + (h.alas ? `<button data-volar class="${h.volando ? 'listo volando' : descansado(h) && conKi(h) && !caido ? 'listo' : 'espera'}" data-tip="${h.volando ? 'Bajar' : 'Volar'} ({volar})|Pasa por encima de montes, agua y muros, y nadie de a pie lo alcanza. Contra los que vuelan sirve cualquier arma, y cada uno que mata le devuelve aliento. A los de abajo solo les llegan los poderes y, con sus ojos, las flechas (${HEROE.alas.flecha} de ki cada una). Al bajar golpea a los que estén cerca." data-costo="${h.volando ? `Le queda aliento para ${reloj(aliento(h))}` : !conKi(h) ? 'Le falta ki para volar' : descansado(h) ? `Aguanta ${reloj(aguante(h))} volando, y mucho menos fuera de tu luz. Un vuelo entero gasta la mitad del ki` : 'Recuperando el aliento'}"><b>${TACTIL ? (h.volando ? 'Bajar' : 'Volar') : 'Z'}</b></button>` : ''));
+    }).join('') + (h.alas ? `<button data-volar class="${h.volando ? 'listo volando' : descansado(h) && conKi(h) && !caido ? 'listo' : 'espera'}" data-tip="${h.volando ? 'Bajar' : 'Volar'} ({volar})|Pasa por encima de montes, agua y muros, y nadie de a pie lo alcanza. Contra los que vuelan sirve cualquier arma, y cada uno que mata le devuelve aliento. A los de abajo solo les llegan los poderes y, con sus ojos, las flechas (${HEROE.alas.flecha} de ki cada una). Al bajar golpea a los que estén cerca." data-costo="${h.volando ? `Le queda aliento para ${reloj(aliento(h))}` : !conKi(h) ? 'Le falta ki para volar' : descansado(h) ? `Aguanta ${reloj(aguante(h))} volando, y mucho menos fuera de tu luz, donde además va más lento y pierde ki. Un vuelo entero gasta la mitad del ki` : 'Recuperando el aliento'}"><b>${TACTIL ? (h.volando ? 'Bajar' : 'Volar') : 'Z'}</b></button>` : ''));
     const m = estado.mascota;
-    const espera = Math.ceil(m.listaEn - estado.tiempo);
-    const dice = !m.anunciada || !m.libre ? `Le falta su guardiana, ${MASCOTA.nombre}.` : h.animo ? `${MASCOTA.nombre} lo anima: +${Math.round(MASCOTA.fuerza * 100)} % de daño` : espera > 0 ? `${MASCOTA.nombre} descansa ${espera} s` : `${MASCOTA.nombre} lo acompaña.`;
-    $('heroe-mascota').dataset.tip = `${MASCOTA.nombre}|${dice}`;
+    const espera = Math.ceil(descansaAscua(estado));
+    const fuerza = `+${Math.round(MASCOTA.fuerza * 100)} % de daño`;
+    const dice = !m.anunciada || !m.libre ? `Le falta su guardiana, ${MASCOTA.nombre}.` : h.animo ? `Le está dando fuerza: ${fuerza}.` : espera > 0 ? `Descansa: en ${espera} s puede de nuevo.` : `Tocala y le da su fuego al héroe: ${fuerza} por ${MASCOTA.dura} segundos. Después descansa ${MASCOTA.espera - MASCOTA.dura}. Si va perdiendo una pelea, lo hace sola.`;
+    $('heroe-mascota').dataset.tip = `${MASCOTA.nombre} ({ascua})|${dice}`;
+    this.html('heroe-mascota', m.libre && !h.animo && espera > 0 ? `<b>${espera}</b>` : '');
     $('heroe-mascota').className = `icono ${!m.libre ? 'falta' : h.animo ? 'anima' : espera > 0 ? 'descansa' : ''}`;
     this.html('heroe-estado', caido && estado.huella ? 'Cayó.' : caido ? `Caído. Vuelve al Núcleo en ${caido} s.` : this.trabado(estado, h) || (!TACTIL && h.nombre ? `<u>${evolucion(h).nombre}</u>` : ''));
   }
@@ -1109,7 +1113,7 @@ export class Interfaz {
       a.defensa && [a.defensa, 'dureza'],
     ].filter(Boolean).map(([n, que]) => `<span><b>${n}</b>${que}</span>`).join('');
     const opcion = (orden, datos, { nombre: titulo, texto: detalle }, traba = '') => `<button class="opcion" data-orden="${orden}" ${datos} ${traba}>${titulo}<small>${detalle}</small></button>`;
-    const elegir = p.compartido && !p.propio && p.pendientes.length && aprendenJuntas(estado) ? '<h3>Tiene algo para elegir</h3><p>Miralo completo antes: es para siempre.</p><button class="opcion" data-orden="caminos">Ver sus caminos</button>' : p.pendientes.map((n) => `<h3>Elegí una, por llegar al nivel ${n}</h3><div class="opciones-panel">${lista[n].map((h) => opcion('elegir', `data-nivel="${n}" data-habilidad="${h.id}"`, h)).join('')}</div>${this.botonParaTodas(estado, c)}`).join('');
+    const elegir = !lista ? '' : p.compartido && !p.propio && p.pendientes.length && aprendenJuntas(estado) ? '<h3>Tiene algo para elegir</h3><p>Miralo completo antes: es para siempre.</p><button class="opcion" data-orden="caminos">Ver sus caminos</button>' : p.pendientes.map((n) => `<h3>Elegí una, por llegar al nivel ${n}</h3><div class="opciones-panel">${lista[n].map((h) => opcion('elegir', `data-nivel="${n}" data-habilidad="${h.id}"`, h)).join('')}</div>${this.botonParaTodas(estado, c)}`).join('');
     const sabidas = habilidadesDe(c.tipo, p)
       .map((h) => `<div class="sabida">${h.nombre}<small>${h.texto}</small></div>`).join('');
     const mejoras = mejorasDe(c).map((k) => {
@@ -1125,7 +1129,7 @@ export class Interfaz {
     const solapas = {
       ...(elegir && { elegir: ['Elegir', elegir] }),
       datos: ['Datos', `${datos ? `<div class="datos">${datos}</div>` : ''}${a.escudoMax ? fila('p-escudo', 'Escudo', 'escudo') : ''}${
-        !lista ? '' : p.nivel >= EXPERIENCIA.nivelMax ? '<p>Llegó al nivel máximo.</p>' : fila('p-puntos', 'Exp.', 'puntos')}${sabidas}<p class="que-es">${texto}</p>${estado.raras?.includes(c.tipo) ? `<p class="rara"><b>${RAREZAS[c.tipo].nombre}</b> ${RAREZAS[c.tipo].texto}</p>` : ''}`],
+        !lista ? '' : p.nivel >= EXPERIENCIA.nivelMax ? '<p>Llegó al nivel máximo.</p>' : fila('p-puntos', 'Exp.', 'puntos')}${sabidas}<p class="que-es">${texto}</p>${c.como ? `<p class="que-es"><b>Ahora vale como: ${CONSTRUCCIONES[c.como].nombre}, nivel ${p.nivel}.</b></p>` : ''}${estado.raras?.includes(c.tipo) ? `<p class="rara"><b>${RAREZAS[c.tipo].nombre}</b> ${RAREZAS[c.tipo].texto}</p>` : ''}`],
       ...(mejoras && { mejorar: ['Mejorar', `<p>Se paga con cristal${p.compartido ? ' y vale para todas las de este tipo' : ''}.</p><div class="mejoras">${mejoras}</div>`] }),
     };
     const activa = solapas[this.solapa] ? this.solapa : Object.keys(solapas)[0];

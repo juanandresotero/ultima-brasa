@@ -13,7 +13,7 @@ const $ = (id) => document.getElementById(id);
 const TEMAS = {
   mio: { nombre: 'Mi equipo', icono: 'caja', clases: ['torre', 'muro', 'apoyo', 'mina', 'farol'], propio: true, texto: 'Lo que llevás a cada partida, en el orden en que sale. El candado es del lugar, no de la cosa: en la aventura arrancan abiertos los lugares sin candado y los demás se abren de a uno, en orden, avivando el Núcleo. Lo que pongas en un lugar abierto lo tenés desde el principio.' },
   torres: { nombre: 'Torres', icono: 'mira', clases: ['torre'], texto: 'Hay torres que son pareja: si llevás las dos, juntas hacen algo más. Tocá una y se marca la suya. Cada una se templa con brasas, en cinco grados, y muta una sola vez con piedras de meteoro: ahí gana algo que no tiene ninguna otra.' },
-  defensa: { nombre: 'Defensa', icono: 'muro', clases: ['muro', 'apoyo'], texto: 'Los muros y las puertas también se templan y mutan, como las torres. Cuestan más, sobre todo el último grado.' },
+  defensa: { nombre: 'Defensa', icono: 'muro', clases: ['muro', 'apoyo'], texto: 'Los muros también se templan y mutan, como las torres. Cuestan más, sobre todo el último grado. La puerta no: aguanta lo mismo que el muro que tenga al lado.' },
   luz: { nombre: 'Minas y luz', icono: 'llama', clases: ['mina', 'farol'] },
   heroe: { nombre: 'Héroe', icono: 'escudo', clases: ['legado'], texto: 'Lo que el héroe tiene para siempre: vale en todas las partidas, también adentro de las cuevas. Se templa con brasas, en cinco grados, y con piedras de meteoro cada una muta una sola vez: lo que gana ahí crece con los grados.' },
   reliquias: { nombre: 'Reliquias', icono: 'gema', clases: ['reliquia'], texto: 'Ayudan toda la partida. Entran tres a la vez.' },
@@ -93,11 +93,13 @@ export class Tienda {
     document.querySelector('#tienda header p').textContent = propio ? 'Lo tuyo: qué va a cada partida y en qué orden.' : 'Lo que comprás queda para siempre. Las brasas se ganan jugando.';
     $('tienda-brasas').textContent = perfil.brasas;
     $('tienda-piedras').textContent = perfil.meteoros;
+    // Dos cosas distintas en la misma columna: lo que ya es tuyo, y el puesto donde se compra. Cada una con su título.
+    const titulo = (k) => (k === 'mio' ? '<h4 class="suyo">Lo que llevás</h4>' : k === 'torres' ? '<h4>Comprar en la tienda</h4>' : '');
     $('tienda-temas').innerHTML = Object.entries(TEMAS).map(([k, t]) => {
       const ids = t.clases.flatMap(todos);
       // Mi equipo tiene su botón propio: elegido es grande y muestra las torres que se llevan, en su orden; en otra pestaña se achica como los demás.
       const muestra = t.propio ? `<span class="muestra">${Array.from({ length: CUPOS.torre }, (_, i) => `<span>${llevados('torre')[i] ? this.dibujo(llevados('torre')[i]) : ''}</span>`).join('')}<em>Tocá una para moverla, sacarla o mutarla</em></span>` : '';
-      return `<button data-tema="${k}" class="${k === this.tema ? 'activo' : ''}${t.propio ? ' propio' : ''}">${simbolo(t.icono)}<b>${t.nombre}</b><small>${t.propio ? `Llevás ${ids.filter(equipado).length}` : k === 'heroe' ? `${ids.reduce((s, id) => s + nivelDe(id), 0)} de ${ids.length * 5} grados` : `${ids.filter(tiene).length} de ${ids.length}`}</small>${muestra}</button>`;
+      return `${titulo(k)}<button data-tema="${k}" class="${k === this.tema ? 'activo' : ''}${t.propio ? ' propio' : ''}">${simbolo(t.icono)}<b>${t.nombre}</b><small>${t.propio ? `Llevás ${ids.filter(equipado).length}` : k === 'heroe' ? `${ids.reduce((s, id) => s + nivelDe(id), 0)} de ${ids.length * 5} grados` : `${ids.filter(tiene).length} de ${ids.length}`}</small>${muestra}</button>`;
     }).join('');
     $('tienda-cupos').className = propio ? 'formacion' : ''; // en Mi equipo esta es la zona que manda: va grande, clase por clase
     // En Mi equipo no va el párrafo: la zona entera es la formación, y las torres arriba, grandes y con nombre, y lo demás abajo; el número y el candado de cada lugar dicen cuáles arrancan abiertos. La explicación larga queda al pasar el mouse.

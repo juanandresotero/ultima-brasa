@@ -203,7 +203,8 @@ export function atributosHeroe(h, medida) {
   const don = (k) => h.bonos?.general[k] ?? 0;
   const dePoder = (k) => (h.dones ?? []).reduce((t, d) => t + (d[k] ?? 0), dePrestado(h, k)); // lo que le suma un poder o una esencia mientras dura
   // La oscuridad le quita una parte de cada cosa; el árbol le devuelve algo de lo que pierde.
-  const enSombra = (k) => (h.enSombra ? 1 + (H.sombra[k] - 1) * (1 - don('heroeSombra')) : 1);
+  const pesa = (parte) => 1 + (parte - 1) * (1 - don('heroeSombra'));
+  const enSombra = (k) => (h.enSombra ? pesa(H.sombra[k]) : 1);
   const kiMax = H.ki * (1 + H.porNivel.ki * n) * con('amuleto') * (1 + rasgo('ki')) * (1 + don('heroeKiMax'));
   const conKi = H.fuerzaPorKi * Math.sqrt(Math.min(1, Math.max(0, h.ki / kiMax))); // el ki es la fuerza de todo lo que hace: golpes, tiros y poderes
   const crecio = Math.min(1, (kiMax - H.ki) / (H.kiParaLuzMax - H.ki));
@@ -217,7 +218,7 @@ export function atributosHeroe(h, medida) {
     cadencia: H.espada.cadencia * arma.cadencia * (1 + rasgo('cadencia') + dePoder('cadencia')),
     alcance: H.espada.alcance + arma.alcance + rasgo('largo'),
     blancos: arma.blancos + rasgo('blancos'),
-    velocidad: H.velocidad * ligereza * (h.volando ? velocidadAlas(h) : 1) * (1 + dePoder('velocidad')) * enSombra('velocidad'),
+    velocidad: H.velocidad * ligereza * (h.volando ? velocidadAlas(h) * (h.vuelaOscuro ? pesa(H.sombraVolando.velocidad) : 1) : 1) * (1 + dePoder('velocidad')) * enSombra('velocidad'),
     curaEnLuz: H.curaEnLuz * (1 + rasgo('cura')),
     kiEnLuz: H.kiEnLuz * (1 + rasgo('recargaKi')),
     kiEnSombra: H.kiEnSombra * Math.max(0.2, 1 + rasgo('gastoKi')) * (1 - don('heroeKi')),
@@ -250,7 +251,9 @@ export function pasoHeroe(estado, dt, eventos) {
   pasoHeredado(h, dt, eventos);
   pasoPrestado(estado, h, dt, { alrededor: (radio) => alrededor(estado, h, radio), pegar: (e, danio) => pegar(estado, h, e, danio * atributosHeroe(h).fuerza, eventos) }, eventos);
   const luzPropia = estado.episodio === 3 && estado.modo === 'expansion'; // con lo que le dejó la reliquia lleva su propia luz: lo oscuro no lo debilita y lo gasta menos
-  h.enSombra = !luzPropia && !h.volando && !enLuzDeBase(estado, h) && estado.tiempo >= h.pasoHasta && !conPrestado(h, 'enLuz');
+  const leLlega = !enLuzDeBase(estado, h) && estado.tiempo >= h.pasoHasta && !conPrestado(h, 'enLuz'); // la oscuridad lo alcanza
+  h.enSombra = !luzPropia && !h.volando && leLlega;
+  h.vuelaOscuro = !luzPropia && Boolean(h.volando) && leLlega;
   if (h.dones?.length) h.dones = h.dones.filter((d) => d.hasta > estado.tiempo);
   const a = atributosHeroe(h);
   if (a.regenera) h.vida = Math.min(a.vidaMax, h.vida + a.vidaMax * a.regenera * dt);
@@ -266,7 +269,9 @@ export function pasoHeroe(estado, dt, eventos) {
   if (enCasa) {
     if (!h.volando) h.ki = Math.min(a.kiMax, h.ki + a.kiEnLuz * dt);
     if (estado.tiempo - h.ultimoGolpe >= TREGUA) h.vida = Math.min(a.vidaMax, h.vida + a.curaEnLuz * dt);
-  } else if (!h.volando && estado.tiempo >= h.pasoHasta && !conPrestado(h, 'enLuz')) { // arriba solo gasta lo que cuesta volar (vuelo.js)
+  } else if (h.volando) { // se suma a lo que cuesta volar (vuelo.js), y si se queda sin ki, ahí mismo cae
+    if (leLlega) h.ki = Math.max(0, h.ki - gastoEnSombra(a) * H.sombraVolando.ki * (luzPropia ? H.gastoConLuzPropia : 1) * dt);
+  } else if (estado.tiempo >= h.pasoHasta && !conPrestado(h, 'enLuz')) {
     const habia = h.ki > 0;
     const piso = cueva ? a.kiMax * H.enCueva.minimo : 0;
     h.ki = h.ki < piso ? Math.min(piso, h.ki + a.kiEnLuz * dt) : Math.max(piso, h.ki - gastoEnSombra(a, cueva) * (luzPropia ? H.gastoConLuzPropia : 1) * dt);

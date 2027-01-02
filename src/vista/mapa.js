@@ -166,7 +166,7 @@ export function dibujar(capas, estado, v) {
   criaturas.terminar();
   for (const b of estado.bolsas) if (ver(b.x, b.y)) dibujarBolsa(frente, b, reloj);
   capas.avisos.empezar();
-  for (const c of visibles) { dibujarMedidores(frente, c); if (c.progreso.pendientes.length) (c.progreso.propio ? dibujarSube : dibujarEspera)(capas.avisos, c, reloj, v.lejos); }
+  for (const c of visibles) { dibujarMedidores(frente, c); if (c.progreso.pendientes.length && !c.como) (c.progreso.propio ? dibujarSube : dibujarEspera)(capas.avisos, c, reloj, v.lejos); }
   capas.avisos.terminar();
   for (const e of v.efectos.lista) if (e.edad >= 0) e.clase === 'poder' ? dibujarPoder(capas, estado, e, v) : e.clase === 'impacto' ? capas.meteoros.impacto(e.datos, e.edad, destellos) : EFECTOS[e.clase](e.clase === 'quemadura' ? bajo : frente, e.datos, e.edad / e.dura, destellos);
   capas.meteoros.terminar();

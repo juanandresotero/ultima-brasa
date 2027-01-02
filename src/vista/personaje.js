@@ -37,6 +37,8 @@ const $ = (id) => document.getElementById(id);
 const RANURAS = Object.keys(HEROE.piezas);
 /** El color de una pieza es el de su grado de magia: marrón, azul, verde o el violeta de las reliquias. */
 const color = (p) => HEROE.magias[magiaDe(p)].color;
+/** La marca de lo que es mejor que lo puesto. */
+const MEJOR = '<u aria-label="Mejor que la que lleva"></u>';
 export const CANDADO = '<svg class="candado" viewBox="0 0 16 16" aria-label="Bloqueada"><path d="M4.500 8V5.200a3.500 3.500 0 0 1 7 0V8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.500 7.500h11V15h-11z" fill="currentColor"/></svg>';
 /** Lo que dice el cartelito de una pieza: su nombre, en el color de su magia, y qué es. */
 const rotulo = (p) => `<u style='color: ${color(p)}'>${nombrePieza(p)}</u>|${HEROE.magias[magiaDe(p)].nombre}, de nivel ${p.grado}.`;
@@ -331,7 +333,7 @@ export class Personaje {
   casillero(p, i, h, en = p.en) {
     const [ancho, alto] = medida(p);
     const mejor = !this.enCofre && this.mejores.has(i);
-    return `<button class="casillero lleno m${magiaDe(p)}${esRara(p) ? ' rara' : ''}${this.mirando === i ? ' mirada' : ''}${this.dudosa?.p === p ? ' dudosa' : ''}${this.fusionando && !parejaDe(h, p) ? ' sola' : ''}" data-ver="${i}" style="--grado: ${color(p)}; grid-area: ${en[1] + 1} / ${en[0] + 1} / span ${alto} / span ${ancho}" data-tip="${rotulo(p)}" aria-label="${nombrePieza(p)}, nivel ${p.grado}">${piezaParada(p)}<b>${nivelCon(p)}</b>${p.fija ? CANDADO : ''}${mejor ? '<u></u>' : ''}</button>`;
+    return `<button class="casillero lleno m${magiaDe(p)}${esRara(p) ? ' rara' : ''}${this.mirando === i ? ' mirada' : ''}${this.dudosa?.p === p ? ' dudosa' : ''}${this.fusionando && !parejaDe(h, p) ? ' sola' : ''}${mejor ? ' mejor' : ''}" data-ver="${i}" style="--grado: ${color(p)}; grid-area: ${en[1] + 1} / ${en[0] + 1} / span ${alto} / span ${ancho}" data-tip="${rotulo(p)}" aria-label="${nombrePieza(p)}, nivel ${p.grado}">${piezaParada(p)}<b>${nivelCon(p)}</b>${p.fija ? CANDADO : ''}${mejor ? MEJOR : ''}</button>`;
   }
 
   /** La Fusión: la pieza elegida, la que se gasta, y lo que suma cada uno de los cinco niveles. */

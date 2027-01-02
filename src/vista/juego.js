@@ -6,7 +6,7 @@ import { atributos, reforzarMuros } from '../reglas/atributos.js';
 import { apremio, situacion } from '../reglas/peligro.js';
 import { activo } from '../reglas/cueva.js';
 import { abrirTorres, cuandoSeAbre, trabada } from '../reglas/desbloqueo.js';
-import { construccionEn, crearEstado, dentro, distancia, meteoritoEn, porId, ritmoExpansion, ritmoSola, tope, yacimientoEn } from '../reglas/estado.js';
+import { construccionEn, crearEstado, dentro, distancia, meteoritoEn, porId, ritmoExpansion, ritmoSola, tope, yacimientoEn, adaptarPuertas } from '../reglas/estado.js';
 import { vetaDe } from '../reglas/yacimientos.js';
 import { trabaAltar } from '../reglas/imbuir.js';
 import { actualizarEquipo, actualizarPoderes, alcanzaCaido, caidoEn, entraPieza, lanzarDesde, magiaDe, nombrePieza, poderAMano, poderesDe, vivo } from '../reglas/heroe.js';
@@ -537,7 +537,8 @@ class Partida extends Phaser.Scene {
     if (estado.cueva?.mapa) estado.cueva.mapa.caidos ??= [];
     actualizarRitmo(estado);
     const cristal = migrarArbol(estado);
-    const porMejoras = actualizarMejoras(estado);
+    const porMejoras = actualizarMejoras(estado); // antes de adaptar las puertas: devuelve el cristal que se había puesto en ellas
+    adaptarPuertas(estado);
     actualizarMisiones(estado);
     estado.reglas = 7;
     const sinTrabas = !estado.abiertas; // guardada de antes de que las hogueras abrieran torres
@@ -781,7 +782,7 @@ class Partida extends Phaser.Scene {
 
   /** Lleva la cámara a la próxima construcción que tiene una habilidad por elegir. */
   irAPendiente() {
-    const c = esperan(this.estado)[0] ?? this.estado.construcciones.find((o) => o.progreso.pendientes.length);
+    const c = esperan(this.estado)[0] ?? this.estado.construcciones.find((o) => !o.como && o.progreso.pendientes.length);
     if (!c) return;
     this.obra = null;
     this.elegida = c.id;
@@ -938,6 +939,7 @@ class Partida extends Phaser.Scene {
       else if (accion === 'historia') this.verHistoria();
       else if (accion === 'tienda') this.verTienda();
       else if (accion === 'equipo') this.interfaz.personaje.alternar();
+      else if (accion === 'ascua') this.ordenar({ tipo: 'ascua' });
       else if (accion === 'poderes') this.interfaz.poderes.alternar();
       else if (accion === 'esencias') this.interfaz.esencias.alternar();
       else if (accion === 'automatico' && vivo(this.estado)) this.ordenar({ tipo: 'automatico' });

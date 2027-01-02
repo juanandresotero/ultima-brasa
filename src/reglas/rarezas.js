@@ -3,7 +3,7 @@
 import { CONSTRUCCIONES, ENEMIGOS } from '../datos.js';
 import { atributos } from './atributos.js';
 import { azar } from './azar.js';
-import { alcanzar, aturdir, daniarEnemigo, desplazar, fuerzaDe, marcar, sangrar } from './combate.js';
+import { alcanzar, aturdir, daniarEnemigo, fuerzaDe, marcar, sangrar } from './combate.js';
 import { distancia, porId } from './estado.js';
 import { iluminar } from './luz.js';
 
@@ -123,10 +123,9 @@ const HERENCIA = {
 };
 
 /** Un enemigo le pegó a un muro o a una puerta. */
-export function alRecibir(estado, c, a, atacante, eventos) {
+export function alRecibir(estado, c, a, atacante) {
   if (a.alRojo) { encender(estado, c, atacante, a.alRojo); aflojar(estado, atacante, a.flojos); }
   if (a.clava) sangrar(estado, atacante, { sangra: a.clava }, c);
-  if (a.portazo && azar(estado) < a.portazo) { aturdir(estado, atacante, 1); desplazar(estado, atacante, c, 1.2); avisar(eventos, 'temblor', atacante, 0.8); }
 }
 /** Le toca caer. Devuelve si aguantó. */
 export function noCae(estado, c, a, eventos) {

@@ -49,6 +49,7 @@ function muro(c, { union, nivel, material, detalle }) {
   if (nivel >= 6) puas(c, x0, x1, M.metal);
 }
 const puas = (c, x0, x1, [luz, med, som]) => { for (let x = x0 + 5; x < x1; x += 7.500) { cara(c, [[x - 2.600, -8], [x, -23], [x, -8]], luz, null); cara(c, [[x, -8], [x, -23], [x + 2.600, -8]], som, null); linea(c, '#0b0d0e', 0.8, [x - 2.600, -8], [x, -23], [x + 2.600, -8]); linea(c, med, 0.5, [x, -21], [x, -9]); } };
+const HIERRO = ['#aebac3', '#75838e', '#434e57', '#1d2429'];
 const tonoMuro = (nivel) => (nivel >= 9 ? M.hueso : nivel >= 3 ? M.piedra : ['#bdb3a0', '#877d6b', '#524a3d', '#282319']);
 
 // ---------- Faroles ----------
@@ -109,11 +110,11 @@ const RECETAS = {
   minaFortin: { cuerpo: (c, d) => mina(c, d, (x) => { for (const a of [-16, 0, 16]) cap(x, C.gris, a, 16, 11, 9, 1); cap(x, C.gris, 0, 24, 44, 12, 2); cap(x, C.gris, 19, 14, 14, 26, 2); }), giro: () => ({ x: 19, alto: 14, pintar: (c) => arcoGiro(c, 0.62, C.crema) }) },
 
   muro: { cuerpo: (c, d) => muro(c, { ...d, material: tonoMuro(d.nivel) }) },
-  puerta: { cuerpo: (c, d) => pintarPuerta(c, { ...d, piedra: tonoMuro(d.nivel) }) },
+  puerta: { cuerpo: (c, d) => pintarPuerta(c, { ...d, piedra: d.como === 'muroHierro' ? HIERRO : tonoMuro(d.nivel) }) },
   muroPuas: { cuerpo: (c, d) => muro(c, { ...d, material: ['#c9b48f', '#8f7a58', '#554632', '#2a2117'], detalle(x, { x0, x1, aba }) {
     puas(x, x0, x1, M.hueso); if (!aba) for (let a = x0 + 5; a < x1; a += 8) cara(x, [[a - 2.500, 9], [a, 24], [a + 2.500, 9]], lineal(x, a - 2, 0, a + 2, 0, M.hueso[0], M.hueso[2]), '#0b0d0e', 0.9);
   } }) },
-  muroHierro: { cuerpo: (c, d) => muro(c, { ...d, material: ['#aebac3', '#75838e', '#434e57', '#1d2429'], detalle(x, { x0, x1, aba }) {
+  muroHierro: { cuerpo: (c, d) => muro(c, { ...d, material: HIERRO, detalle(x, { x0, x1, aba }) {
     caja(x, 0, 2, x1 - x0 - 6, 15, 2, M.metal); for (const a of [-11, 0, 11]) for (const b of [-11, -2]) remache(x, a, b, 1.700, M.negro);
     if (!aba) { cara(x, [[x0 + 3, 6], [x1 - 3, 6], [x1 - 3, 17], [x0 + 3, 17]], lineal(x, x0, 6, x1, 17, M.metal[1], M.metal[2], M.metal[3])); viga(x, [x0 + 5, 16], [x1 - 5, 7], 2.400, M.negro); viga(x, [x0 + 5, 7], [x1 - 5, 16], 2.400, M.negro); for (const a of [x0 + 5.500, x1 - 5.500]) for (const b of [8, 15]) remache(x, a, b); }
   } }) },
@@ -264,6 +265,7 @@ function rasgos(estado, c) {
   const { nivel, mejoras } = c.progreso;
   const d = { nivel: nivelQueSeVe(c.tipo, nivel), recurso: c.recurso ?? 'madera', union: 0, rango: 0, mut: estado.mutaciones?.[c.tipo] ?? 0 };
   if (familia === 'muro') d.union = unionDe(estado, c);
+  if (c.como) d.como = c.como;
   if (familia === 'farol') { const r = Object.values(mejoras).reduce((t, n) => t + n, 0); d.rango = [10, 6, 2, 0].find((t) => r >= t); }
   return d;
 }
@@ -363,7 +365,7 @@ export class Modelos {
   construccion(estado, c, angulo, tiro = 9, [cx, cy] = [0, 0]) {
     const receta = RECETAS[c.tipo];
     const d = rasgos(estado, c);
-    let clave = `m-${c.tipo}-${d.nivel}-${CONSTRUCCIONES[c.tipo].familia === 'mina' ? d.recurso : ''}-${d.union}-${d.rango}-${d.mut}`;
+    let clave = `m-${c.tipo}-${d.nivel}-${CONSTRUCCIONES[c.tipo].familia === 'mina' ? d.recurso : ''}-${d.union}-${d.rango}-${d.mut}${d.como ? `-${d.como}` : ''}`;
     // Cuando sube un tipo entero (los muros aprenden juntos) hacían falta hasta 16 dibujos en el mismo cuadro: se fabrican de a pocos, y mientras tanto se ve el de antes.
     if (!this.escena.textures.exists(clave)) {
       const antes = this.puesta.get(c.id);

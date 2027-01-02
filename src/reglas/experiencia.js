@@ -1,7 +1,7 @@
 import { CONSTRUCCIONES, EXPERIENCIA as X, habilidadesTipo } from '../datos.js';
 import { bono } from './arbol.js';
 import { aprendenJuntas } from './actos.js';
-import { cambiarProgreso } from './atributos.js';
+import { cambiarProgreso, valeComo } from './atributos.js';
 
 const RADIO2 = X.radioReparto ** 2;
 
@@ -24,13 +24,14 @@ export function ganarExperiencia(estado, c, puntos, eventos) {
 
 function sumar(estado, c, puntos, eventos) {
   const p = c.progreso;
-  if (!habilidadesTipo(c.tipo) || p.nivel >= X.nivelMax) return;
+  const tipo = valeComo(c); // lo que aguanta una puerta se lo enseña a su muro
+  if (!habilidadesTipo(tipo) || p.nivel >= X.nivelMax) return;
   p.puntos += puntos;
   while (p.nivel < X.nivelMax && p.puntos >= paraSubir(p)) {
     p.puntos -= paraSubir(p);
     cambiarProgreso(estado, c, () => {
       p.nivel++;
-      if (habilidadesTipo(c.tipo)[p.nivel]) p.pendientes.push(p.nivel);
+      if (habilidadesTipo(tipo)[p.nivel]) p.pendientes.push(p.nivel);
     });
     eventos.push({ tipo: 'nivel', id: c.id, x: c.x, y: c.y, nivel: p.nivel });
   }

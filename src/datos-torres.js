@@ -49,7 +49,7 @@ for (const t of Object.values(TORRES)) Object.assign(t, { familia: 'torre', torr
 // Se acumulan. Con el quinto, la torre pasa a llamarse como él.
 // Hasta la 245 eran "las mutaciones" (de ahí el nombre de la lista) y además pedían piedras de meteoro. Ahora se pagan solo con brasas, y con las piedras se despierta la mutación de verdad, una por torre (datos-rarezas.js).
 export const PRECIO_GRADO = [100, 190, 290, 400, 600];
-/** Los de los muros y las puertas: más caros, y el último, mucho más. */
+/** Los de los muros: más caros, y el último, mucho más. */
 export const PRECIO_GRADO_MURO = [200, 340, 540, 760, 1520];
 /** Las piedras que pedía cada uno hasta la 245: se le devuelven a quien los tenía (perfil.js). */
 export const PIEDRAS_DE_ANTES = { torre: [1, 2, 3, 4, 6], muro: [2, 3, 5, 7, 14] };
@@ -78,9 +78,8 @@ export const MUTACIONES = {
   ojo: [['Mirada fija', { marcaDura: 0.25 }], ['Pupila ancha', {}, { alcance: 0.6 }], ['Parpadeo', { cadencia: 0.3 }], ['Mal de ojo', {}, { marca: 0.08 }], ['El que todo lo ve', {}, { marca: 0.05, blancos: 1 }]],
   prisma: [['Cara limpia', { danio: 0.1 }], ['Vidrio frío', { cadencia: 0.1 }], ['Haz largo', {}, { alcance: 0.8 }], ['Luz que quema', {}, { veneno: 6 }], ['Arcoíris roto', { danio: 0.2, cadencia: 0.15 }]],
   alambique: [['Cobre nuevo', { danio: 0.1 }], ['Doble filtro', {}, { botin: 1 }], ['Vidrio grueso', { cadencia: 0.15 }], ['Ácido', {}, { rompe: 1, veneno: 3 }], ['Piedra filosofal', { danio: 0.15 }, { botin: 2 }]],
-  // Los muros y las puertas: aguantan más, resisten por golpe, devuelven daño o se reparan solos. Cuestan más que los de las torres (PRECIO_GRADO_MURO).
+  // Los muros (las puertas toman lo del muro que tienen al lado): aguantan más, resisten por golpe, devuelven daño o se reparan solos. Cuestan más que los de las torres (PRECIO_GRADO_MURO).
   muro: [['Piedra asentada', { vida: 0.15 }], ['Argamasa', { vida: 0.15 }], ['Cantos trabados', {}, { defensa: 1 }], ['Contrafuertes', { vida: 0.25 }], ['Muralla viva', { vida: 0.3 }, { regenera: 1 }]],
-  puerta: [['Goznes firmes', { vida: 0.15 }], ['Tranca', { vida: 0.15 }], ['Herrajes', {}, { defensa: 1 }], ['Rastrillo', { vida: 0.25 }], ['Puerta de la brasa', { vida: 0.3 }, { regenera: 1 }]],
   muroPuas: [['Púas largas', {}, { espinas: 2 }], ['Madera dura', { vida: 0.15 }], ['Púas de hierro', {}, { espinas: 3 }], ['Doble hilera', { vida: 0.2 }, { espinas: 2 }], ['Zarzal de acero', { vida: 0.25 }, { espinas: 5 }]],
   muroHierro: [['Remaches', { vida: 0.1 }], ['Chapa doble', {}, { defensa: 1 }], ['Hierro templado', { vida: 0.15 }], ['Nervaduras', {}, { defensa: 1 }], ['Bastión', { vida: 0.25 }, { defensa: 2, regenera: 1 }]],
   cohetes: [['Mecha pareja', { cadencia: 0.1 }], ['Carga prensada', { danio: 0.1 }], ['Aletas', {}, { alcance: 0.6 }], ['Casco grande', { radio: 0.15 }], ['Fin de fiesta', { danio: 0.1 }, { cohetes: 2 }]],

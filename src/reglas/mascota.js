@@ -85,16 +85,32 @@ function seguir(estado, m, h, dt) {
 
 const alrededor = ({ x, y }, angulo, radio) => ({ x: x + Math.cos(angulo) * radio, y: y + Math.sin(angulo) * radio });
 
-/** Si el héroe va perdiendo una pelea, le sube la fuerza por un rato. Después necesita descansar. */
+/** Cuántos segundos le falta descansar a Ascua para volver a darle fuerza. Una hora de otro mapa (una cueva) no cuenta. */
+export const descansaAscua = (estado) => { const falta = estado.mascota.listaEn - estado.tiempo; return falta > 0 && falta <= M.espera ? falta : 0; };
+
+/** Quien juega le pide fuerza a Ascua: lo mismo que da sola cuando va perdiendo, pero en el momento que elija. Es un solo descanso para las dos. */
+export function pedirAscua(estado) {
+  const h = vivo(estado);
+  const m = estado.mascota;
+  if (!h || !m?.libre) return { ok: false, motivo: `Le falta su guardiana, ${M.nombre}` };
+  const falta = Math.ceil(descansaAscua(estado));
+  if (falta) return { ok: false, motivo: `${M.nombre} descansa: faltan ${falta} s` };
+  m.pedida = true; // ocurre en el paso siguiente, así se ve y se oye
+  return { ok: true };
+}
+
+/** Si el héroe va perdiendo una pelea, o si se lo piden, le sube la fuerza por un rato. Después necesita descansar. */
 function animar(estado, m, h, eventos) {
   const pierde = h && h.vida < atributosHeroe(h).vidaMax * M.vidaBaja
     && estado.enemigos.some((e) => e.vida > 0 && distancia(e, h) <= HEROE.vista);
-  if (pierde && estado.tiempo >= m.listaEn) {
+  const pide = h && m.pedida;
+  m.pedida = false;
+  if ((pierde || pide) && !descansaAscua(estado)) {
     m.animaHasta = estado.tiempo + M.dura;
     m.listaEn = estado.tiempo + M.espera;
     eventos.push({ tipo: 'animo', x: h.x, y: h.y });
   }
-  estado.heroe.animo = h && estado.tiempo < m.animaHasta ? M.fuerza : 0;
+  estado.heroe.animo = h && estado.tiempo < m.animaHasta && m.animaHasta <= estado.tiempo + M.dura ? M.fuerza : 0;
 }
 
 /** Cuánto miedo tiene, de 0 a 1: se le achica el fuego cerca de lo que sale de la noche misma. Solo se ve; no cambia nada más. */

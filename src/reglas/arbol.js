@@ -84,9 +84,9 @@ export function recalcular(estado) {
   const lista = [];
   const fuentes = [...Object.entries(estado.arbol).map(([id, rango]) => [ARBOL[id], rango]), ...(estado.reliquias ?? []).map((id) => [RELIQUIAS[id], 1]), ...Object.entries(estado.legado ?? {}).map(([id, grado]) => [LEGADO[id], grado])];
   for (const [en, nivel] of Object.entries(estado.mutaciones ?? {})) {
-    for (const [, mult, suma] of MUTACIONES[en].slice(0, nivel)) fuentes.push([{ en, mult, suma }, 1]);
+    for (const [, mult, suma] of (MUTACIONES[en] ?? []).slice(0, nivel)) fuentes.push([{ en, mult, suma }, 1]);
   }
-  for (const en of estado.raras ?? []) fuentes.push([{ en, suma: RAREZAS[en].suma }, 1]); // rarezas.js
+  for (const en of estado.raras ?? []) if (RAREZAS[en]) fuentes.push([{ en, suma: RAREZAS[en].suma }, 1]); // rarezas.js
   for (const [{ en, mult, suma, general: g = {} }, rango] of fuentes) {
     if (mult || suma) lista.push({ en, mult, suma, rango });
     for (const [k, v] of Object.entries(g)) general[k] = (general[k] ?? 0) + v * rango;

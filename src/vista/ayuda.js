@@ -75,7 +75,7 @@ const TEMAS = {
     ['minas', 'Minas', 'Tocá un bosque, una cantera o una veta y la mina se pone sola al costado; o elegí vos la casilla, pegada. Una sola lo trabaja entero, y el que ya se trabaja cambia de color. Los comunes no se agotan; los ricos rinden 4 veces más, pero se acaban. Por adentro no se pasa. Lo que tiene tope es cuánto guardás: sube con cada hoguera.'],
     ['torres', 'Torres', 'Pelean solas. Llevás hasta seis: empezás con dos y las demás tienen candado. Todo tarda en construirse, de 1 a 10 segundos: cuanto más caro, más tarda.'],
     ['guerreros', 'Guerreros', 'El Cuartel saca guerreros que traban a lo que entra en su zona, mientras tus torres disparan. Tocá a cualquiera de ellos y después el lugar donde querés que espere todo su equipo.'],
-    ['puertas', 'Murallas y puertas', 'Ni el héroe ni tus guerreros atraviesan una muralla: dejales puertas. Los monstruos no pasan por ellas.'],
+    ['puertas', 'Murallas y puertas', 'Ni el héroe ni tus guerreros atraviesan una muralla: dejales puertas. Los monstruos no pasan por ellas, y cada una aguanta lo mismo que el muro que tiene al lado.'],
     ['laberinto', 'Laberintos', 'Los monstruos van a la luz y no rompen nada más si les queda un camino, por largo que sea. Si los encerrás, rompen lo que les corta el paso. Lo que queda a oscuras también lo rompen. Es una regla que se elige al empezar cada acto.'],
     ['reparar', 'Reparar y vender', 'Con {reparar} se arregla todo lo dañado, si te alcanzan los recursos. Con {vender} vendés y vuelve la mitad; una torre que casi no disparó o un muro sin golpes te devuelven todo lo que pagaste, y un muro roto, mucho menos.'],
     ['meteoro', 'Meteoritos', 'Caen cada tanto y traen regalos. Tocalos cuando estén en tu luz: además, cada uno deja una piedra de meteoro.'],
@@ -85,7 +85,7 @@ const TEMAS = {
     ['ki', 'El ki', 'Es su fuerza y su luz. Cuanto menos tiene, más suave pega; sin ki solo puede moverse. En la oscuridad y con los poderes lo gasta; en la luz de tu base lo recupera.'],
     ['equipo', 'Equipo', 'Lo sueltan los enemigos que él lastima. Cada pieza tiene un nivel (de madera a celestial: cuánto suma), un color de magia (de cero a tres habilidades) y un tipo. La flecha verde marca la que le conviene.'],
     ['poderes', 'Poderes', 'Con cada hoguera se le ofrecen cinco poderes y elige uno solo. Cada uno se puede resetear por separado, pagando cristal. Llega a tener cinco, y los últimos son los más fuertes.'],
-    ['ascua', 'Ascua y las alas', 'Su guardiana lo sigue sola y le da fuerza cuando va perdiendo. Con la segunda hoguera caen unas alas: con ellas puede volar.'],
+    ['ascua', 'Ascua y las alas', 'Su guardiana lo sigue sola y le da fuerza cuando va perdiendo, o cuando la tocás al lado de los poderes. Con la segunda hoguera caen unas alas: con ellas puede volar. En lo oscuro, volando también pierde ki y va más lento.'],
     ['portal', 'El portal', 'Al encender todo se abre un portal. Al cruzarlo podés ver con sus ojos y viajar entre tus luces. Del otro lado está la respuesta: qué pasó con el sol.'],
   ]],
   crecer: ['Crecer', [

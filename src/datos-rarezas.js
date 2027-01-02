@@ -1,4 +1,4 @@
-// La mutación de cada torre, muro y puerta: se paga una sola vez, con muchas piedras de meteoro, y le da algo raro que ninguna otra tiene. Igual que las del héroe (LEGADO.muta).
+// La mutación de cada torre y cada muro: se paga una sola vez, con muchas piedras de meteoro, y le da algo raro que ninguna otra tiene. Igual que las del héroe (LEGADO.muta).
 // Los cinco grados (MUTACIONES, en datos-torres.js) son otra cosa: se pagan con brasas y solo suben números.
 // `suma`: con qué atributo le llega a la torre. Lo que hace cada uno está en reglas/rarezas.js; los que ya existían (marca, gemas, revienta), en combate.js.
 import { TORRES } from './datos-torres.js';
@@ -41,7 +41,6 @@ export const RAREZAS = {
   grilletes: { nombre: 'Condena compartida', texto: 'Si muere uno de la cadena, lo mate quien lo mate, los otros pierden un quinto de lo que era su vida.', suma: { condena: 0.2 } },
   arcoLargo: { nombre: 'Flecha sin fin', texto: 'Si mata, la flecha sigue de largo: lo que le sobró de daño se lo lleva el siguiente.', suma: { sigue: 1 } },
   muro: { nombre: 'Terquedad', texto: 'Cuando tendría que caer no cae: se queda con un tercio de la vida. Una vez cada 45 segundos.', suma: { terco: 0.34 } },
-  puerta: { nombre: 'Portazo', texto: 'Uno de cada cinco golpes que recibe lo devuelve: tira para atrás al que le pegó y lo deja quieto 1 segundo.', suma: { portazo: 0.2 } },
   muroPuas: { nombre: 'Púas que quedan', texto: 'Al que le pega se le quiebra una púa adentro, y sangra. Se juntan hasta 5.', suma: { clava: 3 } },
   muroHierro: { nombre: 'Hierro al rojo', texto: 'El que lo toca se quema las manos 3 segundos, y pega un 25 % más flojo.', suma: { alRojo: 6, flojos: 0.25 } },
 };

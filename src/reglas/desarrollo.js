@@ -54,6 +54,7 @@ export function prepararDesarrollo(estado, { todo } = {}) {
 // ---------- Las torres, los muros, las minas y las luces ----------
 /** Cambia el progreso de un tipo: el que comparten todas y, si cada una aprende sola, también el de cada una. */
 function cambiarTipo(estado, tipo, cambio) {
+  if (CONSTRUCCIONES[tipo].paso) return; // la puerta sigue a su muro
   progresoPara(estado, tipo); // lo crea, si todavía no hay ninguna
   const suyas = estado.construcciones.filter((c) => c.tipo === tipo);
   cambiarVarias(suyas, () => {

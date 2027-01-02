@@ -6,14 +6,19 @@ const BASICOS = ['cadencia', 'alcance', 'alcanceMin', 'radio', 'freno', 'frenoDu
   'sangra', 'veloz', 'mella', 'cargador', 'lejania', 'cono', 'cerca', 'comparte', 'cadenaDura'];
 const PARA_TODOS = ['escudo', 'regenera']; // sumas del árbol que valen aunque la construcción no las traiga
 
+/** De qué saca sus números: lo suyo, o lo de su muro si es una puerta. */
+export const valeComo = (c) => c.como ?? c.tipo;
+
 /** Valores finales de una construcción: base + nivel + habilidades + mejoras + bonos de toda la partida (árbol, reliquias y mutaciones). */
 export function atributos(c) {
   let variantes = guardados.get(c.progreso);
   if (variantes?.version !== c.progreso.bonos.version) guardados.set(c.progreso, variantes = { version: c.progreso.bonos.version });
-  return ((variantes[c.tipo] ??= {})[c.recurso] ??= calcular(c)); // sin armar un texto para buscar: se pregunta miles de veces por segundo
+  return ((variantes[valeComo(c)] ??= {})[c.recurso] ??= calcular(c)); // sin armar un texto para buscar: se pregunta miles de veces por segundo
 }
 
-function calcular({ tipo, recurso, progreso }) {
+function calcular(c) {
+  const { recurso, progreso } = c;
+  const tipo = valeComo(c);
   const base = CONSTRUCCIONES[tipo];
   const { nivel, mejoras, bonos } = progreso;
   const mult = {};

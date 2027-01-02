@@ -20,6 +20,7 @@ import { ordenarMochila } from './mochila.js';
 import { daLuz, iluminada } from './luz.js';
 import { empezarObra } from './obra.js';
 import { llamarHeroe } from './llamar.js';
+import { pedirAscua } from './mascota.js';
 import { mejorarAlas, volar } from './vuelo.js';
 
 const bien = { ok: true };
@@ -225,7 +226,7 @@ const ORDENES = {
   /** `todas`: lo mismo para todas las de su tipo que estén esperando, si cada una aprende sola. */
   elegir(estado, { nivel, habilidad, todas }, c) {
     if (!c.progreso.pendientes.includes(nivel)) return mal('No hay habilidad para elegir');
-    if (!habilidadesTipo(c.tipo)[nivel].some((h) => h.id === habilidad)) return mal('Esa habilidad no existe');
+    if (!habilidadesTipo(c.tipo)?.[nivel].some((h) => h.id === habilidad)) return mal('Esa habilidad no existe');
     for (const o of todas ? estado.construcciones.filter((o) => o.tipo === c.tipo) : [c]) {
       if (!o.progreso.pendientes.includes(nivel)) continue;
       cambiarProgreso(estado, o, (p) => {
@@ -241,7 +242,7 @@ const ORDENES = {
   elegirSinObra(estado, { que, nivel, habilidad }) {
     const p = Object.hasOwn(estado.progresos, que) ? estado.progresos[que] : null;
     if (!p?.pendientes.includes(nivel)) return mal('No hay habilidad para elegir');
-    if (!habilidadesTipo(que)[nivel].some((h) => h.id === habilidad)) return mal('Esa habilidad no existe');
+    if (!habilidadesTipo(que)?.[nivel].some((h) => h.id === habilidad)) return mal('Esa habilidad no existe');
     p.pendientes = p.pendientes.filter((n) => n !== nivel);
     p.habilidades.push(habilidad);
     estado.bonos.version++; // lo que ya se había calculado para ese tipo no vale más
@@ -288,6 +289,7 @@ const ORDENES = {
   },
 
   bomba: (estado, { dx, dy }) => tirarBomba(estado, dx, dy),
+  ascua: (estado) => pedirAscua(estado),
   poder: (estado, { id }) => pedirPoder(estado, id),
   /** Deja ir una esencia de las que juntó: hace lo suyo un rato y se pierde. */
   esencia: (estado, { id }) => usarEsencia(estado, id),
@@ -341,9 +343,9 @@ const ORDENES = {
   },
 };
 
-const SIN_CONSTRUCCION = ['elegirSinObra', 'vocacion', 'esencia', 'bomba', 'mejorarTanda', 'fusionar', 'imbuir', 'ponerAltar', 'guardarEnCofre', 'sacarDelCofre', 'acomodarCofre', 'cambiarPoder', 'avivar', 'invocar', 'construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'llamar', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'cruzarPortal', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'moverPieza', 'quitarPieza', 'ordenarMochila', 'fijar', 'volar', 'mejorarAlas', 'agarrar'];
+const SIN_CONSTRUCCION = ['ascua', 'elegirSinObra', 'vocacion', 'esencia', 'bomba', 'mejorarTanda', 'fusionar', 'imbuir', 'ponerAltar', 'guardarEnCofre', 'sacarDelCofre', 'acomodarCofre', 'cambiarPoder', 'avivar', 'invocar', 'construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'llamar', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'cruzarPortal', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'moverPieza', 'quitarPieza', 'ordenarMochila', 'fijar', 'volar', 'mejorarAlas', 'agarrar'];
 
-const DEL_HEROE = ['vocacion', 'esencia', 'bomba', 'mover', 'llamar', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'volar', 'mejorarAlas', 'equipar', 'desarmar', 'desarmarPeores', 'moverPieza', 'quitarPieza', 'ordenarMochila', 'fijar', 'agarrar']; // lo único que vale en la cueva
+const DEL_HEROE = ['ascua', 'vocacion', 'esencia', 'bomba', 'mover', 'llamar', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'volar', 'mejorarAlas', 'equipar', 'desarmar', 'desarmarPeores', 'moverPieza', 'quitarPieza', 'ordenarMochila', 'fijar', 'agarrar']; // lo único que vale en la cueva
 
 export function ejecutar(estado, orden) {
   if (estado.fase === 'victoria' || estado.fase === 'derrota') return mal('La partida terminó');

@@ -61,7 +61,7 @@ export function daniarConstruccion(estado, c, cantidad, eventos, { atacante, exp
   c.vida -= danio - absorbido;
   if (CONSTRUCCIONES[c.tipo].familia === 'muro') ganarExperiencia(estado, c, recibido, eventos);
   if (atacante && a.espinas) daniarEnemigo(estado, atacante, a.espinas, eventos);
-  if (atacante?.vida > 0) alRecibir(estado, c, a, atacante, eventos);
+  if (atacante?.vida > 0) alRecibir(estado, c, a, atacante);
   if (c.vida <= 0 && !noCae(estado, c, a, eventos)) {
     if (c === estado.nucleo && bono(estado, 'renacer') && !estado.renacio) return renacer(estado, c, a, eventos);
     c.vida = 0;

@@ -23,6 +23,7 @@ function leer() {
     if (p.laberintos === 'si') p.laberintos = 'no'; // desde la 107 la regla es una sola: respetan los muros y van también por la torre que les dispara
     if (guardado && !guardado.conCuartel) recibirCuartel(p);
     if (guardado && !guardado.conGrados) devolverPiedras(p);
+    devolverPuerta(p);
     p.equipo = p.equipo.filter((t) => CONSTRUCCIONES[t] && !CONSTRUCCIONES[t].retirado); // por si cambió el catálogo
     p.puesto = p.puesto.filter((id) => claseDe(id));
     const van = {}; // si ahora entran menos de una clase, quedan las primeras; las otras siguen compradas
@@ -49,6 +50,15 @@ function devolverPiedras(p) {
   p.devueltas = Object.entries(p.mutaciones).reduce((t, [tipo, grado]) => t + pago(tipo, grado), 0);
   p.meteoros += p.devueltas;
   p.conGrados = true;
+}
+
+/** Desde la 279 la puerta no se templa ni muta: toma lo del muro que tiene al lado. Vuelve todo lo que se había puesto en ella. */
+function devolverPuerta(p) {
+  p.brasas += PRECIO_GRADO_MURO.slice(0, p.mutaciones.puerta ?? 0).reduce((t, n) => t + n, 0);
+  delete p.mutaciones.puerta;
+  if (!p.pasivas.includes('puerta')) return;
+  p.meteoros += RAREZAS.muro.piedras;
+  p.pasivas = p.pasivas.filter((id) => id !== 'puerta');
 }
 
 let borrado = false;

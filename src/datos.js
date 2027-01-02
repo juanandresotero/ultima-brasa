@@ -58,8 +58,8 @@ export const CONSTRUCCIONES = {
   // Además, a los muros no les llega la fuerza de la dificultad y les pegan de a tres (enemigos.js). Antes, una muralla cerrada no cambiaba nada.
   muro: { familia: 'muro', nombre: 'Muro', texto: 'Frena enemigos y le saca 3 a cada golpe. Todos los muros aprenden juntos.', costo: { piedra: 5 }, vida: 450, defensa: 3 },
   muroPuas: { familia: 'muro', precio: 230, nombre: 'Muro de púas', texto: 'Devuelve 6 de daño por cada golpe, y le saca 3.', costo: { piedra: 8, madera: 4 }, vida: 450, espinas: 6, defensa: 3 },
-  // paso: el héroe y los guerreros la cruzan; los monstruos no.
-  puerta: { familia: 'muro', nombre: 'Puerta', texto: 'Un arco en la muralla, con una brasa colgada. Pasan el héroe y tus guerreros; los monstruos, no.', costo: { piedra: 10, madera: 5 }, vida: 450, defensa: 3, paso: true },
+  // paso: el héroe y los guerreros la cruzan; los monstruos no. Vale lo que su muro (`adaptarPuertas`, en estado.js); estos números son los del muro común.
+  puerta: { familia: 'muro', nombre: 'Puerta', texto: 'Un arco en la muralla, con una brasa colgada. Pasan el héroe y tus guerreros; los monstruos, no. Aguanta lo mismo que el muro que tiene al lado: no se mejora aparte.', costo: { piedra: 10, madera: 5 }, vida: 450, defensa: 3, paso: true, sinMejoras: true },
   muroHierro: { familia: 'muro', precio: 350, nombre: 'Muro de hierro', texto: 'Triple de vida que un muro, y le saca 6 a cada golpe.', costo: { piedra: 6, hierro: 4 }, vida: 1350, defensa: 6 },
 
   ...TORRES,
@@ -389,11 +389,11 @@ export const REGLAS = {
 for (const [tipo, caminos] of Object.entries(CAMINOS)) HABILIDADES[tipo] = { 3: caminos };
 
 /** Los dos caminos de un tipo: los suyos o los de su familia (minas, muros). */
-export const caminosDe = (tipo) => CAMINOS[tipo] ?? CAMINOS[CONSTRUCCIONES[tipo].familia];
+export const caminosDe = (tipo) => CONSTRUCCIONES[tipo].paso ? undefined : CAMINOS[tipo] ?? CAMINOS[CONSTRUCCIONES[tipo].familia];
 
 /** Entre qué se elige en cada nivel: { nivel: [opciones] }. La del tipo, o la de su familia (minas, muros). */
 export function habilidadesTipo(tipo) {
-  return HABILIDADES[tipo] ?? HABILIDADES[CONSTRUCCIONES[tipo].familia];
+  return CONSTRUCCIONES[tipo].paso ? undefined : HABILIDADES[tipo] ?? HABILIDADES[CONSTRUCCIONES[tipo].familia]; // la puerta no elige nada: sigue a su muro
 }
 
 // Árbol de mejoras: se paga con cristal y vale para toda la base. Tres ramas, una por tema; cada fila es un camino.
@@ -619,6 +619,7 @@ export const HEROE = {
   aOscuras: 22, enCueva: { aOscuras: 120, minimo: 0.7, fogon: 3.5 },
   // Fuera de la luz de la base le pesa todo: camina más lento, pega menos y le duele más. Paso oscuro lo evita.
   sombra: { velocidad: 0.6, fuerza: 0.65, dolor: 1.4 },
+  sombraVolando: { velocidad: 0.75, ki: 0.4 }, // por arriba también le pesa, pero menos: cuánto de su velocidad le queda, y qué parte del ki que gastaría a pie
   // Radio de su luz: arranca casi sin nada y crece con su ki máximo, hasta `luzMax` cuando llega a `kiParaLuzMax`.
   luzMin: 1, luzInicial: 1.5, luzMax: 5, kiParaLuzMax: 420,
   espada: { danio: 16, cadencia: 1.6, alcance: 1.7, blancos: 3 },

@@ -198,6 +198,26 @@ export function tope(estado) {
   return Math.round(lugar * (1 + bono(estado, 'almacen')));
 }
 
+const masFuerte = (a, b) => CONSTRUCCIONES[b].vida - CONSTRUCCIONES[a].vida || (CONSTRUCCIONES[b].precio ?? 0) - (CONSTRUCCIONES[a].precio ?? 0);
+
+/**
+ * Cada puerta vale lo que el muro que tiene al lado: su vida, su dureza, su nivel y todo lo que se le mejoró. Si toca varios, el más fuerte.
+ * Si toca solo otra puerta, lo de esa. Sola, lo que ya tenía, o un muro común. Conserva qué parte de la vida le quedaba.
+ */
+export function adaptarPuertas(estado, cerca) {
+  for (const c of estado.construcciones) {
+    if (!CONSTRUCCIONES[c.tipo].paso || (cerca && Math.max(Math.abs(c.x - cerca.x), Math.abs(c.y - cerca.y)) > 1)) continue;
+    const alLado = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => construccionEn(estado, c.x + dx, c.y + dy))).filter((o) => o && o !== c);
+    const como = alLado.filter(cierra).map((o) => o.tipo).sort(masFuerte)[0] ?? alLado.map((o) => o.como).filter(Boolean).sort(masFuerte)[0] ?? c.como ?? 'muro';
+    const progreso = progresoPara(estado, como);
+    if (c.como === como && c.progreso === progreso) continue;
+    const parte = c.vida / atributos(c).vidaMax;
+    Object.assign(c, { como, progreso });
+    const a = atributos(c);
+    Object.assign(c, { vida: a.vidaMax * parte, escudo: Math.min(c.escudo, a.escudoMax) });
+  }
+}
+
 /** `suVeta`: el macizo que ya trabajaba la mina que se cambia por esta, para que no salte a otro que tenga pegado. */
 export function agregarConstruccion(estado, tipo, x, y, suVeta) {
   const veta = CONSTRUCCIONES[tipo].familia === 'mina' ? suVeta ?? yacimientoPara(estado, x, y) : null;
@@ -215,11 +235,12 @@ export function agregarConstruccion(estado, tipo, x, y, suVeta) {
     progreso: progresoPara(estado, tipo),
   };
   if (veta && veta !== yacimientoEn(estado, x, y)) c.veta = veta.y * estado.lado + veta.x; // la mina va al lado: guarda de qué macizo saca
+  estado.construcciones.push(c);
+  estado.casillas[indice(estado, x, y)] = c;
+  if (CONSTRUCCIONES[tipo].familia === 'muro') adaptarPuertas(estado, c);
   const a = atributos(c);
   c.vida = a.vidaMax;
   c.escudo = a.escudoMax;
-  estado.construcciones.push(c);
-  estado.casillas[indice(estado, x, y)] = c;
   estado.versionMapa++;
   if (CONSTRUCCIONES[tipo].luz) iluminar(estado);
   return c;

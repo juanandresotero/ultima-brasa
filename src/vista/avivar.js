@@ -1,7 +1,7 @@
 // Avivar el Núcleo: el cartel que muestra cuánta fuerza lleva juntada, la ventana donde se elige el regalo y los sellos de los poderes de dios,
 // que se muestran pegados al botón de Mejoras.
 import { AVIVAR, CONSTRUCCIONES, DIOSES } from '../datos.js';
-import { avanceDeCarga, avivaDe, cargas, enEsplendor, faltaParaAvivar, faltaParaInvocar, lePide, opcionesAvivar, quedanAvivadas, RECURSOS, seAviva, tamanioHorda } from '../reglas/nucleo.js';
+import { avanceDeCarga, avivaDe, cargas, enEsplendor, faltaParaAvivar, faltaParaInvocar, lePide, opcionesAvivar, quedanAvivadas, RECURSOS, seAviva } from '../reglas/nucleo.js';
 import { guardarPerfil, perfil } from './perfil.js';
 import { sonar } from './sonido.js';
 
@@ -10,7 +10,7 @@ const reloj = (s) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 6
 const alcanza = () => perfil.brasas >= AVIVAR.brasas && perfil.meteoros >= AVIVAR.piedras;
 const PRECIO = `<span class="cuesta"><i class="piedra"></i>${AVIVAR.piedras}<i class="brasa"></i>${AVIVAR.brasas}</span>`;
 const [PRIMERA, SEGUNDA, TERCERA, LUEGO] = [...AVIVAR.esperas, AVIVAR.luego].map((s) => s / 60);
-const EXPLICA = `El Núcleo junta fuerza con el tiempo: la primera carga a los ${PRIMERA} minutos, la segunda ${SEGUNDA} después. La tercera pide romper la piedra oscura y tarda ${TERCERA}; las demás piden la segunda hoguera y tardan ${LUEGO} cada una. Con cada carga lo avivás y elegís un regalo: abrir algo con candado, hacer florecer un recurso o un poder de dios. Mientras tenga una sin usar, no empieza a juntar la siguiente. Son ${AVIVAR.maximo} en toda la partida: no alcanza para todo. Ojo: cada vez que lo avivás, a los ${AVIVAR.horda.demora} segundos ataca una horda por todos lados, cada vez más grande. Cada una cuesta ${AVIVAR.piedras} piedras de meteoro y ${AVIVAR.brasas} brasas.`;
+const EXPLICA = `El Núcleo junta fuerza con el tiempo: la primera carga a los ${PRIMERA} minutos, la segunda ${SEGUNDA} después. La tercera pide romper la piedra oscura y tarda ${TERCERA}; las demás piden la segunda hoguera y tardan ${LUEGO} cada una. Con cada carga lo avivás y elegís un regalo: abrir algo con candado, hacer florecer un recurso o un poder de dios. Mientras tenga una sin usar, no empieza a juntar la siguiente. Son ${AVIVAR.maximo} en toda la partida: no alcanza para todo. Ojo: avivarlo atrae hordas, cada vez más grandes. Cada una cuesta ${AVIVAR.piedras} piedras de meteoro y ${AVIVAR.brasas} brasas.`;
 /** Escribe solo si cambió: así no se cortan las animaciones de al lado. */
 const poner = (elemento, texto) => { if (elemento.textContent !== texto) elemento.textContent = texto; };
 
@@ -126,7 +126,7 @@ export class Avivar {
     return `<button class="cerrar" aria-label="Cerrar">×</button><header><div><h2>Avivar el Núcleo</h2><div class="diez">${diez}<b>Lo avivaste ${AVIVAR.maximo - quedan} de ${AVIVAR.maximo} veces</b><span>${quedan === 1 ? 'Te queda la última' : `Te quedan ${quedan}`}</span></div></div>
         <div class="bolsa"><div>Tenés <span class="cuesta"><i class="piedra"></i>${perfil.meteoros}<i class="brasa"></i>${perfil.brasas}</span></div><div>Cuesta ${PRECIO}</div></div></header>
       <p class="ahora${traba ? ' espera' : ''}">${estadoAhora}</p>
-      <p class="horda"><b>La oscuridad lo va a sentir.</b> ${estado.calma ? 'Cuando se termine la calma' : `${AVIVAR.horda.demora} segundos después de avivarlo`} atacan ${tamanioHorda(estado)} criaturas por todos lados.${AVIVAR.horda.jefes[AVIVAR.maximo - quedan] ? ' Una es un guardián.' : ''} Prepará la base antes.</p>
+      <p class="horda"><b>Avivarlo atrae una horda grande.</b> Prepará la base antes.</p>
       ${completo ? `<p class="completo">${completo[0].toUpperCase()}${completo.slice(1)}.</p>` : ''}
       <div class="regalos van-${columnas.length}">${columnas.map(([titulo, lista]) => `<section><h3>${titulo}</h3>${lista.join('')}</section>`).join('')}</div>`;
   }
