@@ -11,7 +11,7 @@ const DURACION = {
   despertar: 1.4, hallazgo: 3.6, hoguera: 2.5, agotada: 1, regreso: 1.6, recogido: 0.9,
   tajoGuerrero: 0.16, guerreroCae: 0.55, recluta: 0.6, obraLista: 0.5, pareja: 0.45, nucleoFuerte: 3.6,
   espada: 0.16, golpeHeroe: 0.32, heroeCae: 1.3, heroeLibre: 1.8, heroeVuelve: 1.2, heroeRenace: 1.9, campoGolpe: 0.42, campoVuelve: 0.6, golpeCargado: 0.5,
-  poderNuevo: 1.6, portal: 2.5, portalCruzado: 2, viaje: 1, esenciaUsada: 1.1, veta: 0.3, llamaCae: 1.8, imbuida: 1.6, rayoEsencia: 0.35, lagrima: 1.5, cofre: 1, guardia: 1.2, ellaDespierta: 1.8, ellaLlama: 1, ellaMira: 0.6,
+  poderNuevo: 1.6, portal: 2.5, portalCruzado: 2, viaje: 1, esenciaUsada: 1.1, veta: 0.3, llamaCae: 1.8, imbuida: 1.6, rayoEsencia: 0.35, kiVuelve: 0.55, lagrima: 1.5, cofre: 1, guardia: 1.2, ellaDespierta: 1.8, ellaLlama: 1, ellaMira: 0.6,
   pideMascota: 2.5, mascotaLibre: 1.8, animo: 1, oleadaPiedra: 2, hordaNucleo: 2, tandaPiedra: 1.4, comboHielo: 0.5, comboArde: 0.45, rara: 0.5, mareaAviso: 2.5, mareaSale: 2, hordaAviso: 2.5, hordaSale: 2, hordaVencida: 2.5, oleadaVencida: 2.5, piedraAviso: 1.2, piedraRota: 2,
   puerta: 2.2, fogon: 1.4, espejos: 2, espejoGira: 1, espejoPuesto: 1.4, espejoRoto: 0.8, rayoLlega: 2.4, atrapado: 1.2, salvado: 1.6, llavera: 1.6, llaveraLlega: 2, llaveraSusto: 1.2, mano: 2.2, manoCierra: 0.7, manoGolpe: 0.8, manoTieneLuz: 1.6, manoSeVa: 1.8, seApago: 1.6, eternaRinde: 2, eternaSeSuelta: 1.8, eternaEncerrada: 4, eternaDespierta: 2.5, eternaLlama: 1.4, eternaCarga: 1, lluviaCae: 0.55,
   semijefe: 1.6, cueva: 2.5, entraCueva: 1.2, saleCueva: 1.2, faltanChispas: 1.6, cofreMagico: 1.4, dragonDespierta: 1.8, dragonAliento: 0.7, dragonCae: 0.6, dragonLlama: 1, dragonVencido: 2.5, chispas: 2.2,

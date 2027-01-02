@@ -88,6 +88,13 @@ export function dibujarPrestado(g, luz, h, x, y, reloj) {
   obran.forEach((id, i) => { const [px, py] = hacia(x, y - 6, reloj * 1.9 + (i / obran.length) * Math.PI * 2, 24); luz.fillStyle(tinteDe(id), 0.3).fillCircle(px, py, 8); g.fillStyle(tinteDe(id), 1).fillCircle(px, py, 3.2); });
 }
 export const EFECTOS_ESENCIA = {
+  /** El ki que le devuelve un enemigo: una chispa azul que va de donde cayó hasta el héroe, esté donde esté ahora. */
+  kiVuelve(g, d, t, luz) {
+    const [x, y, ax, ay] = [medio(d.x), medio(d.y), medio(d.a.x), medio(d.a.y) - 14];
+    const va = (f) => [x + (ax - x) * f, y + (ay - y) * f - Math.sin(f * Math.PI) * 34];
+    for (let i = 0; i < 6; i++) { const f = Math.max(0, t * t - i * 0.05); const [px, py] = va(f); luz.fillStyle(0x3f9dff, 0.3 - i * 0.04).fillCircle(px, py, 13 - i * 1.5); g.fillStyle(i ? 0x5fb4ff : 0xe6f5ff, 1 - i * 0.15).fillCircle(px, py, 5 - i * 0.7); }
+    if (t > 0.85) luz.fillStyle(0x3f9dff, (1 - t) * 3).fillCircle(ax, ay, 26);
+  },
   esenciaUsada(g, d, t, luz) {
     const [x, y, c] = [medio(d.x), medio(d.y), tinteDe(d.que)];
     luz.fillStyle(c, 0.35 * (1 - t)).fillCircle(x, y, 30 + 60 * t).fillRect(x - 12 * (1 - t), y - 240, 24 * (1 - t), 240);

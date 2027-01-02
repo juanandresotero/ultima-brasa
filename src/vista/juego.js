@@ -1084,12 +1084,13 @@ class Partida extends Phaser.Scene {
     const vueltas = [...new Set(eventos.map((e) => vueltaDe(e, estado)).filter(Boolean))];
     const seguir = () => (vueltas.length ? this.detenerse(vueltas.shift(), seguir) : contar());
     seguir();
+    let kiVuelto = 0;
     for (const e of eventos) {
       if (e.tipo === 'nucleoFuerte' && !this.enPrimera) { // el estallido llega recién después de cargarse
         this.time.delayedCall(800, () => this.cameras.main.shake(420, 0.004));
         this.rotulos.decir(medio(e.x), medio(e.y) - 46, 'El Núcleo desborda de calor', { color: TINTA.hallazgo, dura: 5, tam: 18 });
       } else if (e.tipo === 'piedraRota') this.rotulos.decir(medio(e.x), medio(e.y) - 14, e.texto, { color: TINTA.meteorito, dura: 5, tam: 16 });
-      else if (e.tipo === 'botin') this.mostrarBotin(e);
+      else if (e.tipo === 'botin') { this.mostrarBotin(e); kiVuelto += e.ki ?? 0; }
       else if (e.tipo === 'cofreMagico') this.rotulos.decir(medio(e.x), medio(e.y) - 26, e.texto, { color: TINTA.magia, dura: 4, tam: 19 });
       else if (e.tipo === 'bolsa') this.efectos.agregar('recogido', e);
       else if (e.tipo === 'nivel') this.mostrarNivel(e);
@@ -1109,6 +1110,7 @@ class Partida extends Phaser.Scene {
       this.rumbo = ''; // se vuelve a leer el teclado
       this.camaraLibre = eventos.some((e) => e.tipo === 'heroeCae');
     }
+    if (kiVuelto) this.mostrarKi(kiVuelto);
     if (eventos.some((e) => e.tipo === 'golpe' && e.x === estado.nucleo.x && e.y === estado.nucleo.y)) this.cameras.main.shake(120, 0.003);
     this.sinGuardar += segundos;
     if (eventos.some((e) => e.tipo === 'fin')) {
@@ -1149,10 +1151,21 @@ class Partida extends Phaser.Scene {
     return { x: w.centerX / CASILLA, y: w.centerY / CASILLA, alcance: Math.max(1, w.width / CASILLA / 2), zoom }; // antes del primer cuadro la cámara todavía mide 0
   }
 
+  /** El ki que le devolvieron los que remató, todo junto: cuánto, sobre él, y un brillo en su farol cuando llega la chispa. */
+  mostrarKi(cuanto) {
+    this.time.delayedCall(480, () => {
+      const { heroe: h } = this.estado;
+      if (!h) return;
+      this.rotulos.decir(medio(h.x), medio(h.y) - 40, `+${cuanto} ki`, { color: '#8fd0ff', dura: 1.5, tam: 15 });
+      this.interfaz.tablero.brillarKi();
+    });
+  }
+
   /** Lo que soltó un enemigo flota donde cayó. El equipo común no se nombra: su contorno ya se ve en el piso. */
-  mostrarBotin({ que, x, y, texto, magica }) {
+  mostrarBotin({ que, x, y, texto, magica, ki }) {
     if (que === 'pieza' && !magica) return;
     const color = magica ? TINTA.magia : que === 'esencia' ? '#a6e58f' : TINTA.cristal;
+    if (ki) this.efectos.agregar('kiVuelve', { x, y, a: this.estado.heroe });
     this.rotulos.decir(medio(x), medio(y) - (magica ? 30 : 16), texto, { color, dura: magica ? 3 : 1.4, tam: magica ? 16 : 12 });
   }
 

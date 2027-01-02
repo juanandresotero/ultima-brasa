@@ -79,6 +79,12 @@ export class Tablero {
     this.llenar('farol-ki', caido ? 0 : h.ki, a.kiMax);
   }
 
+  /** Le volvió ki: el farol destella una vez. */
+  brillarKi() {
+    if (!this.caja) return;
+    $('farol-ki').querySelector('svg').animate([{ filter: 'drop-shadow(0 0 18px #5fb4ff) brightness(1.6)' }, { filter: 'drop-shadow(0 4px 8px #000b)' }], { duration: 700, easing: 'ease-out' });
+  }
+
   llenar(id, valor, max) {
     const parte = Math.max(0, Math.min(1, valor / max));
     const clave = `${Math.round(valor)}:${Math.round(parte * 200)}`;

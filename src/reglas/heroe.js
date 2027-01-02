@@ -387,8 +387,9 @@ function soltar(estado, h, { tipo, x, y, delHeroe, vidaMax: vida, remato }, even
   else if (azar(estado) < B.esencia) {
     const { vidaMax, kiMax } = atributosHeroe(h);
     h.vida = Math.min(vidaMax, h.vida + vidaMax * B.cura);
+    const tenia = h.ki;
     h.ki = Math.min(kiMax, h.ki + kiMax * B.ki);
-    eventos.push({ tipo: 'botin', que: 'esencia', ...lugar, texto: darBomba(h) ? '+vida, ki y una bomba de luz' : '+vida y ki' });
+    eventos.push({ tipo: 'botin', que: 'esencia', ...lugar, ki: Math.round(h.ki - tenia), texto: darBomba(h) ? '+vida, ki y una bomba de luz' : '+vida y ki' });
   } else if (azar(estado) < B.cristal) {
     estado.recursos.cristal += B.cuantoCristal;
     eventos.push({ tipo: 'botin', que: 'cristal', ...lugar, texto: `+${B.cuantoCristal} cristal` });
