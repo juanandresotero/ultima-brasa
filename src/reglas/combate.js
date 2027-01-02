@@ -466,21 +466,46 @@ const DISPAROS = {
   },
 };
 
-/** Entierra una mina en una casilla libre de su alcance, mientras le queden. No hace falta que haya enemigos. */
-function sembrar(estado, c, a, eventos) {
-  c.recarga = 0;
-  if (estado.suelo.filter((s) => s.que === 'mina' && s.de === c.id).length >= a.reserva) return;
+const sirveParaMina = (estado, x, y) => dentro(estado, x, y) && !bloqueada(estado, x, y) && !construccionEn(estado, x, y) && !yacimientoEn(estado, x, y) && !estado.suelo.some((s) => s.que === 'mina' && s.x === x && s.y === y);
+/** Las casillas libres alrededor de (x, y) donde esa torre puede enterrar. */
+export function lugaresDeMina(estado, c, x, y) {
+  const r = CONSTRUCCIONES[c.tipo].siembra;
+  const entero = Math.floor(r);
+  const lista = [];
+  for (let cy = y - entero; cy <= y + r; cy++) for (let cx = x - entero; cx <= x + r; cx++) if (distancia({ x: cx, y: cy }, { x, y }) <= r && sirveParaMina(estado, cx, cy)) lista.push({ x: cx, y: cy });
+  return lista;
+}
+/** Entierra donde se le marcó (`c.reunion`, soldados.js). Las que quedaron en otro lado las va mudando de a una: mientras tanto siguen sirviendo. */
+function sembrarAhi(estado, c, a, suyas, eventos) {
+  const centro = c.reunion;
+  const afuera = suyas.find((s) => distancia(s, centro) > CONSTRUCCIONES[c.tipo].siembra);
+  if (suyas.length >= a.reserva && !afuera) return;
+  const lugares = lugaresDeMina(estado, c, centro.x, centro.y);
+  if (!lugares.length) { c.recarga = 1; return; }
+  if (suyas.length >= a.reserva) estado.suelo = estado.suelo.filter((s) => s !== afuera);
+  const { x, y } = lugares[Math.floor(azar(estado) * lugares.length)];
+  enterrar(estado, c, a, x, y, eventos);
+}
+function enterrar(estado, c, a, x, y, eventos) {
   c.recarga = 1 / a.cadencia;
-  const [angulo, r] = [azar(estado) * Math.PI * 2, 1 + azar(estado) * (a.alcance - 1)];
-  const [x, y] = [Math.round(c.x + Math.cos(angulo) * r), Math.round(c.y + Math.sin(angulo) * r)];
-  const ocupada = !dentro(estado, x, y) || bloqueada(estado, x, y) || construccionEn(estado, x, y) || yacimientoEn(estado, x, y) || estado.suelo.some((s) => s.que === 'mina' && s.x === x && s.y === y);
-  if (ocupada) {
-    c.recarga = 0.3; // prueba en otro lado enseguida
-    return;
-  }
   estado.suelo.push({ que: 'mina', x, y, de: c.id, hasta: estado.tiempo + DURA_MINA });
   c.tiros = (c.tiros ?? 0) + 1;
   eventos.push({ tipo: 'disparo', que: 'siembra', id: c.id, x: c.x, y: c.y, ax: x, ay: y });
+}
+
+/** Entierra una mina en una casilla libre de su alcance, mientras le queden. No hace falta que haya enemigos. */
+function sembrar(estado, c, a, eventos) {
+  c.recarga = 0;
+  const suyas = estado.suelo.filter((s) => s.que === 'mina' && s.de === c.id);
+  if (c.reunion) return sembrarAhi(estado, c, a, suyas, eventos);
+  if (suyas.length >= a.reserva) return;
+  const [angulo, r] = [azar(estado) * Math.PI * 2, 1 + azar(estado) * (a.alcance - 1)];
+  const [x, y] = [Math.round(c.x + Math.cos(angulo) * r), Math.round(c.y + Math.sin(angulo) * r)];
+  if (!sirveParaMina(estado, x, y)) {
+    c.recarga = 0.3; // prueba en otro lado enseguida
+    return;
+  }
+  enterrar(estado, c, a, x, y, eventos);
 }
 
 /** Charcos que frenan o queman y minas que esperan una pisada. */

@@ -7,7 +7,7 @@ import { CONSTRUCCIONES, ENEMIGOS, EXPANSION, GUERREROS as G } from '../datos.js
 import { atributos } from './atributos.js';
 import { auras } from './auras.js';
 import { azar } from './azar.js';
-import { alcanzar, enPeleaFijo } from './combate.js';
+import { alcanzar, enPeleaFijo, lugaresDeMina } from './combate.js';
 import { cierra, construccionEn, dentro, distancia, porId } from './estado.js';
 import { iluminada } from './luz.js';
 import { puedeHaber, zonasOcupadas } from './zonas.js';
@@ -184,12 +184,15 @@ function dondePararse(estado, centro, suyos) {
   return { x: centro.x, y: centro.y, cx: centro.x, cy: centro.y };
 }
 
-/** Manda a los guerreros de una torre a esperar en un lugar de su zona. Tocando la torre misma, vuelven a rodearla. */
+/** ¿Es de las que se les marca un lugar? El cuartel manda ahí a sus guerreros; el siembraminas, sus minas. */
+export const seLeMarca = (c) => Boolean(CONSTRUCCIONES[c.tipo].guardia || CONSTRUCCIONES[c.tipo].siembra);
+/** Manda a los guerreros de una torre a esperar en un lugar de su zona, o marca dónde entierra sus minas. Tocando la torre misma, vuelve a ser todo a su alrededor. */
 export function reunir(estado, c, x, y) {
-  if (!CONSTRUCCIONES[c.tipo].guardia) return { ok: false, motivo: 'Esa torre no tiene guerreros' };
+  if (!seLeMarca(c)) return { ok: false, motivo: 'A esa torre no se le marca un lugar' };
   if (x === c.x && y === c.y) { delete c.reunion; return { ok: true }; }
   if (distancia({ x, y }, c) > atributos(c).alcance) return { ok: false, motivo: 'Está fuera de la zona de esa torre' };
-  if (!libre(estado, x, y)) return { ok: false, motivo: 'Ahí no se pueden parar' };
+  if (CONSTRUCCIONES[c.tipo].siembra) { if (!lugaresDeMina(estado, c, x, y).length) return { ok: false, motivo: 'Ahí no hay lugar para enterrar minas' }; }
+  else if (!libre(estado, x, y)) return { ok: false, motivo: 'Ahí no se pueden parar' };
   c.reunion = { x, y };
   return { ok: true };
 }

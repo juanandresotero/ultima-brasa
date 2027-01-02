@@ -68,6 +68,14 @@ export function ensayar(si) {
   antes = null;
 }
 
+/** El perfil prestado de una prueba, con toda la tienda comprada. Afuera de una prueba no hace nada. */
+export function comprarTodo() {
+  if (!antes) return;
+  const todo = (o, n) => Object.fromEntries(Object.keys(o).map((id) => [id, n]));
+  const comprados = [CONSTRUCCIONES, RELIQUIAS, COMIENZOS, TRAJES, PELAJES].flatMap((o) => Object.keys(o).filter((id) => o[id].precio && !o[id].retirado));
+  Object.assign(perfil, { brasas: 99999, meteoros: 999, conBomba: true, comprados, mutaciones: todo(MUTACIONES, PRECIO_GRADO.length), legado: todo(LEGADO, PRECIO_LEGADO.length), pasivas: [...Object.keys(RAREZAS), ...Object.keys(LEGADO)] });
+}
+
 export function guardarPerfil() {
   if (borrado || antes) return;
   try { localStorage.setItem(CLAVE, JSON.stringify(perfil)); } catch { /* sin permiso para recordar: vale solo por ahora */ }

@@ -47,7 +47,7 @@ function iluminarHuella(estado) {
 export function iluminar(estado) {
   if (estado.huella) return iluminarHuella(estado);
   const { luz, lado } = estado;
-  if (estado.amanecio || estado.modo !== 'expansion') { // ya no queda nada a oscuras; en Oleadas y Asedio, nunca hubo: el héroe está siempre en su casa
+  if (estado.amanecio || estado.luzTotal || estado.modo !== 'expansion') { // ya no queda nada a oscuras; en Oleadas y Asedio, nunca hubo: el héroe está siempre en su casa
     luz.fill(1);
     estado.luzBase.fill(1);
     estado.versionLuz++;

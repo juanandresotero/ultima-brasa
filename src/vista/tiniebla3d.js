@@ -61,7 +61,7 @@ export class Tiniebla3D {
   avanzar(x, z, reloj, calidad, giro = 0) {
     if (!this.hay) return;
     const { estado } = this;
-    const hay = !estado.amanecio;
+    const hay = !estado.amanecio && !estado.luzTotal;
     ver(this.piso, hay);
     ver(this.manto, hay);
     if (!hay) { this.relampago = null; for (const n of this.nubes) ver(n, false); for (const r of this.rayos) { ver(r.malla, false); ver(r.nube, false); r.luz.setVisible(false); } return; }

@@ -35,7 +35,7 @@ export class Oscuridad {
     this.proximoRayo = 2;
     this.version = -1;
     this.firme = null;
-    if (estado.modo !== 'expansion' || estado.amanecio) return; // volvió el sol: no hay nada que tapar
+    if (estado.modo !== 'expansion' || estado.amanecio || estado.luzTotal) return; // volvió el sol: no hay nada que tapar
     const { textures, add } = this.escena;
     if (textures.exists('manto')) textures.remove('manto');
     this.lienzo = textures.createCanvas('manto', estado.lado * PX, estado.lado * PX);

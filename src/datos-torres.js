@@ -1,6 +1,7 @@
 // Las 32 torres y sus mutaciones. Regla del equilibrio (29/12/2026): las dos que vienen de entrada, flechas y cañón, son las más flojas (el cuartel no cuenta: no pega, traba);
 // de las que se compran, cuanto más cara, más pega: su daño lleva de 5 % (la más barata) a 40 % (la más cara) más que antes de esa regla. Los campos comunes a toda construcción se explican en datos.js.
 // disparo: qué mecánica usa (combate.js). prefiere: a quién le apunta primero (por defecto, al más urgente).
+// siembra: a cuántas casillas del lugar que se le marcó entierra sus minas.
 // El cuartel no dispara: saca `guardia` guerreros (reglas/soldados.js). Su daño, su cadencia y su alcance son los de ellos: lo que pega cada uno,
 // cuántas veces por segundo y hasta dónde cuidan. aguante: vida de cada guerrero. bloqueo: lo que su escudo le saca a cada golpe. leva: qué tan rápido se reponen.
 export const TORRES = {
@@ -22,7 +23,7 @@ export const TORRES = {
   mortero: { precio: 520, nombre: 'Mortero', texto: 'Alcance enorme y gran explosión. No dispara de cerca.', costo: { madera: 50, piedra: 80, hierro: 30 }, vida: 120, danio: 87, cadencia: 0.25, alcance: 10, alcanceMin: 3.5, radio: 2.2, disparo: 'canon' },
   cuervos: { precio: 520, nombre: 'Torre de cuervos', texto: 'Suelta tres cuervos por vez, y llegan lejísimos.', costo: { madera: 70, piedra: 20 }, vida: 80, danio: 11, cadencia: 0.8, alcance: 9, blancos: 3, disparo: 'cuervo' },
   molinete: { precio: 520, nombre: 'Molinete', texto: 'Arranca lento y se acelera mientras no pare de tirar.', costo: { madera: 40, hierro: 25 }, vida: 100, danio: 6, cadencia: 2, alcance: 5, acelera: 0.08, disparo: 'bala' },
-  minera: { precio: 520, nombre: 'Siembraminas', texto: 'Entierra hasta 5 minas alrededor. Explotan al pisarlas.', costo: { madera: 30, piedra: 40, hierro: 20 }, vida: 110, danio: 100, cadencia: 0.2, alcance: 3.5, radio: 1.3, reserva: 5, disparo: 'siembra' },
+  minera: { precio: 520, nombre: 'Siembraminas', texto: 'Entierra hasta 5 minas alrededor, o donde le marques. Explotan al pisarlas.', costo: { madera: 30, piedra: 40, hierro: 20 }, vida: 110, danio: 100, cadencia: 0.2, alcance: 3.5, radio: 1.3, reserva: 5, siembra: 2.5, disparo: 'siembra' },
   espejo: { precio: 580, nombre: 'Espejo solar', texto: 'Un rayo fijo que quema más cuanto más tiempo toca al mismo.', costo: { madera: 10, piedra: 50, hierro: 25 }, vida: 90, danio: 7, cadencia: 4, alcance: 5, enfoque: 0.12, disparo: 'haz', prefiere: 'mismo' },
   campana: { precio: 580, nombre: 'Campana', texto: 'Cada campanada deja quietos a todos los que la oyen.', costo: { piedra: 40, hierro: 30 }, vida: 170, danio: 8, cadencia: 0.2, alcance: 4, aturde: 1, sordera: 4, disparo: 'campana' },
   ojo: { precio: 580, nombre: 'Ojo maldito', texto: 'Marca al más fuerte: todos le hacen 30 % más de daño.', costo: { madera: 40, piedra: 40, hierro: 10 }, vida: 90, danio: 5, cadencia: 0.7, alcance: 6.5, marca: 0.3, marcaDura: 4, disparo: 'marca', prefiere: 'sinMarca' },

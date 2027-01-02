@@ -654,7 +654,7 @@ export function daniarHeroe(estado, cantidad, eventos, atacante, desde = atacant
 }
 
 export function herir(estado, h, cantidad, eventos) {
-  if (h.acomoda > 0) return; // recién renacido
+  if (h.acomoda > 0 || h.invencible) return; // recién renacido, o en el modo desarrollador
   h.vida -= cantidad;
   h.ultimoGolpe = estado.tiempo;
   if (h.vida > 0) return;

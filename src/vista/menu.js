@@ -59,7 +59,7 @@ export class Menu {
       if (actoQueAbre(d.jugar)) return this.negar(b);
       sonar('tocar');
       if (d.continuar) this.alElegir({ guardada: this.guardada(d.continuar).estado });
-      else if (d.dura || d.heroe || d.parada) {
+      else if (d.dura || d.heroe || d.parada || d.todo || d.copia) {
         const guardada = this.pruebas.tocar(d);
         if (guardada) this.alElegir({ guardada });
         else this.pruebas.mostrar(this.guardadas);

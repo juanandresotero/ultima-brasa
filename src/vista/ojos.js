@@ -185,7 +185,7 @@ export class Ojos extends Phaser.Scene {
   /** El cielo y la luz general, sin sol o con sol. Solo toca algo cuando cambia. */
   ponerCielo() {
     const { estado, mundo: w } = this;
-    const deDia = Boolean(estado.amanecio);
+    const deDia = Boolean(estado.amanecio || estado.luzTotal);
     if (this.deDia === deDia) return;
     this.deDia = deDia;
     const cielo = deDia ? 'cielo-sol-3d' : 'cielo-3d';
@@ -199,7 +199,7 @@ export class Ojos extends Phaser.Scene {
   /** El aire toma el color de la zona. Dentro de la tiniebla se cierra: se ve menos lejos y más negro. De día o en la cueva no cambia.
    * Cuando cae un rayo, por un instante todo toma su color: se alcanza a ver lo que hay en lo oscuro. */
   cerrarAire(h, segundos) {
-    if (this.estado.amanecio || !this.zona) return;
+    if (this.estado.amanecio || this.estado.luzTotal || !this.zona) return;
     const partes = (c) => [c >> 16, (c >> 8) & 255, c & 255];
     const [niebla, general] = TONO_AIRE[this.zona];
     const quiero = [...partes(niebla), ...partes(general)];

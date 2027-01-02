@@ -119,11 +119,18 @@ function cumplirHasta(estado, mision) {
   const calma = { proximoSuelto: estado.proximoSuelto, proximoMeteorito: estado.proximoMeteorito };
   while (estado.mision < mision) {
     const va = estado.mision;
-    CUMPLIR[estado.episodio ?? 1][va](estado);
-    avanzar(estado, 0.1);
-    if (estado.mision === va) throw new Error(`La misión ${va} no se cumplió`);
+    if (!cumplirMision(estado)) throw new Error(`La misión ${va} no se cumplió`);
   }
   Object.assign(estado, calma);
+}
+/** Da por cumplida la misión que toca. Devuelve si pudo: las últimas de cada acto hay que jugarlas. */
+export function cumplirMision(estado) {
+  const va = estado.mision;
+  const hacer = CUMPLIR[estado.episodio ?? 1][va];
+  if (!hacer || activo(estado) !== estado) return false;
+  hacer(estado);
+  avanzar(estado, 0.1);
+  return estado.mision !== va;
 }
 
 /** Deja al héroe y a su zorro a unos pasos de lo que hay que hacer ahora. */

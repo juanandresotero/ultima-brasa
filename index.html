@@ -57,6 +57,7 @@
   <link rel="stylesheet" href="src/vista/esencias.css">
   <link rel="stylesheet" href="src/vista/imbuir.css">
   <link rel="stylesheet" href="src/vista/vocacion.css">
+  <link rel="stylesheet" href="src/vista/desarrollo.css">
   <link rel="stylesheet" href="src/vista/celular.css">
 </head>
 <body class="en-menu en-apertura">
@@ -314,7 +315,7 @@
           <button id="ajuste-pantalla"></button>
           <button id="instalar" hidden>Instalar el juego</button>
           <button id="actualizar">Actualizar el juego</button>
-          <button id="ver-pruebas" data-ver="pruebas" hidden>Mapa de pruebas</button>
+          <button id="ver-pruebas" data-ver="pruebas" hidden>Modo desarrollador</button>
         </div>
       </nav>
 
@@ -371,7 +372,8 @@
       </section>
 
       <section data-seccion="pruebas" id="pruebas" hidden>
-        <header><button class="volver" data-ver="principal">Volver</button><h2>Mapa de pruebas</h2><p>Tocá adónde querés ir. Lo que juegues así no se guarda ni da brasas: tus partidas y tu tienda quedan como están.</p></header>
+        <header><button class="volver" data-ver="principal">Volver</button><h2>Modo desarrollador</h2><p>Adentro, el botón violeta «Desarrollador» cambia lo que quieras: torres, héroe, monstruos y mundo. Lo que juegues así no se guarda ni da brasas: tus partidas y tu tienda quedan como están.</p></header>
+        <div id="pruebas-arranque"></div>
         <div id="pruebas-opciones"></div>
         <div id="pruebas-mapa"></div>
       </section>

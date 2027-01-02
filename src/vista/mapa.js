@@ -1049,11 +1049,12 @@ const COLOR_GUERREROS = 0x6fc4ff; // celeste: no se confunde con el alcance de l
 function dibujarSeleccion(g, estado, c) {
   g.lineStyle(2, 0xffe2a1).strokeRect(c.x * T, c.y * T, T, T);
   const { alcance } = atributos(c);
-  const { aura, luz, guardia } = CONSTRUCCIONES[c.tipo];
+  const { aura, luz, guardia, siembra } = CONSTRUCCIONES[c.tipo];
   if (alcance) circuloAlcance(g, c.x, c.y, alcance);
   // El círculo grande es hasta dónde se puede mandar a los guerreros; el chico, de otro color, lo que cuidan desde donde esperan.
   if (guardia) circuloAlcance(g, (c.reunion ?? c).x, (c.reunion ?? c).y, alcance * GUERREROS.zona, 0.1, COLOR_GUERREROS);
-  if (c.reunion) { // el lugar donde se los mandó a esperar: un banderín
+  if (siembra && c.reunion) circuloAlcance(g, c.reunion.x, c.reunion.y, siembra + 0.3, 0.1, COLOR_GUERREROS);
+  if (c.reunion) { // el lugar donde se los mandó a esperar, o donde van las minas: un banderín
     const [x, y] = [medio(c.reunion.x), medio(c.reunion.y)];
     g.lineStyle(1.5, COLOR.brasa, 0.5).lineBetween(medio(c.x), medio(c.y), x, y);
     g.lineStyle(2.5, 0xffe9bd, 1).lineBetween(x, y + 8, x, y - 16).fillStyle(COLOR.brasa, 1).fillTriangle(x, y - 16, x + 13, y - 11, x, y - 6);

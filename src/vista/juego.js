@@ -34,7 +34,10 @@ import { borrar, cargarTodas, clave, guardar, LUGARES, modoGuardado, renombrar }
 import { aplicarComienzo, ponerLegado, ponerMutaciones, ponerReliquias } from '../reglas/dones.js';
 import { Iconos } from './iconos.js';
 import { Interfaz } from './interfaz.js';
+import { seLeMarca } from '../reglas/soldados.js';
 import { guerreroEn, loQueHay, Quien } from './quien.js';
+import { Desarrollo } from './desarrollo.js';
+import { prepararDesarrollo, soltarMonstruos, sostener } from '../reglas/desarrollo.js';
 import { crearLuz, dibujar } from './mapa.js';
 import { Mando } from './mando.js';
 import { Menu } from './menu.js';
@@ -44,7 +47,7 @@ import { Ojos } from './ojos.js';
 import { apaciguar, alejarEnPausa, nivelMusica, ponerTema, temaActual, tensar } from './musica.js';
 import { Oscuridad } from './oscuridad.js';
 import { ZonasDeDios } from './zonas-dios.js';
-import { abrirRegla, anotarBomba, brasasDe, ensayar, equipoOrdenado, ganar, guardarCarta, guardarPerfil, guardarPiedras, llevados, perfil, recordar, reglaAbierta } from './perfil.js';
+import { abrirRegla, anotarBomba, brasasDe, comprarTodo, ensayar, equipoOrdenado, ganar, guardarCarta, guardarPerfil, guardarPiedras, llevados, perfil, recordar, reglaAbierta } from './perfil.js';
 import { Rotulos } from './rotulos.js';
 import { Paisaje } from './paisaje.js';
 import { ambientar, sonar, sonarEventos, vocear } from './sonido.js';
@@ -162,6 +165,7 @@ class Partida extends Phaser.Scene {
     this.oscuridad = 0;
     this.iconos = new Iconos(this.capas.modelos);
     this.interfaz = new Interfaz(this);
+    this.desarrollo = new Desarrollo(this);
     this.quien = new Quien(this.game.canvas);
     this.minimapa = new Minimapa(document.getElementById('minimapa'), (x, y) => { this.camaraLibre = true; this.cameras.main.centerOn(x * CASILLA, y * CASILLA); });
     this.alarmas = new Alarmas(this.iconos, (x, y) => this.mirarA(x, y));
@@ -241,7 +245,7 @@ class Partida extends Phaser.Scene {
       this.input.keyboard.enableGlobalCapture();
       const equipo = equipoOrdenado();
       const nuevas = this.seSuman(equipo);
-      this.mundo.equipo = equipo;
+      if (!this.mundo.desarrollo) this.mundo.equipo = equipo; // en el modo desarrollador se puede poner todo
       abrirTorres(this.mundo); // por si dejó de llevar la única mina o la única luz que tenía abierta
       this.vestir(this.mundo);
       this.ponerObras();
@@ -271,7 +275,8 @@ class Partida extends Phaser.Scene {
 
   /** Lo que se puede construir, en el orden de los botones. */
   ponerObras() {
-    const { equipo, modo } = this.estado;
+    const { modo, desarrollo } = this.mundo;
+    const equipo = desarrollo ? equipoOrdenado() : this.estado.equipo; // ahí se puede poner todo: en la barra va lo que lleva, y el resto está en su ventana
     const orden = Object.values(CATEGORIAS).flatMap((c) => c.familias);
     this.obras = equipo
       .filter((t) => (CONSTRUCCIONES[t].soloEn ?? modo) === modo)
@@ -371,7 +376,7 @@ class Partida extends Phaser.Scene {
     const opciones = { dificultad: perfil.dificultad, tamanio: perfil.tamanio, laberintos: regla('laberintos'), experiencia: regla('experiencia'), equipo: equipoOrdenado(), heroe: { ...perfil.heroe } };
     // Al continuar vale el equipo de ahora: lo comprado en la tienda ya se puede construir.
     const nuevas = guardada ? this.seSuman(opciones.equipo, guardada) : [];
-    if (guardada) guardada.equipo = opciones.equipo;
+    if (guardada && !guardada.desarrollo) guardada.equipo = opciones.equipo;
     const semillaNueva = semilla ?? Date.now() % 1e9;
     const estado = guardada ?? Object.assign(viene ? cruzarAlFinal(viene, semillaNueva) : episodio === 2 ? empezarAlFinal(semillaNueva, opciones) : crearEstado(semillaNueva, modo, opciones), { lugar, nombre });
     this.usar(estado);
@@ -515,6 +520,9 @@ class Partida extends Phaser.Scene {
 
   usar(estado) {
     ensayar(Boolean(estado.prueba));
+    if (estado.prueba && !estado.desarrollo) prepararDesarrollo(Object.assign(estado, { desarrollo: { ...this.mundo?.desarrollo } })); // cruzó a otro acto: sigue lo que tenía prendido
+    if (estado.desarrollo?.todo) { comprarTodo(); delete estado.desarrollo.todo; }
+    this.soltando = null;
     this.guia.olvidar();
     document.getElementById('ver-historia').hidden = estado.modo !== 'expansion';
     this.vida = new Vida();
@@ -663,7 +671,7 @@ class Partida extends Phaser.Scene {
 
   /** El cartelito con el nombre y la vida de lo que está bajo el mouse. Mientras se elige dónde poner algo, no: taparía el lugar. */
   nombrarLoApuntado() {
-    if (!this.quien.mouse || this.obra || this.vendiendo || this.invocando || this.apostando) return this.quien.ver(null);
+    if (!this.quien.mouse || this.obra || this.vendiendo || this.invocando || this.apostando || this.soltando) return this.quien.ver(null);
     const p = this.cameras.main.getWorldPoint(this.input.activePointer.x, this.input.activePointer.y);
     this.quien.ver(loQueHay(this.estado, { x: p.x / CASILLA - 0.5, y: p.y / CASILLA - 0.5 }));
   }
@@ -686,13 +694,21 @@ class Partida extends Phaser.Scene {
   /** Con la tecla: los del cuartel que está elegido. */
   apostarElegida() {
     const c = porId(this.estado, this.elegida);
-    if (c && atributos(c).guardia) this.apostar(c.id);
-    else this.interfaz.avisar('Primero tocá el cuartel, o a uno de sus guerreros');
+    if (c && seLeMarca(c)) this.apostar(c.id);
+    else this.interfaz.avisar('Primero tocá un cuartel, uno de sus guerreros o un siembraminas');
+  }
+
+  /** El próximo toque en el mapa suelta ahí esos monstruos (modo desarrollador). Con null, deja de hacerlo. */
+  soltarMonstruos(cuales) {
+    this.soltar();
+    this.soltando = cuales;
+    if (cuales) this.interfaz.avisar(`Tocá el mapa donde quieras que aparezcan.${TACTIL ? '' : ' Con clic derecho se cancela.'}`, true);
   }
 
   apostar(id) {
     this.apostando = id;
-    this.interfaz.avisar('Tocá dónde tienen que esperar los guerreros, dentro del círculo de su torre. Tocando la torre, vuelven a rodearla.' + (TACTIL ? '' : ' Con clic derecho se cancela.'), true);
+    const minas = CONSTRUCCIONES[porId(this.estado, id).tipo].siembra;
+    this.interfaz.avisar((minas ? 'Tocá dónde van las minas, dentro del círculo de la torre. Tocando la torre, vuelve a sembrar a su alrededor.' : 'Tocá dónde tienen que esperar los guerreros, dentro del círculo de su torre. Tocando la torre, vuelven a rodearla.') + (TACTIL ? '' : ' Con clic derecho se cancela.'), true);
   }
 
   agarrar({ id, x, y, pieza }) {
@@ -812,6 +828,7 @@ class Partida extends Phaser.Scene {
       if (this.invocando) { // eligiendo dónde cae un poder de dios
         return this.invocarEn({ x, y });
       }
+      if (this.soltando) return void soltarMonstruos(this.mundo, { ...this.soltando, x, y });
       if (this.apostando) { // eligiendo dónde esperan los guerreros de un cuartel
         if (this.ordenar({ tipo: 'reunir', id: this.apostando, x, y })) this.apostando = null;
         return;
@@ -883,7 +900,7 @@ class Partida extends Phaser.Scene {
   }
 
   soltar() {
-    this.apostando = this.invocando = null;
+    this.apostando = this.invocando = this.soltando = null;
     this.obra = null;
     this.vendiendo = false;
     this.elegida = null;
@@ -1024,6 +1041,7 @@ class Partida extends Phaser.Scene {
   simular(segundos) {
     marcar('cámara');
     const eventos = avanzar(this.mundo, segundos);
+    sostener(this.mundo);
     marcar('reglas');
     if (eventos.length) this.loUltimo = eventos;
     if (!this.mundo.prueba) anotar(this.mundo, eventos);
@@ -1257,6 +1275,7 @@ class Partida extends Phaser.Scene {
     if ((this.faltaInterfaz = (this.faltaInterfaz ?? 0) - segundos) > 0) return;
     this.faltaInterfaz = CADA_CUANTO_INTERFAZ;
     this.interfaz.actualizar();
+    this.desarrollo.actualizar();
   }
 
   /** Lo que pasa solo en cada zona. Se oye desde donde pasa, igual que el resto. */

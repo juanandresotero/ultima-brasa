@@ -1,0 +1,20 @@
+/* El modo desarrollador (desarrollo.js): un botón y una ventana a la izquierda, solo en las partidas de prueba. */
+#ver-desarrollo { position: fixed; z-index: 4; left: 18px; top: 112px; padding: 7px 13px; font-weight: 600; color: #e9dcff; background: linear-gradient(#4a3866, #211733); border: 1px solid #b89cff80; }
+#ver-desarrollo[hidden], #desarrollo[hidden], body.en-menu :is(#ver-desarrollo, #desarrollo), body.limpio :is(#ver-desarrollo, #desarrollo) { display: none; }
+body:has(#desarrollo:not([hidden])) :is(#ver-desarrollo, #noticias) { visibility: hidden; }
+#desarrollo { position: fixed; z-index: 5; left: 14px; top: 108px; bottom: 212px; width: 400px; box-sizing: border-box; display: flex; flex-direction: column; padding: 12px 14px; }
+#desarrollo header { display: flex; align-items: center; justify-content: space-between; } #desarrollo h2 { margin: 0; font-size: 25px; color: #cdb6ff; } #desarrollo .cerrar { position: static; width: 32px; height: 32px; padding: 0; font-size: 22px; line-height: 1; }
+#desarrollo nav { display: flex; gap: 4px; margin: 8px 0; } #desarrollo nav button { flex: 1; padding: 7px 2px; font-size: 14px; }
+#desarrollo section { flex: 1; min-height: 0; overflow-y: auto; padding-right: 6px; scrollbar-width: thin; scrollbar-color: #b89cff80 transparent; }
+#desarrollo button { background: #151c25; border: 1px solid #ffffff24; border-radius: 4px; } #desarrollo button:hover { background: #263242; } #desarrollo button.activo { background: #cdb6ff; border-color: #cdb6ff; color: #1a1028; }
+#desarrollo h3 { margin: 12px 0 5px; font-size: 18px; color: #ffe2a1; } #desarrollo p { margin: 6px 0; font-size: 14px; line-height: 1.35; color: #c9c3b2; }
+.fila-d { display: grid; grid-template-columns: 66px minmax(0, 1fr); align-items: center; gap: 6px; margin: 5px 0; font-size: 14px; } .fila-d > span { color: #c9c3b2; } .fila-d > div { display: flex; flex-wrap: wrap; gap: 3px; }
+#desarrollo .fila-d button { min-width: 24px; padding: 5px 6px; font-size: 13px; }
+.juntos { display: flex; flex-wrap: wrap; gap: 5px; margin: 7px 0; } #desarrollo .juntos button { padding: 7px 10px; font-size: 13.5px; }
+.ficha-d { flex: none; padding: 8px 10px; background: #1d1630; border-left: 3px solid #b89cff; } #desarrollo .ficha-d h3 { margin-top: 0; } .ficha-d small { display: block; margin-bottom: 6px; color: #c9c3b2; }
+.estante-d { display: flex; flex-wrap: wrap; gap: 4px; } #desarrollo .estante-d button { width: 48px; height: 48px; padding: 0; display: grid; place-items: center; overflow: hidden; } .estante-d .dibujo { width: 42px; height: 42px; background-size: contain; background-position: center; background-repeat: no-repeat; }
+#desarrollo .llave-d { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 0 9px; width: 100%; margin: 4px 0; padding: 7px 10px; text-align: left; } .llave-d i { grid-row: 1 / 3; align-self: center; width: 32px; height: 17px; border-radius: 9px; background: #000; box-shadow: inset 0 0 0 1px #ffffff40; } .llave-d i::after { content: ''; display: block; width: 13px; height: 13px; margin: 2px; border-radius: 50%; background: #8d98a4; transition: transform .15s; } .llave-d.si i { background: #7c5cc9; } .llave-d.si i::after { transform: translateX(15px); background: #fff; } .llave-d b { font-size: 15px; } .llave-d small { font-size: 12.5px; color: #c9c3b2; }
+/* En el celular tapa más: es una herramienta, se abre y se cierra. */
+.tactil #ver-desarrollo { left: 182px; top: 8px; padding: 5px 9px; font-size: 12px; } .tactil #desarrollo { left: 6px; top: 6px; bottom: 6px; width: min(360px, 60vw); z-index: 8; }
+/* En el menú: lo primero, arrancar con todo. */
+#pruebas-arranque { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; } #pruebas-arranque button { flex: 1 1 260px; max-width: 420px; padding: 12px 16px; text-align: left; background: linear-gradient(#4a3866, #211733); border: 1px solid #b89cff80; } #pruebas-arranque b { display: block; font: 600 23px/1.1 'Grenze Gotisch', serif; color: #e9dcff; } #pruebas-arranque small { display: block; margin-top: 4px; font-size: 13.5px; color: #c9c3b2; }
