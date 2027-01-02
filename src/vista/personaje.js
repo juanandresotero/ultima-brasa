@@ -1,16 +1,15 @@
-import { ARMAS, EVOLUCIONES, FORJA, HEROE, MANOS, MASCOTA, PODERES, ROPA, TECLAS_PODER } from '../datos.js';
+import { ARMAS, EVOLUCIONES, HEROE, MANOS, MASCOTA, PODERES, TECLAS_PODER } from '../datos.js';
 import { nombreTecla, teclaDe } from './controles.js';
 import { loGuardado } from './actos.js';
 import { cofreDe, hayCofre, trabaCofre } from '../reglas/cofre.js';
-import { dichoDeVeta, loDeLaLlama } from './imbuir.js';
-import { armaDe, atributosHeroe, comoSeGana, cristalDe, dadoPorFusion, esMagica, esRara, evolucion, fusionesDe, evolucionTrabada, magiaDe, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, valorGrado, vivo } from '../reglas/heroe.js';
+import { fichaPieza } from './ficha-pieza.js';
+import { loDeLaLlama } from './imbuir.js';
+import { armaDe, comoSeGana, cristalDe, dadoPorFusion, esRara, evolucion, evolucionTrabada, magiaDe, nombrePieza, paraSubirHeroe, poderesDe, porElegir, vivo } from '../reglas/heroe.js';
 import { casillasMochila, juntar, medida, ocupadas } from '../reglas/mochila.js';
-import { esMejor, ventaja } from '../reglas/equipo.js';
-import { costoForja, nivelForja, trabaForja } from '../reglas/forja.js';
-import { forjaAbierta } from '../reglas/heroe.js';
+import { esMejor } from '../reglas/equipo.js';
 import { aguante, costoAlas, nivelAlas, velocidadAlas } from '../reglas/vuelo.js';
 import { simboloSVG } from './simbolos.js';
-import { enLaOtra, nombreVocacion, noCuenta, sirveAhora } from '../reglas/vocacion.js';
+import { nombreVocacion, noCuenta } from '../reglas/vocacion.js';
 import { costoFusion, parejaDe, piezaEn, seFusiona, trabaFusion } from '../reglas/fusion.js';
 import { placasHeroe } from './datos-heroe.js';
 import { laminaPieza, piezaParada } from './laminas.js';
@@ -20,10 +19,9 @@ import { CANDADO as CANDADO_PODER, emblema, tinte } from './poderes-dibujos.js';
 import { limpio, Vocacion } from './vocacion.js';
 import { TACTIL } from './tactil.js';
 
-// Los dibujos chicos de los botones de la mochila: el yunque de la Forja y las dos piezas de la Fusión.
+// Los dibujos chicos de los botones de la mochila: el cofre y las dos piezas de la Fusión.
 const dibujo = (d) => `<svg viewBox="0 0 64 64" aria-hidden="true">${d}</svg>`;
 const ARCON = dibujo('<path d="M6 27C6 13 14 9 32 9s26 4 26 18z" fill="#a8692f"/><path d="M6 31h52v23H6z" fill="#7d4a20"/><path d="M6 26h52v6H6z" fill="#dfe6ea"/><path d="M13 12h6v42h-6zM45 12h6v42h-6z" fill="#98a4ab"/><path d="M26 24h12v15H26z" fill="#ffb658"/><path d="M30 29h4v6h-4z" fill="#22150a"/>');
-const YUNQUE = dibujo('<path d="M6 20h46c0 9-7 14-16 14v9h9v11H17V43h9v-9C15 34 6 30 6 20z" fill="#98a4ab"/><path d="M30 20h22c0 9-7 14-16 14v9h9v11H30z" fill="#4c575e"/><path d="M52 20h9l-9 8z" fill="#98a4ab"/><path d="M6 16h55v5H6z" fill="#dfe6ea"/><path d="M38 3l13 5-3 8-13-5z" fill="#ffb658"/><path d="M44 5l7 3-3 8-7-3z" fill="#c46a1a"/>');
 const JUNTAS = dibujo('<path d="M22 12 38 32 22 52 6 32z" fill="#ffb658"/><path d="M22 12 38 32 22 52z" fill="#c46a1a"/><path d="M42 12 58 32 42 52 26 32z" fill="#ffe2a1"/><path d="M42 12 58 32 42 52z" fill="#ff9d3c"/><path d="M32 23v18M23 32h18" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/>');
 // El campamento pintado (src/arte/fogon.webp): la pintura trae el fogón apagado, y acá se le prende. Todo va en partes de 100 de la pintura.
 // Una llama: tres lenguas, de la más ancha a la más clara, que se mueven cada una a su ritmo.
@@ -37,40 +35,9 @@ const foto = (nombre) => new URL(`../arte/${nombre}.webp`, import.meta.url).href
 const FOTO_FOGON = foto('fogon');
 const $ = (id) => document.getElementById(id);
 const RANURAS = Object.keys(HEROE.piezas);
-const QUE_SUBE = { arma: 'daño', armadura: 'vida', amuleto: 'ki', casco: 'vida', guantes: 'daño', rodilleras: 'velocidad', botas: 'velocidad', escudo: 'bloqueo' };
 /** El color de una pieza es el de su grado de magia: marrón, azul, verde o el violeta de las reliquias. */
 const color = (p) => HEROE.magias[magiaDe(p)].color;
-/** Qué sube una pieza y cuánto. Un carcaj y un grimorio no frenan golpes: suman lo suyo por nivel. */
-const DE_MANO = { cadencia: 'golpes por segundo', poder: 'daño de poderes' };
-function sube(p) {
-  const [de, n] = Object.entries(MANOS[p.clase]?.porGrado ?? {})[0] ?? [];
-  return de ? [Math.round(n * valorGrado(p.grado) * 100), DE_MANO[de]] : [cuanto(p), QUE_SUBE[p.ranura]];
-}
-const cuanto = ({ ranura, grado }) => Math.round(HEROE.piezas[ranura][1] * valorGrado(grado) * 100);
-
-// Lo que cambia al ponerse una pieza: cómo se llama, cuánto vale y con cuántos decimales se muestra.
-const NUMEROS = [
-  ['daño', (a) => a.golpe * a.fuerza, 0], ['golpes/s', (a) => a.cadencia, 1], ['alcance', (a) => a.alcance, 1], ['a la vez', (a) => a.blancos, 0],
-  ['vida', (a) => a.vidaMax, 0], ['ki', (a) => a.kiMax, 0], ['velocidad', (a) => a.velocidad, 1], ['luz', (a) => a.luzMax, 1], ['% de bloqueo', (a) => a.bloqueo * 100, 0],
-  ['% de daño de poderes', (a) => a.poder * 100, 0], ['% que frena sin cubrirse', (a) => a.freno * 100, 0], ['% de parar un golpe entero', (a) => a.para * 100, 0],
-  // Lo que dan las habilidades y no se ve en los números de arriba. En los que llevan `true`, menos es mejor.
-  ['% de cura al pegar', (a) => a.robo * 100, 0], ['% que devuelve de cada golpe', (a) => a.espinas * 100, 0], ['% de espera de los poderes', (a) => a.espera * 100, 0, true],
-  ['% de ki que le gasta lo oscuro', (a) => (a.kiEnSombra / HEROE.kiEnSombra) * 100, 0, true], ['% de recarga de ki', (a) => (a.kiEnLuz / HEROE.kiEnLuz) * 100, 0], ['% de cura en la luz', (a) => (a.curaEnLuz / HEROE.curaEnLuz) * 100, 0],
-  ['casillas desde donde lo ven', (a) => a.vista, 1, true],
-];
 export const CANDADO = '<svg class="candado" viewBox="0 0 16 16" aria-label="Bloqueada"><path d="M4.500 8V5.200a3.500 3.500 0 0 1 7 0V8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.500 7.500h11V15h-11z" fill="currentColor"/></svg>';
-// Lo que hace una pieza, un renglón por cosa: sus habilidades, lo que suma por ser ropa de su clase y cada nivel de fusión.
-// La de una reliquia viene en una sola frase: se parte, así se ve que son varias.
-const enPartes = (texto) => texto.replace(/\.$/, '').split(/,\s+y\s+|,\s+|\s+y\s+/).map((t) => t.replace(/^./, (l) => l.toUpperCase()));
-function poderesDePieza(h, p) {
-  const propios = rasgosDe(p).flatMap((r) => (esMagica(p) ? enPartes(r.texto).map((t) => ['Ancestral', t]) : [[r.nombre, r.texto.replace(/\.$/, '')]]));
-  const ropa = p.de ? [ROPA[p.de].texto.split(': ')].map(([clase, que]) => [clase, que.replace(/^./, (l) => l.toUpperCase()).replace(/\.$/, '')]) : [];
-  const fusiones = fusionesDe(p).map((d, i) => [`Fusión +${i + 1}`, d.texto]);
-  const arma = p.ranura === 'arma' ? [[armaDe(p).nombre, armaDe(p).texto.replace(/\.$/, '')]] : [];
-  const aviso = sirveAhora(h, p) ? '' : `<li class="no-cuenta">${MANOS[enLaOtra({ escudo: p })].aviso}.</li>`;
-  const veta = p.veta ? [dichoDeVeta(p)] : [];
-  return aviso + ([...veta, ...propios, ...ropa, ...fusiones, ...arma].map(([nombre, que]) => `<li><b>${nombre}</b>${que}</li>`).join('') || '<li class="nada">Sin habilidades: es una pieza normal.</li>');
-}
 /** Lo que dice el cartelito de una pieza: su nombre, en el color de su magia, y qué es. */
 const rotulo = (p) => `<u style='color: ${color(p)}'>${nombrePieza(p)}</u>|${HEROE.magias[magiaDe(p)].nombre}, de nivel ${p.grado}.`;
 const nivelCon = (p) => `${p.grado}${p.fusion ? `<i>+${p.fusion}</i>` : ''}`;
@@ -87,30 +54,24 @@ export class Personaje {
     this.filtro = ''; // qué se ve en la mochila: una ranura, un tipo de arma ('arma hacha') o, vacío, todo
     this.dudosa = null; // la pieza rara que tocó una vez en ese modo: esas piden dos toques
     this.enCofre = false; // en vez de la mochila se ve el cofre de la base
-    this.forjando = false; // en vez de la ficha se ve la Forja
-    this.forjada = null; // lo último que salió de ella, y cómo le queda
-    this.fusionando = false; // o la Fusión, que solo hay en Brutal
+    this.fusionando = false; // en vez de la ficha se ve la Fusión, que solo hay en Brutal
     $('personaje').onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return TACTIL && e.target.closest('.bolsa') ? this.llevarA(e) : undefined;
-      const { ver, equipar, desarmar, filtro, fijar, forjar, fusionar, guardar, sacar } = b.dataset;
+      const { ver, equipar, desarmar, filtro, fijar, fusionar, guardar, sacar } = b.dataset;
       if ('arbolPoderes' in b.dataset) { this.alternar(false); partida.interfaz.poderes.alternar(true); return; }
       if (b.id === 'per-romper') { if (partida.ordenar({ tipo: 'desarmarPeores', ...this.soloDe() })) this.mirando = null; return; }
-      if (b.id === 'per-tocando') { this.rompiendo = !this.rompiendo; this.forjando = this.fusionando = false; this.dudosa = this.mirando = null; return; }
+      if (b.id === 'per-tocando') { this.rompiendo = !this.rompiendo; this.fusionando = false; this.dudosa = this.mirando = null; return; }
       if (b.id === 'per-cofre') return this.verCofre(!this.enCofre);
       if (guardar) { if (partida.ordenar({ tipo: 'guardarEnCofre', indice: Number(guardar) })) this.mirando = null; return; }
       if (sacar) return this.sacar(Number(sacar));
       if (b.id === 'per-ordenar') { this.partida.ordenar({ tipo: this.enCofre ? 'acomodarCofre' : 'ordenarMochila' }); return; }
       if ('llama' in b.dataset) { this.alternar(false); partida.interfaz.imbuir.pedir(); return; }
       if ('alas' in b.dataset) { this.partida.ordenar({ tipo: 'mejorarAlas' }); return; }
-      if (b.id === 'per-forja' && !forjaAbierta(this.partida.estado.heroe)) return;
-      if (b.id === 'per-forja') { this.forjando = !this.forjando; this.rompiendo = this.fusionando = false; this.forjada = this.dudosa = this.mirando = null; return; }
-      if (b.id === 'per-fusion') { this.fusionando = !this.fusionando; this.rompiendo = this.forjando = false; this.dudosa = null; return; }
+      if (b.id === 'per-fusion') { this.fusionando = !this.fusionando; this.rompiendo = false; this.dudosa = null; return; }
       if (fusionar) return this.fusionar();
-      if (forjar) return this.forjar(forjar);
       if (this.rompiendo && ver && !RANURAS.includes(ver)) return this.romper(Number(ver));
       if (filtro !== undefined) { this.filtro = this.filtro === filtro ? '' : filtro; if (typeof this.mirando === 'number') this.mirando = null; return; }
-      if (ver) this.forjando = false;
       if (fijar) this.fijar(fijar);
       else if (b.classList.contains('cerrar')) this.alternar(false);
       else if (ver) { const cual = RANURAS.includes(ver) ? ver : Number(ver); this.mirando = this.mirando === cual ? null : cual; } // tocarla otra vez la suelta
@@ -168,7 +129,7 @@ export class Personaje {
     const motivo = ver && trabaCofre(this.partida.estado);
     if (motivo) return this.partida.interfaz.avisar(motivo);
     this.enCofre = ver;
-    this.forjando = this.fusionando = this.rompiendo = false;
+    this.fusionando = this.rompiendo = false;
     this.filtro = '';
     this.mirando = this.dudosa = null;
   }
@@ -193,18 +154,6 @@ export class Personaje {
       this.partida.ordenar({ tipo: 'desarmar', indice });
     }
     this.actualizar(estado); // en el acto: si no, el toque siguiente caería sobre los lugares viejos
-  }
-
-  /** Sale una pieza nueva. Se compara con la que llevaba antes de que se la ponga. */
-  forjar(ranura) {
-    const { estado } = this.partida;
-    const h = estado.heroe;
-    const antes = { ...h, piezas: { ...h.piezas } };
-    const tenia = new Set([...h.mochila, ...Object.values(h.piezas)]);
-    if (!this.partida.ordenar({ tipo: 'forjar', ranura })) return;
-    const pieza = [...h.mochila, ...Object.values(h.piezas)].find((p) => p && !tenia.has(p));
-    this.forjada = { pieza, mejora: antes.piezas[ranura] ? Math.round(ventaja(antes, pieza) * 100) : null };
-    this.actualizar(estado);
   }
 
   /** Sube la pieza elegida y la sigue mostrando, aunque su lugar en la mochila haya cambiado. */
@@ -243,7 +192,7 @@ export class Personaje {
     this.mirando = this.dudosa = null;
     this.filtro = '';
     this.puesto = null; // al abrir no hay nada recién puesto
-    this.rompiendo = this.forjando = this.fusionando = this.enCofre = false;
+    this.rompiendo = this.fusionando = this.enCofre = false;
     this.partida.interfaz.soloUna('personaje');
   }
 
@@ -267,9 +216,8 @@ export class Personaje {
     const traba = hayCofre(estado) && !this.enCofre && trabaCofre(estado);
     const cofre = hayCofre(estado) ? `<button id="per-cofre" class="${this.enCofre ? 'activo' : traba ? 'trabada' : ''}" data-tip="El cofre|${traba ? `${traba}.` : 'Guarda lo que no querés perder ni llevar encima.'}">${ARCON}${this.enCofre ? 'Ver la mochila' : 'Cofre'}</button>` : '';
     const ordenar = b.mochila.length ? '<button id="per-ordenar" data-tip="Ordenar|La acomoda sola: lo grande primero y lo parecido junto.">Ordenar</button>' : '';
-    const hayForja = forjaAbierta(h);
     if (this.enCofre) this.html('per-orden', cofre + ordenar);
-    else this.html('per-orden', `${cofre}<button id="per-forja" class="${this.forjando ? 'activo' : hayForja ? '' : 'trabada'}" data-tip="La Forja|${hayForja ? 'Hacé piezas para el héroe con la madera, la piedra y el hierro que te sobran.' : `Está cerrada. Se abre cuando el héroe se pone su primera pieza de nivel ${HEROE.grados.length}.`}">${hayForja ? YUNQUE : CANDADO}${this.forjando ? 'Cerrar' : 'Forja'}</button>${seFusiona(estado) ? `<button id="per-fusion" class="${this.fusionando ? 'activo' : ''}" data-tip="Fusión|Dos piezas iguales hacen una más fuerte, hasta +5. Solo en Brutal.">${JUNTAS}${this.fusionando ? 'Cerrar' : 'Fusión'}</button>` : ''}` + (h.mochila.length ? `<button id="per-tocando" class="${this.rompiendo ? 'activo' : ''}" data-tip="Romper tocando|Cada pieza que toques se rompe y te da cristal. Las verdes y violetas piden dos toques, y las bloqueadas no se rompen.">${this.rompiendo ? 'Terminar' : 'Romper tocando'}</button><button id="per-romper" data-tip="Romper lo que sobra|Cambia por cristal lo que no es mejor que lo que lleva puesto, contando nivel y habilidades. No toca lo bloqueado, lo mágico, lo raro ni las armas de otro tipo del mismo nivel.">Romper lo que sobra</button>` : '') + ordenar);
+    else this.html('per-orden', `${cofre}${seFusiona(estado) ? `<button id="per-fusion" class="${this.fusionando ? 'activo' : ''}" data-tip="Fusión|Dos piezas iguales hacen una más fuerte, hasta +5. Solo en Brutal.">${JUNTAS}${this.fusionando ? 'Cerrar' : 'Fusión'}</button>` : ''}` + (h.mochila.length ? `<button id="per-tocando" class="${this.rompiendo ? 'activo' : ''}" data-tip="Romper tocando|Cada pieza que toques se rompe y te da cristal. Las verdes y violetas piden dos toques, y las bloqueadas no se rompen.">${this.rompiendo ? 'Terminar' : 'Romper tocando'}</button><button id="per-romper" data-tip="Romper lo que sobra|Cambia por cristal lo que no es mejor que lo que lleva puesto, contando nivel y habilidades. No toca lo bloqueado, lo mágico, lo raro ni las armas de otro tipo del mismo nivel.">Romper lo que sobra</button>` : '') + ordenar);
     const visibles = this.visibles(b.mochila);
     const lugares = this.filtro ? juntar(b, visibles) : null;
     $('per-mochila').style.cssText = `--ancho: ${HEROE.mochila.ancho}; --hileras: ${hay / HEROE.mochila.ancho}`;
@@ -279,7 +227,7 @@ export class Personaje {
     this.html('per-arbol', this.arbol(estado, h));
   }
 
-  /** Cuando se pone o se saca algo con la ventana abierta, el casillero late. Y la primera vez que se abre la Forja, se avisa. */
+  /** Cuando se pone o se saca algo con la ventana abierta, el casillero late. */
   reaccionar(h) {
     const ahora = Object.fromEntries(RANURAS.map((r) => [r, h.piezas[r] ? JSON.stringify(h.piezas[r]) : '']));
     const cambiaron = this.puesto ? RANURAS.filter((r) => ahora[r] !== this.puesto[r]) : [];
@@ -287,10 +235,6 @@ export class Personaje {
     if (cambiaron.length) {
       this.recien = { ...this.recien, ...Object.fromEntries(cambiaron.map((r) => [r, performance.now() + 1200])) };
     }
-    const abierta = forjaAbierta(h);
-    if (this.forjaDe !== this.partida.estado) [this.forjaDe, this.habiaForja] = [this.partida.estado, undefined]; // otra partida: lo que tenía la anterior no cuenta
-    if (abierta && this.habiaForja === false) this.partida.interfaz.noticia('Se abrió la Forja', 'Con su primera pieza del nivel más alto, el héroe aprendió a forjar. Está en su ventana.');
-    this.habiaForja = abierta;
   }
 
   /** El resumen de sus poderes: los cinco lugares, con su tecla. El árbol entero está en su propia pantalla. */
@@ -390,79 +334,37 @@ export class Personaje {
     return `<button class="casillero lleno m${magiaDe(p)}${esRara(p) ? ' rara' : ''}${this.mirando === i ? ' mirada' : ''}${this.dudosa?.p === p ? ' dudosa' : ''}${this.fusionando && !parejaDe(h, p) ? ' sola' : ''}" data-ver="${i}" style="--grado: ${color(p)}; grid-area: ${en[1] + 1} / ${en[0] + 1} / span ${alto} / span ${ancho}" data-tip="${rotulo(p)}" aria-label="${nombrePieza(p)}, nivel ${p.grado}">${piezaParada(p)}<b>${nivelCon(p)}</b>${p.fija ? CANDADO : ''}${mejor ? '<u></u>' : ''}</button>`;
   }
 
-  /** La Forja: qué sale, cuánto cuesta, y un botón por pieza. */
-  forja(estado) {
-    const nivel = nivelForja(estado);
-    const costo = enCosto(estado, costoForja(estado));
-    const sube = nivel < FORJA.tope ? ` Con cada ${estado.modo === 'expansion' ? 'hoguera que enciendas' : 'poder que gane'}, sale un nivel mejor.` : ' Es lo mejor que da la Forja: lo de nivel 8 sale peleando.';
-    const botones = RANURAS.map((r) => `<button data-forjar="${r}" class="${trabaForja(estado, r) ? 'no' : ''}">${laminaPieza({ ranura: r, grado: nivel })}<small>${r === 'arma' ? 'Arma' : HEROE.piezas[r][0]}</small></button>`).join('');
-    const { pieza, mejora } = this.forjada ?? {};
-    const como = mejora === null ? 'Ya se la puso.' : mejora ? `Es ${Math.abs(mejora)} % ${mejora > 0 ? 'mejor' : 'peor'} que la que lleva. Está en la mochila.` : 'Vale lo mismo que la que lleva. Está en la mochila.';
-    const salio = pieza ? `<p class="salio" style="--grado: ${color(pieza)}">Salió <b>${nombrePieza(pieza)}</b>, ${HEROE.magias[magiaDe(pieza)].nombre.toLowerCase()}. ${como}</p>` : '<p class="salio">Elegí qué pieza hacer. Las habilidades salen por suerte.</p>';
-    return `<div class="forja"><header><h4>La Forja</h4><div class="costo">${costo}</div></header><p>Hace piezas de nivel ${nivel} de ${HEROE.grados.length}.${sube}</p><div class="moldes">${botones}</div>${salio}</div>`;
-  }
-
   /** La Fusión: la pieza elegida, la que se gasta, y lo que suma cada uno de los cinco niveles. */
   fusion(estado) {
     const h = estado.heroe;
     const p = piezaEn(h, this.mirando);
-    if (!p) return `<div class="forja fusion"><header><h4>Fusión</h4></header><p>Dos piezas del mismo tipo y la misma magia hacen una más fuerte. La que elijas se queda con sus habilidades y sube un nivel de fusión, hasta +5; la otra se gasta. Cada nivel suma algo distinto.</p><p class="salio">Tocá una pieza, puesta o de la mochila. Las apagadas no tienen otra igual para gastar. Las bloqueadas nunca se gastan.</p></div>`;
+    if (!p) return `<div class="taller fusion"><header><h4>Fusión</h4></header><p>Dos piezas del mismo tipo y la misma magia hacen una más fuerte. La que elijas se queda con sus habilidades y sube un nivel de fusión, hasta +5; la otra se gasta. Cada nivel suma algo distinto.</p><p class="salio">Tocá una pieza, puesta o de la mochila. Las apagadas no tienen otra igual para gastar. Las bloqueadas nunca se gastan.</p></div>`;
     const pareja = parejaDe(h, p);
     const [va, motivo] = [p.fusion ?? 0, trabaFusion(estado, p)];
     const da = dadoPorFusion(p);
     const niveles = da.map((d, i) => `<li class="${i < va ? 'si' : i === va ? 'toca' : ''}"><b>+${i + 1}</b>${d.texto}</li>`).join('');
     const gasta = pareja ? `Se gasta ${nombrePieza(pareja)}, de nivel ${pareja.grado}.${pareja.grado > p.grado ? ` La tuya pasa a nivel ${pareja.grado}.` : ''}` : '';
-    return `<div class="forja fusion" style="--grado: ${color(p)}"><header><h4>${nombrePieza(p)}</h4><div class="costo">${va < da.length ? enCosto(estado, costoFusion(p)) : ''}</div></header>
+    return `<div class="taller fusion" style="--grado: ${color(p)}"><header><h4>${nombrePieza(p)}</h4><div class="costo">${va < da.length ? enCosto(estado, costoFusion(p)) : ''}</div></header>
       <div class="junta"><i>${laminaPieza(p)}</i><u>+</u><i class="${pareja ? '' : 'falta'}">${laminaPieza(pareja ?? p)}</i><ol>${niveles}</ol></div>
       <footer><span>${motivo ? `${motivo}.` : gasta}</span><button class="principal" data-fusionar="1" ${motivo ? 'disabled' : ''}>${va < da.length ? `Fusionar a +${va + 1}` : 'Está en +5'}</button></footer></div>`;
   }
 
   /** La pieza elegida, comparada con la que lleva puesta. */
   detalle(h) {
-    if (this.forjando) return this.forja(this.partida.estado);
     if (this.fusionando) return this.fusion(this.partida.estado);
     if (this.rompiendo) return `<p class="ayuda rompe"><b>${this.dudosa ? `${nombrePieza(this.dudosa.p)} es ${HEROE.magias[magiaDe(this.dudosa.p)].nombre.toLowerCase()}: tocala otra vez para romperla.` : 'Estás rompiendo: cada pieza que toques se vuelve cristal.'}</b><br>Las verdes y violetas piden dos toques. Las bloqueadas no se rompen: se bloquean con clic derecho. Tenés ${Math.floor(this.partida.estado.recursos.cristal)} de cristal.</p>`;
     const deMochila = typeof this.mirando === 'number';
     const p = deMochila ? this.bolsa(h).mochila[this.mirando] : h.piezas[this.mirando];
     if (!p) return TACTIL ? this.campamento(h) : '';
-    const puesta = h.piezas[p.ranura];
     // Bloquearla es un candado chico arriba a la derecha: lo principal de la ficha es qué hace la pieza y, si está en la mochila, ponérsela.
     const candado = this.enCofre && deMochila ? '' : `<button class="fijar${p.fija ? ' fija' : ''}" data-fijar="${this.mirando}" aria-label="${p.fija ? 'Desbloquear' : 'Bloquear'}" data-tip="${p.fija ? 'Bloqueada|Tocá para desbloquearla: se va a poder romper de nuevo.' : 'Bloquear|La conservás aunque rompas todo lo que sobra. También con clic derecho sobre la pieza.'}">${CANDADO}</button>`;
-    // Tres bloques, de izquierda a derecha: qué es y si conviene, qué hace, y qué le cambia al héroe. Abajo, lo que se puede hacer con ella.
-    const nivel = `<i class="marcas">${HEROE.grados.map((_, i) => `<u class="${i < p.grado ? 'si' : ''}"></u>`).join('')}</i>`;
-    const es = p.ranura === 'arma' ? armaDe(p).nombre : MANOS[p.clase]?.nombre ?? HEROE.piezas[p.ranura][0];
-    const cambia = deMochila ? this.cambios(h, p) : '';
-    return `<div class="ficha" style="--grado: ${color(p)}"><div class="es"><div class="grande">${laminaPieza(p)}</div><div class="cabeza"><h4>${nombrePieza(p)}</h4><p class="linea"><b>${esMagica(p) ? 'Del dragón' : HEROE.magias[magiaDe(p)].nombre}</b> ${es}</p>
-      <p class="nivel">Nivel ${p.grado} de ${HEROE.grados.length}${nivel}</p></div>${deMochila && puesta ? this.veredicto(h, p, puesta) : `<p class="veredicto"><b>${deMochila ? 'No lleva nada en ese lugar' : 'La lleva puesta'}</b></p>`}</div>
-      <section><h5>Qué hace</h5><ul class="hace"><li class="base"><b>+${sube(p).join(' % de ')}</b>por su nivel</li>${poderesDePieza(h, p)}</ul></section>
-      ${deMochila ? `<section class="cambia"><h5>Si se la pone</h5><ul class="cambios">${cambia}</ul></section>
-      <footer>${this.enCofre ? `<button class="principal" data-sacar="${this.mirando}">Sacarla a la mochila</button>` : `<button class="principal" data-equipar="${this.mirando}">Ponérsela</button>${hayCofre(this.partida.estado) ? `<button data-guardar="${this.mirando}">Al cofre</button>` : ''}<button data-desarmar="${this.mirando}" ${p.fija ? 'disabled data-tip="Está bloqueada|Tocá el candado para poder romperla."' : ''}>Romper por ${cristalDe(p)} <i class="punto cristal"></i></button>`}</footer>` : ''}
-      <div class="esquina">${candado}<button class="soltar" data-ver="${this.mirando}" aria-label="Cerrar la ficha">×</button></div></div>`;
+    const pie = !deMochila ? '' : `${this.enCofre ? `<button class="principal" data-sacar="${this.mirando}">Sacarla a la mochila</button>` : `<button class="principal" data-equipar="${this.mirando}">Ponérsela</button>${hayCofre(this.partida.estado) ? `<button data-guardar="${this.mirando}">Al cofre</button>` : ''}<button data-desarmar="${this.mirando}" ${p.fija ? 'disabled data-tip="Está bloqueada|Tocá el candado para poder romperla."' : ''}>Romper por ${cristalDe(p)} <i class="punto cristal"></i></button>`}`;
+    return fichaPieza(h, p, { deMochila, pie, esquina: `${candado}<button class="soltar" data-ver="${this.mirando}" aria-label="Cerrar la ficha">×</button>` });
   }
 
   /** Sin ninguna pieza elegida: el campamento, con la zorra encendida (también antes de encontrarla: así lo quiso él), y un renglón de qué se puede hacer. */
   campamento(h) {
     const dice = this.enCofre ? `<b>${h.cofre?.mochila.length ? 'Tocá una pieza para sacarla.' : 'El cofre está vacío.'}</b> Para guardar, volvé a la mochila, tocá la pieza y elegí «Al cofre».` : h.mochila.length ? `<b>Tocá una pieza para verla.</b> ${TACTIL ? 'Arrastrala para acomodarla, o tocala y después tocá dónde va.' : 'Arrastrala para acomodarla; con doble clic se la pone.'}` : '<b>La mochila está vacía.</b> Las piezas caen de los enemigos que él lastima, y aparecen en ruinas y hogueras.';
     return `<div class="ayuda reposo" data-tip="El campamento|Lo que junta queda acá. Si el héroe cae, su equipo queda en el lugar hasta que vayas a buscarlo."><div class="campamento pintado" aria-hidden="true"><div class="escena-fogon" style="background-image: url(${FOTO_FOGON})">${FUEGO_FOGON}${FUEGO_ZORRA}</div></div><p>${dice}</p></div>`;
-  }
-
-  /** Si conviene cambiarla, contando nivel y habilidades juntos. */
-  veredicto(h, p, puesta) {
-    const v = Math.round(ventaja(h, p) * 100);
-    const otra = p.ranura === 'arma' && armaDe(p) !== armaDe(puesta) ? ' Es de otro tipo: eso va en gustos.' : '';
-    return `<p class="veredicto ${v > 0 ? 'sube' : v < 0 ? 'baja' : ''}"><b>${v ? `${Math.abs(v)} % ${v > 0 ? 'mejor' : 'peor'} que la que lleva` : 'Vale lo mismo que la que lleva'}</b>${otra}</p>`;
-  }
-
-  /** Cómo quedaría el héroe con esa pieza: solo los números que cambian. */
-  cambios(h, p) {
-    const antes = atributosHeroe({ ...h, ki: Infinity }); // las dos se comparan con el ki lleno
-    const con = { ...h, piezas: { ...h.piezas, [p.ranura]: p } };
-    con.ki = Infinity;
-    const despues = atributosHeroe(con);
-    return NUMEROS.map(([nombre, medir, decimales, menosEsMejor]) => {
-      const [a, b] = [antes, despues].map((x) => Number(medir(x).toFixed(decimales)));
-      const [que, signo] = [nombre.replace(/^% (de |que )?/, '').replace(/^./, (l) => l.toUpperCase()), nombre.startsWith('%') ? ' %' : ''];
-      return a === b ? '' : `<li class="${(b > a) !== Boolean(menosEsMejor) ? 'sube' : 'baja'}"><span>${que}</span><b>${b.toLocaleString('es')}${signo}</b><u>${b > a ? '+' : '−'}${Math.abs(b - a).toFixed(decimales).replace('.', ',')}</u></li>`;
-    }).join('') || '<li class="nada">Los números quedan igual: cambian las habilidades.</li>';
   }
 }

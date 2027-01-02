@@ -316,8 +316,8 @@ export const EXPANSION = {
   vetaRica: { avisa: 90, probabilidad: 0.14, desde: 20, cantidad: 600, factor: 4 },
   prision: { guardias: 6 }, // a qué distancia espera el héroe está en MUNDOS
   // Cada construcción del mismo tipo encarece la siguiente: poco al principio, mucho cuando amontonás.
-  // Precio = 1 + n * suave + (n / dureza)³. Con 20 sale el doble; con 60, seis veces; con 100, dieciséis; con 150, cuarenta y cinco.
-  encarece: { suave: 0.045, dureza: 45 },
+  // Precio = 1 + n * suave + (n / dureza)³ hasta `pareja`; desde ahí cada una suma siempre lo mismo. Con 20 sale el doble; con 60, seis veces; con 100, doce; con 180, veintiséis.
+  encarece: { suave: 0.045, dureza: 45, pareja: 60 },
   encareceMuro: 0.02,
   // Lo que se puede guardar de cada recurso. Al llenarse, las minas esperan: no se pierde nada ni hay apuro.
   almacen: { base: 3000, porHoguera: 1000 },
@@ -436,7 +436,7 @@ export const ARBOL = {
   pulido: { rama: 'recursos', lugar: [4, 0], pide: 'fundicion', rangos: 4, icono: 'gema', nombre: 'Pulido fino', texto: '+12 % de cristal.', en: 'cristal', mult: { produccion: 0.12 } },
   madre: { rama: 'recursos', lugar: [5, 0], pide: 'pulido', final: true, icono: 'pico', nombre: 'Veta madre', texto: 'Las minas tienen 25 % de probabilidad de sacar el doble.', en: 'mina', suma: { suerte: 0.25 } },
   oficio: { rama: 'recursos', lugar: [0, 1], rangos: 5, icono: 'martillo', nombre: 'Oficio', texto: 'Construir cuesta 3 % menos.', general: { ahorro: 0.03 } },
-  almacen: { rama: 'recursos', lugar: [1, 1], pide: 'oficio', solo: X, rangos: 5, icono: 'caja', nombre: 'Estantes', texto: 'Entra 15 % más de cada recurso.', general: { almacen: 0.15 } },
+  almacen: { rama: 'recursos', lugar: [1, 1], pide: 'oficio', solo: X, rangos: 5, icono: 'caja', nombre: 'Estantes', texto: 'El depósito guarda 25 % más de cada recurso.', general: { almacen: 0.25 } },
   puntales: { rama: 'recursos', lugar: [2, 1], pide: 'almacen', rangos: 4, icono: 'corazon', nombre: 'Puntales', texto: '+25 % de vida a las minas.', en: 'mina', mult: { vida: 0.25 } },
   retazos: { rama: 'recursos', lugar: [3, 1], pide: 'puntales', rangos: 4, icono: 'moneda', nombre: 'Retazos', texto: 'Reparar cuesta 15 % menos.', general: { reparar: 0.15 } },
   remiendo: { rama: 'recursos', lugar: [4, 1], pide: 'retazos', rangos: 4, icono: 'cruz', nombre: 'Remiendo', texto: 'Todo se repara solo: 0,5 de vida por segundo.', suma: { regenera: 0.5 } },
@@ -540,9 +540,6 @@ export const MUNDOS = {
 // demás. paso: a qué parte de su velocidad camina el héroe adentro.
 export const PANTANOS = { desde: 20, cuantos: 34, radio: [1.3, 2.3], mas: [1, 3], aparte: 6, lejos: 5, paso: 0.35 };
 export const MADRIGUERAS = { cuantas: 2, rumbos: 120, pegada: 3, porSegundo: { facil: 1 / 3, normal: 0.7, dificil: 1.2, brutal: 2 }, porPaso: 3, tope: 160 };
-// La Forja: cambia lo que sobra en el depósito por piezas para el héroe. El nivel de la pieza crece con cada hoguera encendida, hasta `tope`: lo celestial solo sale peleando.
-// costo: por cada nivel de la pieza. suerte: la probabilidad de cada grado de magia.
-export const FORJA = { base: 3, tope: 7, costo: { madera: 400, piedra: 400, hierro: 400 }, suerte: [0.35, 0.42, 0.18, 0.05] };
 // Fusionar (reglas/fusion.js): dos piezas iguales hacen una más fuerte. en: la dificultad donde se puede. costo: por cada nivel al que sube, de lo que más sobra.
 // da: lo que suma cada nivel, con los mismos nombres que RASGOS. Lo que ya se fusionó vale siempre.
 export const FUSION = {

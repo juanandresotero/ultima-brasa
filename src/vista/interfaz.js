@@ -1,6 +1,6 @@
 import { salvadosDe } from '../reglas/atrapados.js';
 import { callarMurmullo, murmurar } from './sonido.js';
-import { AVIVAR, BICHOS, BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, ESENCIAS, EXPANSION, EXPERIENCIA, habilidadesTipo, HEROE, ISLAS, MACIZOS, MASCOTA, NOCHE_DICE, MEJORAS, nombreTorre, PIEDRA, PODERES, RAREZAS, REGLAS, RITMO, TECLAS_PODER } from '../datos.js';
+import { ARBOL, AVIVAR, BICHOS, BIOMAS, CATEGORIAS, COMBINACIONES, CONSTRUCCIONES, CUEVAS, ENEMIGOS, EPISODIO2, ESENCIAS, EXPANSION, EXPERIENCIA, habilidadesTipo, HEROE, ISLAS, MACIZOS, MASCOTA, NOCHE_DICE, MEJORAS, nombreTorre, PIEDRA, PODERES, RAREZAS, REGLAS, RITMO, TECLAS_PODER } from '../datos.js';
 import { atributos, habilidadesDe } from '../reglas/atributos.js';
 import { furia } from '../reglas/enemigos.js';
 import { alcanzaCaido, apuroDeVida, atributosHeroe, comoSeGana, evolucion, evolucionTrabada, nombrePieza, paraSubirHeroe, poderesDe, porElegir, rasgosDe, siempreAMano } from '../reglas/heroe.js';
@@ -48,6 +48,7 @@ import { guardarPerfil, perfil, recordar, reglaAbierta } from './perfil.js';
 import { casillasMochila } from '../reglas/mochila.js';
 import { CANDADO, Personaje } from './personaje.js';
 import { PantallaArbol } from './arbol.js';
+import { rangoDe } from '../reglas/arbol.js';
 import { LIBRO } from './cronica.js';
 import { PUESTO } from './tienda.js';
 import { nombreDe, sumado, verMejora } from './mejoras.js';
@@ -741,7 +742,7 @@ export class Interfaz {
       const lleno = estado.recursos[r] >= lugar;
       const { ritmo, cantidad } = this.minas[r];
       const detalle = lleno ? `lleno: entran ${lugar}` : cantidad ? `+${Math.round(ritmo * 60)}/min, ${cantidad} ${cantidad === 1 ? 'mina' : 'minas'}` : 'sin minas';
-      return `<span class="recurso${lleno ? ' lleno' : cantidad ? '' : ' parado'}" data-tip="${nombre}|${lugar < Infinity ? `Los yacimientos comunes no se agotan nunca; los ricos rinden 4 veces más, pero se acaban. Podés tener guardado hasta ${lugar}; cada hoguera que encendés suma ${EXPANSION.almacen.porHoguera}. Al llenarse, las minas esperan: no se pierde nada.${r !== 'cristal' && estado.heroe && !estado.heroe.cautivo ? ' Lo que sobra se puede llevar a la Forja, en la ventana del héroe ({equipo}).' : ''}` : 'Sale de las minas.'}"><i class="punto ${r}"></i><b>${Math.floor(estado.recursos[r])}</b><span>${nombre}</span><small>${detalle}</small></span>`;
+      return `<span class="recurso${lleno ? ' lleno' : cantidad ? '' : ' parado'}" data-tip="${nombre}|${lugar < Infinity ? `Los yacimientos comunes no se agotan nunca; los ricos rinden 4 veces más, pero se acaban. Podés tener guardado hasta ${lugar}; cada hoguera que encendés suma ${EXPANSION.almacen.porHoguera}${rangoDe(estado, 'almacen') < ARBOL.almacen.rangos ? `, y ${ARBOL.almacen.nombre}, en Mejoras, un ${ARBOL.almacen.general.almacen * 100} % más por nivel (vas ${rangoDe(estado, 'almacen')} de ${ARBOL.almacen.rangos})` : ''}. Al llenarse, las minas esperan: no se pierde nada.` : 'Sale de las minas.'}"><i class="punto ${r}"></i><b>${Math.floor(estado.recursos[r])}</b><span>${nombre}</span><small>${detalle}</small></span>`;
     }).join('');
     // Las piedras de meteoro no son de la partida: quedan entre una y otra, y caen solo en Expansión.
     const meteoro = estado.modo !== 'expansion' ? '' : `<span class="recurso meteoro" data-tip="Piedras de meteoro|Las dejan los meteoritos que caen. Sirven para mutar torres en la Tienda y para avivar el Núcleo. Son tuyas: te quedan para las próximas partidas."><i class="punto"></i><b>${perfil.meteoros}</b><span>Meteoro</span><small>para mutar y avivar</small></span>`;

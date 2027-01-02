@@ -107,7 +107,7 @@ function cambiarFragmentos(estado) {
 
 const SOBRANTE_POR_BRASA = 1000;
 const BRASAS_POR_FRAGMENTO = 20;
-const SUENA = { forjar: 'equipar', fusionar: 'comprar', cambiarPoder: 'mejorar', arbol: 'mejorar', elegir: 'mejorar', mejorar: 'mejorar', mejorarTanda: 'mejorar', demoler: 'vender', reparar: 'reparar', repararTodo: 'reparar', equipar: 'equipar', fijar: 'equipar', moverPieza: 'equipar', quitarPieza: 'equipar', ordenarMochila: 'equipar', desarmar: 'vender' }; // qué se oye con cada orden
+const SUENA = { fusionar: 'comprar', cambiarPoder: 'mejorar', arbol: 'mejorar', elegir: 'mejorar', mejorar: 'mejorar', mejorarTanda: 'mejorar', demoler: 'vender', reparar: 'reparar', repararTodo: 'reparar', equipar: 'equipar', fijar: 'equipar', moverPieza: 'equipar', quitarPieza: 'equipar', ordenarMochila: 'equipar', desarmar: 'vender' }; // qué se oye con cada orden
 const AUTOGUARDADO = 20; // segundos
 // La pausa con sus ojos (pausarConOjos). espera: segundos quieto antes de salir del cuerpo. sale y vuelve: lo que tarda en despegarse y en volver.
 // atras y arriba: hasta dónde se aparta al salir. velocidad: casillas por segundo. lejos: cuánto se puede alejar del cuerpo. techo: altura máxima sobre el piso.

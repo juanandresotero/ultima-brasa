@@ -10,9 +10,14 @@ const PESOS = [
   [(a) => Math.log(a.poder), 0.5], [(a) => Math.log(1 - a.freno), -1], [(a) => Math.log(1 - a.para), -1],
 ];
 
+/** El héroe con esa pieza puesta (o sin ninguna), descansado: con el ki lleno y sin nada pasajero, para que una pieza diga siempre lo mismo. */
+export const conLaPieza = (h, ranura, pieza, medida) => atributosHeroe({ ...h, piezas: { ...h.piezas, [ranura]: pieza }, ki: Infinity, animo: 0, enSombra: false, volando: false, dones: [], prestados: null }, medida);
+/** Lo que da una pieza solo por ser lo que es y por su nivel, sin su magia: el héroe sin nada en ese lugar, y con ella pelada. */
+export const loSuyo = (h, { ranura, grado, clase }) => [null, { ranura, grado, ...(clase && { clase }) }].map((p) => conLaPieza(h, ranura, p));
+
 /** Lo que vale el héroe con esa pieza puesta y el ki lleno. El tipo de arma no cuenta: daga o mazo es cuestión de gusto, así que todas se miden como espadas; lo que sí cuenta es si es la familia que le rinde a su clase. */
 function valeCon(h, ranura, pieza) {
-  const a = atributosHeroe({ ...h, piezas: { ...h.piezas, [ranura]: pieza }, ki: Infinity, animo: 0, enSombra: false, volando: false, dones: [], prestados: null }, ranura === 'arma' ? ARMAS.espada : undefined);
+  const a = conLaPieza(h, ranura, pieza, ranura === 'arma' ? ARMAS.espada : undefined);
   return PESOS.reduce((t, [medir, peso]) => t + medir(a) * peso, 0);
 }
 

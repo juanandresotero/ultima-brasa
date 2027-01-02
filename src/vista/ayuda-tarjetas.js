@@ -289,21 +289,6 @@ const PROPIAS = {
     });
     if (horda) for (let i = 0; i < 8; i++) ojos(c, (i % 2 ? 1 : -1) * (172 - horda * 14 + (i >> 1) * 4), -84 + (i >> 1) * 52, t + i, { abre: horda, color: i % 3 ? '255,84,58' : undefined });
   } },
-  /** Con los materiales que sobran, la Forja hace la pieza que elijas. */
-  forja: { dura: 11, pintar(c, t, s) {
-    suelo(c, s);
-    construccion(c, s, 'hoguera', -112, 58, { tam: 1.15 });
-    poner(c, 10, 52, (k) => pol(k, C.carbon, [[-24, 14], [-17, -2], [-32, -9], [-32, -18], [30, -18], [22, -8], [13, -2], [20, 14]]), { tam: 1.7 });
-    const [YUNQUE, lista] = [[8, 18], tramo(t, 6.6, 7.6)];
-    for (let i = 0; i < 6; i++) { const k = entre((t - 0.8 - i * 0.4) / 1.1); if (k > 0 && k < 1) bolita(c, ...salta([-210 + i * 22, -86], YUNQUE, k, 26), [MADERA, PIEDRA, CRISTAL][i % 3], 5); }
-    const martilla = t > 3.2 && t < 6.4 ? entre(sin((t - 3.2) * 5.9)) ** 3 : 0;
-    luz(c, YUNQUE[0], YUNQUE[1], 30 + tramo(t, 1.6, 6.4) * 34, FUEGO, 0.3 + tramo(t, 1.6, 6.4) * 0.5);
-    if (t > 3 && t < 6.6) poner(c, 74, -6, (k) => { k.rotate(-1.15 + martilla * 1.15); pol(k, C.marron, [[-3, 0], [3, 0], [3, -44], [-3, -44]]); pol(k, C.acero, [[-16, -40], [14, -40], [14, -56], [-16, -56]]); }, { tam: 1.3 });
-    if (martilla > 0.85) for (let n = 0; n < 7; n++) { const a = PI + n * PI / 6; luz(c, YUNQUE[0] + cos(a) * 30, YUNQUE[1] + sin(a) * 22 + 6, 8, '255,220,150', 0.9); }
-    if (lista) { luz(c, YUNQUE[0], YUNQUE[1] - 30 - lista * 34, 60, '255,205,90', 0.7); espada(c, C.oro, YUNQUE[0], YUNQUE[1] + 6 - lista * 34 + sin(t * 3) * 2, 1.9); chispear(c, YUNQUE[0], YUNQUE[1] - 40, t, 60); }
-    oscuridad(c, s, [[-50, 16, 215]]);
-    aro(c, YUNQUE[0], YUNQUE[1] - 20, (t - 6.6) / 0.9, 96, '255,205,90');
-  } },
   /** Dos piezas iguales hacen una más fuerte. */
   fusion: { dura: 10, pintar(c, t, s) {
     c.fillStyle = '#070b12'; c.fillRect(-s.ancho, s.arriba, s.ancho * 2, s.abajo - s.arriba);

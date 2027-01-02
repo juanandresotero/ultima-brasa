@@ -1,4 +1,3 @@
-import { forjar } from './forja.js';
 import { fusionar } from './fusion.js';
 import { imbuir, ponerAltar } from './imbuir.js';
 import { acomodarCofre, guardarEnCofre, sacarDelCofre } from './cofre.js';
@@ -31,8 +30,9 @@ const SE_ENCARECEN = ['torre', 'apoyo', 'farol']; // en Oleadas, cada una del mi
 function encarecimiento(estado, familia, n) {
   if (estado.modo !== 'expansion') return SE_ENCARECEN.includes(familia) ? 1 + ENCARECE_TORRE * n : 1;
   if (familia === 'muro') return 1 + EXPANSION.encareceMuro * n;
-  const { suave, dureza } = EXPANSION.encarece;
-  return 1 + suave * n + (n / dureza) ** 3;
+  const { suave, dureza, pareja } = EXPANSION.encarece;
+  const m = Math.min(n, pareja);
+  return 1 + suave * n + (m / dureza) ** 3 + (n - m) * 3 * m ** 2 / dureza ** 3; // pasada `pareja` sigue derecho, con la misma pendiente
 }
 
 export const alcanza = (estado, costo) => Object.entries(costo).every(([r, n]) => estado.recursos[r] >= n);
@@ -312,7 +312,6 @@ const ORDENES = {
   /** La clase del héroe (una sola vez), su nombre y su figura. */
   vocacion: (estado, orden) => elegirVocacion(estado, orden),
   /** Hace una pieza del héroe con materiales. */
-  forjar: (estado, { ranura }) => forjar(estado, ranura),
   /** Sube una pieza del héroe gastando otra igual. */
   fusionar: (estado, { donde }) => fusionar(estado, donde),
   /** Le da la llama encapsulada a un arma, en el altar. */
@@ -342,7 +341,7 @@ const ORDENES = {
   },
 };
 
-const SIN_CONSTRUCCION = ['elegirSinObra', 'vocacion', 'esencia', 'bomba', 'mejorarTanda', 'forjar', 'fusionar', 'imbuir', 'ponerAltar', 'guardarEnCofre', 'sacarDelCofre', 'acomodarCofre', 'cambiarPoder', 'avivar', 'invocar', 'construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'llamar', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'cruzarPortal', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'moverPieza', 'quitarPieza', 'ordenarMochila', 'fijar', 'volar', 'mejorarAlas', 'agarrar'];
+const SIN_CONSTRUCCION = ['elegirSinObra', 'vocacion', 'esencia', 'bomba', 'mejorarTanda', 'fusionar', 'imbuir', 'ponerAltar', 'guardarEnCofre', 'sacarDelCofre', 'acomodarCofre', 'cambiarPoder', 'avivar', 'invocar', 'construir', 'repararTodo', 'adelantar', 'arbol', 'recoger', 'mover', 'llamar', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'mirar', 'saltar', 'camara', 'cruzarPortal', 'viajar', 'equipar', 'desarmar', 'desarmarPeores', 'moverPieza', 'quitarPieza', 'ordenarMochila', 'fijar', 'volar', 'mejorarAlas', 'agarrar'];
 
 const DEL_HEROE = ['vocacion', 'esencia', 'bomba', 'mover', 'llamar', 'poder', 'siguientePoder', 'elegirPoder', 'automatico', 'volar', 'mejorarAlas', 'equipar', 'desarmar', 'desarmarPeores', 'moverPieza', 'quitarPieza', 'ordenarMochila', 'fijar', 'agarrar']; // lo único que vale en la cueva
 

@@ -94,7 +94,7 @@ export class Avivar {
     const pleno = enEsplendor(estado);
     boton.className = `nucleo ${pleno ? 'pleno' : hay ? (alcanza() ? 'listo' : 'caro') : falta === Infinity ? 'espera pide' : 'espera'}`;
     poner(boton.querySelector('b'), pleno ? 'El Núcleo' : 'Avivar el Núcleo');
-    poner(boton.querySelector('small'), pleno ? 'Máximo esplendor' : hay ? (alcanza() ? 'Elegí tu regalo' : 'Faltan materiales') : falta === Infinity ? lePide(estado) : `Junta fuerza: ${reloj(falta)}`);
+    poner(boton.querySelector('small'), pleno ? 'Máximo esplendor' : hay ? (alcanza() ? 'Elegí tu regalo' : 'No te alcanza') : falta === Infinity ? lePide(estado) : `Junta fuerza: ${reloj(falta)}`);
     poner(boton.querySelector('em'), hay > 1 ? `×${hay}` : '');
     boton.querySelector('u').style.setProperty('--a', (hay || pleno ? 1 : avanceDeCarga(estado)).toFixed(3));
     for (const b of sellos.querySelectorAll('.sello')) {
@@ -119,13 +119,15 @@ export class Avivar {
       : !alcanza() ? `Te faltan ${[perfil.meteoros < AVIVAR.piedras && 'piedras de meteoro', perfil.brasas < AVIVAR.brasas && 'brasas'].filter(Boolean).join(' y ')}.`
         : hay > 1 ? `El Núcleo guarda ${hay} cargas: podés elegir ${hay} regalos, de a uno.` : quedanAvivadas(estado) === 1 ? 'Elegí tu último regalo.' : `Elegí uno solo. ${lePide(estado) ? `${lePide(estado)} para que junte la próxima.` : 'Hasta que no lo avives, no empieza a juntar la próxima.'}`;
     const quedan = quedanAvivadas(estado);
-    const diez = Array.from({ length: AVIVAR.maximo }, (_, i) => `<i class="${i < quedan ? '' : 'usada'}"></i>`).join('');
-    return `<button class="cerrar" aria-label="Cerrar">×</button><header><div><h2>Avivar el Núcleo</h2><div class="diez">${diez}<span>${quedan === 1 ? 'Es la última de toda la partida' : `Te quedan ${quedan} en toda la partida`}</span></div></div>
-        <div class="bolsa"><div>Tenés <span class="cuesta"><i class="piedra"></i>${perfil.meteoros}<i class="brasa"></i>${perfil.brasas}</span></div><div>Cada regalo cuesta ${PRECIO}</div></div></header>
+    const diez = Array.from({ length: AVIVAR.maximo }, (_, i) => `<i class="${i < AVIVAR.maximo - quedan ? 'dada' : ''}"></i>`).join('');
+    // Lo que ya se agotó no ocupa una columna vacía: se dice en un renglón.
+    const columnas = [['Abrir un candado', abrir.map(obra)], ['Hacer florecer', florecer.map(flor)], ['Un poder de dios', dios.map(poder)]].filter(([, lista]) => lista.length);
+    const completo = [!abrir.length && 'ya abriste todos los candados', !dios.length && 'ya tenés los tres poderes de dios'].filter(Boolean).join(' y ');
+    return `<button class="cerrar" aria-label="Cerrar">×</button><header><div><h2>Avivar el Núcleo</h2><div class="diez">${diez}<b>Lo avivaste ${AVIVAR.maximo - quedan} de ${AVIVAR.maximo} veces</b><span>${quedan === 1 ? 'Te queda la última' : `Te quedan ${quedan}`}</span></div></div>
+        <div class="bolsa"><div>Tenés <span class="cuesta"><i class="piedra"></i>${perfil.meteoros}<i class="brasa"></i>${perfil.brasas}</span></div><div>Cuesta ${PRECIO}</div></div></header>
       <p class="ahora${traba ? ' espera' : ''}">${estadoAhora}</p>
       <p class="horda"><b>La oscuridad lo va a sentir.</b> ${estado.calma ? 'Cuando se termine la calma' : `${AVIVAR.horda.demora} segundos después de avivarlo`} atacan ${tamanioHorda(estado)} criaturas por todos lados.${AVIVAR.horda.jefes[AVIVAR.maximo - quedan] ? ' Una es un guardián.' : ''} Prepará la base antes.</p>
-      <div class="regalos"><section><h3>Abrir un candado</h3>${abrir.map(obra).join('') || '<p>Ya no te queda nada con candado.</p>'}</section>
-      <section><h3>Hacer florecer</h3>${florecer.map(flor).join('')}</section>
-      <section><h3>Un poder de dios</h3>${dios.map(poder).join('') || '<p>Ya tenés los tres.</p>'}</section></div>`;
+      ${completo ? `<p class="completo">${completo[0].toUpperCase()}${completo.slice(1)}.</p>` : ''}
+      <div class="regalos van-${columnas.length}">${columnas.map(([titulo, lista]) => `<section><h3>${titulo}</h3>${lista.join('')}</section>`).join('')}</div>`;
   }
 }

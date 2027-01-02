@@ -844,14 +844,11 @@ function desarmada(estado, pieza) {
 export function cambiarEquipo(h, cambio) {
   const antes = atributosHeroe(h);
   cambio();
-  if (forjaAbierta(h)) h.forja = true; // queda abierta aunque después se la saque
   const ahora = atributosHeroe(h);
   h.vida *= ahora.vidaMax / antes.vidaMax;
   h.ki *= ahora.kiMax / antes.kiMax;
 }
 
-/** La Forja se abre la primera vez que se pone una pieza del nivel más alto, y ya no se cierra. */
-export const forjaAbierta = (h) => Boolean(h?.forja) || Object.values(h?.piezas ?? {}).some((p) => p?.grado >= H.grados.length);
 
 /** Se pone una pieza de la mochila; la que llevaba va al hueco que dejó, o a donde entre. Si no entra ni ordenando, queda en el piso. */
 export function equipar(estado, indice) {
